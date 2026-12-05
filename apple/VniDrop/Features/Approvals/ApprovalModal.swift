@@ -66,7 +66,7 @@ private struct ApprovalSheet: View {
 				Button(action: { onAccept(request.id) }) {
 					Text(String(localized: L10n.Button.approve)).frame(maxWidth: .infinity)
 				}
-				.buttonStyle(.borderedProminent).controlSize(.large).disabled(busy)
+				.prominentButtonStyle().controlSize(.large).disabled(busy)
 				Button(role: .destructive, action: { onRefuse(request.id) }) {
 					Text(String(localized: L10n.Button.refuse)).frame(maxWidth: .infinity)
 				}

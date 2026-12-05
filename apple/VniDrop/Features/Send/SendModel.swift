@@ -26,7 +26,7 @@ struct SendState: Equatable {
 	var detailPanel: TransferDetailPanel?
 	/// Transfer whose share panel is presented inline from the list context menu
 	/// (distinct from `detailPanel == .share`, which shows it from the detail view).
-	/// Held in the model — not `SendScreen` @State — so the approval flow can dismiss
+	/// Held in the model — not view @State — so the approval flow can dismiss
 	/// it centrally before presenting its modal.
 	var shareTargetId: UInt64?
 	var receiverHistory: [ReceiverRequestModel] = []

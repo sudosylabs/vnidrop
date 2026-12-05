@@ -165,7 +165,6 @@ private struct PanelContainer<Content: View>: View {
 }
 
 struct TransferActivityPanel: View {
-	@Environment(\.vniColors) private var colors
 	let events: [CoreEventModel]
 	let transferId: UInt64
 
@@ -175,10 +174,10 @@ struct TransferActivityPanel: View {
 			.sorted { $0.timestamp > $1.timestamp }
 		PanelContainer(title: String(localized: L10n.Transfer.activityTitle)) {
 			if visible.isEmpty {
-				Text(String(localized: L10n.Transfer.noActivity)).foregroundStyle(colors.foregroundLighter)
+				Text(String(localized: L10n.Transfer.noActivity)).foregroundStyle(Color.secondary)
 			} else {
 				ForEach(Array(visible.enumerated()), id: \.offset) { index, event in
-					if index > 0 { Divider().overlay(colors.borderDefault) }
+					if index > 0 { Divider() }
 					Text(String(localized: event.activityTitleKey))
 						.fontWeight(.medium).padding(.vertical, 14)
 				}
@@ -188,7 +187,6 @@ struct TransferActivityPanel: View {
 }
 
 struct ReceiverHistoryPanel: View {
-	@Environment(\.vniColors) private var colors
 	let receivers: [ReceiverRequestModel]
 	let loading: Bool
 	let events: [CoreEventModel]
@@ -201,10 +199,10 @@ struct ReceiverHistoryPanel: View {
 			if loading {
 				ProgressView().frame(maxWidth: .infinity).padding(40)
 			} else if receivers.isEmpty {
-				Text(String(localized: L10n.Transfer.noReceivers)).foregroundStyle(colors.foregroundLighter)
+				Text(String(localized: L10n.Transfer.noReceivers)).foregroundStyle(Color.secondary)
 			} else {
 				ForEach(Array(receivers.enumerated()), id: \.element.id) { index, receiver in
-					if index > 0 { Divider().overlay(colors.borderDefault) }
+					if index > 0 { Divider() }
 					ReceiverRow(
 						receiver: receiver,
 						sendProgress: sendProgress(for: receiver),
@@ -249,7 +247,7 @@ private struct ReceiverRow: View {
 			VStack(alignment: .leading, spacing: 6) {
 				Text(name).font(VniType.bodyLarge).lineLimit(1)
 				if let deviceName = receiver.receiverDeviceName, deviceName != name {
-					Text(deviceName).font(VniType.bodySmall).foregroundStyle(colors.foregroundLighter)
+					Text(deviceName).font(VniType.bodySmall).foregroundStyle(Color.secondary)
 				}
 				if showLive, let sendProgress {
 					ProgressRow(labelKey: sendProgress.labelKey, progress: sendProgress.progress, detail: sendProgress.detail, labelText: sendProgress.label)
@@ -260,7 +258,7 @@ private struct ReceiverRow: View {
 				}
 				if let reason = receiver.reason, !reason.isEmpty {
 					Text(receiverReasonUiText(reason).resolved())
-						.font(VniType.bodySmall).foregroundStyle(colors.foregroundLighter)
+						.font(VniType.bodySmall).foregroundStyle(Color.secondary)
 				}
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
@@ -294,7 +292,6 @@ private struct ReceiverRow: View {
 }
 
 struct TransferSharePanel: View {
-	@Environment(\.vniColors) private var colors
 	@ObservedObject var model: SendModel
 	let transfer: Transfer
 
@@ -306,15 +303,15 @@ struct TransferSharePanel: View {
 				qrCard(image: qrImage)
 				if qrImage != nil {
 					Text(String(localized: L10n.Transfer.scanQr))
-						.font(VniType.bodySmall).foregroundStyle(colors.foregroundLighter)
+						.font(VniType.bodySmall).foregroundStyle(Color.secondary)
 						.frame(maxWidth: .infinity)
 				}
 				ShareActionsView(model: model, transfer: transfer, ticket: ticket)
 			case .preparing:
-				Text(String(localized: L10n.Transfer.eventPreparing)).foregroundStyle(colors.foregroundLighter)
+				Text(String(localized: L10n.Transfer.eventPreparing)).foregroundStyle(Color.secondary)
 			case .unavailable:
 				Text(String(localized: transfer.status == .failed ? L10n.Transfer.eventFailed : L10n.Transfer.eventStopped))
-					.foregroundStyle(colors.foregroundLighter)
+					.foregroundStyle(Color.secondary)
 			}
 		}
 	}
@@ -424,9 +421,9 @@ extension ReceiverDeliveryStatus {
 
 	func statusColor(_ colors: VniDropColors) -> Color {
 		switch self {
-		case .completed: return colors.brandDefault
-		case .refused, .expired, .failed: return colors.destructiveDefault
-		default: return colors.foregroundLighter
+		case .completed: return colors.success
+		case .refused, .expired, .failed: return colors.danger
+		default: return Color.secondary
 		}
 	}
 }

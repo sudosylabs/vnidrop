@@ -82,18 +82,11 @@ impl App {
         self.set_ready(false);
         self.object::<gtk::Stack>("root")
             .set_visible_child_name("startup");
-        self.object::<adw::StatusPage>("startup")
-            .set_title(&text(match maintenance {
-                Maintenance::None => "relay_applying",
-                Maintenance::Cache => "storage_clearing_transfer_cache",
-                Maintenance::Temporary => "storage_cleaning",
-            }));
-        self.object::<adw::StatusPage>("startup")
-            .set_description(Some(&text("app_starting")));
-        self.object::<gtk::Spinner>("spinner").set_visible(true);
-        self.object::<gtk::Button>("retry").set_visible(false);
-        self.object::<gtk::Button>("report_error")
-            .set_visible(false);
+        self.show_progress(&text(match maintenance {
+            Maintenance::None => "relay_applying",
+            Maintenance::Cache => "storage_clearing_transfer_cache",
+            Maintenance::Temporary => "storage_cleaning",
+        }));
         let app = self.clone();
         let hold = self.application.hold();
         glib::spawn_future_local(async move {

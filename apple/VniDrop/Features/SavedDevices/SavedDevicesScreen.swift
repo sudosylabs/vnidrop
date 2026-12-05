@@ -122,7 +122,7 @@ struct SavedDevicesScreen: View {
 			Label(String(localized: L10n.Saved.devicesLoadFailed), systemSymbol: .exclamationmarkTriangleFill)
 		} actions: {
 			Button(String(localized: L10n.Button.retry), action: model.retry)
-				.buttonStyle(.borderedProminent)
+				.prominentButtonStyle()
 		}
 	}
 
@@ -198,7 +198,7 @@ private struct PendingRelationshipRow: View {
 			if isIncoming {
 				HStack(spacing: 10) {
 					Button(String(localized: L10n.Saved.devicesAcceptPairingAction), action: onAccept)
-						.buttonStyle(.borderedProminent)
+						.prominentButtonStyle()
 					Button(String(localized: L10n.Saved.devicesDeclineAction), role: .destructive, action: onDecline)
 						.buttonStyle(.bordered)
 				}
@@ -221,7 +221,7 @@ private struct EligibilityRow: View {
 	var body: some View {
 		VStack(alignment: .leading, spacing: 10) {
 			HStack(spacing: 12) {
-				DeviceAvatar(symbol: .checkmarkSealFill, tint: VniDropColors.brandPurple)
+				DeviceAvatar(symbol: .checkmarkSealFill, tint: .accentColor)
 				VStack(alignment: .leading, spacing: 3) {
 					Text(eligibility.remoteDisplayName ?? String(localized: L10n.Saved.devicesUnnamed))
 						.font(.body)
@@ -236,7 +236,7 @@ private struct EligibilityRow: View {
 			}
 			HStack(spacing: 10) {
 				Button(String(localized: L10n.Saved.devicesRememberAction), action: onRemember)
-					.buttonStyle(.borderedProminent)
+					.prominentButtonStyle()
 				Button(String(localized: L10n.Saved.devicesDeclineAction), role: .destructive, action: onDecline)
 					.buttonStyle(.bordered)
 			}

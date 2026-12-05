@@ -29,9 +29,9 @@ struct RootView: View {
 			let windowClass = windowClassFor(width: proxy.size.width)
 			ZStack {
 				navigation(windowClass: windowClass)
-					// Not on the root: that view already carries the Settings
-					// `.fileImporter`, and two on one view shadow each other.
+					#if os(macOS)
 					.newTransferPicker(model: sendModel)
+					#endif
 					// Hosted at the root so a pairing request or targeted offer is
 					// answerable from any tab, and suppressed while a transfer approval
 					// is up so two blocking decisions never stack.
@@ -75,7 +75,7 @@ struct RootView: View {
 		#if os(iOS)
 		// macOS asks for the folder from the Settings window instead (see
 		// `SettingsWindow`), so the picker presents where it was requested.
-		.platformPickers(settingsModel: settingsModel)
+		.rootFilePicker(sendModel: sendModel, settingsModel: settingsModel)
 		#endif
 		.task { await consumeExternalInvitations() }
 		// Launch pass; `.onChange(of: scenePhase)` doesn't fire for the initial value.

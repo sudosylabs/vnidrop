@@ -1,9 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Scene-root pickers that are NOT triggered from inside a sheet. Currently just
-/// the receive-folder picker, attached to whichever scene shows Settings: the
-/// main window on iOS, the Settings window on macOS.
+/// The receive-folder picker for the macOS Settings window. iOS asks for the
+/// folder through `RootFilePicker`.
 struct PlatformPickers: ViewModifier {
 	@ObservedObject var settingsModel: SettingsModel
 
@@ -28,6 +27,100 @@ struct PlatformPickers: ViewModifier {
 			}
 	}
 }
+
+/// What the iOS window root's one `.fileImporter` is asked for. iOS 26 lets an
+/// ancestor's `.fileImporter` shadow a descendant's, so a new transfer's pick and
+/// the Settings receive folder can't each have their own.
+enum RootFileRequest: Equatable {
+	case shareSource(ShareSourceKind)
+	case receiveFolder
+
+	/// A new transfer's pick wins: it is the one the person just asked for.
+	init?(newTransfer: ShareSourceKind?, receiveFolder: Bool) {
+		if let newTransfer {
+			self = .shareSource(newTransfer)
+		} else if receiveFolder {
+			self = .receiveFolder
+		} else {
+			return nil
+		}
+	}
+
+	var allowedContentTypes: [UTType] { self == .shareSource(.files) ? [.item] : [.folder] }
+	var allowsMultipleSelection: Bool { self == .shareSource(.files) }
+}
+
+#if os(iOS)
+/// The window root's only `.fileImporter` on iOS: a new transfer's files or
+/// folder, or the receive folder Settings asked for.
+private struct RootFilePicker: ViewModifier {
+	@ObservedObject var sendModel: SendModel
+	@ObservedObject var settingsModel: SettingsModel
+	@State private var selectionTask: Task<Void, Never>?
+
+	private var request: RootFileRequest? {
+		RootFileRequest(
+			newTransfer: sendModel.pendingNewTransferPick,
+			receiveFolder: settingsModel.pendingReceiveFolderPick
+		)
+	}
+
+	func body(content: Content) -> some View {
+		let request = request
+		content
+			.fileImporter(
+				isPresented: Binding(get: { request != nil }, set: { if !$0 { clear() } }),
+				allowedContentTypes: request?.allowedContentTypes ?? [.item],
+				allowsMultipleSelection: request?.allowsMultipleSelection ?? false
+			) { result in
+				clear()
+				switch request {
+				case .shareSource(let kind): handleShareSource(result, isDirectory: kind == .folder)
+				case .receiveFolder: handleReceiveFolder(result)
+				case nil: break
+				}
+			}
+			.onDisappear { selectionTask?.cancel() }
+	}
+
+	private func clear() {
+		sendModel.pendingNewTransferPick = nil
+		settingsModel.pendingReceiveFolderPick = false
+	}
+
+	private func handleShareSource(_ result: Result<[URL], Error>, isDirectory: Bool) {
+		switch result {
+		case .success(let urls):
+			selectionTask?.cancel()
+			selectionTask = PickerSupport.loadShareSelection(urls, isDirectory: isDirectory) { files in
+				if files.isEmpty {
+					sendModel.onFilePickFailed("The selected document could not be opened")
+					return false
+				}
+				guard sendModel.canAcceptNewTransferFiles else { return false }
+				sendModel.onFilesPicked(files)
+				return true
+			}
+		case .failure(let error):
+			if !error.isUserCancellation { sendModel.onFilePickFailed(error.technicalDetail) }
+		}
+	}
+
+	private func handleReceiveFolder(_ result: Result<[URL], Error>) {
+		switch result {
+		case .success(let urls):
+			guard let url = urls.first else { return }
+			do {
+				settingsModel.onReceiveFolderPicked(try PickerSupport.receiveFolder(from: url))
+			} catch {
+				settingsModel.onReceiveFolderPickFailed(error.technicalDetail)
+			}
+		case .failure(let error):
+			if !error.isUserCancellation { settingsModel.onReceiveFolderPickFailed(error.technicalDetail) }
+		}
+	}
+}
+#endif
 
 /// One `.fileImporter` for share sources, switched between files and a folder.
 /// Stacking two `.fileImporter` modifiers on one view silently breaks on
@@ -97,8 +190,8 @@ private struct SendPickers: ViewModifier {
 	}
 }
 
-/// The first pick of a new transfer, attached to the window root (no sheet is up
-/// yet). Picked files open the review sheet.
+/// The first pick of a new transfer on macOS, attached to the window root (no
+/// sheet is up yet). Picked files open the review sheet.
 private struct NewTransferPicker: ViewModifier {
 	@ObservedObject var model: SendModel
 
@@ -255,5 +348,11 @@ extension View {
 	func newTransferPicker(model: SendModel) -> some View {
 		modifier(NewTransferPicker(model: model))
 	}
+
+	#if os(iOS)
+	func rootFilePicker(sendModel: SendModel, settingsModel: SettingsModel) -> some View {
+		modifier(RootFilePicker(sendModel: sendModel, settingsModel: settingsModel))
+	}
+	#endif
 
 }

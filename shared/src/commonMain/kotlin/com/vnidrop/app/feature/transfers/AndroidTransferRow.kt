@@ -29,12 +29,12 @@ import com.vnidrop.app.ui.components.tonalColors
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.state.TransferProgress
+import com.vnidrop.app.ui.state.percentLabel
 import com.vnidrop.app.ui.state.displayNameForStatus
 import com.vnidrop.app.ui.state.formatBytes
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.Res
-import vnidrop.shared.generated.resources.format_percent
 import vnidrop.shared.generated.resources.transfer_file_count
 
 /**
@@ -63,7 +63,7 @@ internal fun AndroidTransferRow(
 		listOfNotNull(
 			stringResource(progress.label),
 			progress.detail,
-			progress.progress?.let { stringResource(Res.string.format_percent, (it * 100).toInt()) },
+			progress.progress?.let { percentLabel(it) },
 		).joinToString(" · ")
 	} else if (live) {
 		"$summary · ${displayNameForStatus(transfer.status)}"

@@ -32,6 +32,24 @@
   background: alpha(@accent_bg_color, 0.15);
   color: @accent_color;
 }
+.transfer-tile.success {
+  background: alpha(@success_bg_color, 0.15);
+  color: @success_color;
+}
+.transfer-tile.error {
+  background: alpha(@error_bg_color, 0.15);
+  color: @error_color;
+}
+.transfer-tile.dim-label {
+  background: alpha(currentColor, 0.08);
+}
+.progress-card {
+  padding: 12px;
+}
+banner.failure-banner > revealer > widget {
+  background-color: @error_bg_color;
+  color: @error_fg_color;
+}
 .status-tag {
   padding: 2px 8px;
   border-radius: 999px;
@@ -47,4 +65,8 @@
   border-radius: 12px;
   border: 2px dashed @accent_bg_color;
   background: alpha(@accent_bg_color, 0.08);
+}
+.device-avatar {
+  border-radius: 999px;
+  background: alpha(currentColor, 0.1);
 }

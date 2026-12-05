@@ -24,6 +24,7 @@ pub(super) struct TransferRow {
 pub(super) enum Entry {
     Transfer((u64, String)),
     ReviewDevices,
+    Blocked,
     Device(Device),
 }
 
@@ -51,17 +52,18 @@ impl App {
                 .map(|(_, entry)| entry.clone());
             match entry {
                 Some(Entry::Transfer(key)) => {
-                    app.clear_review_highlight();
                     app.selected.replace(Some(key));
-                    app.render_details();
+                    app.show_transfers();
                     app.split.set_show_content(true);
                 }
-                Some(Entry::ReviewDevices) => app.review_device_request(),
-                Some(Entry::Device(device)) => {
+                Some(entry @ (Entry::ReviewDevices | Entry::Blocked | Entry::Device(_))) => {
                     app.show_devices();
                     let view = app.devices.borrow().clone();
-                    if let Some(view) = view {
-                        view.show_device(&app, device);
+                    match (view, entry) {
+                        (Some(view), Entry::Device(device)) => view.show_device(&app, device),
+                        (Some(view), Entry::Blocked) => view.show_overview(&app, true),
+                        (Some(view), _) => view.show_overview(&app, false),
+                        (None, _) => {}
                     }
                 }
                 None => {}
@@ -279,27 +281,53 @@ impl App {
             section.append(review.clone());
             entries.push((review, Entry::ReviewDevices));
         }
+        let mut blocked = 0;
         for device in devices {
-            let row = item(
-                &device_name(device),
-                if matches!(device.state, DeviceState::Blocked) {
-                    "action-unavailable-symbolic"
-                } else {
-                    "computer-symbolic"
-                },
-            );
+            if matches!(device.state, DeviceState::Blocked) {
+                blocked += 1;
+                continue;
+            }
+            let row = item(&device_name(device), "computer-symbolic");
             row.set_subtitle(Some(&text(device.status_key())));
             row.set_enabled(!busy.contains(&device.peer));
             section.append(row.clone());
             entries.push((row, Entry::Device(device.clone())));
+        }
+        if blocked != 0 {
+            let row = item(
+                &text("linux_blocked_devices"),
+                "action-unavailable-symbolic",
+            );
+            row.set_subtitle(Some(&format(
+                "blocked_devices_count",
+                &[("count", &blocked.to_string())],
+            )));
+            section.append(row.clone());
+            entries.push((row, Entry::Blocked));
         }
         self.sidebar.append(section);
     }
 
     pub(super) fn sync_sidebar_selection(&self) {
         let selected = self.selected.borrow();
-        let index = if self.showing_devices.get() {
-            None
+        let devices = self
+            .devices
+            .borrow()
+            .clone()
+            .filter(|_| self.showing_devices.get());
+        let index = if let Some(view) = devices {
+            let peer = view.selected.borrow().clone();
+            let blocked = view.blocked.get();
+            self.sidebar_entries
+                .borrow()
+                .iter()
+                .find(|(_, entry)| match (entry, &peer) {
+                    (Entry::Device(device), Some(peer)) => device.peer == *peer,
+                    (Entry::Blocked, None) => blocked,
+                    (Entry::ReviewDevices, None) => !blocked,
+                    _ => false,
+                })
+                .map(|(item, _)| item.index())
         } else {
             self.rows
                 .borrow()

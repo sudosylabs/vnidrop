@@ -9,6 +9,7 @@ import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.Res
+import vnidrop.shared.generated.resources.format_percent
 import vnidrop.shared.generated.resources.progress_cancelled
 import vnidrop.shared.generated.resources.progress_completed
 import vnidrop.shared.generated.resources.progress_connected
@@ -68,6 +69,14 @@ fun statusLabelResource(status: TransferStatus): StringResource =
 		TransferStatus.Stopped -> Res.string.status_stopped
 		TransferStatus.Failed -> Res.string.status_failed
 	}
+
+/**
+ * Whole-percent label for a 0..1 fraction. The catalog escapes the sign as `%%` for Android
+ * resources, which Compose resources do not unescape.
+ */
+@Composable
+fun percentLabel(fraction: Float): String =
+	stringResource(Res.string.format_percent, (fraction * 100).toInt()).replace("%%", "%")
 
 @Composable
 fun displayNameForStatus(status: TransferStatus): String =

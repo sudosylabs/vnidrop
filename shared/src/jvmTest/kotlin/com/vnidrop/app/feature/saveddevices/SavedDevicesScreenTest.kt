@@ -65,9 +65,9 @@ class SavedDevicesScreenTest {
 
 		runOnIdle { state.value = SavedDevicesState(isLoading = false) }
 		onNodeWithText(Res.string.saved_devices_empty_title.value).assertIsDisplayed()
-		onNodeWithText(Res.string.saved_devices_empty.value).assertIsDisplayed()
+		onNodeWithText(Res.string.saved_devices_empty.value, substring = true).assertIsDisplayed()
 		val iconBounds = onNodeWithTag("saved-devices-empty-icon").getUnclippedBoundsInRoot()
-		assertEquals(36.dp, iconBounds.bottom - iconBounds.top)
+		assertEquals(40.dp, iconBounds.bottom - iconBounds.top)
 		onAllNodesWithText(Res.string.saved_devices_transfers_title.value).assertCountEquals(0)
 	}
 

@@ -42,17 +42,24 @@ extension TargetedTransferStateModel {
 	}
 }
 
-/// The endpoint ID, shown as secondary diagnostic detail. Truncated in the middle
-/// so both ends stay recognizable, and never used as a device's name.
-struct EndpointIdLabel: View {
+/// A device ID, collapsed by default: people know devices by name, and the ID is
+/// only for support and troubleshooting.
+struct TechnicalDetails: View {
 	let endpointId: String
 
 	var body: some View {
-		Text(L10n.Saved.devicesEndpoint(deviceId: endpointId))
-			.font(.caption2)
-			.foregroundStyle(.tertiary)
-			.lineLimit(1)
-			.truncationMode(.middle)
-			.textSelection(.enabled)
+		DisclosureGroup(String(localized: L10n.Device.technicalDetails)) {
+			VStack(alignment: .leading, spacing: 4) {
+				Text(String(localized: L10n.Device.idLabel))
+					.font(.footnote)
+				Text(verbatim: groupedEndpointId(endpointId))
+					.font(.footnote.monospaced())
+					.textSelection(.enabled)
+			}
+			.frame(maxWidth: .infinity, alignment: .leading)
+			.foregroundStyle(.secondary)
+		}
+		.font(.subheadline)
+		.foregroundStyle(.secondary)
 	}
 }

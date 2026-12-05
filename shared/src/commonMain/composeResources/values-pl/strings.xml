@@ -397,6 +397,7 @@
     <string name="transfer_interrupted_title">Utracono połączenie</string>
     <string name="transfer_interrupted_body">„%1$s” przerwano przy %2$s z %3$s. Transfer zostanie wznowiony, gdy oba urządzenia znów będą online.</string>
     <string name="button_details">Szczegóły</string>
+    <string name="device_technical_details">Szczegóły techniczne</string>
     <string name="send_more_count">+ %1$d więcej</string>
     <string name="field_name">Nazwa</string>
     <string name="drop_target_title">Upuść, aby utworzyć transfer</string>

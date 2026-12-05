@@ -113,6 +113,7 @@
   <data name="device_id_short" xml:space="preserve"><value>ID {deviceId}</value></data>
   <data name="device_model_title" xml:space="preserve"><value>Модель устройства</value></data>
   <data name="device_name_title" xml:space="preserve"><value>Имя устройства</value></data>
+  <data name="device_technical_details" xml:space="preserve"><value>Технические подробности</value></data>
   <data name="drop_target_body" xml:space="preserve"><value>Перед отправкой Вы проверите название и выберете, кто может получить файлы.</value></data>
   <data name="drop_target_title" xml:space="preserve"><value>Отпустите, чтобы создать передачу</value></data>
   <data name="duration_minutes" xml:space="preserve"><value>{minutes} мин</value></data>

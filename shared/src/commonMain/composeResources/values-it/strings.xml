@@ -397,6 +397,7 @@
     <string name="transfer_interrupted_title">Connessione persa</string>
     <string name="transfer_interrupted_body">«%1$s» si è interrotto a %2$s di %3$s. Riprenderà quando entrambi i dispositivi saranno di nuovo online.</string>
     <string name="button_details">Dettagli</string>
+    <string name="device_technical_details">Dettagli tecnici</string>
     <string name="send_more_count">+ altri %1$d</string>
     <string name="field_name">Nome</string>
     <string name="drop_target_title">Rilascia per creare un trasferimento</string>

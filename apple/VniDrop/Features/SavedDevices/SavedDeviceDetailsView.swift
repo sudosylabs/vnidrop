@@ -134,6 +134,10 @@ private struct SavedDeviceDetailsView: View {
 					Text(String(localized: L10n.Saved.devicesApprovalNote))
 				}
 			}
+
+			Section {
+				TechnicalDetails(endpointId: device.endpointId)
+			}
 		}
 		.formStyle(.grouped)
 		.navigationTitle(Text(device.displayName))
@@ -191,12 +195,6 @@ private struct DeviceHeader: View {
 						.foregroundStyle(.secondary)
 						.lineLimit(1)
 				}
-				Text(L10n.Device.idShort(deviceId: device.endpointId))
-					.font(VniType.rowDetail.monospaced())
-					.foregroundStyle(.secondary)
-					.lineLimit(1)
-					.truncationMode(.middle)
-					.textSelection(.enabled)
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 		}

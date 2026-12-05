@@ -115,19 +115,8 @@ private struct ApprovalSheet: View {
 	}
 
 	private var deviceId: some View {
-		HStack(alignment: .firstTextBaseline, spacing: 12) {
-			Text(String(localized: L10n.Device.idLabel))
-			Spacer(minLength: 8)
-			Text(verbatim: groupedEndpointId(request.remoteEndpointId))
-				.font(.subheadline.monospaced())
-				.foregroundStyle(.secondary)
-				.multilineTextAlignment(.trailing)
-				.textSelection(.enabled)
-		}
-		.padding(.horizontal, 16)
-		.frame(minHeight: 48)
-		.background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-		.accessibilityElement(children: .combine)
+		TechnicalDetails(endpointId: request.remoteEndpointId)
+			.padding(.horizontal, 4)
 	}
 
 	private var buttons: some View {

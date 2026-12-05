@@ -8698,6 +8698,20 @@
         "ru": "Подробности"
       }
     },
+    "device_technical_details": {
+      "context": "Collapsed section on a device or receive request that reveals the device ID, for support and troubleshooting.",
+      "translations": {
+        "en": "Technical details",
+        "fr": "Détails techniques",
+        "es": "Detalles técnicos",
+        "it": "Dettagli tecnici",
+        "de": "Technische Details",
+        "pt": "Detalhes técnicos",
+        "pl": "Szczegóły techniczne",
+        "nl": "Technische details",
+        "ru": "Технические подробности"
+      }
+    },
     "approval_requesters_summary": {
       "context": "Requests banner — names the first requesting device and counts the others. {device} = first device name, {count} = number of other devices.",
       "targets": [

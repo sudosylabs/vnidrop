@@ -397,6 +397,7 @@
     <string name="transfer_interrupted_title">Connexion perdue</string>
     <string name="transfer_interrupted_body">« %1$s » a été interrompu à %2$s sur %3$s. Il reprendra quand les deux appareils seront de nouveau en ligne.</string>
     <string name="button_details">Détails</string>
+    <string name="device_technical_details">Détails techniques</string>
     <string name="send_more_count">+ %1$d de plus</string>
     <string name="field_name">Nom</string>
     <string name="drop_target_title">Déposez pour créer un transfert</string>

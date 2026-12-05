@@ -244,11 +244,12 @@ private struct SavedDeviceRow: View {
 				Text(device.displayName)
 					.font(DeviceRowType.title)
 					.lineLimit(1)
-				Text(summary)
-					.font(DeviceRowType.detail)
-					.foregroundStyle(.secondary)
-					.lineLimit(1)
-					.truncationMode(.middle)
+				if let summary {
+					Text(summary)
+						.font(DeviceRowType.detail)
+						.foregroundStyle(.secondary)
+						.lineLimit(1)
+				}
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 			if busy {
@@ -263,11 +264,10 @@ private struct SavedDeviceRow: View {
 	private var waiting: Int { transfers.filter { $0.state == .awaitingApproval }.count }
 	private var needsAction: Bool { interrupted + waiting > 0 }
 
-	/// What needs doing with this device, else its ID: the name alone cannot be
-	/// trusted to tell two installations apart.
-	private var summary: String {
+	/// What needs doing with this device; nothing when all is settled.
+	private var summary: String? {
 		switch (interrupted, waiting) {
-		case (0, 0): return L10n.Device.idShort(deviceId: device.endpointId)
+		case (0, 0): return nil
 		case (let count, 0): return L10n.Saved.devicesInterruptedCount(count: count)
 		case (0, let count): return L10n.Saved.devicesWaitingApprovalCount(count: count)
 		case (let first, let second):

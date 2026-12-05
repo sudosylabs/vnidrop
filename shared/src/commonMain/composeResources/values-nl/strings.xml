@@ -397,6 +397,7 @@
     <string name="transfer_interrupted_title">Verbinding verbroken</string>
     <string name="transfer_interrupted_body">‘%1$s’ is onderbroken bij %2$s van %3$s. Het gaat verder zodra beide apparaten weer online zijn.</string>
     <string name="button_details">Details</string>
+    <string name="device_technical_details">Technische details</string>
     <string name="send_more_count">+ %1$d meer</string>
     <string name="field_name">Naam</string>
     <string name="drop_target_title">Zet neer om een overdracht te maken</string>

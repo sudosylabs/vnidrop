@@ -113,6 +113,7 @@
   <data name="device_id_short" xml:space="preserve"><value>ID {deviceId}</value></data>
   <data name="device_model_title" xml:space="preserve"><value>Modelo do dispositivo</value></data>
   <data name="device_name_title" xml:space="preserve"><value>Nome do dispositivo</value></data>
+  <data name="device_technical_details" xml:space="preserve"><value>Detalhes técnicos</value></data>
   <data name="drop_target_body" xml:space="preserve"><value>Vai rever o nome e quem o pode receber antes de partilhar o que quer que seja.</value></data>
   <data name="drop_target_title" xml:space="preserve"><value>Largue para criar uma transferência</value></data>
   <data name="duration_minutes" xml:space="preserve"><value>{minutes} min</value></data>

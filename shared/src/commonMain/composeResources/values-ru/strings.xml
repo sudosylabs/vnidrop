@@ -397,6 +397,7 @@
     <string name="transfer_interrupted_title">Соединение потеряно</string>
     <string name="transfer_interrupted_body">«%1$s» прервано на %2$s из %3$s. Передача продолжится, когда оба устройства снова будут в сети.</string>
     <string name="button_details">Подробности</string>
+    <string name="device_technical_details">Технические подробности</string>
     <string name="send_more_count">+ ещё %1$d</string>
     <string name="field_name">Название</string>
     <string name="drop_target_title">Отпустите, чтобы создать передачу</string>

@@ -115,9 +115,7 @@ struct NetworkSettings: View {
 
 		if let endpointId = model.state.endpointId, !endpointId.isEmpty {
 			Section {
-				Text(L10n.Approval.endpointId(deviceId: endpointId))
-					.font(.footnote.monospaced())
-					.textSelection(.enabled)
+				TechnicalDetails(endpointId: endpointId)
 			}
 		}
 

@@ -24,6 +24,7 @@ public sealed class AppViewModel : ObservableModel
     public CoreSnapshot? Snapshot { get; private set; }
     public ObservableCollection<TransferItem> Outgoing { get; } = [];
     public ObservableCollection<TransferItem> Incoming { get; } = [];
+    public ObservableCollection<TransferItem> Transfers { get; } = [];
     private readonly TransferEventHistory transferEvents = new();
     public event Action? Updated;
     public event Action? TargetedReceiveChanged;
@@ -131,6 +132,7 @@ public sealed class AppViewModel : ObservableModel
                 Snapshot = snapshot;
                 Sync(Outgoing, snapshot.Transfers.Where(t => t.Direction == InvitationDirection.Send));
                 Sync(Incoming, snapshot.Transfers.Where(t => t.Direction == InvitationDirection.Receive));
+                Sync(Transfers, snapshot.Transfers.Where(t => t.Direction is InvitationDirection.Send or InvitationDirection.Receive));
                 if (artifacts is not null)
                 {
                     foreach (var item in Incoming)

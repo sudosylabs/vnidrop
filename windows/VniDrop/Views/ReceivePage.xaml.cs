@@ -24,6 +24,7 @@ public sealed partial class ReceivePage : ContentDialog
         Heading.Text = Strings.Get("receive_choose_method_title");
         ReceiverName.Text = App.Window.Model.Preferences.Username;
         Destination.Text = App.Window.Model.Preferences.ReceiveDirectory;
+        ToolTipService.SetToolTip(Destination, Destination.Text);
         Opened += async (_, _) =>
         {
             App.Window.Model.Updated += UpdateProgress;
@@ -78,8 +79,9 @@ public sealed partial class ReceivePage : ContentDialog
             inspection = await App.Window.Model.Session.RunAsync(c => c.InspectTicket(ticket));
             TransferTitle.Text = inspection.metadata.transferName;
             Summary.Text = Strings.FileSummary(inspection.metadata.fileCount, inspection.metadata.totalSize);
-            Sender.Text = inspection.metadata.senderName ?? "";
-            Sender.Visibility = string.IsNullOrWhiteSpace(Sender.Text) ? Visibility.Collapsed : Visibility.Visible;
+            var sender = inspection.metadata.senderName;
+            Sender.Text = string.IsNullOrWhiteSpace(sender) ? "" : Strings.Format("saved_devices_transfer_direction_incoming", ("device", sender));
+            Sender.Visibility = Sender.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
         catch (Exception ex) { inspection = null; ShowError(ex); }
         finally

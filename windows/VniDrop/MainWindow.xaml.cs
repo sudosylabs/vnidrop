@@ -120,8 +120,8 @@ public sealed partial class MainWindow : Window
     {
         switch (tag)
         {
-            case "send": NavigateRoot(typeof(TransfersPage), false); break;
-            case "receive": NavigateRoot(typeof(TransfersPage), true); break;
+            case "send": NavigateRoot(typeof(TransfersPage)); break;
+            case "receive": NavigateRoot(typeof(ReceiveHomePage)); break;
             case "devices": NavigateRoot(typeof(DevicesPage)); break;
         }
     }
@@ -170,11 +170,10 @@ public sealed partial class MainWindow : Window
     {
         var item = Navigation.MenuItems[receive ? 1 : 0];
         if (!ReferenceEquals(Navigation.SelectedItem, item)) Navigation.SelectedItem = item;
-        else NavigateRoot(typeof(TransfersPage), receive);
+        else NavigateRoot(receive ? typeof(ReceiveHomePage) : typeof(TransfersPage));
     }
 
-    private void ShowActiveTransfers(object sender, RoutedEventArgs e) =>
-        ShowTransfers(!Model.Outgoing.Any(item => item.CanStop) && Model.Incoming.Any(item => item.CanStop));
+    private void ShowActiveTransfers(object sender, RoutedEventArgs e) => ShowTransfers(false);
 
     public void ShowTransferDetails(TransferItem item) => NavigateTo(typeof(TransferDetailsPage), item);
 
@@ -183,23 +182,28 @@ public sealed partial class MainWindow : Window
         if (!ReferenceEquals(Navigation.SelectedItem, NavDevices)) Navigation.SelectedItem = NavDevices;
         else NavigateRoot(typeof(DevicesPage));
     }
-    public async Task ShowDraftAsync(SavedDevice? receiver = null, IReadOnlyList<DraftSource>? sources = null)
+    public Task ShowDraftAsync(SavedDevice? receiver = null, IReadOnlyList<DraftSource>? sources = null)
     {
-        if (Dialogs.HasActiveDialog || !Model.Ready) return;
-        var dialog = new DraftPage(receiver);
-        if (sources is not null) dialog.Select(sources);
-        await ShowDialogAsync(dialog);
-        if (dialog.Result is ShareResult share && Model.Outgoing.FirstOrDefault(t => t.Transfer.transferId == share.transferId) is { } item)
+        if (Dialogs.HasActiveDialog || !Model.Ready || ContentFrame.Content is DraftPage) return Task.CompletedTask;
+        NavigateTo(typeof(DraftPage), new DraftRequest(receiver, sources));
+        return Task.CompletedTask;
+    }
+
+    public async Task CompleteDraftAsync(object? result)
+    {
+        if (result is ShareResult share && Model.Outgoing.FirstOrDefault(t => t.Transfer.transferId == share.transferId) is { } item)
         {
             ShowTransfers(false);
             ShowTransferDetails(item);
             await new TransferDetailsPageActions(item).ShareAsync();
         }
-        else if (dialog.Result is not null)
+        else if (result is not null)
         {
             Navigation.SelectedItem = NavDevices;
             if (ContentFrame.CurrentSourcePageType != typeof(DevicesPage)) NavigateRoot(typeof(DevicesPage));
         }
+        else if (ContentFrame.CanGoBack) ContentFrame.GoBack();
+        else ShowTransfers(false);
     }
     public async Task ShowReceiveAsync(string? ticket = null) => await ShowDialogAsync(new ReceivePage(ticket));
     public void EnableNavigation(bool enabled)
@@ -441,6 +445,7 @@ public sealed partial class MainWindow : Window
         if (!checkingRequests) await CheckRequestsAsync();
     }
     private void ErrorClosed(InfoBar sender, InfoBarClosedEventArgs args) => Model.ClearError();
+    public Visibility Hidden(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
     private async void RetryStartup(object sender, RoutedEventArgs e) => await StartAsync();
     private async void ResetIdentity(object sender, RoutedEventArgs e)
     {
@@ -452,6 +457,7 @@ public sealed partial class MainWindow : Window
         if (canClose) return;
         args.Cancel = true;
         if (Dialogs.HasActiveDialog) { Dialogs.HideActive(); return; }
+        if (ContentFrame.Content is DraftPage { IsBusy: true } draft) { draft.CancelPreparation(); return; }
         if (closing) return;
         closing = true;
         var preferenceWritesPaused = false;

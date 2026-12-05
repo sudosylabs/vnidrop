@@ -81,6 +81,8 @@ internal fun TransfersHome(
 	onDeleteSentTransfer: (ULong) -> Unit,
 	onDeleteReceivedTransfer: (ULong) -> Unit,
 	modifier: Modifier = Modifier,
+	activeReceiveTransferId: ULong? = null,
+	onOpenReceive: () -> Unit = {},
 ) {
 	val (live, earlier) = transfers.partition { it.status.isLiveStatus() }
 	val row: LazyListScope.(List<Transfer>) -> Unit = { section ->
@@ -100,6 +102,7 @@ internal fun TransfersHome(
 					transfer = transfer,
 					progress = progressForTransfer(events, transfer.transferId),
 					onDelete = { onDeleteReceivedTransfer(transfer.transferId) },
+					onOpen = onOpenReceive.takeIf { transfer.transferId == activeReceiveTransferId },
 				)
 			}
 		}

@@ -219,3 +219,62 @@ pub(super) fn histories_remain_bounded(app: &Rc<App>) {
     app.snapshot.replace(Some(saved));
     app.render();
 }
+
+fn labels(widget: &gtk::Widget, found: &mut Vec<String>) {
+    if let Some(label) = widget.downcast_ref::<gtk::Label>() {
+        found.push(label.label().to_string());
+    }
+    let mut child = widget.first_child();
+    while let Some(widget) = child {
+        labels(&widget, found);
+        child = widget.next_sibling();
+    }
+}
+
+pub(super) fn send_details_layout(app: &Rc<App>) {
+    let mut found = Vec::new();
+    labels(app.details.upcast_ref(), &mut found);
+    assert!(
+        found.contains(&std::format!("● {}", text("status_sharing"))),
+        "A sharing transfer shows its glyph and word: {found:?}"
+    );
+    assert!(found
+        .iter()
+        .any(|label| label.contains(&text("linux_access_approval_short"))));
+    for key in ["linux_show", "linux_save_ellipsis", "linux_stop_sharing"] {
+        assert!(
+            button(&app.details, &|b| b.label().as_deref() == Some(&text(key))).is_some(),
+            "send details must offer {key}"
+        );
+    }
+    let drop = app
+        .window
+        .observe_controllers()
+        .iter::<glib::Object>()
+        .filter_map(|c| c.ok().and_downcast::<gtk::DropTarget>())
+        .next()
+        .unwrap();
+    let zone = app.object::<gtk::Box>("drop_zone");
+    assert!(!zone.is_visible());
+    drop.emit_by_name::<gtk::gdk::DragAction>("enter", &[&10.0f64, &10.0f64]);
+    assert!(
+        zone.is_visible(),
+        "Dragging over the window shows the drop zone"
+    );
+    capture(&app.window, "send-drop-zone");
+    drop.emit_by_name::<()>("leave", &[]);
+    assert!(!zone.is_visible());
+    capture(&app.window, "send-details");
+}
+
+pub(super) fn qr_dialog_layout(app: &Rc<App>) {
+    let dialog = app.window.visible_dialog().unwrap();
+    assert_eq!(dialog.title(), text("linux_scan_to_receive"));
+    let mut found = Vec::new();
+    labels(dialog.upcast_ref(), &mut found);
+    assert!(found.contains(&"Research notes".to_string()));
+    assert!(found.contains(&text("linux_scan_hint")));
+    assert!(button(&dialog, &|b| b.label().as_deref()
+        == Some(&text("linux_save_invitation")))
+    .is_some());
+}

@@ -2,8 +2,8 @@ import SwiftUI
 import SFSafeSymbols
 import CoreImage.CIFilterBuiltins
 
-/// Transfer details + drawer panels, ported from `feature/send/TransferDetails.kt`.
-
+/// An outgoing transfer: what it is, who is receiving it, and what happened.
+/// Invite opens the QR invitation: a sheet on iOS, a popover on macOS.
 struct TransferDetailsView: View {
 	@ObservedObject var model: SendModel
 	let transfer: Transfer
@@ -14,66 +14,62 @@ struct TransferDetailsView: View {
 		transfer.status == .sharing || transfer.status == .importing
 	}
 
-	private var pendingReceivers: Int {
-		model.state.receiverHistory.filter { $0.status == .requested || $0.status == .accepted }.count
-	}
-	private var completedReceivers: Int {
-		model.state.receiverHistory.filter { $0.status == .completed }.count
+	private var activity: [CoreEventModel] {
+		events
+			.filter { $0.transferId == transfer.transferId && $0.isMeaningfulActivity }
+			.sorted { $0.timestamp > $1.timestamp }
 	}
 
 	var body: some View {
 		Form {
+			Section { header }
 			Section {
-				LabeledContent(String(localized: L10n.Metadata.status), value: statusLabel(transfer.status))
-				LabeledContent(String(localized: L10n.Metadata.size), value: formatBytes(transfer.totalSize))
-				LabeledContent(String(localized: L10n.Send.accessTitle), value: accessPolicyLabel(transfer.accessPolicy))
+				receivers
 			} header: {
-				Text(transfer.transferName ?? String(localized: L10n.Send.newTransferTitle))
+				Text(String(localized: L10n.Transfer.receiversTitle))
 			}
-
 			Section {
-				DetailDestination(
-					title: String(localized: L10n.Transfer.activityTitle),
-					description: String(localized: L10n.Transfer.activityDescription),
-					count: events.filter { $0.transferId == transfer.transferId && $0.isMeaningfulActivity }.count,
-					onTap: model.openActivity
-				)
-				DetailDestination(
-					title: String(localized: L10n.Transfer.receiversTitle),
-					description: receiversDescription(pendingReceivers, completedReceivers),
-					count: pendingReceivers + completedReceivers,
-					onTap: model.openReceivers
-				)
-			}
-
-			Section {
-				if isActiveShare {
-					Button(role: .destructive) {
-						showStopConfirmation = true
-					} label: {
-						Label(String(localized: L10n.Send.stopSharing), systemSymbol: .stopCircle)
+				if activity.isEmpty {
+					Text(String(localized: L10n.Transfer.noActivity)).foregroundStyle(.secondary)
+				} else {
+					ForEach(Array(activity.enumerated()), id: \.offset) { _, event in
+						Text(String(localized: event.activityTitleKey))
 					}
 				}
+			} header: {
+				Text(String(localized: L10n.Transfer.activityTitle))
+			}
+			Section {
+				#if os(iOS)
+				if isActiveShare { stopButton }
+				#endif
 				Button(role: .destructive, action: model.requestDeleteTransfer) {
 					Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
 				}
+			} footer: {
+				if isActiveShare { keepOpenFooter }
 			}
 		}
 		.formStyle(.grouped)
-		.navigationTitle(Text(String(localized: L10n.Send.transferDetailsTitle)))
+		.navigationTitle(Text(transfer.displayName))
 		#if os(iOS)
 		.navigationBarTitleDisplayMode(.inline)
-		#endif
 		.toolbar {
-			ToolbarItem(placement: .primaryAction) {
-				Button(action: model.openShare) {
-					Label(String(localized: L10n.Transfer.shareTitle), systemSymbol: .squareAndArrowUp)
+			if isActiveShare {
+				ToolbarItem(placement: .primaryAction) {
+					Button(action: model.openInvite) {
+						Label(String(localized: L10n.Button.invite), systemSymbol: .qrcode)
+					}
 				}
-				.help(String(localized: L10n.Transfer.shareTitle))
 			}
 		}
+		.sheet(isPresented: inviteBinding, onDismiss: model.shareSheetDidDismiss) {
+			TransferInvitationView(model: model, transfer: transfer, onDone: model.closeInvite)
+				.presentationDetents([.large])
+		}
+		#endif
 		.confirmationDialog(
-			Text(String(localized: L10n.Send.stopSharing)),
+			Text(String(localized: L10n.Send.stopSharingTitle)),
 			isPresented: $showStopConfirmation,
 			titleVisibility: .visible
 		) {
@@ -85,131 +81,63 @@ struct TransferDetailsView: View {
 			Text(String(localized: L10n.Send.stopSharingDescription))
 		}
 	}
-}
 
-private func receiversDescription(_ pending: Int, _ completed: Int) -> String {
-	if pending > 0 && completed > 0 {
-		return L10n.Format.separatedPair(
-			first: L10n.Transfer.receiversPending(count: pending),
-			second: L10n.Transfer.receiversCompletedCount(count: completed))
+	private var inviteBinding: Binding<Bool> {
+		Binding(get: { model.state.isInviteOpen }, set: { if !$0 { model.closeInvite() } })
 	}
-	if pending > 0 { return L10n.Transfer.receiversPending(count: pending) }
-	if completed > 0 { return L10n.Transfer.receiversCompletedCount(count: completed) }
-	return String(localized: L10n.Transfer.receiversDescription)
-}
 
-private struct DetailDestination: View {
-	let title: String
-	let description: String
-	let count: Int
-	let onTap: () -> Void
-	var body: some View {
-		Button(action: onTap) {
-			HStack {
-				VStack(alignment: .leading, spacing: 3) {
-					Text(title).foregroundStyle(.primary)
-					Text(description).font(.caption).foregroundStyle(.secondary)
-				}
-				Spacer()
-				if count > 0 {
-					Text(verbatim: "\(count)")
-						.font(.footnote)
-						.foregroundStyle(.secondary)
-				}
-				Image(systemSymbol: .chevronForward)
-					.font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+	private var header: some View {
+		HStack(alignment: .center, spacing: 12) {
+			StatusTile(symbol: transfer.statusSymbol, tone: transfer.statusTone, size: 40)
+			VStack(alignment: .leading, spacing: 2) {
+				Text(transfer.displayName)
+					.font(VniType.titleLarge)
+					.lineLimit(2)
+				Text(L10n.Format.separatedPair(first: statusLabel(transfer.status), second: transfer.detailsSummary))
+					.font(VniType.rowDetail)
+					.foregroundStyle(.secondary)
 			}
-			.contentShape(Rectangle())
-		}
-		.buttonStyle(.plain)
-	}
-}
-
-// MARK: - Detail panels
-
-struct DetailPanelContent: View {
-	@ObservedObject var model: SendModel
-	let transfer: Transfer
-	let panel: TransferDetailPanel
-
-	var body: some View {
-		switch panel {
-		case .activity:
-			TransferActivityPanel(events: model.coreState.events, transferId: transfer.transferId)
-		case .receivers:
-			ReceiverHistoryPanel(
-				receivers: model.state.receiverHistory,
-				loading: model.state.isLoadingReceivers,
-				events: model.coreState.events,
-				transferTotalSize: transfer.totalSize,
-				onCancel: model.cancelReceiver,
-				onAccept: model.acceptReceiver
-			)
-		case .share:
-			TransferSharePanel(model: model, transfer: transfer)
-		}
-	}
-}
-
-private struct PanelContainer<Content: View>: View {
-	let title: String
-	@ViewBuilder let content: () -> Content
-	var body: some View {
-		VStack(alignment: .leading, spacing: 14) {
-			Text(title).font(VniType.titleLarge)
-			content()
-		}
-		.padding(.horizontal, 20).padding(.vertical, 14)
-		.frame(maxWidth: .infinity, alignment: .leading)
-	}
-}
-
-struct TransferActivityPanel: View {
-	let events: [CoreEventModel]
-	let transferId: UInt64
-
-	var body: some View {
-		let visible = events
-			.filter { $0.transferId == transferId && $0.isMeaningfulActivity }
-			.sorted { $0.timestamp > $1.timestamp }
-		PanelContainer(title: String(localized: L10n.Transfer.activityTitle)) {
-			if visible.isEmpty {
-				Text(String(localized: L10n.Transfer.noActivity)).foregroundStyle(Color.secondary)
-			} else {
-				ForEach(Array(visible.enumerated()), id: \.offset) { index, event in
-					if index > 0 { Divider() }
-					Text(String(localized: event.activityTitleKey))
-						.fontWeight(.medium).padding(.vertical, 14)
+			.frame(maxWidth: .infinity, alignment: .leading)
+			#if os(macOS)
+			if isActiveShare {
+				Button(action: model.openInvite) {
+					Label(String(localized: L10n.Button.invite), systemSymbol: .qrcode)
 				}
+				.prominentButtonStyle()
+				.popover(isPresented: inviteBinding, arrowEdge: .bottom) {
+					TransferInvitationView(model: model, transfer: transfer, onDone: nil)
+						// The approval flow waits for this before presenting its sheet.
+						.onDisappear(perform: model.shareSheetDidDismiss)
+				}
+				stopButton
 			}
+			#endif
+		}
+		.padding(.vertical, 4)
+	}
+
+	private var stopButton: some View {
+		Button(role: .destructive) {
+			showStopConfirmation = true
+		} label: {
+			Label(String(localized: L10n.Send.stopSharing), systemSymbol: .stopCircle)
 		}
 	}
-}
 
-struct ReceiverHistoryPanel: View {
-	let receivers: [ReceiverRequestModel]
-	let loading: Bool
-	let events: [CoreEventModel]
-	let transferTotalSize: UInt64
-	let onCancel: (String) -> Void
-	let onAccept: (String) -> Void
-
-	var body: some View {
-		PanelContainer(title: String(localized: L10n.Transfer.receiversTitle)) {
-			if loading {
-				ProgressView().frame(maxWidth: .infinity).padding(40)
-			} else if receivers.isEmpty {
-				Text(String(localized: L10n.Transfer.noReceivers)).foregroundStyle(Color.secondary)
-			} else {
-				ForEach(Array(receivers.enumerated()), id: \.element.id) { index, receiver in
-					if index > 0 { Divider() }
-					ReceiverRow(
-						receiver: receiver,
-						sendProgress: sendProgress(for: receiver),
-						onCancel: onCancel,
-						onAccept: onAccept
-					)
-				}
+	@ViewBuilder
+	private var receivers: some View {
+		if model.state.isLoadingReceivers && model.state.receiverHistory.isEmpty {
+			ProgressView().frame(maxWidth: .infinity)
+		} else if model.state.receiverHistory.isEmpty {
+			Text(String(localized: L10n.Transfer.noReceivers)).foregroundStyle(.secondary)
+		} else {
+			ForEach(model.state.receiverHistory) { receiver in
+				ReceiverRow(
+					receiver: receiver,
+					sendProgress: sendProgress(for: receiver),
+					onCancel: model.cancelReceiver,
+					onAccept: model.acceptReceiver
+				)
 			}
 		}
 	}
@@ -218,9 +146,21 @@ struct ReceiverHistoryPanel: View {
 		switch receiver.status {
 		case .accepted, .requested:
 			return progressForReceiver(events: events, transferId: receiver.transferId,
-									   remoteEndpointId: receiver.progressKey ?? receiver.remoteEndpointId, totalSizeHint: transferTotalSize)
+									   remoteEndpointId: receiver.progressKey ?? receiver.remoteEndpointId,
+									   totalSizeHint: transfer.totalSize)
 		default: return nil
 		}
+	}
+
+	private var keepOpenFooter: some View {
+		#if os(iOS)
+		Text(String(localized: L10n.Apple.keepOpenIos))
+		#else
+		VStack(alignment: .leading, spacing: 2) {
+			Text(String(localized: L10n.Windows.keepOpen))
+			Text(String(localized: L10n.Macos.quitStopsSharing))
+		}
+		#endif
 	}
 }
 
@@ -231,110 +171,48 @@ private struct ReceiverRow: View {
 	let onCancel: (String) -> Void
 	let onAccept: (String) -> Void
 
-	/// Only pending requests can be cancelled per-receiver: the core rejects a
-	/// negative response to an already-accepted request ("...not approved, or it
-	/// was refused"). Interrupting an in-flight receiver needs Stop sharing.
-	private var isCancelable: Bool {
-		receiver.status == .requested
+	/// Only pending requests can be refused per receiver: the core rejects a
+	/// negative response to an already-accepted request. Interrupting an
+	/// in-flight receiver needs Stop sharing.
+	private var isPending: Bool { receiver.status == .requested }
+
+	private var showsProgress: Bool {
+		sendProgress != nil && (receiver.status == .accepted || receiver.status == .requested)
 	}
 
 	var body: some View {
 		let name = receiver.receiverName ?? receiver.receiverDeviceName ?? String(localized: L10n.Transfer.nearbyDevice)
-		let showLive = sendProgress != nil && receiver.status != .completed
-			&& receiver.status != .refused && receiver.status != .expired
-			&& receiver.status != .failed
-		HStack(alignment: .top, spacing: 12) {
-			VStack(alignment: .leading, spacing: 6) {
-				Text(name).font(VniType.bodyLarge).lineLimit(1)
+		HStack(spacing: 12) {
+			StatusTile(symbol: receiver.status.symbol, tone: receiver.status.tone)
+			VStack(alignment: .leading, spacing: 4) {
+				Text(name).font(VniType.rowTitle).lineLimit(1)
 				if let deviceName = receiver.receiverDeviceName, deviceName != name {
-					Text(deviceName).font(VniType.bodySmall).foregroundStyle(Color.secondary)
+					Text(deviceName).font(VniType.rowDetail).foregroundStyle(.secondary)
 				}
-				if showLive, let sendProgress {
-					ProgressRow(labelKey: sendProgress.labelKey, progress: sendProgress.progress, detail: sendProgress.detail, labelText: sendProgress.label)
+				if showsProgress, let sendProgress {
+					ProgressRow(labelKey: sendProgress.labelKey, progress: sendProgress.progress,
+								detail: sendProgress.detail, labelText: sendProgress.label)
 				} else {
 					Text(String(localized: receiver.status.statusTextKey))
-						.font(VniType.bodySmall).fontWeight(.medium)
+						.font(VniType.rowDetail)
 						.foregroundStyle(receiver.status.statusColor(colors))
 				}
 				if let reason = receiver.reason, !reason.isEmpty {
 					Text(receiverReasonUiText(reason).resolved())
-						.font(VniType.bodySmall).foregroundStyle(Color.secondary)
+						.font(VniType.rowDetail).foregroundStyle(.secondary)
 				}
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
-			if isCancelable {
-				VStack(alignment: .trailing, spacing: 8) {
-					Button(role: .destructive) {
-						onCancel(receiver.id)
-					} label: {
-						Text(String(localized: L10n.Button.refuse))
-							.font(VniType.bodySmall)
-					}
-					.buttonStyle(.borderless)
-					.tint(.red)
-					// Fallback approve action, in case the approval modal didn't surface.
-					Button {
-						onAccept(receiver.id)
-					} label: {
-						Text(String(localized: L10n.Button.approve))
-							.font(VniType.bodySmall).fontWeight(.medium)
-							.foregroundStyle(.white)
-							.padding(.horizontal, 16).padding(.vertical, 7)
-							.background(Color.green, in: Capsule())
-					}
-					.buttonStyle(.plain)
-				}
+			if isPending {
+				Button(String(localized: L10n.Button.refuse), role: .destructive) { onCancel(receiver.id) }
+					.buttonStyle(.bordered)
+				// Fallback for when the approval modal did not surface.
+				Button(String(localized: L10n.Button.approve)) { onAccept(receiver.id) }
+					.prominentButtonStyle()
 			}
 		}
-		.frame(maxWidth: .infinity, alignment: .leading)
-		.padding(.vertical, 13)
-	}
-}
-
-struct TransferSharePanel: View {
-	@ObservedObject var model: SendModel
-	let transfer: Transfer
-
-	var body: some View {
-		PanelContainer(title: String(localized: L10n.Transfer.shareTitle)) {
-			switch transfer.invitationPresentation {
-			case .ready(let ticket):
-				let qrImage = QRCode.generate(from: ticket)
-				qrCard(image: qrImage)
-				if qrImage != nil {
-					Text(String(localized: L10n.Transfer.scanQr))
-						.font(VniType.bodySmall).foregroundStyle(Color.secondary)
-						.frame(maxWidth: .infinity)
-				}
-				ShareActionsView(model: model, transfer: transfer, ticket: ticket)
-			case .preparing:
-				Text(String(localized: L10n.Transfer.eventPreparing)).foregroundStyle(Color.secondary)
-			case .unavailable:
-				Text(String(localized: transfer.status == .failed ? L10n.Transfer.eventFailed : L10n.Transfer.eventStopped))
-					.foregroundStyle(Color.secondary)
-			}
-		}
-	}
-
-	private func qrCard(image: Image?) -> some View {
-		ZStack {
-			if let image {
-				image.interpolation(.none).resizable().scaledToFit().padding(14)
-			} else {
-				VStack(spacing: 10) {
-					Image(systemSymbol: .qrcode)
-						.font(.system(size: 36, weight: .medium))
-					Text(String(localized: L10n.Transfer.qrUnavailable))
-						.font(VniType.bodySmall)
-						.multilineTextAlignment(.center)
-				}
-				.foregroundStyle(.black.opacity(0.72))
-				.padding(22)
-			}
-		}
-		.frame(width: 268, height: 268)
-		.background(Color.white, in: RoundedRectangle(cornerRadius: 18))
-		.frame(maxWidth: .infinity)
+		.controlSize(.small)
+		.padding(.vertical, 2)
 	}
 }
 
@@ -416,6 +294,27 @@ extension ReceiverDeliveryStatus {
 		case .completed: return L10n.Transfer.receiverCompleted
 		case .failed: return L10n.Transfer.receiverFailed
 		case .unknown: return L10n.Transfer.receiverUnknown
+		}
+	}
+
+	var symbol: SFSymbol {
+		switch self {
+		case .requested: return .personCropCircleBadgeQuestionmark
+		case .accepted: return .arrowUp
+		case .completed: return .checkmark
+		case .refused, .expired: return .nosign
+		case .failed: return .xmark
+		case .unknown: return .person
+		}
+	}
+
+	var tone: PillTone {
+		switch self {
+		case .requested: return .warning
+		case .accepted: return .brand
+		case .completed: return .success
+		case .refused, .expired, .failed: return .destructive
+		case .unknown: return .neutral
 		}
 	}
 

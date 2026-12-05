@@ -266,6 +266,19 @@ public class PresentationTests
     }
 
     [Fact]
+    public void ActiveCountIncludesOnlyRunningInvitationAndDirectTransfers()
+    {
+        var transfers = new[] { "importing", "sharing", "receiving", "done", "cancelled", "stopped", "failed", "unknown" }
+            .Select((status, index) => new InvitationTransfer(Stored((ulong)index, status)))
+            .ToArray();
+        var targeted = Enum.GetValues<TargetedTransferState>()
+            .Select(state => Targeted(state.ToString(), state))
+            .ToArray();
+        Assert.Equal(3 + 6, TransferPresentation.ActiveCount(transfers, targeted));
+        Assert.Equal(0, TransferPresentation.ActiveCount([], []));
+    }
+
+    [Fact]
     public async Task ForcedRefreshWaitsForAnOverlappingRefresh()
     {
         var gate = new RefreshGate();

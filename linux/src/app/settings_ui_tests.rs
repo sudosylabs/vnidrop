@@ -228,26 +228,37 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
             )
         })
         .unwrap();
-    app.preferences.borrow_mut().receive_directory = source;
+    app.preferences.borrow_mut().receive_directory = source.clone();
     app.review_saved_invitation(share.ticket);
     until("receive review", || app.window.visible_dialog().is_some());
     let review = app.window.visible_dialog().unwrap();
     render_window(&app.window);
+    assert_eq!(review.title(), text("linux_receive_transfer"));
     let name = entry(&review, &text("field_username")).unwrap();
     name.set_text("Edited receiver");
-    activate_button(&review, "button_receive_files");
-    until("invalid destination leaves review editable", || {
-        button(&review, &|b| {
-            b.label().as_deref() == Some(&text("button_receive_files"))
-        })
-        .unwrap()
-        .is_sensitive()
+    let receive = button(&review, &|b| {
+        b.label().as_deref() == Some(&text("button_receive"))
+    })
+    .unwrap();
+    let destination = action_row(&review, &source.display().to_string()).unwrap();
+    until("invalid destination explained", || {
+        destination.has_css_class("error")
     });
-    assert!(app.window.visible_dialog().is_some());
+    assert_eq!(
+        destination.subtitle().as_deref(),
+        Some(std::format!("✕ {}", text("linux_folder_not_writable")).as_str())
+    );
+    assert!(
+        !receive.is_sensitive(),
+        "an unwritable folder cannot receive"
+    );
+    assert!(action_row(&review, &text("linux_reset_receive_folder"))
+        .unwrap()
+        .is_visible());
     assert_eq!(name.text(), "Edited receiver");
     assert!(app.receive_drafts.borrow().is_empty());
     capture(&app.window, "receive-review-invalid-destination");
-    review.close();
+    activate_button(&review, "button_cancel");
     until("receive review closed", || {
         app.window.visible_dialog().is_none()
     });

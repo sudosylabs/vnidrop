@@ -55,6 +55,7 @@ import com.vnidrop.app.ui.components.tonalColors
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.state.displayNameForStatus
+import com.vnidrop.app.ui.state.percentLabel
 import com.vnidrop.app.ui.state.formatBytes
 import com.vnidrop.app.ui.state.progressForReceiver
 import org.jetbrains.compose.resources.pluralStringResource
@@ -64,7 +65,6 @@ import vnidrop.shared.generated.resources.button_back
 import vnidrop.shared.generated.resources.button_delete_transfer
 import vnidrop.shared.generated.resources.button_invite
 import vnidrop.shared.generated.resources.button_more_actions
-import vnidrop.shared.generated.resources.format_percent
 import vnidrop.shared.generated.resources.progress_sending_to_count
 import vnidrop.shared.generated.resources.send_new_transfer_title
 import vnidrop.shared.generated.resources.send_stop_sharing
@@ -205,7 +205,7 @@ private fun ReceiversCard(transfer: Transfer, receivers: List<ReceiverRequestMod
 						)
 						val fraction = progress?.progress
 						Text(
-							listOfNotNull(status, progress?.detail, fraction?.let { stringResource(Res.string.format_percent, (it * 100).toInt()) }).joinToString(" · "),
+							listOfNotNull(status, progress?.detail, fraction?.let { percentLabel(it) }).joinToString(" · "),
 							style = MaterialTheme.typography.bodyMedium,
 							color = MaterialTheme.colorScheme.onSurfaceVariant,
 						)

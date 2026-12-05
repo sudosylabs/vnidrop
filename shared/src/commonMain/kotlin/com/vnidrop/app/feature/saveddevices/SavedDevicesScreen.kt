@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,7 +29,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.ui.components.SecondaryButton
+import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.navigation.LocalPageActive
@@ -68,8 +71,13 @@ internal fun SavedDevicesScreen(
 	onSaveLabel: () -> Unit,
 	onClearLabel: () -> Unit,
 	onDismissLabel: () -> Unit,
+	onDeviceShown: () -> Unit = {},
 ) {
 	var selectedDeviceId by remember { mutableStateOf<String?>(null) }
+	LaunchedEffect(state.requestedPeerId) {
+		state.requestedPeerId?.let { selectedDeviceId = it; onDeviceShown() }
+	}
+	val android = LocalUiPlatform.current == UiPlatform.Android
 	val selectedDevice = state.savedDevices.firstOrNull { it.endpointId == selectedDeviceId }
 	val hasContent = state.eligibilities.isNotEmpty() || state.pendingRelationships.isNotEmpty() ||
 		state.savedDevices.isNotEmpty() || state.targetedTransfers.isNotEmpty() ||
@@ -87,6 +95,17 @@ internal fun SavedDevicesScreen(
 		when {
 			state.isLoading && !hasContent -> SavedDevicesLoading(Modifier.weight(1f))
 			state.loadFailed && !hasContent -> SavedDevicesLoadFailure(onRetry, Modifier.weight(1f))
+			android -> AndroidSavedDevicesList(
+				state = state,
+				onRetry = onRetry,
+				onRememberEligible = onRememberEligible,
+				onDeclineEligible = onDeclineEligible,
+				onAcceptIncoming = onAcceptIncoming,
+				onDeclineIncoming = onDeclineIncoming,
+				onAcceptOffer = onAcceptOffer,
+				onDeclineOffer = onDeclineOffer,
+				onOpenDevice = { selectedDeviceId = it },
+			)
 			windowClass == WindowClass.Desktop -> DesktopSavedDevicesHub(
 				state = state,
 				onRetry = onRetry,
@@ -112,7 +131,22 @@ internal fun SavedDevicesScreen(
 		}
 	}
 	if (selectedDevice != null && LocalPageActive.current) {
-		SavedDeviceDetailsDrawer(
+		if (android) AndroidSavedDeviceDetails(
+			device = selectedDevice,
+			transfers = state.targetedTransfers.filter { it.peerEndpointId == selectedDevice.endpointId },
+			busy = selectedDevice.endpointId in state.busyPeerIds,
+			busyTransferIds = state.busyTransferIds,
+			pullingTransferIds = state.pullingTransferIds,
+			onDismiss = { selectedDeviceId = null },
+			onSend = {
+				selectedDeviceId = null
+				onSend(selectedDevice.endpointId)
+			},
+			onOpenLabel = { onOpenLabel(selectedDevice.endpointId) },
+			onForget = { onForget(selectedDevice.endpointId) },
+			onBlock = { onBlock(selectedDevice.endpointId) },
+			onTransferAction = onTransferAction,
+		) else SavedDeviceDetailsDrawer(
 			device = selectedDevice,
 			transfers = state.targetedTransfers.filter { it.peerEndpointId == selectedDevice.endpointId },
 			busy = selectedDevice.endpointId in state.busyPeerIds,

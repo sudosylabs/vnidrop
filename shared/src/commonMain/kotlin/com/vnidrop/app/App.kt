@@ -41,6 +41,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vnidrop.app.core.TargetedTransferStateModel
 import com.vnidrop.app.core.rememberReceiveFolderPicker
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vnidrop.app.core.rememberPickedShareSourceAdapter
@@ -255,6 +256,11 @@ fun App(
 								savedDevices = savedDevicesState.savedDevices,
 								onSendToDevice = { device -> targetedDraftViewModel.openTargeted(device, unnamedDeviceName) },
 								onChangeReceiveFolder = if (settingsState.supportsCustomReceiveFolders) receiveFolderPicker::pickFolder else null,
+								interruptedTransfers = savedDevicesState.targetedTransfers.filter { it.state == TargetedTransferStateModel.Interrupted },
+								onInterruptedDetails = { peer ->
+									savedDevicesViewModel.showDevice(peer)
+									appViewModel.selectDestination(AppDestination.SavedDevices)
+								},
 								onTransferCreated = { creation ->
 									if (creation.awaitsRemoteApproval) settingsViewModel.promptForBackgroundNotifications()
 								},

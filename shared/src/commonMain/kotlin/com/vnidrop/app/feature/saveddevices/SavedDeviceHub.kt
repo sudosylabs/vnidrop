@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,7 +31,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.core.DeviceRelationshipModel
 import com.vnidrop.app.core.DeviceRelationshipStateModel
 import com.vnidrop.app.core.PairingEligibilityModel
@@ -44,7 +42,6 @@ import com.vnidrop.app.ui.components.SecondaryButton
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.navigation.LocalRootScaffold
-import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.theme.LocalVniDropColors
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.Res
@@ -328,15 +325,6 @@ private fun SavedDeviceSection(state: SavedDevicesState, onOpenDevice: (String) 
 
 @Composable
 private fun SavedDeviceRow(device: SavedDeviceModel, busy: Boolean, onOpen: () -> Unit) {
-	if (LocalUiPlatform.current == UiPlatform.Android) {
-		ListItem(
-			modifier = Modifier.testTag("saved-device-${device.endpointId}").clickable(onClick = onOpen),
-			headlineContent = { Text(device.displayName(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-			leadingContent = { PlatformIcon(AppIcon.Device, null) },
-			trailingContent = { if (busy) CircularProgressIndicator(Modifier.size(24.dp)) else PlatformIcon(AppIcon.ChevronRight, null) },
-		)
-		return
-	}
 	val colors = LocalVniDropColors.current
 	Row(
 		modifier = Modifier

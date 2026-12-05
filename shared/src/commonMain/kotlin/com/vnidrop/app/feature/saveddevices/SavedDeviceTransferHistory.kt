@@ -204,7 +204,7 @@ private fun TransferActions(
 	}
 }
 
-private fun TargetedTransferStateModel.labelResource(): StringResource = when (this) {
+internal fun TargetedTransferStateModel.labelResource(): StringResource = when (this) {
 	TargetedTransferStateModel.Preparing -> Res.string.status_preparing
 	TargetedTransferStateModel.Offering -> Res.string.status_offering
 	TargetedTransferStateModel.AwaitingApproval -> Res.string.status_awaiting_approval

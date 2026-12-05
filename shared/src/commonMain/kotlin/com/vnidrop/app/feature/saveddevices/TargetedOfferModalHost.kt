@@ -16,6 +16,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import vnidrop.shared.generated.resources.transfer_file_count
+import org.jetbrains.compose.resources.pluralStringResource
+import com.vnidrop.app.ui.state.formatBytes
+import com.vnidrop.app.ui.platform.LocalUiPlatform
+import com.vnidrop.app.ui.components.emphasizedValueText
+import com.vnidrop.app.core.PendingTargetedOfferModel
+import com.vnidrop.app.UiPlatform
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +60,10 @@ fun TargetedOfferModalHost(
 	val colors = LocalVniDropColors.current
 	val device = state.currentSenderDisplayName?.takeIf(String::isNotBlank)
 		?: shortEndpoint(offer.senderEndpointId)
+	if (LocalUiPlatform.current == UiPlatform.Android) {
+		AndroidOfferDialog(offer, device, busy, onAccept, onDecline, showNotificationPrompt, onEnableNotifications)
+		return
+	}
 	Dialog(
 		onDismissRequest = {},
 		properties = DialogProperties(
@@ -126,6 +141,40 @@ fun TargetedOfferModalHost(
 			}
 		}
 	}
+}
+
+/** Nothing downloads before Receive, so the dialog cannot be dismissed by tapping outside. */
+@Composable
+private fun AndroidOfferDialog(
+	offer: PendingTargetedOfferModel,
+	device: String,
+	busy: Boolean,
+	onAccept: (String) -> Unit,
+	onDecline: (String) -> Unit,
+	showNotificationPrompt: Boolean,
+	onEnableNotifications: () -> Unit,
+) {
+	val name = offer.transferName.ifBlank { stringResource(Res.string.saved_devices_unnamed) }
+	val body = stringResource(Res.string.offer_body, device, name)
+	AlertDialog(
+		onDismissRequest = {},
+		properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+		icon = { PlatformIcon(AppIcon.Download, contentDescription = null) },
+		title = { Text(stringResource(Res.string.offer_title), textAlign = TextAlign.Center) },
+		text = {
+			Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+				Text(emphasizedValueText(body, device))
+				val count = offer.fileCount.coerceAtMost(Int.MAX_VALUE.toULong()).toInt()
+				Text(
+					"${pluralStringResource(Res.plurals.transfer_file_count, count, count)} · ${formatBytes(offer.totalSize)}",
+					style = MaterialTheme.typography.bodySmall,
+				)
+				if (showNotificationPrompt) NotificationEnableCallout(onEnable = onEnableNotifications)
+			}
+		},
+		dismissButton = { TextButton(onClick = { onDecline(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_decline)) } },
+		confirmButton = { Button(onClick = { onAccept(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_accept)) } },
+	)
 }
 
 private fun shortEndpoint(endpointId: String): String =

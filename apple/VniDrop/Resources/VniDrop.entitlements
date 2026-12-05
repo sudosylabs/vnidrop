@@ -16,5 +16,16 @@
 	<true/>
 	<key>com.apple.security.network.server</key>
 	<true/>
+	<!-- The Rust core keeps the device identity in the data-protection Keychain,
+	     which answers only to a process with a keychain access group. A store
+	     profile supplies the application identifier, but a development-signed Mac
+	     build has none, so without this group every SecItem call fails with
+	     errSecMissingEntitlement and the app stops at "Device identity
+	     unavailable". The group equals the application identifier, so items
+	     written by store builds stay readable. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	</array>
 </dict>
 </plist>

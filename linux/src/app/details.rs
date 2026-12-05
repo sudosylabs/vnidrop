@@ -13,14 +13,6 @@ use super::{
     App,
 };
 
-pub(super) struct TransferRow {
-    key: (u64, String),
-    row: adw::ActionRow,
-    spinner: gtk::Spinner,
-    icon: gtk::Image,
-    bar: gtk::ProgressBar,
-}
-
 impl App {
     pub(super) fn render(self: &Rc<Self>) {
         if self.reconfiguring.get() {
@@ -55,20 +47,6 @@ impl App {
                 .filter(|expiry| *expiry > glib::real_time() / 1000)
                 .min(),
         );
-        let attention = snapshot
-            .devices
-            .list(glib::real_time() / 1000)
-            .iter()
-            .filter(|d| d.needs_attention())
-            .count()
-            + snapshot.offers.len();
-        self.object::<gtk::Label>("device_requests_title")
-            .set_label(&format(
-                "linux_device_attention",
-                &[("count", &attention.to_string())],
-            ));
-        self.object::<gtk::Revealer>("device_requests")
-            .set_reveal_child(attention != 0);
         if let Some(history) = self.targeted_history.borrow().as_ref() {
             history.render(self);
         }
@@ -76,145 +54,13 @@ impl App {
         if let Some(devices) = devices {
             devices.render(self);
         }
-        let pending = snapshot
-            .requests
-            .iter()
-            .filter(|request| request.delivery == ReceiverStatus::Requested)
-            .count();
-        self.object::<gtk::Label>("requests_title")
-            .set_label(&format(
-                "linux_transfer_attention",
-                &[("count", &pending.to_string())],
-            ));
-        self.object::<gtk::Revealer>("requests")
-            .set_reveal_child(pending != 0);
-        self.object::<gtk::Revealer>("attention")
-            .set_reveal_child(pending != 0 || attention != 0);
         self.object::<gtk::Stack>("root")
             .set_visible_child_name(if self.showing_devices.get() {
                 "devices"
-            } else if snapshot.transfers.is_empty() {
-                "welcome"
             } else {
                 "main"
             });
-        let keys: Vec<_> = snapshot
-            .transfers
-            .iter()
-            .map(|t| (t.transfer_id, t.direction.clone()))
-            .collect();
-        if self
-            .rows
-            .borrow()
-            .iter()
-            .map(|row| &row.key)
-            .ne(keys.iter())
-        {
-            while let Some(child) = self.list.first_child() {
-                self.list.remove(&child);
-            }
-            let mut rows = self.rows.borrow_mut();
-            rows.clear();
-            for key in keys {
-                let row = adw::ActionRow::builder()
-                    .activatable(true)
-                    .title_lines(1)
-                    .subtitle_lines(2)
-                    .build();
-                let icon = gtk::Image::from_icon_name(if key.1 == "send" {
-                    "go-up-symbolic"
-                } else {
-                    "go-down-symbolic"
-                });
-                icon.set_pixel_size(32);
-                row.add_prefix(&icon);
-                let spinner = gtk::Spinner::new();
-                row.add_suffix(&spinner);
-                let bar = gtk::ProgressBar::builder()
-                    .width_request(80)
-                    .valign(gtk::Align::Center)
-                    .build();
-                row.add_suffix(&bar);
-                self.list.append(&row);
-                rows.push(TransferRow {
-                    key,
-                    row,
-                    spinner,
-                    icon,
-                    bar,
-                });
-            }
-        }
-        for (row, transfer) in self.rows.borrow().iter().zip(&snapshot.transfers) {
-            if row.key.1 == "send" {
-                if let Some(texture) = self.previews.borrow().get(&row.key.0) {
-                    row.icon.set_paintable(Some(texture));
-                } else {
-                    row.icon.set_icon_name(Some("go-up-symbolic"));
-                }
-            }
-            row.row.set_title(&glib::markup_escape_text(
-                transfer
-                    .transfer_name
-                    .as_deref()
-                    .unwrap_or(&text("receive_unknown_transfer")),
-            ));
-            let live = progress::for_transfer(&snapshot.events, transfer).or_else(|| {
-                (transfer.role == InvitationDirection::Send
-                    && transfer.lifecycle == InvitationStatus::Sharing)
-                    .then(|| {
-                        snapshot
-                            .requests
-                            .iter()
-                            .filter(|request| request.transfer_id == transfer.transfer_id)
-                            .find_map(|request| {
-                                progress::for_receiver(
-                                    &snapshot.events,
-                                    request,
-                                    transfer.total_size,
-                                )
-                            })
-                    })
-                    .flatten()
-            });
-            row.row
-                .set_subtitle(&glib::markup_escape_text(&std::format!(
-                    "{} · {} · {}",
-                    text(
-                        live.as_ref()
-                            .map(|progress| progress.label)
-                            .unwrap_or_else(|| presentation::status_key(transfer.lifecycle))
-                    ),
-                    format(
-                        "transfer_file_count",
-                        &[("count", &transfer.file_count.to_string())]
-                    ),
-                    glib::format_size(transfer.total_size)
-                )));
-            let fraction = live.as_ref().and_then(progress::Progress::fraction);
-            row.bar.set_visible(fraction.is_some());
-            row.bar.set_fraction(fraction.unwrap_or(0.0));
-            row.bar
-                .update_property(&[gtk::accessible::Property::Label(&row.row.title())]);
-            let busy = fraction.is_none()
-                && (matches!(
-                    transfer.lifecycle,
-                    InvitationStatus::Importing | InvitationStatus::Receiving
-                ) || live
-                    .as_ref()
-                    .is_some_and(|progress| progress.label != "progress_interrupted"));
-            row.spinner.set_visible(busy);
-            row.spinner.set_spinning(busy);
-            if self.selected.borrow().as_ref() == Some(&row.key) {
-                self.list.select_row(Some(&row.row));
-            }
-        }
-        self.object::<gtk::Stack>("list_stack")
-            .set_visible_child_name(if snapshot.transfers.is_empty() {
-                "empty"
-            } else {
-                "list"
-            });
+        self.render_sidebar(snapshot);
         self.render_details();
         let qr = self.qr.borrow().clone();
         if let Some(qr) = qr {
@@ -284,8 +130,10 @@ impl App {
                     .collect::<Vec<_>>(),
             ))
             .unwrap()
-        } else {
+        } else if snapshot.as_ref().is_some_and(|s| !s.transfers.is_empty()) {
             "empty".into()
+        } else {
+            "drop".into()
         };
         if *self.detail_fingerprint.borrow() == fingerprint {
             return;
@@ -305,10 +153,15 @@ impl App {
             self.details.remove(&child);
         }
         let Some(transfer) = transfer else {
+            let (title, body) = if *self.detail_fingerprint.borrow() == "drop" {
+                ("linux_drop_title", "linux_drop_hint")
+            } else {
+                ("linux_select_transfer", "linux_select_transfer_body")
+            };
             self.details.append(
                 &adw::StatusPage::builder()
-                    .title(text("linux_select_transfer"))
-                    .description(text("linux_select_transfer_body"))
+                    .title(text(title))
+                    .description(text(body))
                     .icon_name("folder-download-symbolic")
                     .vexpand(true)
                     .build(),

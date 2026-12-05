@@ -392,12 +392,7 @@ fn native_draft_approval_receive_and_shutdown() {
     app.initialize();
     until("initial snapshot", || app.snapshot.borrow().is_some());
     widget_tests::early_close(&app);
-    assert_eq!(
-        app.object::<gtk::Stack>("root")
-            .visible_child_name()
-            .as_deref(),
-        Some("welcome")
-    );
+    navigation_tests::empty_shell_and_shortcuts(&app);
 
     let source = root.path().join("résumé.txt");
     std::fs::write(&source, b"GTK approval verified bytes").unwrap();
@@ -556,6 +551,7 @@ fn native_draft_approval_receive_and_shutdown() {
         app.selected.borrow().as_ref(),
         Some(&(transfer.transfer_id, "send".into()))
     );
+    navigation_tests::sidebar_lists_active_transfer(&app, transfer.transfer_id);
 
     app.show_qr(transfer.transfer_id);
     until("QR ready", || {
@@ -1007,6 +1003,7 @@ fn native_draft_approval_receive_and_shutdown() {
 
     app.window.set_default_size(390, 700);
     until("narrow navigation", || app.split.is_collapsed());
+    assert_eq!(app.sidebar.mode(), adw::SidebarMode::Page);
     application
         .style_manager()
         .set_color_scheme(adw::ColorScheme::ForceDark);

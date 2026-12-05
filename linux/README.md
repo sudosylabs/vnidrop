@@ -46,8 +46,11 @@ target/debug/vnidrop-gnome --profile /tmp/vnidrop-gnome-trial invitation.vnd
 
 ## Included
 
-- Empty state and transfer history, with a split view that becomes back/forward
-  navigation on narrow windows.
+- An `AdwSidebar` with Active, Earlier and Devices sections beside the transfer
+  details. Transfer requests appear in a card above it. The split view becomes
+  back/forward navigation on narrow windows, where the sidebar switches to page mode.
+  The primary menu lists Send Files, Send Folder, Open Invitation, Preferences,
+  Report a Bug, Keyboard Shortcuts (`AdwShortcutsDialog`), About and Quit.
 - An editable invitation draft with native file/folder pickers and drag and drop;
   add, replace, remove or clear sources; automatic transfer names, editable sender
   name and approval/public access mode. Cancelled pickers and failed preparation
@@ -64,7 +67,7 @@ target/debug/vnidrop-gnome --profile /tmp/vnidrop-gnome-trial invitation.vnd
   scrollable dialogs. QR invitations keep their white background square.
 - Devices: remember/decline after a completed transfer, explicit incoming consent,
   outgoing pending state, local labels, forget, block and unblock. Open from the
-  device icon or application menu. Devices has a persistent list/detail page, with
+  sidebar's Devices section. Devices has a persistent list/detail page, with
   back navigation on narrow windows and a single full-page empty state. The header's
   Manage device action opens label, forget, block and unblock controls in a dialog.
   Review opens the pending decision and outlines its complete receiver/device card.

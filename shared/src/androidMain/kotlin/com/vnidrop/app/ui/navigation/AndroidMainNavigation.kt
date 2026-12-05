@@ -3,7 +3,9 @@ package com.vnidrop.app.ui.navigation
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -13,9 +15,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.ui.icons.AppIcon
@@ -34,7 +39,8 @@ internal actual fun AndroidMainNavigation(
 	swipeEnabled: Boolean,
 	onBack: (() -> Unit)?,
 	onSelected: (AppDestination) -> Unit,
-	floatingAction: @Composable () -> Unit,
+	topBarActions: @Composable RowScope.() -> Unit,
+	railHeader: @Composable ColumnScope.() -> Unit,
 	snackbarHost: @Composable () -> Unit,
 	content: @Composable (AppDestination) -> Unit,
 ) {
@@ -42,22 +48,35 @@ internal actual fun AndroidMainNavigation(
 	BoxWithConstraints(Modifier.fillMaxSize()) {
 		val rail = maxWidth >= 600.dp
 		Row(Modifier.fillMaxSize()) {
-			if (rail && showNavigation) AppSidebarNavigation(selected, NavigationStyle.AndroidRail, onSelected)
+			if (rail && showNavigation) AppSidebarNavigation(selected, NavigationStyle.AndroidRail, onSelected, railHeader = railHeader)
 			Scaffold(
 				modifier = Modifier.weight(1f),
 				containerColor = MaterialTheme.colorScheme.surface,
 				topBar = {
 					if (showTopBar) TopAppBar(
-						title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+						title = {
+							Text(
+								title,
+								modifier = Modifier.semantics { heading() },
+								// Root destinations carry a headline title; nested pages use the standard bar title.
+								style = if (onBack == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+								maxLines = 1,
+								overflow = TextOverflow.Ellipsis,
+							)
+						},
 						navigationIcon = {
 							if (onBack != null) IconButton(onClick = onBack) {
 								PlatformIcon(AppIcon.ArrowBack, stringResource(Res.string.button_back))
 							}
 						},
+						actions = topBarActions,
+						colors = TopAppBarDefaults.topAppBarColors(
+							containerColor = MaterialTheme.colorScheme.surface,
+							scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+						),
 					)
 				},
 				bottomBar = { if (!rail && showNavigation) AppBottomNavigation(selected, onSelected) },
-				floatingActionButton = floatingAction,
 				snackbarHost = snackbarHost,
 			) { insets ->
 				Box(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) {

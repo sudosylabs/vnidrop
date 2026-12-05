@@ -41,7 +41,6 @@ fun AppShell(
 	showNavigation: Boolean = true,
 	onDestinationSelected: (AppDestination) -> Unit,
 	overlay: @Composable BoxScope.() -> Unit = {},
-	floatingAction: (@Composable BoxScope.() -> Unit)? = null,
 	content: @Composable () -> Unit,
 ) {
 	val colors = LocalVniDropColors.current
@@ -60,7 +59,6 @@ fun AppShell(
 				onDestinationSelected = onDestinationSelected,
 				showNavigation = showNavigation,
 				overlay = overlay,
-				floatingAction = floatingAction,
 				content = content,
 			)
 		} else {
@@ -71,7 +69,6 @@ fun AppShell(
 				useNativeWindowBackdrop = useNativeWindowBackdrop,
 				onDestinationSelected = onDestinationSelected,
 				overlay = overlay,
-				floatingAction = floatingAction,
 				content = content,
 			)
 		}
@@ -86,7 +83,6 @@ private fun WideShell(
 	useNativeWindowBackdrop: Boolean,
 	onDestinationSelected: (AppDestination) -> Unit,
 	overlay: @Composable BoxScope.() -> Unit,
-	floatingAction: (@Composable BoxScope.() -> Unit)?,
 	content: @Composable () -> Unit,
 ) {
 	val colors = LocalVniDropColors.current
@@ -122,8 +118,7 @@ private fun WideShell(
 				.background(colors.backgroundDashCanvas),
 		) {
 			content()
-			floatingAction?.invoke(this)
-			Box(Modifier.fillMaxSize().padding(bottom = if (floatingAction == null) 0.dp else 72.dp)) { overlay() }
+			Box(Modifier.fillMaxSize()) { overlay() }
 		}
 	}
 }
@@ -134,7 +129,6 @@ private fun PhoneShell(
 	onDestinationSelected: (AppDestination) -> Unit,
 	showNavigation: Boolean,
 	overlay: @Composable BoxScope.() -> Unit,
-	floatingAction: (@Composable BoxScope.() -> Unit)?,
 	content: @Composable () -> Unit,
 ) {
 	Scaffold(
@@ -146,7 +140,6 @@ private fun PhoneShell(
 				onDestinationSelected = onDestinationSelected,
 			)
 		},
-		floatingActionButton = { floatingAction?.let { Box(content = it) } },
 		snackbarHost = { Box(content = overlay) },
 	) { padding ->
 		Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) { content() }

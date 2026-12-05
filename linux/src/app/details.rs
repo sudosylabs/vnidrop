@@ -45,18 +45,29 @@ impl App {
         if let Some(history) = self.targeted_history.borrow().as_ref() {
             history.render(self);
         }
-        let devices = self.devices.borrow().clone();
-        if let Some(devices) = devices {
-            devices.render(self);
-        }
         self.object::<gtk::Stack>("root")
-            .set_visible_child_name(if self.showing_devices.get() {
+            .set_visible_child_name("main");
+        self.render_sidebar(snapshot);
+        let devices = self
+            .devices
+            .borrow()
+            .clone()
+            .filter(|_| self.showing_devices.get());
+        self.object::<gtk::Stack>("content_stack")
+            .set_visible_child_name(if devices.is_some() {
                 "devices"
             } else {
-                "main"
+                "transfer"
             });
-        self.render_sidebar(snapshot);
-        self.render_details();
+        if let Some(devices) = devices {
+            self.object::<adw::Banner>("failure_banner")
+                .set_revealed(false);
+            devices.render(self);
+        } else {
+            self.object::<gtk::Button>("manage_device")
+                .set_visible(false);
+            self.render_details();
+        }
         let qr = self.qr.borrow().clone();
         if let Some(qr) = qr {
             qr.refresh(snapshot);

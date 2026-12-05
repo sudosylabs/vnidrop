@@ -80,7 +80,8 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     }
     app.review_device_request();
     let view = app.devices.borrow().clone().unwrap();
-    assert!(view.split.is_collapsed());
+    assert!(app.split.is_collapsed());
+    assert!(app.split.shows_content());
     assert_eq!(view.selected.borrow().as_deref(), Some(peer));
     let allow = view
         .editor
@@ -94,7 +95,7 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     assert_review_visible(app, &allow);
     assert!(app.window.visible_dialog().is_none());
     capture(&app.window, "review-device-narrow");
-    view.split.set_show_content(false);
+    app.split.set_show_content(false);
     render_window(&app.window);
     assert_eq!(view.selected.borrow().as_deref(), Some(peer));
     capture(&app.window, "devices-list-narrow");
@@ -102,19 +103,64 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     assert_review_visible(app, &allow);
     app.window.set_default_size(1080, 700);
     until("wide review route", || app.window.width() > 900);
-    assert!(!view.split.is_collapsed());
+    assert!(!app.split.is_collapsed());
     app.review_device_request();
     assert_review_visible(app, &allow);
     capture(&app.window, "devices-page-wide");
+    assert!(
+        action_row(&view.details, &vnidrop_gnome::devices::grouped_id(peer)).is_some(),
+        "the device page shows its grouped identity"
+    );
+    assert!(button(&view.details, &|b| b.label().as_deref()
+        == Some(&text("button_copy")))
+    .is_some());
+    assert_eq!(
+        app.object::<adw::WindowTitle>("detail_title").title(),
+        text("saved_devices_unnamed")
+    );
+    view.show_overview(app, false);
+    render_window(&app.window);
+    assert!(view.selected.borrow().is_none());
+    let review = app
+        .sidebar_entries
+        .borrow()
+        .iter()
+        .find(|(_, entry)| matches!(entry, super::super::sidebar::Entry::ReviewDevices))
+        .map(|(item, _)| item.index())
+        .expect("Devices to review in the sidebar");
+    assert_eq!(app.sidebar.selected(), review);
+    let allow = button(&view.details, &|b| {
+        b.label().as_deref() == Some(&text("pairing_allow_confirm"))
+    })
+    .expect("overview offers inline decisions");
+    assert!(allow.has_css_class("suggested-action"));
+    assert!(button(&view.details, &|b| {
+        b.label().as_deref() == Some(&text("saved_devices_decline_action"))
+    })
+    .is_some());
+    capture(&app.window, "devices-overview-wide");
+    app.show_transfers();
+    assert_eq!(
+        app.object::<gtk::Stack>("content_stack")
+            .visible_child_name()
+            .as_deref(),
+        Some("transfer")
+    );
+    assert!(!app.object::<gtk::Button>("manage_device").is_visible());
+    app.show_devices();
     let snapshot = app.snapshot.borrow().clone().unwrap();
     app.snapshot.borrow_mut().as_mut().unwrap().devices = Default::default();
     app.show_devices();
     render_window(&app.window);
-    assert_eq!(view.root.visible_child_name().as_deref(), Some("empty"));
-    let empty = view.root.visible_child().unwrap();
+    let empty = view
+        .details
+        .first_child()
+        .and_downcast::<adw::StatusPage>()
+        .expect("empty Devices page");
+    assert_eq!(empty.title(), text("saved_devices_empty_title"));
     assert_eq!(
         empty.width(),
-        view.root.width(),
+        view.details.width(),
         "Empty state spans the Devices page"
     );
     capture(&app.window, "devices-empty-wide");

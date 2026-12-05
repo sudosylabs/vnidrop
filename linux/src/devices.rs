@@ -164,6 +164,16 @@ impl Device {
     }
 }
 
+/// A device ID in groups of four, so people can compare it aloud.
+pub fn grouped_id(peer: &str) -> String {
+    peer.chars()
+        .collect::<Vec<_>>()
+        .chunks(4)
+        .map(|chunk| chunk.iter().collect::<String>())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// Re-read consent state before applying a decision from a possibly stale dialog.
 pub fn execute(core: &VnidropCore, target: &Device, action: DeviceAction, now: i64) -> Result<()> {
     let current = Devices::read(core)

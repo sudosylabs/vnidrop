@@ -2,8 +2,8 @@
 
 The Linux release workflow builds the Rust GTK 4/libadwaita app in `linux/`:
 
-- `.deb` on Ubuntu 24.04, for Ubuntu 24.04 or newer
-- `.rpm` on Fedora 43, for systems meeting that build's RPM dependencies
+- `.deb` on Ubuntu 26.04, for Ubuntu 26.04 or newer
+- `.rpm` on Fedora 44, for systems meeting that build's RPM dependencies
 
 Packages contain the native executable and desktop integration files. GTK,
 libadwaita, and other system libraries are package-manager dependencies. No JVM
@@ -43,13 +43,13 @@ Verify the downloaded files against the release's `SHA256SUMS`:
 sha256sum -c SHA256SUMS
 ```
 
-Quit VniDrop before installing or upgrading. On Ubuntu 24.04 or newer:
+Quit VniDrop before installing or upgrading. On Ubuntu 26.04 or newer:
 
 ```bash
 sudo apt install ./vnidrop_VERSION-1_amd64.deb
 ```
 
-On Fedora 43:
+On Fedora 44:
 
 ```bash
 sudo dnf install ./vnidrop-VERSION-1.x86_64.rpm
@@ -62,16 +62,16 @@ subsequent preferences to a separate JSON file. Package recipes leave the profil
 and received files in place. See the [native app guide](../../linux/README.md)
 for identity storage and profile handling.
 
-The GTK DEB raises the minimum baseline from Ubuntu 22.04 to 24.04. Ubuntu 22.04
-users need an OS upgrade before installing it; the package manager enforces the
+The DEB requires libadwaita 1.9, so the minimum is Ubuntu 26.04. Older Ubuntu
+releases need an OS upgrade before installing it; the package manager enforces the
 new library dependencies. Uninstall with `sudo apt remove vnidrop` or
 `sudo dnf remove vnidrop`.
 
 ## Build locally
 
 Install Rust and the GTK/libadwaita development tools listed in the
-[native app guide](../../linux/README.md). Build DEB on Ubuntu 24.04 or newer and
-RPM on Fedora 43 with `rpm-build`. The workflow records the complete tool lists.
+[native app guide](../../linux/README.md). Build DEB on Ubuntu 26.04 or newer and
+RPM on Fedora 44 with `rpm-build`. The workflow records the complete tool lists.
 
 Configure diagnostics as described above, then run from the repository root:
 

@@ -84,6 +84,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.app_starting
+import vnidrop.shared.generated.resources.saved_devices_unnamed
 
 @Composable
 fun App(
@@ -239,6 +240,7 @@ fun App(
 						.padding(top = windowChromeTopInset),
 				) {
 					val windowClass = contentWindowClassFor(dependencies.environment.uiPlatform, maxWidth.value)
+					val unnamedDeviceName = stringResource(Res.string.saved_devices_unnamed)
 					val page: @Composable (AppDestination) -> Unit = { destination ->
 						when (destination) {
 							AppDestination.Transfers -> TransfersRoute(
@@ -248,6 +250,8 @@ fun App(
 								username,
 								windowClass,
 								messages = graph.messages,
+								savedDevices = savedDevicesState.savedDevices,
+								onSendToDevice = { device -> targetedDraftViewModel.openTargeted(device, unnamedDeviceName) },
 								onTransferCreated = { creation ->
 									if (creation.awaitsRemoteApproval) settingsViewModel.promptForBackgroundNotifications()
 								},
@@ -279,7 +283,12 @@ fun App(
 									TransfersTopBarActions(sendCoreState.transfers, receiveViewModel::requestClearHistory)
 								}
 							},
-							railHeader = { TransfersRailAction(onSend = { invitationDraftViewModel.openInvitation(username) }) },
+							railHeader = {
+								TransfersRailAction(onSend = {
+									appViewModel.selectDestination(AppDestination.Transfers)
+									sendViewModel.openSendMenu()
+								})
+							},
 							snackbarHost = { if (!draftOpen && !receiveState.isAcquisitionOpen) VniDropSnackbarHost(graph.messages) },
 							content = page,
 						)

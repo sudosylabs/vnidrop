@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vnidrop.app.core.SavedDeviceModel
 import com.vnidrop.app.feature.receive.ReceiveOverlays
 import com.vnidrop.app.feature.receive.ReceiveViewModel
 import com.vnidrop.app.feature.receive.rememberReceiveInvitationActions
@@ -28,6 +29,8 @@ internal fun TransfersRoute(
 	defaultSenderName: String,
 	windowClass: WindowClass,
 	messages: UiMessageController,
+	savedDevices: List<SavedDeviceModel>,
+	onSendToDevice: (SavedDeviceModel) -> Unit,
 	onTransferCreated: (TransferDraftCreation) -> Unit,
 ) {
 	val sendState by sendViewModel.state.collectAsStateWithLifecycle()
@@ -58,19 +61,21 @@ internal fun TransfersRoute(
 				transferThumbnails = sendState.transferThumbnails,
 				receiversByTransfer = sendState.receiversByTransfer,
 				listState = listState,
-				onSend = { draftViewModel.openInvitation(defaultSenderName) },
+				onSend = sendViewModel::openSendMenu,
 				onReceive = receiveViewModel::openAcquisition,
 				onOpenSentTransfer = sendViewModel::openTransfer,
 				onShareSentTransfer = { transferId ->
 					sendViewModel.openTransfer(transferId)
 					sendViewModel.openShare()
 				},
-				onStopSharing = sendViewModel::stopSharing,
+				onStopSharing = sendViewModel::requestStopSharing,
 				onDeleteSentTransfer = { sendViewModel.requestDeleteTransfer(it) },
 				onDeleteReceivedTransfer = receiveViewModel::requestDeleteHistoryItem,
 			)
 		},
-		onStopSharing = sendViewModel::stopSharing,
+		onStopSharing = sendViewModel::requestStopSharing,
+		onDismissStopSharing = sendViewModel::dismissStopSharing,
+		onConfirmStopSharing = sendViewModel::confirmStopSharing,
 		onCloseTransferDetails = sendViewModel::closeTransferDetails,
 		onCopyTicket = sendViewModel::copyTicket,
 		onActivity = sendViewModel::openActivity,
@@ -82,6 +87,27 @@ internal fun TransfersRoute(
 		onDismissDelete = sendViewModel::dismissDeleteTransfer,
 		onConfirmDelete = sendViewModel::confirmDeleteTransfer,
 	)
+	if (sendState.isSendMenuOpen) {
+		SendMenuSheet(
+			windowClass = windowClass,
+			savedDevices = savedDevices,
+			onChooseFiles = {
+				sendViewModel.closeSendMenu()
+				draftViewModel.openInvitation(defaultSenderName)
+				draftViewModel.chooseFiles()
+			},
+			onChooseFolder = {
+				sendViewModel.closeSendMenu()
+				draftViewModel.openInvitation(defaultSenderName)
+				draftViewModel.chooseFolder()
+			},
+			onSendToDevice = { device ->
+				sendViewModel.closeSendMenu()
+				onSendToDevice(device)
+			},
+			onDismiss = sendViewModel::closeSendMenu,
+		)
+	}
 	ReceiveOverlays(
 		coreState = coreState,
 		state = receiveState,

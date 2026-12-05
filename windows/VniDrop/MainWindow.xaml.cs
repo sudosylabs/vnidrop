@@ -266,12 +266,17 @@ public sealed partial class MainWindow : Window
                 {
                     var key = "invitation:" + request.Value.id;
                     shownRequests.Add(key);
+                    var position = Array.IndexOf(pendingRequests, request) + 1;
                     var result = await DialogAsync(
                         Strings.Get("approval_connection_request"),
-                        Strings.Format(
-                            "approval_request_body",
-                            ("receiver", request.Value.receiverName ?? request.Value.receiverDeviceName ?? Strings.Get("approval_nearby_device")),
-                            ("transferName", request.Value.transferName)),
+                        ApprovalContent(
+                            Strings.Format(
+                                "approval_request_body",
+                                ("receiver", request.Value.receiverName ?? request.Value.receiverDeviceName ?? Strings.Get("approval_nearby_device")),
+                                ("transferName", request.Value.transferName)),
+                            request.Value.remoteEndpointId,
+                            position,
+                            pendingRequests.Length),
                         Strings.Get("button_approve"),
                         Strings.Get("button_refuse"),
                         intent: DialogIntent.Consent,
@@ -411,6 +416,32 @@ public sealed partial class MainWindow : Window
             pairing,
             snapshot.Relationships,
             snapshot.EligibleDevices);
+
+    private static StackPanel ApprovalContent(string body, string endpointId, int position, int count)
+    {
+        var content = new StackPanel { Spacing = 10, MaxWidth = 520 };
+        content.Children.Add(new TextBlock { Text = body, TextWrapping = TextWrapping.Wrap });
+        content.Children.Add(new Border
+        {
+            Style = (Style)Application.Current.Resources["VniDropCodeBlockStyle"],
+            Child = new TextBlock
+            {
+                Text = Strings.Format("approval_endpoint_id", ("deviceId", endpointId)),
+                FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Cascadia Mono, Consolas"),
+                TextWrapping = TextWrapping.Wrap,
+                IsTextSelectionEnabled = true,
+                Style = (Style)Application.Current.Resources["VniDropCaptionTextStyle"],
+            },
+        });
+        var scope = Strings.Get("approval_scope_note");
+        content.Children.Add(new TextBlock
+        {
+            Text = count > 1 ? Strings.Format("approval_request_position", ("position", position), ("count", count)) + " · " + scope : scope,
+            TextWrapping = TextWrapping.Wrap,
+            Style = (Style)Application.Current.Resources["VniDropCaptionTextStyle"],
+        });
+        return content;
+    }
 
     private static StackPanel PromptContent(
         string primaryText,

@@ -19,7 +19,6 @@ public sealed partial class AboutPage : Page
     }
 
     private void Back(object sender, RoutedEventArgs e) => App.Window.GoBack();
-    private void OpenBugReport(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(BugReportPage));
 
     private static string DeviceModel()
     {

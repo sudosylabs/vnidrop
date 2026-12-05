@@ -20,6 +20,8 @@
             <Setter Target="CreateTransfer.MinWidth" Value="40" />
             <Setter Target="CreateTransfer.Padding" Value="8" />
             <Setter Target="CreateTransferLabel.Visibility" Value="Collapsed" />
+            <Setter Target="SendFilesLabel.Visibility" Value="Collapsed" />
+            <Setter Target="OpenInvitationLabel.Visibility" Value="Collapsed" />
           </VisualState.Setters>
         </VisualState>
         <VisualState x:Name="Medium">
@@ -55,6 +57,59 @@
 
       <controls:PageHeader Title="{x:Bind Heading}">
         <controls:PageHeader.Actions>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+          <StackPanel x:Name="SendActions" Orientation="Horizontal" Spacing="1">
+            <Button
+                x:Name="SendFilesButton"
+                Style="{StaticResource VniDropPrimaryButtonStyle}"
+                CornerRadius="4,0,0,4"
+                Click="SendFilesClicked"
+                AutomationProperties.Name="{x:Bind p:Strings.Get('button_send_files')}"
+                ToolTipService.ToolTip="{x:Bind p:Strings.Get('button_send_files')}">
+              <StackPanel Style="{StaticResource VniDropButtonContentPanelStyle}">
+                <FontIcon Glyph="&#xE898;" Style="{StaticResource VniDropButtonContentIconStyle}" />
+                <TextBlock x:Name="SendFilesLabel" Text="{x:Bind p:Strings.Get('button_send_files')}" Style="{StaticResource VniDropButtonContentTextStyle}" />
+              </StackPanel>
+            </Button>
+            <Button
+                x:Name="MoreSendOptions"
+                Style="{StaticResource VniDropPrimaryButtonStyle}"
+                MinWidth="0"
+                Padding="8,5,8,6"
+                CornerRadius="0,4,4,0"
+                AutomationProperties.Name="{x:Bind p:Strings.Get('send_more_options')}"
+                ToolTipService.ToolTip="{x:Bind p:Strings.Get('send_more_options')}">
+              <FontIcon Glyph="&#xE70D;" FontSize="12" />
+              <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                  <MenuFlyoutItem Text="{x:Bind p:Strings.Get('button_send_files')}" Click="PickFiles">
+                    <MenuFlyoutItem.Icon>
+                      <FontIcon Glyph="&#xE8A5;" />
+                    </MenuFlyoutItem.Icon>
+                  </MenuFlyoutItem>
+                  <MenuFlyoutItem Text="{x:Bind p:Strings.Get('button_send_folder')}" Click="PickFolder">
+                    <MenuFlyoutItem.Icon>
+                      <FontIcon Glyph="&#xE8B7;" />
+                    </MenuFlyoutItem.Icon>
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                      <KeyboardAccelerator Key="N" Modifiers="Control,Shift" />
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                  </MenuFlyoutItem>
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+          </StackPanel>
+          <Button
+              x:Name="OpenInvitation"
+              Style="{StaticResource VniDropSecondaryButtonStyle}"
+              Click="OpenInvitationClicked"
+              AutomationProperties.Name="{x:Bind p:Strings.Get('button_open_invitation')}"
+              ToolTipService.ToolTip="{x:Bind p:Strings.Get('button_open_invitation')}">
+            <StackPanel Style="{StaticResource VniDropButtonContentPanelStyle}">
+              <FontIcon Glyph="&#xE8E5;" Style="{StaticResource VniDropButtonContentIconStyle}" />
+              <TextBlock x:Name="OpenInvitationLabel" Text="{x:Bind p:Strings.Get('button_open_invitation')}" Style="{StaticResource VniDropButtonContentTextStyle}" />
+            </StackPanel>
+          </Button>
           <Button
               x:Name="CreateTransfer"
               Style="{StaticResource VniDropPrimaryButtonStyle}"
@@ -66,6 +121,7 @@
               <TextBlock x:Name="CreateTransferLabel" Text="{x:Bind PrimaryLabel}" Style="{StaticResource VniDropButtonContentTextStyle}" />
             </StackPanel>
           </Button>
+          </StackPanel>
         </controls:PageHeader.Actions>
       </controls:PageHeader>
 
@@ -102,6 +158,7 @@
           Grid.Row="2"
           AllowDrop="True"
           DragOver="DragOverFiles"
+          DragLeave="DragLeftFiles"
           Drop="DropFiles">
         <ListView
             x:Name="Transfers"
@@ -122,14 +179,55 @@
             </DataTemplate>
           </ListView.ItemTemplate>
         </ListView>
-        <controls:EmptyState
+        <Border
             x:Name="Empty"
-            Glyph="{x:Bind EmptyGlyph}"
-            Title="{x:Bind EmptyTitle}"
-            Description="{x:Bind EmptyBody}"
-            PrimaryButtonText="{x:Bind PrimaryLabel}"
-            PrimaryButtonGlyph="&#xE710;"
-            PrimaryClick="Create" />
+            CornerRadius="{StaticResource VniDropCardCornerRadius}">
+          <controls:EmptyState
+              Glyph="{x:Bind EmptyGlyph}"
+              Title="{x:Bind EmptyTitle}"
+              Description="{x:Bind EmptyBody}"
+              PrimaryButtonText="{x:Bind EmptyButtonLabel}"
+              PrimaryButtonGlyph="&#xE710;"
+              PrimaryClick="Create" />
+        </Border>
+        <Grid
+            x:Name="DropTarget"
+            Visibility="Collapsed"
+            IsHitTestVisible="False"
+            AutomationProperties.AccessibilityView="Raw">
+          <Rectangle
+              RadiusX="8"
+              RadiusY="8"
+              Fill="{ThemeResource AccentFillColorSelectedTextBackgroundBrush}"
+              Opacity="0.12" />
+          <Rectangle
+              RadiusX="8"
+              RadiusY="8"
+              Stroke="{ThemeResource AccentFillColorDefaultBrush}"
+              StrokeThickness="2"
+              StrokeDashArray="4,3" />
+          <StackPanel
+              HorizontalAlignment="Center"
+              VerticalAlignment="Center"
+              MaxWidth="480"
+              Padding="24"
+              Spacing="12">
+            <FontIcon
+                Glyph="&#xE898;"
+                FontSize="44"
+                HorizontalAlignment="Center"
+                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            <TextBlock
+                Text="{x:Bind p:Strings.Get('drop_target_title')}"
+                Style="{StaticResource SubtitleTextBlockStyle}"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+            <TextBlock
+                Text="{x:Bind p:Strings.Get('drop_target_body')}"
+                Style="{StaticResource VniDropSecondaryTextStyle}"
+                TextAlignment="Center" />
+          </StackPanel>
+        </Grid>
       </Grid>
       </Grid>
     </Grid>

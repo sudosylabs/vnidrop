@@ -19,7 +19,7 @@
     SecondaryButtonStyle="{StaticResource VniDropDialogButtonStyle}"
     CloseButtonStyle="{StaticResource VniDropDialogButtonStyle}">
   <ContentDialog.Resources>
-    <x:Double x:Key="ContentDialogMaxWidth">540</x:Double>
+    <x:Double x:Key="ContentDialogMaxWidth">560</x:Double>
   </ContentDialog.Resources>
 
   <ScrollViewer
@@ -50,39 +50,64 @@
             AutomationProperties.LiveSetting="Polite" />
       </StackPanel>
 
-      <Border
-          x:Name="QrFrame"
-          Width="236"
-          Height="236"
-          Padding="12"
-          HorizontalAlignment="Center"
-          Background="White"
-          BorderBrush="#33000000"
-          BorderThickness="1"
-          CornerRadius="8">
-        <Grid>
-          <Image
-              x:Name="QrImage"
-              Visibility="Collapsed"
-              Stretch="Uniform"
-              AutomationProperties.AccessibilityView="Raw" />
-          <ProgressRing
-              x:Name="QrProgress"
-              Width="28"
-              Height="28"
-              IsActive="True"
-              IsTabStop="False"
-              AutomationProperties.AccessibilityView="Raw" />
-        </Grid>
-      </Border>
-
-      <TextBlock
-          x:Name="QrCaption"
-          Text="{x:Bind p:Strings.Get('transfer_event_preparing')}"
-          Style="{StaticResource VniDropSecondaryTextStyle}"
-          TextAlignment="Center"
-          HorizontalAlignment="Center"
-          AutomationProperties.LiveSetting="Polite" />
+      <Grid x:Name="QrLayout" ColumnSpacing="20">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border
+            x:Name="QrFrame"
+            Width="190"
+            Height="190"
+            Padding="10"
+            VerticalAlignment="Top"
+            Background="White"
+            BorderBrush="#14000000"
+            BorderThickness="1"
+            CornerRadius="8">
+          <Grid>
+            <Image
+                x:Name="QrImage"
+                Visibility="Collapsed"
+                Stretch="Uniform"
+                AutomationProperties.Name="{x:Bind p:Strings.Get('transfer_qr_accessibility')}" />
+            <ProgressRing
+                x:Name="QrProgress"
+                Width="28"
+                Height="28"
+                IsActive="True"
+                IsTabStop="False"
+                AutomationProperties.AccessibilityView="Raw" />
+          </Grid>
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+          <TextBlock
+              Text="{x:Bind transferName}"
+              Style="{StaticResource BodyStrongTextBlockStyle}"
+              TextWrapping="Wrap" />
+          <TextBlock
+              Text="{x:Bind summary}"
+              Style="{StaticResource VniDropCaptionTextStyle}" />
+          <TextBlock
+              x:Name="QrCaption"
+              Text="{x:Bind p:Strings.Get('transfer_event_preparing')}"
+              Style="{StaticResource VniDropCaptionTextStyle}"
+              AutomationProperties.LiveSetting="Polite" />
+          <Border
+              Margin="0,4,0,0"
+              Padding="8,2"
+              HorizontalAlignment="Left"
+              CornerRadius="11"
+              Background="{ThemeResource AccentFillColorDefaultBrush}"
+              Visibility="{x:Bind HasAccess}">
+            <TextBlock
+                Text="{x:Bind access}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                FontWeight="SemiBold"
+                Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+          </Border>
+        </StackPanel>
+      </Grid>
 
       <InfoBar
           x:Name="QrError"
@@ -91,6 +116,10 @@
           IsClosable="False"
           Message="{x:Bind p:Strings.Get('windows_qr_unavailable')}"
           AutomationProperties.LiveSetting="Polite" />
+
+      <TextBlock
+          Text="{x:Bind p:Strings.Get('invite_privacy_hint')}"
+          Style="{StaticResource VniDropCaptionTextStyle}" />
     </StackPanel>
   </ScrollViewer>
 </ContentDialog>

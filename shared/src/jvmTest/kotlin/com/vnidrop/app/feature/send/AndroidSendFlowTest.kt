@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -24,6 +25,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -150,7 +154,8 @@ class AndroidSendFlowTest {
 		onNodeWithContentDescription(Res.string.button_back.value).performClick()
 		onNodeWithText(Res.string.nav_send.value).assertIsDisplayed()
 		onNodeWithText("Photos").performClick()
-		onNodeWithTag("transfer-delete-action").performScrollTo().performClick()
+		onNodeWithContentDescription(Res.string.button_more_actions.value).performClick()
+		onNodeWithTag("transfer-delete-action").performClick()
 		onNodeWithText(Res.string.transfer_delete_title.value).assertIsDisplayed()
 		runOnIdle { assertEquals(0, deleted) }
 		onNodeWithText(Res.string.button_cancel.value).performClick()
@@ -193,6 +198,88 @@ class AndroidSendFlowTest {
 			assertEquals(1, sent)
 			assertEquals(1, received)
 		}
+	}
+
+	@Test
+	fun stoppingFromDetailsAsksForConfirmationFirst() = runComposeUiTest {
+		val state = mutableStateOf(SendState(selectedTransferId = 9UL))
+		var stopped = 0
+		setContent {
+			Phone {
+				SendScreen(
+					CoreState(isInitialized = true, transfers = listOf(transfer())), state.value, WindowClass.Phone,
+					home = {}, onCopyTicket = {}, onCloseTransferDetails = {},
+					onStopSharing = { state.value = state.value.copy(stopTargetTransferId = it) },
+					onDismissStopSharing = { state.value = state.value.copy(stopTargetTransferId = null) },
+					onConfirmStopSharing = { stopped++; state.value = state.value.copy(stopTargetTransferId = null) },
+				)
+			}
+		}
+		onNodeWithTag("transfer-stop-sharing-action").performClick()
+		onNodeWithText(Res.string.send_stop_sharing_title.value).assertIsDisplayed()
+		onNodeWithText(Res.string.send_stop_sharing_description.value).assertIsDisplayed()
+		onNodeWithText(Res.string.button_cancel.value).performClick()
+		onAllNodesWithText(Res.string.send_stop_sharing_title.value).assertCountEquals(0)
+		runOnIdle { assertEquals(0, stopped) }
+
+		onNodeWithTag("transfer-stop-sharing-action").performClick()
+		onNodeWithTag("confirm-stop-sharing").performClick()
+		runOnIdle { assertEquals(1, stopped) }
+	}
+
+	@Test
+	fun inviteOpensAsAPageWithBackToHomeAndALinkToDetails() = runComposeUiTest {
+		val state = mutableStateOf(SendState(selectedTransferId = 9UL))
+		setContent {
+			Phone {
+				SendScreen(
+					CoreState(isInitialized = true, transfers = listOf(transfer())), state.value, WindowClass.Phone,
+					home = { Home(listOf(transfer()), it) }, onCopyTicket = {},
+					onCloseTransferDetails = { state.value = SendState() },
+					onShare = { state.value = state.value.copy(detailPanel = TransferDetailPanel.Share) },
+					onCloseDetailPanel = { state.value = state.value.copy(detailPanel = null) },
+				)
+			}
+		}
+		onNodeWithText(Res.string.button_invite.value).performClick()
+		onNodeWithText(Res.string.invite_title.value).assertIsDisplayed()
+		waitUntil(timeoutMillis = 5_000) {
+			onAllNodesWithContentDescription(Res.string.transfer_qr_accessibility.value).fetchSemanticsNodes().isNotEmpty()
+		}
+		onNodeWithText(Res.string.transfer_event_ready.value).assertIsDisplayed()
+		onNodeWithText(Res.string.invite_open_details.value).performScrollTo().performClick()
+		onNodeWithTag("android-transfer-details").assertIsDisplayed()
+		runOnIdle { assertEquals(null, state.value.detailPanel) }
+
+		onNodeWithText(Res.string.button_invite.value).performClick()
+		onNodeWithContentDescription(Res.string.button_back.value).performClick()
+		onNodeWithText(Res.string.nav_send.value).assertIsDisplayed()
+		runOnIdle { assertEquals(null, state.value.selectedTransferId) }
+	}
+
+	@Test
+	fun composerCollapsesLongSelectionsAndWarnsForOpenAccess() = runComposeUiTest {
+		val sources = (1..6).map { TransferDraftSource(DraftSourceId("s$it"), "file-$it.txt", 10UL, null, false) }
+		val state = mutableStateOf(draft().copy(sources = sources))
+		setContent {
+			Phone {
+				TransferComposer(
+					true, state.value, WindowClass.Phone,
+					onSelectFile = {}, onSelectFolder = {}, onClearFile = {}, onRemoveFile = {},
+					onTransferNameChanged = {}, onSenderNameChanged = {},
+					onAccessPolicyChanged = { state.value = state.value.copy(accessPolicy = it) }, onSubmit = {},
+				)
+			}
+		}
+		onNodeWithText("6 files · 60 B").assertIsDisplayed()
+		onAllNodesWithText("file-5.txt").assertCountEquals(0)
+		onNodeWithText(Res.string.send_more_count.value(2)).performClick()
+		onNodeWithText("file-6.txt").performScrollTo().assertIsDisplayed()
+
+		onAllNodesWithText(Res.string.send_access_anyone_warning.value).assertCountEquals(0)
+		onNode(hasScrollToNodeAction()).performScrollToNode(hasText(Res.string.send_access_anyone.value))
+		onNodeWithText(Res.string.send_access_anyone.value).performClick()
+		onNodeWithText(Res.string.send_access_anyone_warning.value).performScrollTo().assertIsDisplayed()
 	}
 
 	@Composable
@@ -247,3 +334,4 @@ class AndroidSendFlowTest {
 }
 
 private val StringResource.value: String get() = runBlocking { getString(this@value) }
+private fun StringResource.value(vararg args: Any): String = runBlocking { getString(this@value, *args) }

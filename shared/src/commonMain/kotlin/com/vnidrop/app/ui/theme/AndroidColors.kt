@@ -85,3 +85,16 @@ internal fun VniDropColors.withMaterialColors(scheme: ColorScheme): VniDropColor
 	destructive200 = scheme.errorContainer,
 	destructive600 = scheme.onErrorContainer,
 )
+
+// Status colours keep their meaning under wallpaper colours, so they are fixed per theme.
+internal fun VniDropColors.withAndroidStatusColors(dark: Boolean): VniDropColors = if (dark) {
+	copy(
+		successDefault = Color(0xFF8BD89A), success200 = Color(0xFF0E4F21),
+		warning600 = Color(0xFFF2C14A), warning200 = Color(0xFF5B4300),
+	)
+} else {
+	copy(
+		successDefault = Color(0xFF146C2E), success200 = Color(0xFFC6EFCB),
+		warning600 = Color(0xFF6F5100), warning200 = Color(0xFFFFE08B),
+	)
+}

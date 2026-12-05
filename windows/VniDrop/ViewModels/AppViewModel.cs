@@ -40,6 +40,18 @@ public sealed class AppViewModel : ObservableModel
         snapshot.Offers,
         snapshot.Relationships,
         snapshot.EligibleDevices);
+    private int activeTransfers;
+    public int ActiveTransfers
+    {
+        get => activeTransfers;
+        private set
+        {
+            if (!Set(ref activeTransfers, value)) return;
+            Changed(nameof(HasActiveTransfers)); Changed(nameof(ActiveTransfersText));
+        }
+    }
+    public bool HasActiveTransfers => ActiveTransfers > 0;
+    public string ActiveTransfersText => Strings.Plural("transfers_active_count", (ulong)ActiveTransfers);
     private long lastRevision = -1;
     private readonly RefreshGate refreshGate = new();
 
@@ -133,6 +145,7 @@ public sealed class AppViewModel : ObservableModel
                 }
                 if (!Ready || !ReferenceEquals(session, Session)) return;
                 lastRevision = revision;
+                ActiveTransfers = TransferPresentation.ActiveCount(snapshot.Transfers, snapshot.TargetedTransfers);
                 Changed(nameof(Snapshot)); Changed(nameof(HasRequests)); Updated?.Invoke();
             }
             catch (Exception ex) { Report(ex); }

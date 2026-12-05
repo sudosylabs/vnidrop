@@ -36,6 +36,8 @@ data class SendState(
 	val isDeleteConfirmationOpen: Boolean = false,
 	val deleteTargetTransferId: ULong? = null,
 	val isDeleting: Boolean = false,
+	val isSendMenuOpen: Boolean = false,
+	val stopTargetTransferId: ULong? = null,
 )
 
 enum class TransferDetailPanel { Activity, Receivers, Share }
@@ -202,7 +204,18 @@ class SendViewModel(
 		)
 	}
 
-	fun stopSharing(transferId: ULong) {
+	fun openSendMenu() = _state.update { it.copy(isSendMenuOpen = true) }
+	fun closeSendMenu() = _state.update { it.copy(isSendMenuOpen = false) }
+
+	fun requestStopSharing(transferId: ULong) = _state.update { it.copy(stopTargetTransferId = transferId) }
+	fun dismissStopSharing() = _state.update { it.copy(stopTargetTransferId = null) }
+	fun confirmStopSharing() {
+		val transferId = _state.value.stopTargetTransferId ?: return
+		_state.update { it.copy(stopTargetTransferId = null) }
+		stopSharing(transferId)
+	}
+
+	private fun stopSharing(transferId: ULong) {
 		viewModelScope.launch {
 			repository.cancel(transferId).fold(
 				onSuccess = { repository.refresh() },

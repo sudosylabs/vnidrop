@@ -42,7 +42,6 @@ import com.vnidrop.app.core.CoreEventModel
 import com.vnidrop.app.core.ReceiverRequestModel
 import com.vnidrop.app.core.Transfer
 import com.vnidrop.app.core.TransferDirection
-import com.vnidrop.app.core.TransferStatus
 import com.vnidrop.app.feature.receive.ReceiveTransferRow
 import com.vnidrop.app.feature.receive.isTerminalReceiveHistory
 import com.vnidrop.app.feature.send.SendTransferRow
@@ -66,11 +65,6 @@ import vnidrop.shared.generated.resources.transfers_empty_title
 import vnidrop.shared.generated.resources.transfers_section_earlier
 import vnidrop.shared.generated.resources.transfers_section_now
 
-private fun Transfer.isLive(): Boolean = when (status) {
-	TransferStatus.Importing, TransferStatus.Sharing, TransferStatus.Receiving -> true
-	TransferStatus.Done, TransferStatus.Failed, TransferStatus.Cancelled, TransferStatus.Stopped -> false
-}
-
 /** One list for both directions: live transfers under "Now", everything else under "Earlier". */
 @Composable
 internal fun TransfersHome(
@@ -88,7 +82,7 @@ internal fun TransfersHome(
 	onDeleteReceivedTransfer: (ULong) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
-	val (live, earlier) = transfers.partition(Transfer::isLive)
+	val (live, earlier) = transfers.partition { it.status.isLiveStatus() }
 	val row: LazyListScope.(List<Transfer>) -> Unit = { section ->
 		items(section, key = Transfer::localId) { transfer ->
 			when (transfer.direction) {

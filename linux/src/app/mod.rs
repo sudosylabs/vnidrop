@@ -13,6 +13,7 @@ mod notifications;
 mod previews;
 mod qr;
 mod receivers;
+mod send_details;
 mod settings;
 mod sidebar;
 mod widgets;
@@ -292,8 +293,28 @@ impl App {
             gtk::gdk::FileList::static_type(),
             gtk::gdk::DragAction::COPY,
         );
+        let zone = app.object::<gtk::Box>("drop_zone");
+        app.object::<gtk::Label>("drop_title")
+            .set_label(&text("linux_drop_title"));
+        app.object::<gtk::Label>("drop_body")
+            .set_label(&text("linux_drop_body"));
+        let (weak, shown) = (Rc::downgrade(&app), zone.clone());
+        drop_target.connect_enter(move |_, _, _| {
+            let ready = weak
+                .upgrade()
+                .is_some_and(|app| app.session.borrow().is_some());
+            shown.set_visible(ready);
+            if ready {
+                gtk::gdk::DragAction::COPY
+            } else {
+                gtk::gdk::DragAction::empty()
+            }
+        });
+        let hidden = zone.clone();
+        drop_target.connect_leave(move |_| hidden.set_visible(false));
         let weak = Rc::downgrade(&app);
         drop_target.connect_drop(move |_, value, _, _| {
+            zone.set_visible(false);
             let (Some(app), Ok(files)) = (weak.upgrade(), value.get::<gtk::gdk::FileList>()) else {
                 return false;
             };

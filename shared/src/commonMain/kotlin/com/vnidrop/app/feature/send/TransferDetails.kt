@@ -68,7 +68,7 @@ import vnidrop.shared.generated.resources.*
 
 enum class InvitationAction { Export, Share }
 
-private sealed interface TransferQrRenderState {
+internal sealed interface TransferQrRenderState {
 	data object Loading : TransferQrRenderState
 	data object Unavailable : TransferQrRenderState
 	data class Ready(val bitmap: androidx.compose.ui.graphics.ImageBitmap) : TransferQrRenderState
@@ -80,6 +80,8 @@ internal fun TransferDetails(
 	events: List<CoreEventModel>,
 	pendingReceivers: Int = 0,
 	completedReceivers: Int,
+	receivers: List<ReceiverRequestModel> = emptyList(),
+	loadingReceivers: Boolean = false,
 	onBack: () -> Unit,
 	onActivity: () -> Unit,
 	onReceivers: () -> Unit,
@@ -88,7 +90,7 @@ internal fun TransferDetails(
 	onDelete: () -> Unit,
 ) {
 	if (LocalUiPlatform.current == UiPlatform.Android) {
-		AndroidTransferDetails(transfer, pendingReceivers, completedReceivers, onBack, onActivity, onReceivers, onShare, onStopSharing, onDelete)
+		AndroidTransferDetails(transfer, events, receivers, loadingReceivers, onBack, onShare, onStopSharing, onDelete)
 		return
 	}
 	LazyColumn(
@@ -288,27 +290,7 @@ internal fun TransferSharePanel(
 			Text(stringResource(Res.string.transfer_event_preparing), color = LocalVniDropColors.current.foregroundLighter)
 			return@PanelContainer
 		}
-		val qrRenderState by produceState<TransferQrRenderState>(
-			initialValue = qrBitmap?.let(TransferQrRenderState::Ready) ?: TransferQrRenderState.Loading,
-			key1 = ticket,
-			key2 = qrBitmap,
-		) {
-			if (qrBitmap != null) {
-				value = TransferQrRenderState.Ready(qrBitmap)
-				return@produceState
-			}
-			value = try {
-				val bitmap = withContext(Dispatchers.Default) {
-					buildTransferQrCode(ticket).renderToBytes().decodeToImageBitmap()
-				}
-				onQrRendered(ticket, bitmap)
-				TransferQrRenderState.Ready(bitmap)
-			} catch (error: CancellationException) {
-				throw error
-			} catch (_: Throwable) {
-				TransferQrRenderState.Unavailable
-			}
-		}
+		val qrRenderState = rememberTransferQr(ticket, qrBitmap, onQrRendered)
 		when (val qrState = qrRenderState) {
 			is TransferQrRenderState.Ready -> Surface(
 				modifier = Modifier.align(Alignment.CenterHorizontally).size(268.dp),
@@ -358,6 +340,37 @@ internal fun TransferSharePanel(
 	}
 }
 
+/** Renders the ticket's QR off the main thread, reusing [cached] when the caller already has it. */
+@Composable
+internal fun rememberTransferQr(
+	ticket: String,
+	cached: androidx.compose.ui.graphics.ImageBitmap?,
+	onRendered: (String, androidx.compose.ui.graphics.ImageBitmap) -> Unit,
+): TransferQrRenderState {
+	val state by produceState<TransferQrRenderState>(
+		initialValue = cached?.let(TransferQrRenderState::Ready) ?: TransferQrRenderState.Loading,
+		key1 = ticket,
+		key2 = cached,
+	) {
+		if (cached != null) {
+			value = TransferQrRenderState.Ready(cached)
+			return@produceState
+		}
+		value = try {
+			val bitmap = withContext(Dispatchers.Default) {
+				buildTransferQrCode(ticket).renderToBytes().decodeToImageBitmap()
+			}
+			onRendered(ticket, bitmap)
+			TransferQrRenderState.Ready(bitmap)
+		} catch (error: CancellationException) {
+			throw error
+		} catch (_: Throwable) {
+			TransferQrRenderState.Unavailable
+		}
+	}
+	return state
+}
+
 @Composable
 internal fun DeleteTransferPanel(
 	transferName: String?,
@@ -395,7 +408,7 @@ private fun PanelContainer(title: String, content: @Composable ColumnScope.() ->
 }
 
 @Composable
-private fun receiverStatusText(status: ReceiverDeliveryStatus) = stringResource(when (status) {
+internal fun receiverStatusText(status: ReceiverDeliveryStatus) = stringResource(when (status) {
 	ReceiverDeliveryStatus.Requested -> Res.string.transfer_receiver_requested
 	ReceiverDeliveryStatus.Accepted -> Res.string.transfer_receiver_accepted
 	ReceiverDeliveryStatus.Refused -> Res.string.transfer_receiver_refused
@@ -413,7 +426,7 @@ private fun receiverStatusColor(status: ReceiverDeliveryStatus) = when (status) 
 	else -> LocalVniDropColors.current.foregroundLighter
 }
 
-private fun CoreEventModel.isMeaningfulActivity() =
+internal fun CoreEventModel.isMeaningfulActivity() =
 	(phase == "import" && kind == "started") ||
 		(phase == "ticket" && kind == "created") ||
 		(phase == "network" && kind in setOf("connecting", "connected")) ||
@@ -425,7 +438,7 @@ private fun CoreEventModel.isMeaningfulActivity() =
 		)
 
 @Composable
-private fun eventTitle(event: CoreEventModel) = stringResource(when {
+internal fun eventTitle(event: CoreEventModel) = stringResource(when {
 	event.phase == "import" && event.kind == "started" -> Res.string.transfer_event_preparing
 	event.phase == "ticket" && event.kind == "created" -> Res.string.transfer_event_ready
 	event.phase == "network" -> Res.string.transfer_event_connecting

@@ -17,7 +17,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.UiPlatform
+import com.vnidrop.app.feature.transfers.AndroidTransferRow
 import com.vnidrop.app.core.CoreState
 import com.vnidrop.app.core.FolderAccessStatus
 import com.vnidrop.app.core.Transfer
@@ -240,14 +240,12 @@ internal fun ReceiveTransferRow(
 	val terminal = transfer.status.isTerminalReceiveHistory()
 	if (LocalUiPlatform.current == UiPlatform.Android) {
 		var expanded by remember { mutableStateOf(false) }
-		ListItem(
-			headlineContent = { Text(transfer.transferName ?: stringResource(Res.string.receive_unknown_transfer), maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
-			supportingContent = { Column {
-				Text("${formatBytes(transfer.totalSize)} · ${displayNameForStatus(transfer.status)}")
-				if (transfer.status == TransferStatus.Receiving && progress != null) ProgressRow(progress.label, progress.progress, detail = progress.detail)
-			} },
-			leadingContent = { PlatformIcon(AppIcon.File, null) },
-			trailingContent = if (terminal) ({ Box {
+		AndroidTransferRow(
+			transfer = transfer,
+			name = transfer.transferName ?: stringResource(Res.string.receive_unknown_transfer),
+			progress = progress.takeIf { transfer.status == TransferStatus.Receiving },
+			onClick = null,
+			trailing = if (terminal) ({ Box {
 				IconButton(onClick = { expanded = true }) { PlatformIcon(AppIcon.MoreVertical, stringResource(Res.string.button_more_actions)) }
 				DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
 					DropdownMenuItem(text = { Text(stringResource(Res.string.receive_delete_history_item)) }, onClick = { expanded = false; onDelete() })

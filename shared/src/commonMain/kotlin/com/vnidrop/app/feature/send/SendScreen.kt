@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.core.CoreState
@@ -43,6 +44,8 @@ fun SendScreen(
 	shareActions: TransferShareActions = UnavailableTransferShareActions,
 	home: @Composable (LazyListState) -> Unit,
 	onStopSharing: (ULong) -> Unit = {},
+	onDismissStopSharing: () -> Unit = {},
+	onConfirmStopSharing: () -> Unit = {},
 	onCloseTransferDetails: () -> Unit,
 	onCopyTicket: (String) -> Unit,
 	onActivity: () -> Unit = {},
@@ -62,10 +65,30 @@ fun SendScreen(
 		qrCache.keys.retainAll(outgoingTransfers.mapNotNull { it.ticket }.toSet())
 	}
 
+	val android = LocalUiPlatform.current == UiPlatform.Android
+	val canShowDetailPanel = selectedTransfer != null && when (state.detailPanel) {
+		TransferDetailPanel.Share -> selectedTransfer.status in setOf(TransferStatus.Importing, TransferStatus.Sharing)
+		TransferDetailPanel.Activity, TransferDetailPanel.Receivers -> true
+		null -> false
+	}
+	// Android shows the invitation as its own page; other platforms use a drawer over details.
+	val showInvitePage = android && canShowDetailPanel && state.detailPanel == TransferDetailPanel.Share
+	val stopTarget = state.stopTargetTransferId?.let { id -> outgoingTransfers.firstOrNull { it.transferId == id } }
+
 	// Hoisted so returning from details restores the home list position.
 	val homeListState = rememberLazyListState()
-	val content: @Composable (Transfer?) -> Unit = { selectedTransfer ->
-		if (selectedTransfer != null) {
+	val content: @Composable (Transfer?, Boolean) -> Unit = { selectedTransfer, invite ->
+		if (selectedTransfer != null && invite) {
+			AndroidInvitePage(
+				transfer = selectedTransfer,
+				actions = shareActions,
+				qrBitmap = selectedTransfer.ticket?.let(qrCache::get),
+				onQrRendered = { ticket, bitmap -> qrCache[ticket] = bitmap },
+				onResult = onInvitationResult,
+				onBack = onCloseTransferDetails,
+				onOpenDetails = onCloseDetailPanel,
+			)
+		} else if (selectedTransfer != null) {
 			TransferDetails(
 				transfer = selectedTransfer,
 				events = coreState.events,
@@ -73,6 +96,8 @@ fun SendScreen(
 					it.status == ReceiverDeliveryStatus.Requested || it.status == ReceiverDeliveryStatus.Accepted
 				},
 				completedReceivers = state.receiverHistory.count { it.status == ReceiverDeliveryStatus.Completed },
+				receivers = state.receiverHistory,
+				loadingReceivers = state.isLoadingReceivers,
 				onBack = onCloseTransferDetails,
 				onActivity = onActivity,
 				onReceivers = onReceivers,
@@ -85,28 +110,28 @@ fun SendScreen(
 		}
 	}
 
-	if (LocalUiPlatform.current == UiPlatform.Android) {
+	if (android) {
 		AnimatedContent(
-			targetState = selectedTransfer,
-			contentKey = { it?.transferId },
+			targetState = selectedTransfer to showInvitePage,
+			contentKey = { (transfer, invite) -> transfer?.transferId to invite },
 			modifier = Modifier.fillMaxSize(),
 			transitionSpec = {
-				val direction = if (targetState == null) -1 else 1
+				val deeper = targetState.first != null && (initialState.first == null || targetState.second)
+				val direction = if (deeper) 1 else -1
 				(slideInHorizontally { direction * it / 4 } + fadeIn()) togetherWith
 					(slideOutHorizontally { -direction * it / 4 } + fadeOut())
 			},
-		) { transfer -> content(transfer) }
+		) { (transfer, invite) -> content(transfer, invite) }
 	} else {
-		Box(Modifier.fillMaxSize()) { content(selectedTransfer) }
+		Box(Modifier.fillMaxSize()) { content(selectedTransfer, false) }
 	}
 
-	val canShowDetailPanel = selectedTransfer != null && when (state.detailPanel) {
-		TransferDetailPanel.Share -> selectedTransfer.status in setOf(TransferStatus.Importing, TransferStatus.Sharing)
-		TransferDetailPanel.Activity, TransferDetailPanel.Receivers -> true
-		null -> false
-	}
-	PlatformBackHandler(selectedTransfer != null && !canShowDetailPanel && !(deleteTarget != null && state.isDeleteConfirmationOpen), onCloseTransferDetails)
-	if (LocalPageActive.current && selectedTransfer != null && state.detailPanel != null && canShowDetailPanel) {
+	PlatformBackHandler(
+		selectedTransfer != null && (showInvitePage || !canShowDetailPanel) &&
+			!(deleteTarget != null && state.isDeleteConfirmationOpen) && stopTarget == null,
+		onCloseTransferDetails,
+	)
+	if (LocalPageActive.current && selectedTransfer != null && state.detailPanel != null && canShowDetailPanel && !showInvitePage) {
 		AdaptiveDrawer(windowClass = windowClass, onDismissRequest = onCloseDetailPanel) {
 			when (state.detailPanel) {
 				TransferDetailPanel.Activity -> TransferActivityPanel(coreState.events, selectedTransfer.transferId)
@@ -144,5 +169,15 @@ fun SendScreen(
 				onConfirm = onConfirmDelete,
 			)
 		}
+	}
+
+	if (LocalPageActive.current && stopTarget != null) {
+		AlertDialog(
+			onDismissRequest = onDismissStopSharing,
+			title = { Text(stringResource(Res.string.send_stop_sharing_title)) },
+			text = { Text(stringResource(Res.string.send_stop_sharing_description)) },
+			confirmButton = { DestructiveQuietButton(stringResource(Res.string.send_stop_sharing), onConfirmStopSharing, modifier = Modifier.testTag("confirm-stop-sharing")) },
+			dismissButton = { TextButton(onClick = onDismissStopSharing) { Text(stringResource(Res.string.button_cancel)) } },
+		)
 	}
 }

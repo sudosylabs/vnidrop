@@ -279,6 +279,17 @@ public class PresentationTests
     }
 
     [Fact]
+    public void DeviceAttentionCountsInterruptedAndAwaitingApprovalTransfers()
+    {
+        var targeted = Enum.GetValues<TargetedTransferState>()
+            .Select(state => Targeted(state.ToString(), state))
+            .Append(Targeted("second", TargetedTransferState.Interrupted))
+            .ToArray();
+        Assert.Equal((2, 1), TransferPresentation.DeviceAttention(targeted));
+        Assert.Equal((0, 0), TransferPresentation.DeviceAttention([]));
+    }
+
+    [Fact]
     public async Task ForcedRefreshWaitsForAnOverlappingRefresh()
     {
         var gate = new RefreshGate();

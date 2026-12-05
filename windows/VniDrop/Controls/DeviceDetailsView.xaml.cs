@@ -97,7 +97,6 @@ public sealed partial class DeviceDetailsView : UserControl
         Root.Visibility = Visibility.Visible;
         var name = DisplayName(device);
         DeviceNameText.Text = name;
-        MoreActionsTitle.Text = Strings.Format("saved_devices_more_actions", ("device", name));
         var hasAuthenticatedName = !string.IsNullOrWhiteSpace(device.localLabel)
             && !string.Equals(device.localLabel, device.remoteDisplayName, StringComparison.Ordinal);
         AuthenticatedNameText.Text = hasAuthenticatedName
@@ -113,7 +112,6 @@ public sealed partial class DeviceDetailsView : UserControl
         LabelAction.IsEnabled = !deviceBusy;
         ForgetAction.IsEnabled = !deviceBusy;
         BlockAction.IsEnabled = !deviceBusy;
-        LabelAction.Value = string.IsNullOrWhiteSpace(device.localLabel) ? string.Empty : device.localLabel!;
 
         var transfers = snapshot.TargetedTransfers
             .Where(transfer => transfer.state != TargetedTransferState.Deleted && PeerId(transfer) == device.endpointId)
@@ -126,6 +124,7 @@ public sealed partial class DeviceDetailsView : UserControl
             .ToArray();
         Transfers.ItemsSource = transfers;
         NoTransfersText.Visibility = transfers.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        TransfersCard.Visibility = transfers.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     public MenuFlyout BuildDeviceMenu(SavedDeviceItem item)
@@ -270,6 +269,16 @@ public sealed partial class DeviceDetailsView : UserControl
                     core.DeleteTargetedTransfer(item.Id);
                 }
             }));
+    }
+
+    // Keep the destructive pair on the same line as Send and Label only when all four fit.
+    private void ActionsSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        PrimaryActions.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
+        DeviceActions.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
+        var inline = PrimaryActions.DesiredSize.Width + ActionsGrid.ColumnSpacing + DeviceActions.DesiredSize.Width <= e.NewSize.Width;
+        Grid.SetRow(DeviceActions, inline ? 0 : 1);
+        Grid.SetColumn(DeviceActions, inline ? 1 : 0);
     }
 
     private async void SendFiles(object sender, RoutedEventArgs e)

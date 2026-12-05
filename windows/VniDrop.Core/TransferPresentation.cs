@@ -23,6 +23,14 @@ public static class TransferPresentation
             or TargetedTransferState.Connecting
             or TargetedTransferState.Transferring);
 
+    public static (int Interrupted, int AwaitingApproval) DeviceAttention(IEnumerable<TargetedTransfer> transfers) =>
+        transfers.Aggregate((Interrupted: 0, AwaitingApproval: 0), (counts, transfer) => transfer.state switch
+        {
+            TargetedTransferState.Interrupted => (counts.Interrupted + 1, counts.AwaitingApproval),
+            TargetedTransferState.AwaitingApproval => (counts.Interrupted, counts.AwaitingApproval + 1),
+            _ => counts,
+        });
+
     public static ulong[] DeletableHistoryIds(IEnumerable<InvitationTransfer> transfers) => transfers
         .Where(transfer => transfer.Status is InvitationStatus.Done or InvitationStatus.Cancelled or InvitationStatus.Stopped or InvitationStatus.Failed)
         .Select(transfer => transfer.Value.transferId)

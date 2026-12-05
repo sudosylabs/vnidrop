@@ -5,7 +5,7 @@ fn offer_files(app: &Rc<App>, peer: &vnidrop_gnome::devices::Device, source: &st
     app.show_devices();
     let view = app.devices.borrow().clone().unwrap();
     view.show_device(app, peer.clone());
-    activate_button(&view.details, "saved_devices_send_action");
+    activate_button(&view.device_details, "saved_devices_send_action");
     let dialog = app.window.visible_dialog().unwrap();
     assert!(
         entry(&dialog, &text("field_sender_name")).is_none(),
@@ -130,7 +130,7 @@ pub(super) fn native_saved_device_delivery(
             .any(|t| t.id == cancelled && t.state == State::AwaitingApproval)
     });
     let sender_view = sender.devices.borrow().clone().unwrap();
-    activate_button(&sender_view.details, "saved_devices_transfer_cancel");
+    activate_button(&sender_view.device_details, "saved_devices_transfer_cancel");
     until("direct cancellation confirmation", || {
         sender.window.visible_dialog().is_some()
     });
@@ -165,7 +165,7 @@ pub(super) fn native_saved_device_delivery(
         .transfer_id
         .clone();
     app.review_device_request();
-    activate_button(&view.details, "button_refuse");
+    activate_button(&view.device_details, "button_refuse");
     until("native offer declined", || {
         sender
             .snapshot
@@ -206,7 +206,7 @@ pub(super) fn native_saved_device_delivery(
         }
         None
     }
-    history_row(sender_view.details.upcast_ref())
+    history_row(sender_view.device_details.upcast_ref())
         .unwrap()
         .emit_by_name::<()>("activated", &[]);
     until("native device transfer history", || {

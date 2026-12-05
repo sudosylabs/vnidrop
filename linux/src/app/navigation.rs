@@ -20,6 +20,92 @@ impl App {
         self.render();
     }
 
+    pub(super) fn connect_navigation(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        self.content_nav.connect_popped(move |_, page| {
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
+            if page.tag().as_deref() != Some("detail") {
+                return;
+            }
+            app.selected.replace(None);
+            if let Some(view) = app.devices.borrow().as_ref() {
+                view.selected.replace(None);
+            }
+            app.detail_fingerprint.borrow_mut().clear();
+            if !app.navigating.get() {
+                app.render();
+            }
+        });
+    }
+
+    /// Pushes the detail page while a transfer or device is selected, and pops it otherwise.
+    pub(super) fn sync_detail_page(self: &Rc<Self>) {
+        let wanted = if self.showing_devices.get() {
+            self.devices
+                .borrow()
+                .as_ref()
+                .is_some_and(|view| view.selected.borrow().is_some())
+        } else {
+            let selected = self.selected.borrow();
+            self.snapshot.borrow().as_ref().is_some_and(|snapshot| {
+                snapshot
+                    .transfers
+                    .iter()
+                    .any(|t| selected.as_ref() == Some(&(t.transfer_id, t.direction.clone())))
+            })
+        };
+        let shown = self
+            .content_nav
+            .visible_page()
+            .is_some_and(|page| page.tag().as_deref() == Some("detail"));
+        if wanted == shown || self.navigating.replace(true) {
+            return;
+        }
+        if wanted {
+            self.content_nav.push_by_tag("detail");
+            self.split.set_show_content(true);
+        } else {
+            self.content_nav.pop_to_tag("home");
+        }
+        self.navigating.set(false);
+    }
+
+    pub(super) fn set_dropping(&self, dropping: bool) {
+        if self.dropping.replace(dropping) != dropping {
+            self.update_home_stack();
+        }
+    }
+
+    /// The drop page replaces the list while files hover; the two never render together.
+    pub(super) fn update_home_stack(&self) {
+        let devices = self.showing_devices.get() && self.devices.borrow().is_some();
+        let empty = self
+            .snapshot
+            .borrow()
+            .as_ref()
+            .is_none_or(|snapshot| snapshot.transfers.is_empty());
+        self.object::<gtk::Stack>("home_stack")
+            .set_visible_child_name(if devices {
+                "devices"
+            } else if self.dropping.get() {
+                "drop"
+            } else if empty {
+                "empty"
+            } else {
+                "list"
+            });
+        self.object::<adw::NavigationPage>("home_page")
+            .set_title(&text(if devices {
+                "nav_saved_devices"
+            } else {
+                "linux_transfers"
+            }));
+        self.object::<gtk::Button>("send").set_visible(!devices);
+        self.sync_sidebar_selection();
+    }
+
     pub(super) fn review_transfer_request(self: &Rc<Self>) {
         if self.window.visible_dialog().is_some() {
             return;
@@ -135,10 +221,13 @@ impl App {
         };
         let device = vnidrop_gnome::impact::receiver_name(&request);
         let alert = adw::AlertDialog::builder()
-            .heading(format("linux_approve_device_title", &[("device", &device)]))
+            .heading(text("linux_receive_request"))
             .body(format(
-                "linux_approval_body",
-                &[("transferName", &request.transfer_name)],
+                "linux_receive_request_body",
+                &[
+                    ("device", &device),
+                    ("transferName", &request.transfer_name),
+                ],
             ))
             .build();
         let extra = gtk::Box::new(gtk::Orientation::Vertical, 8);
@@ -147,37 +236,27 @@ impl App {
                 &request.remote_endpoint_id,
             ))
             .wrap(true)
-            .wrap_mode(gtk::pango::WrapMode::Char)
-            .selectable(true)
+            .wrap_mode(gtk::pango::WrapMode::WordChar)
+            .justify(gtk::Justification::Center)
             .build();
         identity.add_css_class("monospace");
         identity.add_css_class("dim-label");
-        identity.add_css_class("approval-identity");
         extra.append(&identity);
-        let scope = if count > 1 {
-            format(
-                "format_separated_pair",
-                &[
-                    (
-                        "first",
-                        &format(
-                            "approval_request_position",
-                            &[
-                                ("position", &position.to_string()),
-                                ("count", &count.to_string()),
-                            ],
-                        ),
-                    ),
-                    ("second", &text("approval_scope_note")),
-                ],
-            )
-        } else {
-            text("approval_scope_note")
-        };
-        let caption = gtk::Label::builder().label(scope).wrap(true).build();
-        caption.add_css_class("caption");
-        caption.add_css_class("dim-label");
-        extra.append(&caption);
+        if count > 1 {
+            let caption = gtk::Label::builder()
+                .label(format(
+                    "approval_request_position",
+                    &[
+                        ("position", &position.to_string()),
+                        ("count", &count.to_string()),
+                    ],
+                ))
+                .wrap(true)
+                .build();
+            caption.add_css_class("caption");
+            caption.add_css_class("dim-label");
+            extra.append(&caption);
+        }
         alert.set_extra_child(Some(&extra));
         alert.add_responses(&[
             ("refuse", &text("button_refuse")),

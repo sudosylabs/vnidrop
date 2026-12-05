@@ -13196,6 +13196,569 @@
         "nl": "Toegang",
         "ru": "Доступ"
       }
+    },
+    "linux_receive_ellipsis": {
+      "context": "Linux Transfers header button that opens a .vnd invitation to receive it.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Receive…",
+        "fr": "Recevoir…",
+        "es": "Recibir…",
+        "it": "Ricevi…",
+        "de": "Empfangen…",
+        "pt": "Receber…",
+        "pl": "Odbierz…",
+        "nl": "Ontvangen…",
+        "ru": "Получить…"
+      }
+    },
+    "linux_send_files_ellipsis": {
+      "context": "Linux Transfers header and empty-state button that starts a new transfer.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Send Files…",
+        "fr": "Envoyer des fichiers…",
+        "es": "Enviar archivos…",
+        "it": "Invia file…",
+        "de": "Dateien senden…",
+        "pt": "Enviar ficheiros…",
+        "pl": "Wyślij pliki…",
+        "nl": "Bestanden verzenden…",
+        "ru": "Отправить файлы…"
+      }
+    },
+    "linux_open_invitation_ellipsis": {
+      "context": "Linux empty Transfers page button that opens a .vnd invitation.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Open Invitation…",
+        "fr": "Ouvrir une invitation…",
+        "es": "Abrir invitación…",
+        "it": "Apri invito…",
+        "de": "Einladung öffnen…",
+        "pt": "Abrir convite…",
+        "pl": "Otwórz zaproszenie…",
+        "nl": "Uitnodiging openen…",
+        "ru": "Открыть приглашение…"
+      }
+    },
+    "linux_section_in_progress": {
+      "context": "Linux Transfers list group title for transfers running now.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "In Progress",
+        "fr": "En cours",
+        "es": "En curso",
+        "it": "In corso",
+        "de": "Laufend",
+        "pt": "Em curso",
+        "pl": "W toku",
+        "nl": "Bezig",
+        "ru": "Выполняются"
+      }
+    },
+    "linux_section_recent": {
+      "context": "Linux Transfers list group title for finished transfers.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Recent",
+        "fr": "Récents",
+        "es": "Recientes",
+        "it": "Recenti",
+        "de": "Zuletzt",
+        "pt": "Recentes",
+        "pl": "Ostatnie",
+        "nl": "Recent",
+        "ru": "Недавние"
+      }
+    },
+    "linux_no_transfers": {
+      "context": "Linux empty Transfers page title.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "No Transfers",
+        "fr": "Aucun transfert",
+        "es": "Sin transferencias",
+        "it": "Nessun trasferimento",
+        "de": "Keine Übertragungen",
+        "pt": "Sem transferências",
+        "pl": "Brak transferów",
+        "nl": "Geen overdrachten",
+        "ru": "Нет передач"
+      }
+    },
+    "linux_empty_drop_body": {
+      "context": "Linux empty Transfers page description.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Send files from this computer, or open an invitation to receive them. You can also drop files here.",
+        "fr": "Envoyez des fichiers depuis cet ordinateur ou ouvrez une invitation pour les recevoir. Vous pouvez aussi déposer des fichiers ici.",
+        "es": "Envía archivos desde este ordenador o abre una invitación para recibirlos. También puedes soltar archivos aquí.",
+        "it": "Invia file da questo computer o apri un invito per riceverli. Puoi anche rilasciare i file qui.",
+        "de": "Senden Sie Dateien von diesem Computer oder öffnen Sie eine Einladung, um sie zu empfangen. Sie können Dateien auch hier ablegen.",
+        "pt": "Envie ficheiros a partir deste computador ou abra um convite para os receber. Também pode largar ficheiros aqui.",
+        "pl": "Wyślij pliki z tego komputera lub otwórz zaproszenie, aby je odebrać. Możesz też upuścić pliki tutaj.",
+        "nl": "Verzend bestanden vanaf deze computer of open een uitnodiging om ze te ontvangen. Je kunt bestanden ook hier neerzetten.",
+        "ru": "Отправляйте файлы с этого компьютера или откройте приглашение, чтобы получить их. Файлы также можно перетащить сюда."
+      }
+    },
+    "linux_drop_to_share": {
+      "context": "Linux Transfers page title while files are dragged over the window.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Drop to Share",
+        "fr": "Déposer pour partager",
+        "es": "Suelta para compartir",
+        "it": "Rilascia per condividere",
+        "de": "Zum Teilen ablegen",
+        "pt": "Largue para partilhar",
+        "pl": "Upuść, aby udostępnić",
+        "nl": "Neerzetten om te delen",
+        "ru": "Отпустите, чтобы поделиться"
+      }
+    },
+    "linux_drop_next": {
+      "context": "Linux drop page description under the drop title.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "You’ll name the transfer and choose who can receive it next",
+        "fr": "Vous nommerez ensuite le transfert et choisirez qui peut le recevoir",
+        "es": "A continuación darás nombre a la transferencia y elegirás quién puede recibirla",
+        "it": "Poi darai un nome al trasferimento e sceglierai chi può riceverlo",
+        "de": "Als Nächstes benennen Sie die Übertragung und legen fest, wer sie empfangen darf",
+        "pt": "A seguir, dá um nome à transferência e escolhe quem a pode receber",
+        "pl": "Następnie nazwiesz transfer i wybierzesz, kto może go odebrać",
+        "nl": "Daarna geef je de overdracht een naam en kies je wie hem mag ontvangen",
+        "ru": "Далее вы назовёте передачу и выберете, кто может её получить"
+      }
+    },
+    "linux_receive_request": {
+      "context": "Linux approval alert heading when a device asks to receive a transfer.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Receive Request",
+        "fr": "Demande de réception",
+        "es": "Solicitud de recepción",
+        "it": "Richiesta di ricezione",
+        "de": "Empfangsanfrage",
+        "pt": "Pedido de receção",
+        "pl": "Prośba o odbiór",
+        "nl": "Ontvangstverzoek",
+        "ru": "Запрос на получение"
+      }
+    },
+    "linux_receive_request_body": {
+      "context": "Linux approval alert body. {device} asks to receive {transferName}.",
+      "targets": ["linux"],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} wants to receive “{transferName}”. Only approve devices you expect.",
+        "fr": "{device} veut recevoir « {transferName} ». N’approuvez que les appareils que vous attendez.",
+        "es": "{device} quiere recibir «{transferName}». Aprueba solo los dispositivos que esperas.",
+        "it": "{device} vuole ricevere «{transferName}». Approva solo i dispositivi che ti aspetti.",
+        "de": "{device} möchte „{transferName}“ empfangen. Genehmigen Sie nur Geräte, die Sie erwarten.",
+        "pt": "{device} quer receber «{transferName}». Aprove apenas dispositivos que espera.",
+        "pl": "{device} chce odebrać „{transferName}”. Zatwierdzaj tylko urządzenia, których się spodziewasz.",
+        "nl": "{device} wil „{transferName}” ontvangen. Keur alleen apparaten goed die je verwacht.",
+        "ru": "{device} хочет получить «{transferName}». Одобряйте только ожидаемые устройства."
+      }
+    },
+    "linux_sending_to_devices": {
+      "context": "Linux transfer page status heading while sending to {count} receivers.",
+      "targets": ["linux"],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "Sending to {count} Device",
+          "other": "Sending to {count} Devices"
+        },
+        "fr": {
+          "one": "Envoi vers {count} appareil",
+          "other": "Envoi vers {count} appareils"
+        },
+        "es": {
+          "one": "Enviando a {count} dispositivo",
+          "other": "Enviando a {count} dispositivos"
+        },
+        "it": {
+          "one": "Invio a {count} dispositivo",
+          "other": "Invio a {count} dispositivi"
+        },
+        "de": {
+          "one": "Senden an {count} Gerät",
+          "other": "Senden an {count} Geräte"
+        },
+        "pt": {
+          "one": "A enviar para {count} dispositivo",
+          "other": "A enviar para {count} dispositivos"
+        },
+        "pl": {
+          "one": "Wysyłanie do {count} urządzenia",
+          "few": "Wysyłanie do {count} urządzeń",
+          "many": "Wysyłanie do {count} urządzeń",
+          "other": "Wysyłanie do {count} urządzenia"
+        },
+        "nl": {
+          "one": "Verzenden naar {count} apparaat",
+          "other": "Verzenden naar {count} apparaten"
+        },
+        "ru": {
+          "one": "Отправка на {count} устройство",
+          "few": "Отправка на {count} устройства",
+          "many": "Отправка на {count} устройств",
+          "other": "Отправка на {count} устройства"
+        }
+      }
+    },
+    "linux_waiting_for_receivers": {
+      "context": "Linux transfer page status heading while a share has no receivers yet.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Waiting for Receivers",
+        "fr": "En attente de destinataires",
+        "es": "Esperando destinatarios",
+        "it": "In attesa di destinatari",
+        "de": "Warten auf Empfänger",
+        "pt": "A aguardar destinatários",
+        "pl": "Oczekiwanie na odbiorców",
+        "nl": "Wachten op ontvangers",
+        "ru": "Ожидание получателей"
+      }
+    },
+    "linux_share_hint": {
+      "context": "Linux transfer page line under the status while waiting for receivers.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Share the invitation. Each receiver asks you first.",
+        "fr": "Partagez l’invitation. Chaque destinataire vous demande d’abord.",
+        "es": "Comparte la invitación. Cada destinatario te lo pedirá primero.",
+        "it": "Condividi l’invito. Ogni destinatario te lo chiede prima.",
+        "de": "Teilen Sie die Einladung. Jeder Empfänger fragt Sie zuerst.",
+        "pt": "Partilhe o convite. Cada destinatário pede-lhe primeiro.",
+        "pl": "Udostępnij zaproszenie. Każdy odbiorca najpierw zapyta.",
+        "nl": "Deel de uitnodiging. Elke ontvanger vraagt het je eerst.",
+        "ru": "Поделитесь приглашением. Каждый получатель сначала спросит вас."
+      }
+    },
+    "linux_invitation_hint": {
+      "context": "Linux transfer page text beside the invitation QR code.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Scan with VniDrop on the other device, or send the invitation file.",
+        "fr": "Scannez avec VniDrop sur l’autre appareil ou envoyez le fichier d’invitation.",
+        "es": "Escanea con VniDrop en el otro dispositivo o envía el archivo de invitación.",
+        "it": "Scansiona con VniDrop sull’altro dispositivo o invia il file di invito.",
+        "de": "Scannen Sie mit VniDrop auf dem anderen Gerät oder senden Sie die Einladungsdatei.",
+        "pt": "Leia com o VniDrop no outro dispositivo ou envie o ficheiro de convite.",
+        "pl": "Zeskanuj w VniDrop na drugim urządzeniu lub wyślij plik zaproszenia.",
+        "nl": "Scan met VniDrop op het andere apparaat of stuur het uitnodigingsbestand.",
+        "ru": "Отсканируйте в VniDrop на другом устройстве или отправьте файл приглашения."
+      }
+    },
+    "linux_copy_invitation": {
+      "context": "Linux transfer page button that copies the invitation to the clipboard.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Copy Invitation",
+        "fr": "Copier l’invitation",
+        "es": "Copiar invitación",
+        "it": "Copia invito",
+        "de": "Einladung kopieren",
+        "pt": "Copiar convite",
+        "pl": "Kopiuj zaproszenie",
+        "nl": "Uitnodiging kopiëren",
+        "ru": "Копировать приглашение"
+      }
+    },
+    "linux_save_as": {
+      "context": "Linux transfer page button that saves the invitation as a .vnd file.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Save As…",
+        "fr": "Enregistrer sous…",
+        "es": "Guardar como…",
+        "it": "Salva come…",
+        "de": "Speichern unter…",
+        "pt": "Guardar como…",
+        "pl": "Zapisz jako…",
+        "nl": "Opslaan als…",
+        "ru": "Сохранить как…"
+      }
+    },
+    "linux_invitation_copied": {
+      "context": "Linux toast after the invitation is copied.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Invitation copied",
+        "fr": "Invitation copiée",
+        "es": "Invitación copiada",
+        "it": "Invito copiato",
+        "de": "Einladung kopiert",
+        "pt": "Convite copiado",
+        "pl": "Skopiowano zaproszenie",
+        "nl": "Uitnodiging gekopieerd",
+        "ru": "Приглашение скопировано"
+      }
+    },
+    "linux_who_can_receive": {
+      "context": "Linux transfer page and new-transfer dialog title for the access choice.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Who Can Receive",
+        "fr": "Qui peut recevoir",
+        "es": "Quién puede recibir",
+        "it": "Chi può ricevere",
+        "de": "Wer empfangen darf",
+        "pt": "Quem pode receber",
+        "pl": "Kto może odebrać",
+        "nl": "Wie mag ontvangen",
+        "ru": "Кто может получить"
+      }
+    },
+    "linux_access_ask": {
+      "context": "Linux access choice: approve every receiver.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Ask Before Each Download",
+        "fr": "Demander avant chaque téléchargement",
+        "es": "Preguntar antes de cada descarga",
+        "it": "Chiedi prima di ogni download",
+        "de": "Vor jedem Download fragen",
+        "pt": "Perguntar antes de cada transferência",
+        "pl": "Pytaj przed każdym pobraniem",
+        "nl": "Vragen voor elke download",
+        "ru": "Спрашивать перед каждой загрузкой"
+      }
+    },
+    "linux_access_ask_description": {
+      "context": "Linux access choice description for approving every receiver.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "You approve or refuse every new receiver",
+        "fr": "Vous approuvez ou refusez chaque nouveau destinataire",
+        "es": "Apruebas o rechazas a cada nuevo destinatario",
+        "it": "Approvi o rifiuti ogni nuovo destinatario",
+        "de": "Sie genehmigen oder verweigern jeden neuen Empfänger",
+        "pt": "Aprova ou recusa cada novo destinatário",
+        "pl": "Zatwierdzasz lub odrzucasz każdego nowego odbiorcę",
+        "nl": "Je keurt elke nieuwe ontvanger goed of weigert hem",
+        "ru": "Вы одобряете или отклоняете каждого нового получателя"
+      }
+    },
+    "linux_access_anyone": {
+      "context": "Linux access choice: no approval for invitation holders.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Anyone With the Invitation",
+        "fr": "Toute personne ayant l’invitation",
+        "es": "Cualquiera con la invitación",
+        "it": "Chiunque abbia l’invito",
+        "de": "Alle mit der Einladung",
+        "pt": "Qualquer pessoa com o convite",
+        "pl": "Każdy z zaproszeniem",
+        "nl": "Iedereen met de uitnodiging",
+        "ru": "Любой, у кого есть приглашение"
+      }
+    },
+    "linux_access_anyone_description": {
+      "context": "Linux access choice description for invitation holders.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "No approval. Use only for files you are happy to share.",
+        "fr": "Aucune approbation. À utiliser uniquement pour des fichiers que vous acceptez de partager.",
+        "es": "Sin aprobación. Úsalo solo con archivos que no te importe compartir.",
+        "it": "Nessuna approvazione. Usalo solo per file che condividi volentieri.",
+        "de": "Ohne Genehmigung. Nur für Dateien verwenden, die Sie gern teilen.",
+        "pt": "Sem aprovação. Use apenas para ficheiros que não se importa de partilhar.",
+        "pl": "Bez zatwierdzania. Używaj tylko dla plików, które chcesz udostępnić.",
+        "nl": "Geen goedkeuring. Gebruik dit alleen voor bestanden die je graag deelt.",
+        "ru": "Без одобрения. Используйте только для файлов, которыми готовы поделиться."
+      }
+    },
+    "linux_device_requests": {
+      "context": "Linux Devices page group title for pairing requests.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Requests",
+        "fr": "Demandes",
+        "es": "Solicitudes",
+        "it": "Richieste",
+        "de": "Anfragen",
+        "pt": "Pedidos",
+        "pl": "Prośby",
+        "nl": "Verzoeken",
+        "ru": "Запросы"
+      }
+    },
+    "linux_saved_devices": {
+      "context": "Linux Devices page group title for remembered devices.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Saved Devices",
+        "fr": "Appareils enregistrés",
+        "es": "Dispositivos guardados",
+        "it": "Dispositivi salvati",
+        "de": "Gespeicherte Geräte",
+        "pt": "Dispositivos guardados",
+        "pl": "Zapisane urządzenia",
+        "nl": "Opgeslagen apparaten",
+        "ru": "Сохранённые устройства"
+      }
+    },
+    "linux_saved_devices_footer": {
+      "context": "Linux Devices page note under the saved devices.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Saved devices can find this computer on the network.",
+        "fr": "Les appareils enregistrés peuvent trouver cet ordinateur sur le réseau.",
+        "es": "Los dispositivos guardados pueden encontrar este ordenador en la red.",
+        "it": "I dispositivi salvati possono trovare questo computer in rete.",
+        "de": "Gespeicherte Geräte können diesen Computer im Netzwerk finden.",
+        "pt": "Os dispositivos guardados podem encontrar este computador na rede.",
+        "pl": "Zapisane urządzenia mogą znaleźć ten komputer w sieci.",
+        "nl": "Opgeslagen apparaten kunnen deze computer op het netwerk vinden.",
+        "ru": "Сохранённые устройства могут найти этот компьютер в сети."
+      }
+    },
+    "linux_device_wants_remember": {
+      "context": "Linux Devices request row subtitle for a device that asks to be remembered.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Wants to be remembered. You still approve every transfer.",
+        "fr": "Souhaite être mémorisé. Vous approuvez toujours chaque transfert.",
+        "es": "Quiere que lo recuerdes. Seguirás aprobando cada transferencia.",
+        "it": "Vuole essere ricordato. Approvi comunque ogni trasferimento.",
+        "de": "Möchte gespeichert werden. Sie genehmigen weiterhin jede Übertragung.",
+        "pt": "Quer ser memorizado. Continua a aprovar cada transferência.",
+        "pl": "Chce zostać zapamiętane. Nadal zatwierdzasz każdy transfer.",
+        "nl": "Wil onthouden worden. Je keurt nog steeds elke overdracht goed.",
+        "ru": "Хочет, чтобы его запомнили. Вы по-прежнему одобряете каждую передачу."
+      }
+    },
+    "linux_save_to": {
+      "context": "Linux receive page row title for the destination folder.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Save To",
+        "fr": "Enregistrer dans",
+        "es": "Guardar en",
+        "it": "Salva in",
+        "de": "Speichern in",
+        "pt": "Guardar em",
+        "pl": "Zapisz w",
+        "nl": "Opslaan in",
+        "ru": "Сохранять в"
+      }
+    },
+    "linux_cancel_download": {
+      "context": "Linux receive page destructive row that stops a running download.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Cancel Download",
+        "fr": "Annuler le téléchargement",
+        "es": "Cancelar descarga",
+        "it": "Annulla download",
+        "de": "Download abbrechen",
+        "pt": "Cancelar transferência",
+        "pl": "Anuluj pobieranie",
+        "nl": "Download annuleren",
+        "ru": "Отменить загрузку"
+      }
+    },
+    "linux_files_kept": {
+      "context": "Linux receive page note after an interrupted download.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Files already downloaded are kept",
+        "fr": "Les fichiers déjà téléchargés sont conservés",
+        "es": "Se conservan los archivos ya descargados",
+        "it": "I file già scaricati vengono mantenuti",
+        "de": "Bereits geladene Dateien bleiben erhalten",
+        "pt": "Os ficheiros já transferidos são mantidos",
+        "pl": "Już pobrane pliki zostają zachowane",
+        "nl": "Al gedownloade bestanden blijven bewaard",
+        "ru": "Уже загруженные файлы сохраняются"
+      }
+    },
+    "linux_receiver_approved": {
+      "context": "Linux toast after approving a receiver. {device} is the receiver.",
+      "targets": ["linux"],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} approved",
+        "fr": "{device} approuvé",
+        "es": "{device} aprobado",
+        "it": "{device} approvato",
+        "de": "{device} genehmigt",
+        "pt": "{device} aprovado",
+        "pl": "Zatwierdzono {device}",
+        "nl": "{device} goedgekeurd",
+        "ru": "{device}: одобрено"
+      }
+    },
+    "linux_transfer_menu": {
+      "context": "Linux transfer page header menu button accessibility label.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Transfer Menu",
+        "fr": "Menu du transfert",
+        "es": "Menú de la transferencia",
+        "it": "Menu del trasferimento",
+        "de": "Übertragungsmenü",
+        "pt": "Menu da transferência",
+        "pl": "Menu transferu",
+        "nl": "Overdrachtmenu",
+        "ru": "Меню передачи"
+      }
+    },
+    "linux_create": {
+      "context": "Linux new-transfer dialog header button that creates the transfer.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Create",
+        "fr": "Créer",
+        "es": "Crear",
+        "it": "Crea",
+        "de": "Erstellen",
+        "pt": "Criar",
+        "pl": "Utwórz",
+        "nl": "Aanmaken",
+        "ru": "Создать"
+      }
+    },
+    "linux_yesterday": {
+      "context": "Linux Transfers list date for a transfer finished yesterday.",
+      "targets": ["linux"],
+      "translations": {
+        "en": "Yesterday",
+        "fr": "Hier",
+        "es": "Ayer",
+        "it": "Ieri",
+        "de": "Gestern",
+        "pt": "Ontem",
+        "pl": "Wczoraj",
+        "nl": "Gisteren",
+        "ru": "Вчера"
+      }
     }
   }
 }

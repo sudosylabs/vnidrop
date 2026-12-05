@@ -26,7 +26,9 @@ pub(super) struct Composer {
     state: RefCell<TransferDraft>,
     name: adw::EntryRow,
     sender: adw::EntryRow,
-    policy: adw::ComboRow,
+    ask: gtk::CheckButton,
+    anyone: gtk::CheckButton,
+    access: adw::PreferencesGroup,
     warning: gtk::Label,
     sources: gtk::ListBox,
     selection: adw::PreferencesGroup,
@@ -97,6 +99,27 @@ impl Composer {
         dialog.set_content_width(540);
         dialog.set_content_height(600);
 
+        let name = adw::EntryRow::builder()
+            .title(text("field_transfer_name"))
+            .build();
+        let sender = adw::EntryRow::builder()
+            .title(text("field_sender_name"))
+            .build();
+        let details = adw::PreferencesGroup::new();
+        details.add(&name);
+        if target.is_none() {
+            details.add(&sender);
+        }
+        if let Some(target) = &target {
+            details.add(&super::dialogs::fact(
+                "linux_targeted_recipient",
+                target
+                    .name
+                    .as_deref()
+                    .unwrap_or(&text("saved_devices_unnamed")),
+            ));
+        }
+        rows.append(&details);
         let selection = adw::PreferencesGroup::builder()
             .title(text("metadata_files"))
             .build();
@@ -126,38 +149,30 @@ impl Composer {
         pickers.append(&folder);
         rows.append(&pickers);
 
-        let name = adw::EntryRow::builder()
-            .title(text("field_transfer_name"))
+        let access = adw::PreferencesGroup::builder()
+            .title(text("linux_who_can_receive"))
+            .visible(target.is_none())
             .build();
-        let sender = adw::EntryRow::builder()
-            .title(text("field_sender_name"))
-            .build();
-        let details = adw::PreferencesGroup::new();
-        details.add(&name);
-        if target.is_none() {
-            details.add(&sender);
+        let ask = gtk::CheckButton::new();
+        let anyone = gtk::CheckButton::builder().group(&ask).build();
+        for (check, title, description) in [
+            (&ask, "linux_access_ask", "linux_access_ask_description"),
+            (
+                &anyone,
+                "linux_access_anyone",
+                "linux_access_anyone_description",
+            ),
+        ] {
+            check.set_valign(gtk::Align::Center);
+            let row = adw::ActionRow::builder()
+                .title(text(title))
+                .subtitle(text(description))
+                .activatable_widget(check)
+                .build();
+            row.add_prefix(check);
+            access.add(&row);
         }
-        if let Some(target) = &target {
-            details.add(&super::dialogs::fact(
-                "linux_targeted_recipient",
-                target
-                    .name
-                    .as_deref()
-                    .unwrap_or(&text("saved_devices_unnamed")),
-            ));
-        }
-        let choices = gtk::StringList::new(&[
-            &text("linux_access_approval_short"),
-            &text("linux_access_anyone_short"),
-        ]);
-        let policy = adw::ComboRow::builder()
-            .title(text("send_access_title"))
-            .model(&choices)
-            .build();
-        if target.is_none() {
-            details.add(&policy);
-        }
-        rows.append(&details);
+        rows.append(&access);
         let warning = gtk::Label::builder()
             .label(text("send_access_anyone_warning"))
             .wrap(true)
@@ -172,15 +187,11 @@ impl Composer {
             .build();
         error.add_css_class("error");
         rows.append(&error);
-        let submit = gtk::Button::builder()
-            .label(text("linux_create_invitation"))
-            .halign(gtk::Align::Center)
-            .build();
+        let submit = gtk::Button::with_label(&text("linux_create"));
         submit.add_css_class("suggested-action");
-        submit.add_css_class("pill");
-        rows.append(&submit);
         let cancel = gtk::Button::with_label(&text("button_cancel"));
         header.pack_start(&cancel);
+        header.pack_end(&submit);
         let progress = adw::Spinner::new();
         header.pack_end(&progress);
         let composer = Rc::new(Self {
@@ -193,7 +204,9 @@ impl Composer {
             )),
             name,
             sender,
-            policy,
+            ask,
+            anyone,
+            access,
             warning,
             sources,
             selection,
@@ -234,19 +247,22 @@ impl Composer {
             }
         });
         let weak = Rc::downgrade(self);
-        self.policy.connect_selected_notify(move |row| {
-            if let Some(composer) = weak.upgrade().filter(|c| !c.syncing.get()) {
-                composer
-                    .state
-                    .borrow_mut()
-                    .change_access_mode(if row.selected() == 0 {
-                        TransferAccessMode::ApprovalRequired
-                    } else {
-                        TransferAccessMode::Public
-                    });
-                composer.sync(false);
-            }
-        });
+        // React only to the row turning on: the group switches the other off mid-emission.
+        for (check, mode) in [
+            (&self.ask, TransferAccessMode::ApprovalRequired),
+            (&self.anyone, TransferAccessMode::Public),
+        ] {
+            let weak = weak.clone();
+            check.connect_toggled(move |check| {
+                if !check.is_active() {
+                    return;
+                }
+                if let Some(composer) = weak.upgrade().filter(|c| !c.syncing.get()) {
+                    composer.state.borrow_mut().change_access_mode(mode.clone());
+                    composer.sync(false);
+                }
+            });
+        }
         for (button, folder, mode) in [
             (&self.files, false, SelectionMode::Replace),
             (&self.folder, true, SelectionMode::Replace),
@@ -299,22 +315,16 @@ impl Composer {
         if self.sender.text() != state.sender_name() {
             self.sender.set_text(state.sender_name());
         }
-        self.policy
-            .set_selected(if state.access_mode() == TransferAccessMode::Public {
-                1
-            } else {
-                0
-            });
         let public = state.access_mode() == TransferAccessMode::Public;
-        self.policy.set_subtitle(&if public {
-            String::new()
+        if public {
+            self.anyone.set_active(true);
         } else {
-            text("linux_access_approval_hint")
-        });
+            self.ask.set_active(true);
+        }
         self.warning.set_visible(self.target.is_none() && public);
         self.name.set_sensitive(state.editable());
         self.sender.set_sensitive(state.editable());
-        self.policy.set_sensitive(state.editable());
+        self.access.set_sensitive(state.editable());
         self.files.set_sensitive(state.editable());
         self.folder.set_sensitive(state.editable());
         self.add.set_sensitive(state.editable());
@@ -337,7 +347,7 @@ impl Composer {
         } else if self.target.is_some() {
             "saved_devices_send_action"
         } else {
-            "linux_create_invitation"
+            "linux_create"
         }));
         self.dialog.set_can_close(!state.is_submitting());
         self.progress.set_visible(!state.editable());

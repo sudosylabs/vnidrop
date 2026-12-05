@@ -143,11 +143,10 @@ pub(super) fn histories_remain_bounded(app: &Rc<App>) {
         None
     }
     let history_row = history_row(app.details.upcast_ref()).unwrap();
-    let history_bounds = history_row.compute_bounds(&app.details).unwrap();
-    let card_bounds = card.compute_bounds(&app.details).unwrap();
-    assert!(
-        card_bounds.y() - history_bounds.y() - history_bounds.height() >= 12.0,
-        "Receiver history needs spacing before the active receiver cards"
+    assert_eq!(
+        history_row.parent(),
+        card.parent(),
+        "Receiver history closes the receivers list"
     );
     app.show_receiver_history(id);
     let history = app.window.visible_dialog().unwrap();
@@ -234,19 +233,32 @@ fn labels(widget: &gtk::Widget, found: &mut Vec<String>) {
 pub(super) fn send_details_layout(app: &Rc<App>) {
     let mut found = Vec::new();
     labels(app.details.upcast_ref(), &mut found);
-    assert!(
-        found.contains(&std::format!("● {}", text("status_sharing"))),
-        "A sharing transfer shows its glyph and word: {found:?}"
-    );
-    assert!(found
-        .iter()
-        .any(|label| label.contains(&text("linux_access_approval_short"))));
-    for key in ["linux_show", "linux_save_ellipsis", "linux_stop_sharing"] {
+    for key in [
+        "linux_waiting_for_receivers",
+        "linux_share_hint",
+        "linux_invitation_hint",
+    ] {
+        assert!(found.contains(&text(key)), "{key}: {found:?}");
+    }
+    for key in ["linux_copy_invitation", "linux_save_as"] {
         assert!(
             button(&app.details, &|b| b.label().as_deref() == Some(&text(key))).is_some(),
             "send details must offer {key}"
         );
     }
+    assert!(button(&app.details, &|b| b.has_css_class("qr-tile")).is_some());
+    until("inline QR drawn", || {
+        descendant::<gtk::DrawingArea>(&app.details).is_some()
+    });
+    let access =
+        super::settings_ui_tests::combo(app.details.upcast_ref(), &text("linux_who_can_receive"))
+            .unwrap();
+    assert_eq!(access.selected(), 0);
+    assert_eq!(
+        access.subtitle().as_deref(),
+        Some(text("linux_access_ask_description").as_str())
+    );
+    widget_tests::assert_visible_choice(&access);
     let drop = app
         .window
         .observe_controllers()
@@ -254,16 +266,14 @@ pub(super) fn send_details_layout(app: &Rc<App>) {
         .filter_map(|c| c.ok().and_downcast::<gtk::DropTarget>())
         .next()
         .unwrap();
-    let zone = app.object::<gtk::Box>("drop_zone");
-    assert!(!zone.is_visible());
     drop.emit_by_name::<gtk::gdk::DragAction>("enter", &[&10.0f64, &10.0f64]);
     assert!(
-        zone.is_visible(),
-        "Dragging over the window shows the drop zone"
+        app.dropping.get(),
+        "Dragging over the window prepares a send"
     );
-    capture(&app.window, "send-drop-zone");
     drop.emit_by_name::<()>("leave", &[]);
-    assert!(!zone.is_visible());
+    assert!(!app.dropping.get());
+    render_window(&app.window);
     capture(&app.window, "send-details");
 }
 
@@ -316,39 +326,42 @@ pub(super) fn receive_details_layout(app: &Rc<App>) {
 
     let found = show("done");
     assert!(
-        found.contains(&std::format!("✓ {}", text("status_received"))),
-        "a finished receive shows its glyph and word: {found:?}"
+        found.contains(&text("status_received")),
+        "a finished receive says so: {found:?}"
     );
     assert!(found.contains(&text("transfer_finished_in").replace("{duration}", "1 min 32 s")));
-    for step in vnidrop_gnome::receiving::STEPS {
-        assert!(
-            action_row(&app.details, &text(step)).is_some(),
-            "{step} step"
-        );
-    }
     let open = button(&app.details, &|b| {
         b.label().as_deref() == Some(&text("linux_open_folder"))
     })
     .unwrap();
     assert!(open.is_sensitive());
-    assert!(action_row(&app.details, "/srv/received").is_some());
+    assert!(open.has_css_class("suggested-action"));
+    assert_eq!(
+        action_row(&app.details, &text("linux_save_to"))
+            .and_then(|row| row.subtitle())
+            .as_deref(),
+        Some("/srv/received")
+    );
+    assert!(action_row(&app.details, "Field notes/a.txt").is_some());
     let title = app.object::<adw::WindowTitle>("detail_title");
     assert_eq!(title.title(), "Field notes");
-    assert_eq!(title.subtitle(), text("linux_incoming"));
     let banner = app.object::<adw::Banner>("failure_banner");
     assert!(!banner.is_revealed());
     capture(&app.window, "receive-done");
 
     let found = show("failed");
-    assert!(found.contains(&std::format!("✕ {}", text("status_failed"))));
+    assert!(found.contains(&text("status_failed")));
+    assert!(found.contains(&text("linux_files_kept")));
     assert!(banner.is_revealed(), "a failed receive offers Try Again");
     assert_eq!(banner.title(), text("notifications_receive_failed_title"));
     assert_eq!(app.banner_ticket.borrow().as_deref(), Some("layout-ticket"));
-    assert!(!button(&app.details, &|b| {
-        b.label().as_deref() == Some(&text("linux_open_folder"))
-    })
-    .unwrap()
-    .is_sensitive());
+    assert!(
+        button(&app.details, &|b| {
+            b.label().as_deref() == Some(&text("linux_open_folder"))
+        })
+        .is_none(),
+        "Open Folder waits for a finished receive"
+    );
     capture(&app.window, "receive-failed");
 
     {

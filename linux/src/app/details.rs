@@ -13,8 +13,8 @@ impl App {
         if self.reconfiguring.get() {
             return;
         }
-        let snapshot = self.snapshot.borrow();
-        let Some(snapshot) = snapshot.as_ref() else {
+        let guard = self.snapshot.borrow();
+        let Some(snapshot) = guard.as_ref() else {
             return;
         };
         if self.reviewed_request.borrow().as_ref().is_some_and(|id| {
@@ -48,21 +48,25 @@ impl App {
         self.object::<gtk::Stack>("root")
             .set_visible_child_name("main");
         self.render_sidebar(snapshot);
+        self.update_home_stack();
         let devices = self
             .devices
             .borrow()
             .clone()
             .filter(|_| self.showing_devices.get());
+        let device = devices
+            .as_ref()
+            .is_some_and(|view| view.selected.borrow().is_some());
         self.object::<gtk::Stack>("content_stack")
-            .set_visible_child_name(if devices.is_some() {
-                "devices"
-            } else {
-                "transfer"
-            });
+            .set_visible_child_name(if device { "device" } else { "transfer" });
         if let Some(devices) = devices {
+            devices.render(self);
+        }
+        if device {
             self.object::<adw::Banner>("failure_banner")
                 .set_revealed(false);
-            devices.render(self);
+            self.object::<gtk::MenuButton>("detail_menu")
+                .set_visible(false);
         } else {
             self.object::<gtk::Button>("manage_device")
                 .set_visible(false);
@@ -80,8 +84,10 @@ impl App {
                 .find(|transfer| {
                     selected.as_ref() == Some(&(transfer.transfer_id, transfer.direction.clone()))
                 })
-                .and_then(|transfer| progress::for_transfer(&snapshot.events, transfer));
-            view.update(live.as_ref());
+                .map_or((None, None), |transfer| {
+                    super::send_details::send_progress(snapshot, transfer)
+                });
+            view.update_titled(live.0.as_ref(), live.1);
         }
         for (id, view) in self.receiver_progress.borrow().iter() {
             let live = snapshot
@@ -109,6 +115,8 @@ impl App {
         if let Some(activity) = self.activity.borrow().as_ref() {
             activity.render(&snapshot.events);
         }
+        drop(guard);
+        self.sync_detail_page();
     }
 
     pub(super) fn render_details(self: &Rc<Self>) {
@@ -136,10 +144,8 @@ impl App {
                     .collect::<Vec<_>>(),
             ))
             .unwrap()
-        } else if snapshot.as_ref().is_some_and(|s| !s.transfers.is_empty()) {
-            "empty".into()
         } else {
-            "drop".into()
+            String::new()
         };
         if *self.detail_fingerprint.borrow() == fingerprint {
             return;
@@ -169,27 +175,10 @@ impl App {
                 .unwrap_or_else(|| text("receive_unknown_transfer")),
             None => text("transfer_details_title"),
         });
-        title.set_subtitle(&transfer.map_or_else(String::new, |transfer| {
-            text(if transfer.role == InvitationDirection::Send {
-                "linux_outgoing"
-            } else {
-                "linux_incoming"
-            })
-        }));
+        title.set_subtitle("");
+        self.object::<gtk::MenuButton>("detail_menu")
+            .set_visible(transfer.is_some());
         let Some(transfer) = transfer else {
-            let (title, body) = if *self.detail_fingerprint.borrow() == "drop" {
-                ("linux_drop_title", "linux_drop_hint")
-            } else {
-                ("linux_select_transfer", "linux_select_transfer_body")
-            };
-            self.details.append(
-                &adw::StatusPage::builder()
-                    .title(text(title))
-                    .description(text(body))
-                    .icon_name("folder-download-symbolic")
-                    .vexpand(true)
-                    .build(),
-            );
             return;
         };
         if transfer.role == InvitationDirection::Send {
@@ -205,46 +194,26 @@ impl App {
         }
     }
 
-    pub(super) fn append_activity(self: &Rc<Self>, transfer: &presentation::InvitationTransfer) {
-        let id = transfer.transfer_id;
-        let activity = adw::ActionRow::builder()
-            .title(text("transfer_activity_title"))
-            .subtitle(text("transfer_activity_description"))
-            .activatable(true)
-            .build();
-        activity.add_prefix(&gtk::Image::from_icon_name("document-open-recent-symbolic"));
-        activity.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
-        let weak = Rc::downgrade(self);
-        let direction = transfer.direction.clone();
-        activity.connect_activated(move |_| {
-            if let Some(app) = weak.upgrade() {
-                app.show_activity(id, direction.clone());
-            }
-        });
-        let activity_group = adw::PreferencesGroup::new();
-        activity_group.add(&activity);
-        self.details.append(&activity_group);
-    }
-
     pub(super) fn append_transfer_action(
         self: &Rc<Self>,
         transfer: &presentation::InvitationTransfer,
     ) {
         let (id, total, role) = (transfer.transfer_id, transfer.total_size, transfer.role);
         let active = presentation::is_active(transfer);
-        let action = gtk::Button::with_label(&text(if active {
-            if transfer.role == InvitationDirection::Send {
-                "linux_stop_sharing"
+        let action = adw::ButtonRow::builder()
+            .title(text(if active {
+                if transfer.role == InvitationDirection::Send {
+                    "linux_stop_sharing"
+                } else {
+                    "linux_cancel_download"
+                }
             } else {
-                "linux_stop_transfer"
-            }
-        } else {
-            "linux_remove_history"
-        }));
+                "linux_remove_history"
+            }))
+            .build();
         action.add_css_class("destructive-action");
-        action.set_halign(gtk::Align::Start);
         let weak = Rc::downgrade(self);
-        action.connect_clicked(move |_| {
+        action.connect_activated(move |_| {
             let Some(app) = weak.upgrade() else {
                 return;
             };
@@ -305,6 +274,8 @@ impl App {
                 );
             });
         });
-        self.details.append(&action);
+        let list = super::send_details::boxed_list();
+        list.append(&action);
+        self.details.append(&list);
     }
 }

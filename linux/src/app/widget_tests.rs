@@ -101,33 +101,54 @@ pub(super) fn assert_visible_choice(row: &adw::ComboRow) {
 
 pub(super) fn composer_controls(app: &Rc<App>) {
     let dialog = app.window.visible_dialog().unwrap();
-    let policy =
-        super::settings_ui_tests::combo(dialog.upcast_ref(), &text("send_access_title")).unwrap();
     assert_eq!(dialog.title(), text("linux_new_transfer"));
-    assert_eq!(policy.selected(), 0);
-    assert_eq!(
-        policy.subtitle().as_deref(),
-        Some(text("linux_access_approval_hint").as_str())
+    let check = |key: &str| {
+        action_row(&dialog, &text(key))
+            .and_then(|row| row.activatable_widget())
+            .and_downcast::<gtk::CheckButton>()
+            .unwrap()
+    };
+    let (ask, anyone) = (check("linux_access_ask"), check("linux_access_anyone"));
+    assert!(ask.is_active() && !anyone.is_active());
+    let warning = || {
+        let mut found = false;
+        let mut stack = vec![dialog.clone().upcast::<gtk::Widget>()];
+        while let Some(widget) = stack.pop() {
+            if widget
+                .downcast_ref::<gtk::Label>()
+                .is_some_and(|l| l.label() == text("send_access_anyone_warning"))
+            {
+                found = widget.is_visible();
+            }
+            let mut child = widget.first_child();
+            while let Some(next) = child {
+                child = next.next_sibling();
+                stack.push(next);
+            }
+        }
+        found
+    };
+    assert!(!warning(), "the warning describes only the open choice");
+    anyone.set_active(true);
+    render_window(&app.window);
+    assert!(!ask.is_active());
+    assert!(warning());
+    capture(&app.window, "draft-anyone");
+    ask.set_active(true);
+    render_window(&app.window);
+    assert!(
+        ask.is_active() && !anyone.is_active(),
+        "switching back keeps exactly one access row on"
     );
-    assert_visible_choice(&policy);
-    for selection in [1, 0] {
-        policy.set_selected(selection);
-        render_window(&app.window);
-        assert_visible_choice(&policy);
-        assert_eq!(
-            policy.subtitle().unwrap().is_empty(),
-            selection == 1,
-            "The approval hint describes only the approval choice"
-        );
-    }
+    assert!(!warning());
     let submit = button(&dialog, &|b| {
-        b.label().as_deref() == Some(&text("linux_create_invitation"))
+        b.label().as_deref() == Some(&text("linux_create"))
     })
     .unwrap();
-    assert!(submit.has_css_class("pill"));
+    assert!(submit.has_css_class("suggested-action"));
     assert!(
-        submit.ancestor(adw::HeaderBar::static_type()).is_none(),
-        "Create Invitation sits under the form, not in the header"
+        submit.ancestor(adw::HeaderBar::static_type()).is_some(),
+        "Create sits in the header bar, across from Cancel"
     );
     let settings = gtk::Settings::default().unwrap();
     let previous = settings.gtk_decoration_layout();
@@ -146,7 +167,7 @@ pub(super) fn composer_controls(app: &Rc<App>) {
 }
 
 pub(super) fn stop_confirmation(app: &Rc<App>) {
-    activate_button(&app.details, "linux_stop_sharing");
+    activate_row(&app.details, "linux_stop_sharing");
     until("stop confirmation", || {
         app.window.visible_dialog().is_some()
     });

@@ -96,6 +96,11 @@
         <Setter Property="TextWrapping" Value="Wrap" />
       </Style>
 
+      <Style x:Key="VniDropCodeBlockStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource VniDropControlCornerRadius}" />
+        <Setter Property="Padding" Value="10,8" />
+      </Style>
       <Style x:Key="VniDropCardStyle" TargetType="Border">
         <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />

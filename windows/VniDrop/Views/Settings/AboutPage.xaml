@@ -77,9 +77,6 @@
           <HyperlinkButton NavigateUri="https://vnidrop.sudosy.fr/privacy/" Content="{x:Bind p:Strings.Get('about_privacy_policy_label')}" Padding="0" />
         </StackPanel>
 
-        <Border Style="{StaticResource VniDropCardStyle}">
-          <c:SettingsRow AutomationProperties.AutomationId="BugReportRow" Glyph="&#xE730;" Title="{x:Bind p:Strings.Get('about_bug_report')}" ShowChevron="True" Click="OpenBugReport" />
-        </Border>
       </StackPanel>
     </settings:SettingsPageLayout.PageContent>
   </settings:SettingsPageLayout>

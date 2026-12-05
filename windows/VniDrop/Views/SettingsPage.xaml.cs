@@ -29,6 +29,7 @@ public sealed partial class SettingsPage : Page
             _ => "appearance_system_mode",
         });
         NotificationsRow.Value = Strings.Get(preferences.Notifications ? "windows_on" : "windows_off");
+        NotificationsRow.Description = Strings.Get(preferences.Notifications ? "notifications_description" : "notifications_request_prompt");
         NetworkRow.Value = Strings.Get(preferences.RelayMode switch
         {
             CoreRelayMode.Automatic => "relay_mode_automatic",
@@ -37,7 +38,7 @@ public sealed partial class SettingsPage : Page
             CoreRelayMode.LocalOnly => "relay_mode_local_only",
             _ => throw new ArgumentOutOfRangeException(),
         });
-        AboutRow.Value = typeof(SettingsPage).Assembly.GetName().Version?.ToString(3) ?? Strings.Get("value_unavailable");
+        AboutRow.Description = Strings.Format("about_version_license", ("version", typeof(SettingsPage).Assembly.GetName().Version?.ToString(3) ?? Strings.Get("value_unavailable")), ("license", "Apache 2.0"));
     }
 
     private void OpenPreferences(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.PreferencesPage));
@@ -45,6 +46,7 @@ public sealed partial class SettingsPage : Page
     private void OpenNotifications(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.NotificationsPage));
     private void OpenStorage(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.StoragePage));
     private void OpenNetwork(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.NetworkPage));
+    private void OpenBugReport(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.BugReportPage));
     private void OpenAbout(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.AboutPage));
 
     private void UpdateContentWidth()

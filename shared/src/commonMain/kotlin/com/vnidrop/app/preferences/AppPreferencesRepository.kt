@@ -14,6 +14,8 @@ import com.vnidrop.app.core.RelayMode
 import com.vnidrop.app.core.RelaySettings
 import com.vnidrop.app.ui.theme.ThemeMode
 import com.vnidrop.app.util.randomUuidString
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -158,10 +160,25 @@ class AppPreferencesRepository(
 	}
 }
 
-fun createAppPreferencesDataStore(appDataDir: String): DataStore<Preferences> =
-	PreferenceDataStoreFactory.createWithPath(
-		produceFile = { "$appDataDir/$AppPreferencesFileName".toPath() },
-	)
+/**
+ * Returns the process-wide DataStore for [appDataDir]. DataStore allows only one active
+ * instance per file, and its own scope outlives `AppGraph.close()`, so an Android relaunch
+ * in the same process must reuse it instead of opening a second one.
+ */
+@OptIn(ExperimentalAtomicApi::class)
+fun createAppPreferencesDataStore(appDataDir: String): DataStore<Preferences> {
+	val path = "$appDataDir/$AppPreferencesFileName"
+	while (true) {
+		val current = appPreferencesDataStores.load()
+		current[path]?.let { return it }
+		// A DataStore opens its file lazily, so a candidate that loses this race is never used.
+		val created = PreferenceDataStoreFactory.createWithPath(produceFile = { path.toPath() })
+		if (appPreferencesDataStores.compareAndSet(current, current + (path to created))) return created
+	}
+}
+
+@OptIn(ExperimentalAtomicApi::class)
+private val appPreferencesDataStores = AtomicReference(emptyMap<String, DataStore<Preferences>>())
 
 private object PreferenceKeys {
 	val Username = stringPreferencesKey("username")

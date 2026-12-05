@@ -56,6 +56,21 @@ class AppPreferencesRepositoryTest {
 	}
 
 	@Test
+	fun secondRepositoryOnSameDirectoryReadsAndWritesAfterFirstWasUsed() = runBlocking {
+		val directory = Files.createTempDirectory("vnidrop-preferences-test").toString()
+		val first = repositoryForTest(directory = directory)
+		first.setUsername("First")
+		assertEquals("First", first.preferences.first().username)
+
+		val second = repositoryForTest(directory = directory)
+		assertEquals("First", second.preferences.first().username)
+		second.setUsername("Second")
+
+		assertEquals("Second", second.preferences.first().username)
+		assertEquals("Second", first.preferences.first().username)
+	}
+
+	@Test
 	fun legacyCustomRelayModeMigratesToStrictCustom() = runBlocking {
 		val directory = Files.createTempDirectory("vnidrop-preferences-test").toString()
 		val dataStore = createAppPreferencesDataStore(directory)
@@ -175,8 +190,8 @@ class AppPreferencesRepositoryTest {
 
 	private fun repositoryForTest(
 		default: ReceiveFolder = defaultFolder,
+		directory: String = Files.createTempDirectory("vnidrop-preferences-test").toString(),
 	): AppPreferencesRepository {
-		val directory = Files.createTempDirectory("vnidrop-preferences-test").toString()
 		return AppPreferencesRepository(
 			dataStore = createAppPreferencesDataStore(directory),
 			defaults = AppPreferencesDefaults(

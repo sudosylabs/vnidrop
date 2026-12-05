@@ -398,8 +398,11 @@
     <string name="transfer_interrupted_body">«%1$s» si è interrotto a %2$s di %3$s. Riprenderà quando entrambi i dispositivi saranno di nuovo online.</string>
     <string name="button_details">Dettagli</string>
     <string name="send_more_count">+ altri %1$d</string>
+    <string name="field_name">Nome</string>
+    <string name="drop_target_title">Rilascia per creare un trasferimento</string>
     <string name="button_open_invitation">Apri invito</string>
     <string name="button_send_files">Invia file</string>
+    <string name="button_send_folder">Invia cartella</string>
     <string name="send_menu_files_description">Scegline uno o più da qualsiasi cartella o app</string>
     <string name="send_menu_folder_description">Mantiene la struttura delle cartelle</string>
     <string name="send_menu_saved_device">Invia a un dispositivo salvato</string>
@@ -421,6 +424,7 @@
     <string name="receive_name_hint">Il mittente vede questo nome e approva la richiesta.</string>
     <string name="receive_no_overwrite_hint">I file esistenti non vengono mai sostituiti.</string>
     <string name="receive_saving_to">Salvataggio in</string>
+    <string name="field_save_to">Salva in</string>
     <string name="folder_unwritable_hint">Impossibile scrivere in questa cartella. Scegli un’altra cartella per continuare.</string>
     <string name="transfer_time_remaining">%1$s rimanenti</string>
     <string name="transfer_rate_per_second">%1$s/s</string>
@@ -440,6 +444,7 @@
     <string name="receive_tip_keep_open">Tieni VniDrop aperto su entrambi i dispositivi.</string>
     <string name="receive_tip_matching_network">Entrambi i dispositivi devono avere le stesse impostazioni di rete (Impostazioni › Rete).</string>
     <string name="receive_tip_nothing_overwritten">I file esistenti non sono stati sostituiti.</string>
+    <string name="button_try_again">Riprova</string>
     <string name="startup_failed_title">Impossibile avviare VniDrop</string>
     <string name="startup_socket_hint">Chiudi le altre app che usano la rete, poi riprova.</string>
     <string name="saved_devices_empty_approval_note">I dispositivi salvati chiedono comunque prima di ogni trasferimento.</string>
@@ -447,7 +452,11 @@
     <string name="saved_devices_waiting_approval_count">%1$d in attesa di approvazione</string>
     <string name="button_copy">Copia</string>
     <string name="network_this_device_id">ID di questo dispositivo</string>
-    <string name="settings_group_appearance_alerts">Aspetto e avvisi</string>
+    <string name="settings_group_this_device">Questo dispositivo</string>
+    <string name="settings_group_connection">Connessione</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="appearance_system_colors_off">Disattivato: colori di VniDrop</string>
+    <string name="appearance_system_colors_on">Attivato: colori dello sfondo</string>
     <string name="settings_display_name_description">Mostrato ai dispositivi a cui invii</string>
     <string name="notifications_topics_title">Riceverai avvisi su</string>
     <string name="notifications_topic_requests">Richieste di ricezione che richiedono la tua approvazione</string>
@@ -460,9 +469,9 @@
     <string name="storage_usage_accessibility">File ricevuti %1$s, dati di trasferimento %2$s, file temporanei %3$s</string>
     <string name="storage_free_up_action">Libera</string>
     <string name="button_delete">Elimina</string>
-    <string name="bug_report_row_description">I log vengono anonimizzati prima dell’invio</string>
     <string name="about_version_license">Versione %1$s · %2$s</string>
     <string name="pairing_allow_context">%1$s ha finito di ricevere «%2$s» e ha proposto di ricordare questo dispositivo.</string>
+    <string name="approval_sheet_warning">Approva solo i dispositivi che ti aspetti. Potranno scaricare tutti i file di questo trasferimento.</string>
     <string name="approval_scope_note">L’approvazione dà a questo dispositivo accesso solo a questo trasferimento.</string>
     <string name="notifications_progress_receiving_title">Ricezione di «%1$s»</string>
     <string name="notifications_progress_sending_title">Invio di «%1$s»</string>
@@ -471,6 +480,21 @@
     <string name="notifications_request_body">«%1$s» è in attesa della tua approvazione.</string>
     <string name="android_notification_channel_progress">Avanzamento trasferimenti</string>
     <string name="share_target_label">Invia con VniDrop</string>
+    <string name="transfers_section_in_progress">In corso</string>
+    <string name="transfers_section_recent">Recenti</string>
+    <string name="transfers_empty_body">Invia file da questo dispositivo o apri un invito per riceverli.</string>
+    <string name="invitation_scan_hint">Scansiona con VniDrop sull’altro dispositivo</string>
+    <string name="button_save_invitation_file">Salva file di invito</string>
+    <string name="transfer_no_requests_yet">Nessuno l’ha ancora chiesto</string>
+    <string name="access_section_title">Chi può riceverlo</string>
+    <string name="access_ask_first">Chiedi prima</string>
+    <string name="access_anyone">Chiunque</string>
+    <string name="progress_waiting_receivers">In attesa di destinatari</string>
+    <string name="progress_waiting_receivers_hint">Condividi l’invito. Ogni destinatario ti chiederà prima.</string>
+    <string name="button_create">Crea</string>
+    <string name="button_add_files">Aggiungi file</string>
+    <string name="button_remove">Rimuovi</string>
+    <string name="transfer_sent_to">Inviato a %1$s</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d file</item>
         <item quantity="other">%1$d file</item>
@@ -486,5 +510,9 @@
     <plurals name="saved_devices_interrupted_count">
         <item quantity="one">%1$d interrotto</item>
         <item quantity="other">%1$d interrotti</item>
+    </plurals>
+    <plurals name="transfer_sent_to_count">
+        <item quantity="one">Inviato a %1$d dispositivo</item>
+        <item quantity="other">Inviato a %1$d dispositivi</item>
     </plurals>
 </resources>

@@ -1,6 +1,9 @@
 package com.vnidrop.app.feature.transfers
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,75 +11,101 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonMenu
+import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import vnidrop.shared.generated.resources.transfer_interrupted_title
-import vnidrop.shared.generated.resources.transfer_interrupted_body
-import vnidrop.shared.generated.resources.button_details
-import com.vnidrop.app.ui.state.formatBytes
-import com.vnidrop.app.ui.components.tonalColors
-import com.vnidrop.app.ui.components.PillTone
-import com.vnidrop.app.feature.saveddevices.SavedDeviceTransferItem
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleFloatingActionButton
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.core.CoreEventModel
+import com.vnidrop.app.core.ReceiverDeliveryStatus
 import com.vnidrop.app.core.ReceiverRequestModel
 import com.vnidrop.app.core.Transfer
 import com.vnidrop.app.core.TransferDirection
-import com.vnidrop.app.feature.receive.ReceiveTransferRow
+import com.vnidrop.app.core.TransferStatus
 import com.vnidrop.app.feature.receive.isTerminalReceiveHistory
-import com.vnidrop.app.feature.send.SendTransferRow
+import com.vnidrop.app.feature.saveddevices.SavedDeviceTransferItem
+import com.vnidrop.app.ui.components.SegmentGap
+import com.vnidrop.app.ui.components.SegmentHeader
+import com.vnidrop.app.ui.components.segmentContainerColor
+import com.vnidrop.app.ui.components.segmentShape
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
+import com.vnidrop.app.ui.platform.PlatformBackHandler
+import com.vnidrop.app.ui.state.TransferProgress
+import com.vnidrop.app.ui.state.activeSendProgress
+import com.vnidrop.app.ui.state.displayNameForStatus
+import com.vnidrop.app.ui.state.formatBytes
+import com.vnidrop.app.ui.state.percentLabel
 import com.vnidrop.app.ui.state.progressForTransfer
-import com.vnidrop.app.ui.theme.LocalVniDropColors
-import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.Res
+import vnidrop.shared.generated.resources.button_delete_transfer
+import vnidrop.shared.generated.resources.button_details
 import vnidrop.shared.generated.resources.button_more_actions
+import vnidrop.shared.generated.resources.button_open_invitation
 import vnidrop.shared.generated.resources.button_send_files
-import vnidrop.shared.generated.resources.linux_empty_body
+import vnidrop.shared.generated.resources.button_send_folder
 import vnidrop.shared.generated.resources.nav_receive
-import vnidrop.shared.generated.resources.nav_send
+import vnidrop.shared.generated.resources.progress_share_ready
+import vnidrop.shared.generated.resources.progress_sending_to_count
 import vnidrop.shared.generated.resources.receive_clear_history
-import vnidrop.shared.generated.resources.transfers_empty_step_approve
-import vnidrop.shared.generated.resources.transfers_empty_step_choose
-import vnidrop.shared.generated.resources.transfers_empty_step_share
+import vnidrop.shared.generated.resources.receive_delete_history_item
+import vnidrop.shared.generated.resources.receive_method_scan
+import vnidrop.shared.generated.resources.receive_unknown_transfer
+import vnidrop.shared.generated.resources.send_new_transfer_title
+import vnidrop.shared.generated.resources.send_stop_sharing
+import vnidrop.shared.generated.resources.status_received
+import vnidrop.shared.generated.resources.transfer_file_count
+import vnidrop.shared.generated.resources.transfer_interrupted_body
+import vnidrop.shared.generated.resources.transfer_interrupted_title
+import vnidrop.shared.generated.resources.transfer_nearby_device
+import vnidrop.shared.generated.resources.transfer_sent_to
+import vnidrop.shared.generated.resources.transfer_sent_to_count
+import vnidrop.shared.generated.resources.transfer_share_title
+import vnidrop.shared.generated.resources.transfers_empty_body
 import vnidrop.shared.generated.resources.transfers_empty_title
-import vnidrop.shared.generated.resources.transfers_section_earlier
-import vnidrop.shared.generated.resources.transfers_section_now
+import vnidrop.shared.generated.resources.transfers_section_in_progress
+import vnidrop.shared.generated.resources.transfers_section_recent
 
-/** One list for both directions: live transfers under "Now", everything else under "Earlier". */
+/** One list for both directions: running transfers under "In progress", the rest under "Recent". */
 @Composable
 internal fun TransfersHome(
 	transfers: List<Transfer>,
@@ -84,8 +113,11 @@ internal fun TransfersHome(
 	transferThumbnails: Map<ULong, ByteArray>,
 	receiversByTransfer: Map<ULong, List<ReceiverRequestModel>>,
 	listState: LazyListState,
-	onSend: () -> Unit,
+	onSendFiles: () -> Unit,
+	onSendFolder: () -> Unit,
 	onReceive: () -> Unit,
+	onScanQrCode: () -> Unit,
+	onOpenInvitation: () -> Unit,
 	onOpenSentTransfer: (ULong) -> Unit,
 	onShareSentTransfer: (ULong) -> Unit,
 	onStopSharing: (ULong) -> Unit,
@@ -96,179 +128,306 @@ internal fun TransfersHome(
 	onOpenReceive: () -> Unit = {},
 	interruptedTransfers: List<SavedDeviceTransferItem> = emptyList(),
 	onInterruptedDetails: (peerEndpointId: String) -> Unit = {},
+	showActionMenu: Boolean = true,
 ) {
-	val (live, earlier) = transfers.partition { it.status.isLiveStatus() }
-	val row: LazyListScope.(List<Transfer>) -> Unit = { section ->
-		items(section, key = Transfer::localId) { transfer ->
+	val (live, recent) = transfers.partition { it.status.isLiveStatus() }
+	val empty = transfers.isEmpty() && interruptedTransfers.isEmpty()
+	val section: LazyListScope.(List<Transfer>) -> Unit = { rows ->
+		itemsIndexed(rows, key = { _, transfer -> transfer.localId }) { index, transfer ->
+			val shape = segmentShape(index, rows.size)
+			val rowModifier = Modifier.animateItem().padding(horizontal = 16.dp, vertical = SegmentGap / 2)
 			when (transfer.direction) {
-				TransferDirection.Send -> SendTransferRow(
+				TransferDirection.Send -> SentTransferRow(
 					transfer = transfer,
 					thumbnailBytes = transferThumbnails[transfer.transferId],
 					receivers = receiversByTransfer[transfer.transferId].orEmpty(),
 					events = events,
+					shape = shape,
+					modifier = rowModifier,
 					onClick = { onOpenSentTransfer(transfer.transferId) },
 					onShare = { onShareSentTransfer(transfer.transferId) },
 					onStopSharing = { onStopSharing(transfer.transferId) },
 					onDelete = { onDeleteSentTransfer(transfer.transferId) },
 				)
-				TransferDirection.Receive -> ReceiveTransferRow(
+				TransferDirection.Receive -> ReceivedTransferRow(
 					transfer = transfer,
 					progress = progressForTransfer(events, transfer.transferId),
-					onDelete = { onDeleteReceivedTransfer(transfer.transferId) },
+					shape = shape,
+					modifier = rowModifier,
 					onOpen = onOpenReceive.takeIf { transfer.transferId == activeReceiveTransferId },
+					onDelete = { onDeleteReceivedTransfer(transfer.transferId) },
 				)
 			}
 		}
 	}
-	LazyColumn(
-		state = listState,
-		modifier = modifier.fillMaxSize().testTag("transfers-list"),
-		contentPadding = PaddingValues(bottom = 24.dp),
-	) {
-		item(key = "actions") { SendReceiveButtons(onSend, onReceive) }
-		items(interruptedTransfers, key = { "interrupted-${it.id}" }) { transfer ->
-			ConnectionLostCard(transfer) { onInterruptedDetails(transfer.peerEndpointId) }
+	Box(modifier.fillMaxSize()) {
+		LazyColumn(
+			state = listState,
+			modifier = Modifier.fillMaxSize().testTag("transfers-list"),
+			contentPadding = PaddingValues(bottom = if (empty) 24.dp else 112.dp),
+		) {
+			if (interruptedTransfers.isNotEmpty()) {
+				itemsIndexed(interruptedTransfers, key = { _, item -> "interrupted-${item.id}" }) { index, transfer ->
+					ConnectionLostRow(
+						transfer,
+						segmentShape(index, interruptedTransfers.size),
+						Modifier.animateItem().padding(horizontal = 16.dp, vertical = SegmentGap / 2),
+					) { onInterruptedDetails(transfer.peerEndpointId) }
+				}
+			}
+			if (empty) {
+				item(key = "empty") { TransfersEmptyState(onSendFiles, onReceive, Modifier.fillParentMaxHeight(0.8f)) }
+			} else {
+				if (live.isNotEmpty()) {
+					item(key = "in-progress") { SegmentHeader(stringResource(Res.string.transfers_section_in_progress), Modifier.animateItem()) }
+					section(live)
+				}
+				if (recent.isNotEmpty()) {
+					item(key = "recent") { SegmentHeader(stringResource(Res.string.transfers_section_recent), Modifier.animateItem()) }
+					section(recent)
+				}
+			}
 		}
-		if (transfers.isEmpty()) {
-			item(key = "empty") { TransfersEmptyState(Modifier.fillParentMaxHeight(0.8f)) }
+		// The empty state carries the same actions as buttons, so the menu would only repeat them.
+		if (showActionMenu && !empty) {
+			TransfersActionMenu(onSendFiles, onSendFolder, onScanQrCode, onOpenInvitation)
+		}
+	}
+}
+
+@Composable
+private fun SentTransferRow(
+	transfer: Transfer,
+	thumbnailBytes: ByteArray?,
+	receivers: List<ReceiverRequestModel>,
+	events: List<CoreEventModel>,
+	shape: androidx.compose.ui.graphics.Shape,
+	modifier: Modifier,
+	onClick: () -> Unit,
+	onShare: () -> Unit,
+	onStopSharing: () -> Unit,
+	onDelete: () -> Unit,
+) {
+	val downloading = receivers.filter { it.status == ReceiverDeliveryStatus.Accepted }
+	val progress: TransferProgress? = when (transfer.status) {
+		TransferStatus.Importing -> progressForTransfer(events, transfer.transferId)
+		TransferStatus.Sharing -> activeSendProgress(events, transfer.transferId, downloading.mapTo(mutableSetOf()) { it.progressKey }, transfer.totalSize)
+		else -> null
+	}
+	val completed = receivers.filter { it.status == ReceiverDeliveryStatus.Completed }
+	val status = when (transfer.status) {
+		TransferStatus.Importing -> progress?.let { stringResource(it.label) } ?: displayNameForStatus(transfer.status)
+		TransferStatus.Sharing -> if (downloading.isNotEmpty()) {
+			stringResource(Res.string.progress_sending_to_count, downloading.size)
 		} else {
-			if (live.isNotEmpty()) {
-				item(key = "now") { SectionHeader(Res.string.transfers_section_now) }
-				row(live)
-			}
-			if (earlier.isNotEmpty()) {
-				item(key = "earlier") { SectionHeader(Res.string.transfers_section_earlier) }
-				row(earlier)
-			}
+			stringResource(Res.string.progress_share_ready)
 		}
+		TransferStatus.Done, TransferStatus.Stopped, TransferStatus.Cancelled -> when (completed.size) {
+			0 -> displayNameForStatus(transfer.status)
+			1 -> stringResource(Res.string.transfer_sent_to, completed.single().displayName())
+			else -> pluralStringResource(Res.plurals.transfer_sent_to_count, completed.size, completed.size)
+		}
+		TransferStatus.Failed, TransferStatus.Receiving -> displayNameForStatus(transfer.status)
 	}
-}
-
-@Composable
-private fun SendReceiveButtons(onSend: () -> Unit, onReceive: () -> Unit) {
-	// A connected pair: the outer corners are fully rounded, the inner ones tight.
-	val outer = 28.dp
-	val inner = 8.dp
-	Row(
-		Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-		horizontalArrangement = Arrangement.spacedBy(4.dp),
-	) {
-		Button(
-			onClick = onSend,
-			modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-			shape = RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner),
-		) {
-			PlatformIcon(AppIcon.Send, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-			Text(stringResource(Res.string.nav_send), Modifier.padding(start = ButtonDefaults.IconSpacing), style = MaterialTheme.typography.titleMedium)
-		}
-		FilledTonalButton(
-			onClick = onReceive,
-			modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-			shape = RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = outer, bottomEnd = outer),
-		) {
-			PlatformIcon(AppIcon.Download, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-			Text(stringResource(Res.string.nav_receive), Modifier.padding(start = ButtonDefaults.IconSpacing), style = MaterialTheme.typography.titleMedium)
-		}
+	val fraction = progress?.progress
+	val actions = buildList {
+		if (transfer.ticket != null && transfer.status.isLiveStatus()) add(TransferRowAction(stringResource(Res.string.transfer_share_title), onClick = onShare))
+		if (transfer.status == TransferStatus.Sharing) add(TransferRowAction(stringResource(Res.string.send_stop_sharing), destructive = true, onClick = onStopSharing))
+		add(TransferRowAction(stringResource(Res.string.button_delete_transfer), destructive = true, onClick = onDelete))
 	}
-}
-
-@Composable
-private fun ConnectionLostCard(transfer: SavedDeviceTransferItem, onDetails: () -> Unit) {
-	val (background, accent) = PillTone.Warning.tonalColors()
-	Surface(
-		Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("connection-lost"),
-		shape = RoundedCornerShape(16.dp),
-		color = background,
-		contentColor = MaterialTheme.colorScheme.onSurface,
-	) {
-		Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-			PlatformIcon(AppIcon.CloudOff, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
-			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-				Text(stringResource(Res.string.transfer_interrupted_title), style = MaterialTheme.typography.titleSmall)
-				Text(
-					stringResource(Res.string.transfer_interrupted_body, transfer.transferName, formatBytes(transfer.verifiedBytes), formatBytes(transfer.totalSize)),
-					style = MaterialTheme.typography.bodyMedium,
-				)
-				TextButton(
-					onClick = onDetails,
-					modifier = Modifier.align(Alignment.End),
-					colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-				) { Text(stringResource(Res.string.button_details)) }
-			}
-		}
-	}
-}
-
-@Composable
-internal fun SectionHeader(label: StringResource) {
-	Text(
-		stringResource(label),
-		modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
-		style = MaterialTheme.typography.titleSmall,
-		color = MaterialTheme.colorScheme.primary,
+	AndroidTransferRow(
+		transfer = transfer,
+		name = transfer.transferName ?: stringResource(Res.string.send_new_transfer_title),
+		status = if (fraction != null) "$status ·" else status,
+		thumbnailBytes = thumbnailBytes,
+		shape = shape,
+		onClick = onClick,
+		modifier = modifier,
+		showProgress = progress != null,
+		progress = fraction,
+		percent = fraction?.let { percentLabel(it) },
+		actions = actions,
 	)
 }
 
 @Composable
-private fun TransfersEmptyState(modifier: Modifier = Modifier) {
-	val colors = LocalVniDropColors.current
-	Box(modifier.fillMaxWidth().padding(horizontal = 40.dp), contentAlignment = Alignment.Center) {
-		Column(
-			Modifier.widthIn(max = 420.dp),
-			horizontalAlignment = Alignment.CenterHorizontally,
-			verticalArrangement = Arrangement.spacedBy(16.dp),
-		) {
-			Box(
-				Modifier.size(96.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(32.dp)),
-				contentAlignment = Alignment.Center,
-			) {
-				PlatformIcon(
-					AppIcon.Transfers,
-					contentDescription = null,
-					tint = MaterialTheme.colorScheme.onPrimaryContainer,
-					modifier = Modifier.size(44.dp).testTag("transfers-empty-icon"),
+private fun ReceivedTransferRow(
+	transfer: Transfer,
+	progress: TransferProgress?,
+	shape: androidx.compose.ui.graphics.Shape,
+	modifier: Modifier,
+	onOpen: (() -> Unit)?,
+	onDelete: () -> Unit,
+) {
+	val receiving = transfer.status == TransferStatus.Receiving
+	val fraction = progress?.progress.takeIf { receiving }
+	val status = when {
+		receiving -> progress?.let { stringResource(it.label) } ?: displayNameForStatus(transfer.status)
+		transfer.status == TransferStatus.Done -> stringResource(Res.string.status_received)
+		else -> displayNameForStatus(transfer.status)
+	}
+	val count = transfer.fileCount.coerceAtMost(Int.MAX_VALUE.toULong()).toInt()
+	AndroidTransferRow(
+		transfer = transfer,
+		name = transfer.transferName ?: stringResource(Res.string.receive_unknown_transfer),
+		status = when {
+			fraction != null -> "$status ·"
+			receiving -> status
+			else -> "$status · ${pluralStringResource(Res.plurals.transfer_file_count, count, count)} · ${formatBytes(transfer.totalSize)}"
+		},
+		thumbnailBytes = null,
+		shape = shape,
+		onClick = onOpen,
+		modifier = modifier,
+		showProgress = receiving,
+		progress = fraction,
+		percent = fraction?.let { percentLabel(it) },
+		actions = if (transfer.status.isTerminalReceiveHistory()) {
+			listOf(TransferRowAction(stringResource(Res.string.receive_delete_history_item), destructive = true, onClick = onDelete))
+		} else {
+			emptyList()
+		},
+	)
+}
+
+@Composable
+private fun ReceiverRequestModel.displayName(): String =
+	receiverName ?: receiverDeviceName ?: stringResource(Res.string.transfer_nearby_device)
+
+@Composable
+private fun ConnectionLostRow(transfer: SavedDeviceTransferItem, shape: androidx.compose.ui.graphics.Shape, modifier: Modifier, onDetails: () -> Unit) {
+	Surface(
+		modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.testTag("connection-lost"),
+		shape = shape,
+		color = segmentContainerColor,
+	) {
+		Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+			PlatformIcon(AppIcon.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp).size(24.dp))
+			Column(Modifier.weight(1f)) {
+				Text(stringResource(Res.string.transfer_interrupted_title), style = MaterialTheme.typography.bodyLarge)
+				Text(
+					stringResource(Res.string.transfer_interrupted_body, transfer.transferName, formatBytes(transfer.verifiedBytes), formatBytes(transfer.totalSize)),
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
 				)
+				TextButton(onClick = onDetails, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.button_details)) }
 			}
+		}
+	}
+}
+
+@Composable
+private fun TransfersEmptyState(onSendFiles: () -> Unit, onReceive: () -> Unit, modifier: Modifier = Modifier) {
+	Box(modifier.fillMaxWidth().padding(horizontal = 40.dp), contentAlignment = Alignment.Center) {
+		Column(Modifier.widthIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+			PlatformIcon(
+				AppIcon.Transfers,
+				contentDescription = null,
+				tint = MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier.size(48.dp).testTag("transfers-empty-icon"),
+			)
 			Text(
 				stringResource(Res.string.transfers_empty_title),
-				modifier = Modifier.semantics { heading() },
+				modifier = Modifier.padding(top = 16.dp).semantics { heading() },
 				style = MaterialTheme.typography.titleLarge,
 				textAlign = TextAlign.Center,
 			)
 			Text(
-				stringResource(Res.string.linux_empty_body),
-				color = colors.foregroundLight,
+				stringResource(Res.string.transfers_empty_body),
+				modifier = Modifier.padding(top = 8.dp),
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
 				style = MaterialTheme.typography.bodyMedium,
 				textAlign = TextAlign.Center,
 			)
-			Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-				listOf(
-					Res.string.transfers_empty_step_choose,
-					Res.string.transfers_empty_step_share,
-					Res.string.transfers_empty_step_approve,
-				).forEachIndexed { index, step ->
-					Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-						Box(
-							Modifier.size(24.dp).background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp)),
-							contentAlignment = Alignment.Center,
-						) {
-							Text(
-								"${index + 1}",
-								color = MaterialTheme.colorScheme.onSecondaryContainer,
-								style = MaterialTheme.typography.labelMedium,
-							)
-						}
-						Text(stringResource(step), style = MaterialTheme.typography.bodyMedium)
-					}
+			Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+				Button(onClick = onSendFiles, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+					PlatformIcon(AppIcon.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+					Text(stringResource(Res.string.button_send_files), Modifier.padding(start = ButtonDefaults.IconSpacing))
+				}
+				OutlinedButton(onClick = onReceive, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+					PlatformIcon(AppIcon.Download, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+					Text(stringResource(Res.string.nav_receive), Modifier.padding(start = ButtonDefaults.IconSpacing))
 				}
 			}
 		}
 	}
 }
 
-/** Top-bar overflow for the Transfers destination; hidden when it would be empty. */
+/** The FAB morphs into a close button and fans out the four ways to start a transfer. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun TransfersTopBarActions(transfers: List<Transfer>, onClearReceiveHistory: () -> Unit) {
+private fun TransfersActionMenu(
+	onSendFiles: () -> Unit,
+	onSendFolder: () -> Unit,
+	onScanQrCode: () -> Unit,
+	onOpenInvitation: () -> Unit,
+) {
+	var expanded by rememberSaveable { mutableStateOf(false) }
+	PlatformBackHandler(expanded) { expanded = false }
+	val scrim by animateColorAsState(
+		if (expanded) Color.Black.copy(alpha = 0.32f) else Color.Transparent,
+		MaterialTheme.motionScheme.defaultEffectsSpec(),
+		label = "fab-scrim",
+	)
+	Box(Modifier.fillMaxSize()) {
+		if (expanded) {
+			Box(
+				Modifier.fillMaxSize().background(scrim).clickable(
+					interactionSource = remember { MutableInteractionSource() },
+					indication = null,
+					onClick = { expanded = false },
+				),
+			)
+		} else if (scrim.alpha > 0f) {
+			Box(Modifier.fillMaxSize().background(scrim))
+		}
+		val menuLabel = stringResource(Res.string.button_send_files)
+		val items = listOf(
+			Triple(AppIcon.Upload, stringResource(Res.string.button_send_files), onSendFiles),
+			Triple(AppIcon.Folder, stringResource(Res.string.button_send_folder), onSendFolder),
+			Triple(AppIcon.QrCode, stringResource(Res.string.receive_method_scan), onScanQrCode),
+			Triple(AppIcon.Document, stringResource(Res.string.button_open_invitation), onOpenInvitation),
+		)
+		FloatingActionButtonMenu(
+			expanded = expanded,
+			modifier = Modifier.align(Alignment.BottomEnd).testTag("transfers-fab-menu"),
+			button = {
+				ToggleFloatingActionButton(
+					checked = expanded,
+					onCheckedChange = { expanded = it },
+					modifier = Modifier.semantics {
+						traversalIndex = -1f
+						contentDescription = menuLabel
+					}.testTag("transfers-fab"),
+				) {
+					PlatformIcon(
+						AppIcon.Add,
+						contentDescription = null,
+						modifier = Modifier.animateIcon({ checkedProgress }).graphicsLayer { rotationZ = 45f * checkedProgress },
+					)
+				}
+			},
+		) {
+			items.forEach { (icon, label, action) ->
+				FloatingActionButtonMenuItem(
+					onClick = {
+						expanded = false
+						action()
+					},
+					text = { Text(label) },
+					icon = { PlatformIcon(icon, contentDescription = null) },
+				)
+			}
+		}
+	}
+}
+
+/** Top-bar actions for the Transfers destination: scan, and an overflow when it has an item. */
+@Composable
+internal fun TransfersTopBarActions(transfers: List<Transfer>, onScanQrCode: () -> Unit, onClearReceiveHistory: () -> Unit) {
+	IconButton(onClick = onScanQrCode) {
+		PlatformIcon(AppIcon.QrCode, stringResource(Res.string.receive_method_scan))
+	}
 	val canClearHistory = transfers.any { it.direction == TransferDirection.Receive && it.status.isTerminalReceiveHistory() }
 	if (!canClearHistory) return
 	var expanded by remember { mutableStateOf(false) }
@@ -288,7 +447,7 @@ internal fun TransfersTopBarActions(transfers: List<Transfer>, onClearReceiveHis
 	}
 }
 
-/** Navigation-rail action on wide windows; compact windows use the Send button on the home list. */
+/** Navigation-rail action on wide windows, where the FAB sits in the rail header. */
 @Composable
 internal fun TransfersRailAction(onSend: () -> Unit) {
 	FloatingActionButton(

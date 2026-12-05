@@ -285,13 +285,20 @@ fun App(
 							selected = appState.destination,
 							title = if (settingsDetail) settingsState.selectedSection.title() else stringResource(primaryNavigationItems.first { it.destination == appState.destination }.label),
 							showTopBar = !details,
-							showNavigation = !details && !settingsDetail,
+							showNavigation = !settingsDetail,
 							swipeEnabled = !details && !settingsDetail && !draftOpen && !receiveState.isAcquisitionOpen,
 							onBack = if (settingsDetail) ({ settingsViewModel.selectSection(if (settingsState.selectedSection == SettingsSection.BugReport) SettingsSection.About else SettingsSection.Overview) }) else null,
-							onSelected = appViewModel::selectDestination,
+							onSelected = { destination ->
+								if (details && destination == AppDestination.Transfers) sendViewModel.closeTransferDetails()
+								appViewModel.selectDestination(destination)
+							},
 							topBarActions = {
 								if (appState.destination == AppDestination.Transfers) {
-									TransfersTopBarActions(sendCoreState.transfers, receiveViewModel::requestClearHistory)
+									TransfersTopBarActions(
+										sendCoreState.transfers,
+										onScanQrCode = { receiveViewModel.startAcquisition(ReceiveMethod.QrCode) },
+										onClearReceiveHistory = receiveViewModel::requestClearHistory,
+									)
 								}
 							},
 							railHeader = {

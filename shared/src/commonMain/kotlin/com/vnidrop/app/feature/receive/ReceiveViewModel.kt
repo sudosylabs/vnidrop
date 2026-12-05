@@ -73,6 +73,8 @@ data class ReceiveState(
 	val historyDeleteTarget: ReceiveHistoryDeleteTarget? = null,
 	val isDeletingHistory: Boolean = false,
 	val outcome: ReceiveOutcome? = null,
+	/** A method chosen outside the sheet, such as the FAB menu, waiting for the host to launch it. */
+	val pendingMethod: ReceiveMethod? = null,
 ) {
 	fun canReceive(coreInitialized: Boolean): Boolean =
 		coreInitialized && ticket.isNotBlank() && inspection != null &&
@@ -149,6 +151,10 @@ class ReceiveViewModel(
 	}
 
 	fun openAcquisition() = _state.update { it.copy(isAcquisitionOpen = true) }
+
+	/** Opens the sheet and asks the host to start [method] straight away. */
+	fun startAcquisition(method: ReceiveMethod) = _state.update { it.copy(isAcquisitionOpen = true, pendingMethod = method) }
+	fun consumePendingMethod() = _state.update { it.copy(pendingMethod = null) }
 	fun dismissAcquisition() {
 		if (!_state.value.isReceiving && !_state.value.isInspecting) resetAcquisition()
 	}
@@ -411,6 +417,7 @@ class ReceiveViewModel(
 			activeReceiveTransferId = null,
 			lastReceiveError = null,
 			outcome = null,
+			pendingMethod = null,
 		)
 	}
 }

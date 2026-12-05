@@ -52,7 +52,7 @@ import com.vnidrop.app.core.DeviceRelationshipModel
 import com.vnidrop.app.core.DeviceRelationshipStateModel
 import com.vnidrop.app.core.SavedDeviceModel
 import com.vnidrop.app.core.TargetedTransferStateModel
-import com.vnidrop.app.feature.transfers.SectionHeader
+import com.vnidrop.app.ui.components.SegmentHeader
 import com.vnidrop.app.ui.components.PillTone
 import com.vnidrop.app.ui.components.StatusChip
 import com.vnidrop.app.ui.components.tonalColors
@@ -90,7 +90,7 @@ internal fun AndroidSavedDevicesList(
 			}
 		}
 		if (needsAttention) {
-			item(key = "attention") { SectionHeader(Res.string.saved_devices_attention_title) }
+			item(key = "attention") { SegmentHeader(stringResource(Res.string.saved_devices_attention_title)) }
 			items(state.targetedOffers.pending, key = { "offer-${it.transferId}" }) { offer ->
 				val busy = offer.transferId in state.targetedOffers.respondingIds
 				DeviceRow(
@@ -130,7 +130,7 @@ internal fun AndroidSavedDevicesList(
 			}
 		}
 		if (hasDevices) {
-			item(key = "saved") { SectionHeader(Res.string.saved_devices_list_title) }
+			item(key = "saved") { SegmentHeader(stringResource(Res.string.saved_devices_list_title)) }
 			items(state.savedDevices, key = { "saved-${it.endpointId}" }) { device ->
 				val busy = device.endpointId in state.busyPeerIds
 				DeviceRow(
@@ -208,9 +208,7 @@ private fun SavedDevicesEmpty(modifier: Modifier = Modifier) {
 		horizontalAlignment = Alignment.CenterHorizontally,
 		verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
 	) {
-		Box(Modifier.size(88.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(28.dp)), contentAlignment = Alignment.Center) {
-			PlatformIcon(AppIcon.Device, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(40.dp).testTag("saved-devices-empty-icon"))
-		}
+		PlatformIcon(AppIcon.Device, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp).testTag("saved-devices-empty-icon"))
 		Text(stringResource(Res.string.saved_devices_empty_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
 		Text(
 			"${stringResource(Res.string.saved_devices_empty)} ${stringResource(Res.string.saved_devices_empty_approval_note)}",

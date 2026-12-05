@@ -8857,6 +8857,7 @@
     "field_name": {
       "context": "iOS review transfer — label of the transfer name field inside the Details group.",
       "targets": [
+        "kmp",
         "apple"
       ],
       "translations": {
@@ -8941,10 +8942,7 @@
     },
     "drop_target_title": {
       "context": "Drop overlay title while files are dragged over the window.",
-      "targets": [
-        "apple",
-        "windows"
-      ],
+      "targets": ["kmp", "apple", "windows"],
       "translations": {
         "en": "Drop to create a transfer",
         "fr": "Déposez pour créer un transfert",
@@ -9117,10 +9115,7 @@
     },
     "button_send_folder": {
       "context": "Menu command that starts sending one folder.",
-      "targets": [
-        "apple",
-        "windows"
-      ],
+      "targets": ["kmp", "apple", "windows"],
       "translations": {
         "en": "Send folder",
         "fr": "Envoyer un dossier",
@@ -10138,10 +10133,7 @@
     },
     "field_save_to": {
       "context": "Receive review — label of the destination folder row.",
-      "targets": [
-        "apple",
-        "windows"
-      ],
+      "targets": ["kmp", "apple", "windows"],
       "translations": {
         "en": "Save to",
         "fr": "Enregistrer dans",
@@ -10764,9 +10756,7 @@
     },
     "button_try_again": {
       "context": "iOS/macOS failure button that repeats the failed action.",
-      "targets": [
-        "apple"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Try again",
         "fr": "Réessayer",
@@ -11216,10 +11206,94 @@
         "ru": "Запросы"
       }
     },
+    "settings_group_this_device": {
+      "context": "Android Settings — group header for this device's name and save folder.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "This device",
+        "fr": "Cet appareil",
+        "es": "Este dispositivo",
+        "it": "Questo dispositivo",
+        "de": "Dieses Gerät",
+        "pt": "Este dispositivo",
+        "pl": "To urządzenie",
+        "nl": "Dit apparaat",
+        "ru": "Это устройство"
+      }
+    },
+    "settings_group_connection": {
+      "context": "Android Settings — group header for notifications and network.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Connection",
+        "fr": "Connexion",
+        "es": "Conexión",
+        "it": "Connessione",
+        "de": "Verbindung",
+        "pt": "Ligação",
+        "pl": "Połączenie",
+        "nl": "Verbinding",
+        "ru": "Подключение"
+      }
+    },
+    "settings_theme_title": {
+      "context": "Android Settings — row that opens the light, dark or system theme choice.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Theme",
+        "fr": "Thème",
+        "es": "Tema",
+        "it": "Tema",
+        "de": "Design",
+        "pt": "Tema",
+        "pl": "Motyw",
+        "nl": "Thema",
+        "ru": "Тема"
+      }
+    },
+    "appearance_system_colors_off": {
+      "context": "Android Settings — value under Use system colors when it is off.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Off: VniDrop colors",
+        "fr": "Désactivé : couleurs VniDrop",
+        "es": "Desactivado: colores de VniDrop",
+        "it": "Disattivato: colori di VniDrop",
+        "de": "Aus: VniDrop-Farben",
+        "pt": "Desativado: cores do VniDrop",
+        "pl": "Wyłączone: kolory VniDrop",
+        "nl": "Uit: VniDrop-kleuren",
+        "ru": "Выкл.: цвета VniDrop"
+      }
+    },
+    "appearance_system_colors_on": {
+      "context": "Android Settings — value under Use system colors when it is on.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "On: wallpaper colors",
+        "fr": "Activé : couleurs du fond d’écran",
+        "es": "Activado: colores del fondo de pantalla",
+        "it": "Attivato: colori dello sfondo",
+        "de": "An: Hintergrundfarben",
+        "pt": "Ativado: cores do fundo",
+        "pl": "Włączone: kolory tapety",
+        "nl": "Aan: achtergrondkleuren",
+        "ru": "Вкл.: цвета обоев"
+      }
+    },
     "settings_group_appearance_alerts": {
       "context": "Settings — group header for appearance and notifications.",
       "targets": [
-        "kmp",
         "windows"
       ],
       "translations": {
@@ -11941,23 +12015,6 @@
         "ru": "Очистить"
       }
     },
-    "bug_report_row_description": {
-      "context": "Android settings — subtitle of the Report a bug row.",
-      "targets": [
-        "kmp"
-      ],
-      "translations": {
-        "en": "Logs are redacted before sending",
-        "fr": "Les journaux sont expurgés avant l’envoi",
-        "es": "Los registros se anonimizan antes de enviarse",
-        "it": "I log vengono anonimizzati prima dell’invio",
-        "de": "Protokolle werden vor dem Senden bereinigt",
-        "pt": "Os registos são anonimizados antes do envio",
-        "pl": "Logi są anonimizowane przed wysłaniem",
-        "nl": "Logboeken worden vóór verzending geschoond",
-        "ru": "Журналы очищаются перед отправкой"
-      }
-    },
     "windows_bug_report_row_description": {
       "context": "Windows settings — subtitle of the Report a bug row.",
       "targets": [
@@ -12076,6 +12133,23 @@
         "pl": "{device} zakończyło odbieranie „{transferName}” i proponuje zapamiętanie tego urządzenia.",
         "nl": "{device} heeft ‘{transferName}’ ontvangen en biedt aan dit apparaat te onthouden.",
         "ru": "{device} завершило получение «{transferName}» и предлагает запомнить это устройство."
+      }
+    },
+    "approval_sheet_warning": {
+      "context": "Android approval sheet — warning under the device ID before approving a receiver.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Only approve devices you expect. They can download every file in this transfer.",
+        "fr": "N’approuvez que les appareils que vous attendez. Ils pourront télécharger tous les fichiers de ce transfert.",
+        "es": "Aprueba solo los dispositivos que esperas. Podrán descargar todos los archivos de esta transferencia.",
+        "it": "Approva solo i dispositivi che ti aspetti. Potranno scaricare tutti i file di questo trasferimento.",
+        "de": "Genehmige nur Geräte, die du erwartest. Sie können jede Datei dieser Übertragung herunterladen.",
+        "pt": "Aprove apenas dispositivos que espera. Poderão transferir todos os ficheiros desta transferência.",
+        "pl": "Zatwierdzaj tylko oczekiwane urządzenia. Będą mogły pobrać każdy plik z tego transferu.",
+        "nl": "Keur alleen apparaten goed die je verwacht. Ze kunnen elk bestand in deze overdracht downloaden.",
+        "ru": "Одобряйте только ожидаемые устройства. Они смогут скачать все файлы этой передачи."
       }
     },
     "approval_scope_note": {
@@ -12322,6 +12396,321 @@
         "pl": "Wyślij przez VniDrop",
         "nl": "Versturen met VniDrop",
         "ru": "Отправить через VniDrop"
+      }
+    },
+    "transfers_section_in_progress": {
+      "context": "Transfers list section header for transfers that are running now.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "In progress",
+        "fr": "En cours",
+        "es": "En curso",
+        "it": "In corso",
+        "de": "Läuft",
+        "pt": "Em curso",
+        "pl": "W toku",
+        "nl": "Bezig",
+        "ru": "Выполняются"
+      }
+    },
+    "transfers_section_recent": {
+      "context": "Transfers list section header for finished, stopped and failed transfers.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Recent",
+        "fr": "Récents",
+        "es": "Recientes",
+        "it": "Recenti",
+        "de": "Zuletzt",
+        "pt": "Recentes",
+        "pl": "Ostatnie",
+        "nl": "Recent",
+        "ru": "Недавние"
+      }
+    },
+    "transfers_empty_body": {
+      "context": "Transfers empty state: one line under the title.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Send files from this device, or open an invitation to receive them.",
+        "fr": "Envoyez des fichiers depuis cet appareil, ou ouvrez une invitation pour en recevoir.",
+        "es": "Envía archivos desde este dispositivo o abre una invitación para recibirlos.",
+        "it": "Invia file da questo dispositivo o apri un invito per riceverli.",
+        "de": "Senden Sie Dateien von diesem Gerät oder öffnen Sie eine Einladung, um Dateien zu empfangen.",
+        "pt": "Envie ficheiros a partir deste dispositivo ou abra um convite para os receber.",
+        "pl": "Wyślij pliki z tego urządzenia lub otwórz zaproszenie, aby je odebrać.",
+        "nl": "Verstuur bestanden vanaf dit apparaat of open een uitnodiging om ze te ontvangen.",
+        "ru": "Отправьте файлы с этого устройства или откройте приглашение, чтобы получить их."
+      }
+    },
+    "invitation_scan_hint": {
+      "context": "Transfer page: caption under the invitation QR code.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Scan with VniDrop on the other device",
+        "fr": "Scannez avec VniDrop sur l’autre appareil",
+        "es": "Escanéalo con VniDrop en el otro dispositivo",
+        "it": "Scansiona con VniDrop sull’altro dispositivo",
+        "de": "Mit VniDrop auf dem anderen Gerät scannen",
+        "pt": "Leia com o VniDrop no outro dispositivo",
+        "pl": "Zeskanuj w VniDrop na drugim urządzeniu",
+        "nl": "Scan met VniDrop op het andere apparaat",
+        "ru": "Отсканируйте в VniDrop на другом устройстве"
+      }
+    },
+    "button_save_invitation_file": {
+      "context": "Transfer page: saves the invitation as a .vnd file. Also the accessibility label of an icon button.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Save invitation file",
+        "fr": "Enregistrer le fichier d’invitation",
+        "es": "Guardar archivo de invitación",
+        "it": "Salva file di invito",
+        "de": "Einladungsdatei speichern",
+        "pt": "Guardar ficheiro de convite",
+        "pl": "Zapisz plik zaproszenia",
+        "nl": "Uitnodigingsbestand opslaan",
+        "ru": "Сохранить файл приглашения"
+      }
+    },
+    "transfer_no_requests_yet": {
+      "context": "Transfer page: Receivers section when nobody has asked for the transfer.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "No one has asked yet",
+        "fr": "Personne n’a encore demandé",
+        "es": "Nadie lo ha pedido todavía",
+        "it": "Nessuno l’ha ancora chiesto",
+        "de": "Noch keine Anfragen",
+        "pt": "Ainda ninguém pediu",
+        "pl": "Nikt jeszcze nie poprosił",
+        "nl": "Nog niemand heeft erom gevraagd",
+        "ru": "Запросов пока нет"
+      }
+    },
+    "access_section_title": {
+      "context": "Transfer page: section header above the access mode buttons.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Who can receive it",
+        "fr": "Qui peut le recevoir",
+        "es": "Quién puede recibirlo",
+        "it": "Chi può riceverlo",
+        "de": "Wer empfangen darf",
+        "pt": "Quem pode receber",
+        "pl": "Kto może odebrać",
+        "nl": "Wie het mag ontvangen",
+        "ru": "Кто может получить"
+      }
+    },
+    "access_ask_first": {
+      "context": "Short access mode button: every receiver needs approval.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Ask first",
+        "fr": "Demander d’abord",
+        "es": "Preguntar antes",
+        "it": "Chiedi prima",
+        "de": "Erst fragen",
+        "pt": "Perguntar primeiro",
+        "pl": "Najpierw pytaj",
+        "nl": "Eerst vragen",
+        "ru": "Сначала спросить"
+      }
+    },
+    "access_anyone": {
+      "context": "Short access mode button: anyone with the invitation can download.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Anyone",
+        "fr": "Tout le monde",
+        "es": "Cualquiera",
+        "it": "Chiunque",
+        "de": "Alle",
+        "pt": "Qualquer pessoa",
+        "pl": "Każdy",
+        "nl": "Iedereen",
+        "ru": "Все"
+      }
+    },
+    "progress_waiting_receivers": {
+      "context": "Transfer page: progress section title before anyone downloads.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Waiting for receivers",
+        "fr": "En attente de destinataires",
+        "es": "Esperando destinatarios",
+        "it": "In attesa di destinatari",
+        "de": "Warten auf Empfänger",
+        "pt": "A aguardar destinatários",
+        "pl": "Oczekiwanie na odbiorców",
+        "nl": "Wachten op ontvangers",
+        "ru": "Ожидание получателей"
+      }
+    },
+    "progress_waiting_receivers_hint": {
+      "context": "Transfer page: line under the progress bar before anyone downloads, when receivers need approval.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Share the invitation. Each receiver asks you first.",
+        "fr": "Partagez l’invitation. Chaque destinataire vous demande d’abord.",
+        "es": "Comparte la invitación. Cada destinatario te lo pedirá antes.",
+        "it": "Condividi l’invito. Ogni destinatario ti chiederà prima.",
+        "de": "Teilen Sie die Einladung. Jeder Empfänger fragt Sie zuerst.",
+        "pt": "Partilhe o convite. Cada destinatário pede-lhe primeiro.",
+        "pl": "Udostępnij zaproszenie. Każdy odbiorca najpierw zapyta.",
+        "nl": "Deel de uitnodiging. Elke ontvanger vraagt het je eerst.",
+        "ru": "Поделитесь приглашением. Каждый получатель сначала спросит вас."
+      }
+    },
+    "button_create": {
+      "context": "New transfer dialog: confirm action in the top app bar.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Create",
+        "fr": "Créer",
+        "es": "Crear",
+        "it": "Crea",
+        "de": "Erstellen",
+        "pt": "Criar",
+        "pl": "Utwórz",
+        "nl": "Maken",
+        "ru": "Создать"
+      }
+    },
+    "button_add_files": {
+      "context": "New transfer dialog: adds more files to the transfer.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Add files",
+        "fr": "Ajouter des fichiers",
+        "es": "Añadir archivos",
+        "it": "Aggiungi file",
+        "de": "Dateien hinzufügen",
+        "pt": "Adicionar ficheiros",
+        "pl": "Dodaj pliki",
+        "nl": "Bestanden toevoegen",
+        "ru": "Добавить файлы"
+      }
+    },
+    "button_remove": {
+      "context": "Failed transfer page: removes the transfer from the list.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Remove",
+        "fr": "Retirer",
+        "es": "Quitar",
+        "it": "Rimuovi",
+        "de": "Entfernen",
+        "pt": "Remover",
+        "pl": "Usuń",
+        "nl": "Verwijderen",
+        "ru": "Удалить"
+      }
+    },
+    "transfer_sent_to": {
+      "context": "Transfers list: finished send row with one receiver. {device} = receiver device name.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Sent to {device}",
+        "fr": "Envoyé à {device}",
+        "es": "Enviado a {device}",
+        "it": "Inviato a {device}",
+        "de": "Gesendet an {device}",
+        "pt": "Enviado para {device}",
+        "pl": "Wysłano do {device}",
+        "nl": "Verstuurd naar {device}",
+        "ru": "Отправлено на {device}"
+      },
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ]
+    },
+    "transfer_sent_to_count": {
+      "context": "Transfers list: finished send row. {count} = number of devices that received it.",
+      "targets": [
+        "kmp"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "Sent to {count} device",
+          "other": "Sent to {count} devices"
+        },
+        "fr": {
+          "one": "Envoyé à {count} appareil",
+          "other": "Envoyé à {count} appareils"
+        },
+        "es": {
+          "one": "Enviado a {count} dispositivo",
+          "other": "Enviado a {count} dispositivos"
+        },
+        "it": {
+          "one": "Inviato a {count} dispositivo",
+          "other": "Inviato a {count} dispositivi"
+        },
+        "de": {
+          "one": "Gesendet an {count} Gerät",
+          "other": "Gesendet an {count} Geräte"
+        },
+        "pt": {
+          "one": "Enviado para {count} dispositivo",
+          "other": "Enviado para {count} dispositivos"
+        },
+        "pl": {
+          "one": "Wysłano do {count} urządzenia",
+          "few": "Wysłano do {count} urządzeń",
+          "many": "Wysłano do {count} urządzeń",
+          "other": "Wysłano do {count} urządzenia"
+        },
+        "nl": {
+          "one": "Verstuurd naar {count} apparaat",
+          "other": "Verstuurd naar {count} apparaten"
+        },
+        "ru": {
+          "one": "Отправлено на {count} устройство",
+          "few": "Отправлено на {count} устройства",
+          "many": "Отправлено на {count} устройств",
+          "other": "Отправлено на {count} устройства"
+        }
       }
     }
   }

@@ -214,6 +214,16 @@ class FakeCoreGateway : CoreGateway {
 		responses += Triple(requestId, accepted, reason)
 		return responseResult
 	}
+	val accessPolicyChanges = mutableListOf<Pair<ULong, ShareAccessPolicy>>()
+	override suspend fun setTransferAccessPolicy(transferId: ULong, accessPolicy: ShareAccessPolicy): Result<Unit> {
+		accessPolicyChanges += transferId to accessPolicy
+		mutableState.value = mutableState.value.copy(
+			transfers = mutableState.value.transfers.map {
+				if (it.transferId == transferId) it.copy(accessPolicy = accessPolicy) else it
+			},
+		)
+		return Result.success(Unit)
+	}
 	override suspend fun refresh() = Result.success(Unit)
 
 	var pairingEligibilities: List<PairingEligibilityModel> = emptyList()

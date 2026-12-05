@@ -194,6 +194,23 @@ fun activeSendProgress(
 		.firstOrNull { it.kind == "progress" || it.kind == "started" }
 }
 
+/**
+ * Share of the transfer delivered across every accepted receiver. A receiver that already finished
+ * counts as whole, so the total never drops back to 0 while others are still waiting to complete.
+ */
+fun sendFractionAcrossReceivers(
+	events: List<CoreEventModel>,
+	transferId: ULong,
+	receiverEndpointIds: List<String>,
+	totalSizeHint: ULong? = null,
+): Float? {
+	if (receiverEndpointIds.isEmpty()) return null
+	return receiverEndpointIds
+		.map { progressForReceiver(events, transferId, it, totalSizeHint)?.progress ?: 0f }
+		.average()
+		.toFloat()
+}
+
 fun summarizeProgress(events: List<CoreEventModel>): List<TransferProgress> =
 	events
 		.mapNotNull { it.transferId }

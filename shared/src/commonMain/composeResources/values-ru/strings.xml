@@ -398,8 +398,11 @@
     <string name="transfer_interrupted_body">«%1$s» прервано на %2$s из %3$s. Передача продолжится, когда оба устройства снова будут в сети.</string>
     <string name="button_details">Подробности</string>
     <string name="send_more_count">+ ещё %1$d</string>
+    <string name="field_name">Название</string>
+    <string name="drop_target_title">Отпустите, чтобы создать передачу</string>
     <string name="button_open_invitation">Открыть приглашение</string>
     <string name="button_send_files">Отправить файлы</string>
+    <string name="button_send_folder">Отправить папку</string>
     <string name="send_menu_files_description">Выберите один или несколько из любой папки или приложения</string>
     <string name="send_menu_folder_description">Сохраняет структуру папки</string>
     <string name="send_menu_saved_device">Отправить на сохранённое устройство</string>
@@ -421,6 +424,7 @@
     <string name="receive_name_hint">Отправитель видит это имя и одобряет запрос.</string>
     <string name="receive_no_overwrite_hint">Существующие файлы никогда не заменяются.</string>
     <string name="receive_saving_to">Сохранение в</string>
+    <string name="field_save_to">Сохранить в</string>
     <string name="folder_unwritable_hint">В эту папку нельзя записывать. Выберите другую папку, чтобы продолжить.</string>
     <string name="transfer_time_remaining">Осталось %1$s</string>
     <string name="transfer_rate_per_second">%1$s/с</string>
@@ -440,6 +444,7 @@
     <string name="receive_tip_keep_open">Держите VniDrop открытым на обоих устройствах.</string>
     <string name="receive_tip_matching_network">На обоих устройствах должны совпадать сетевые настройки (Настройки › Сеть).</string>
     <string name="receive_tip_nothing_overwritten">Существующие файлы не были заменены.</string>
+    <string name="button_try_again">Попробовать снова</string>
     <string name="startup_failed_title">Не удалось запустить VniDrop</string>
     <string name="startup_socket_hint">Закройте другие приложения, использующие сеть, и попробуйте снова.</string>
     <string name="saved_devices_empty_approval_note">Сохранённые устройства всё равно спрашивают перед каждой передачей.</string>
@@ -447,7 +452,11 @@
     <string name="saved_devices_waiting_approval_count">Ожидают одобрения: %1$d</string>
     <string name="button_copy">Копировать</string>
     <string name="network_this_device_id">ID этого устройства</string>
-    <string name="settings_group_appearance_alerts">Оформление и оповещения</string>
+    <string name="settings_group_this_device">Это устройство</string>
+    <string name="settings_group_connection">Подключение</string>
+    <string name="settings_theme_title">Тема</string>
+    <string name="appearance_system_colors_off">Выкл.: цвета VniDrop</string>
+    <string name="appearance_system_colors_on">Вкл.: цвета обоев</string>
     <string name="settings_display_name_description">Видно устройствам, которым Вы отправляете</string>
     <string name="notifications_topics_title">Вы будете получать уведомления о</string>
     <string name="notifications_topic_requests">запросах на получение, требующих одобрения</string>
@@ -460,9 +469,9 @@
     <string name="storage_usage_accessibility">Полученные файлы %1$s, данные передач %2$s, временные файлы %3$s</string>
     <string name="storage_free_up_action">Освободить</string>
     <string name="button_delete">Удалить</string>
-    <string name="bug_report_row_description">Журналы очищаются перед отправкой</string>
     <string name="about_version_license">Версия %1$s · %2$s</string>
     <string name="pairing_allow_context">%1$s завершило получение «%2$s» и предлагает запомнить это устройство.</string>
+    <string name="approval_sheet_warning">Одобряйте только ожидаемые устройства. Они смогут скачать все файлы этой передачи.</string>
     <string name="approval_scope_note">Одобрение даёт этому устройству доступ только к этой передаче.</string>
     <string name="notifications_progress_receiving_title">Получение «%1$s»</string>
     <string name="notifications_progress_sending_title">Отправка «%1$s»</string>
@@ -471,6 +480,21 @@
     <string name="notifications_request_body">«%1$s» ожидает Вашего одобрения.</string>
     <string name="android_notification_channel_progress">Ход передач</string>
     <string name="share_target_label">Отправить через VniDrop</string>
+    <string name="transfers_section_in_progress">Выполняются</string>
+    <string name="transfers_section_recent">Недавние</string>
+    <string name="transfers_empty_body">Отправьте файлы с этого устройства или откройте приглашение, чтобы получить их.</string>
+    <string name="invitation_scan_hint">Отсканируйте в VniDrop на другом устройстве</string>
+    <string name="button_save_invitation_file">Сохранить файл приглашения</string>
+    <string name="transfer_no_requests_yet">Запросов пока нет</string>
+    <string name="access_section_title">Кто может получить</string>
+    <string name="access_ask_first">Сначала спросить</string>
+    <string name="access_anyone">Все</string>
+    <string name="progress_waiting_receivers">Ожидание получателей</string>
+    <string name="progress_waiting_receivers_hint">Поделитесь приглашением. Каждый получатель сначала спросит вас.</string>
+    <string name="button_create">Создать</string>
+    <string name="button_add_files">Добавить файлы</string>
+    <string name="button_remove">Удалить</string>
+    <string name="transfer_sent_to">Отправлено на %1$s</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файла</item>
@@ -494,5 +518,11 @@
         <item quantity="few">%1$d прерваны</item>
         <item quantity="many">%1$d прервано</item>
         <item quantity="other">%1$d прервано</item>
+    </plurals>
+    <plurals name="transfer_sent_to_count">
+        <item quantity="one">Отправлено на %1$d устройство</item>
+        <item quantity="few">Отправлено на %1$d устройства</item>
+        <item quantity="many">Отправлено на %1$d устройств</item>
+        <item quantity="other">Отправлено на %1$d устройства</item>
     </plurals>
 </resources>

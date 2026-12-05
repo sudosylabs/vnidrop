@@ -26,8 +26,11 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -85,6 +88,10 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import vnidrop.shared.generated.resources.transfers_section_recent
+import vnidrop.shared.generated.resources.transfers_section_in_progress
+import vnidrop.shared.generated.resources.button_save_invitation_file
+import vnidrop.shared.generated.resources.progress_share_ready
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.about_is_direct
 import vnidrop.shared.generated.resources.about_is_title
@@ -101,13 +108,11 @@ import vnidrop.shared.generated.resources.button_delete
 import vnidrop.shared.generated.resources.button_download_invitation
 import vnidrop.shared.generated.resources.button_more_actions
 import vnidrop.shared.generated.resources.button_open_settings
-import vnidrop.shared.generated.resources.field_username
+import vnidrop.shared.generated.resources.device_name_title
 import vnidrop.shared.generated.resources.nav_receive
 import vnidrop.shared.generated.resources.linux_transfers
 import vnidrop.shared.generated.resources.nav_saved_devices
 import vnidrop.shared.generated.resources.transfers_empty_title
-import vnidrop.shared.generated.resources.transfers_section_earlier
-import vnidrop.shared.generated.resources.transfers_section_now
 import vnidrop.shared.generated.resources.notifications_description
 import vnidrop.shared.generated.resources.notifications_enable_action
 import vnidrop.shared.generated.resources.notifications_local_title
@@ -133,7 +138,6 @@ import vnidrop.shared.generated.resources.send_subtitle
 import vnidrop.shared.generated.resources.settings_network_title
 import vnidrop.shared.generated.resources.settings_subtitle
 import vnidrop.shared.generated.resources.snackbar_dismiss
-import vnidrop.shared.generated.resources.status_available
 import vnidrop.shared.generated.resources.storage_calculating
 import vnidrop.shared.generated.resources.storage_clear_transfer_cache_description
 import vnidrop.shared.generated.resources.storage_delete_transfers_description
@@ -262,7 +266,7 @@ class FoundationComposeTest {
 			}
 		}
 
-		val preferencesBounds = onNodeWithText(Res.string.field_username.value, useUnmergedTree = true).getUnclippedBoundsInRoot()
+		val preferencesBounds = onNodeWithText(Res.string.device_name_title.value, useUnmergedTree = true).getUnclippedBoundsInRoot()
 		val usernameBounds = onNodeWithText(longUsername, useUnmergedTree = true).getUnclippedBoundsInRoot()
 		val networkBounds = onNodeWithText(Res.string.settings_network_title.value, useUnmergedTree = true).getUnclippedBoundsInRoot()
 		val modeBounds = onNodeWithText(Res.string.relay_mode_automatic.value, useUnmergedTree = true).getUnclippedBoundsInRoot()
@@ -802,45 +806,22 @@ class FoundationComposeTest {
 	fun transfersHomeOpensSelectedSentTransfer() = runComposeUiTest {
 		var selectedId: ULong? = null
 		setContent {
-			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Windows) {
+			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Android) {
 				VniDropTheme(isDarkTheme = false) {
 					Home(listOf(outgoingTransfer()), onOpenSent = { selectedId = it })
 				}
 			}
 		}
 
-		val titleBounds = onNodeWithText("Photos").getUnclippedBoundsInRoot()
-		val statusBounds = onNodeWithText(Res.string.status_available.value).getUnclippedBoundsInRoot()
-		assertTrue(statusBounds.left - titleBounds.right <= 12.dp)
+		// A shared transfer nobody is downloading yet reads as ready, with no progress bar.
+		val titleBounds = onNodeWithText("Photos", useUnmergedTree = true).getUnclippedBoundsInRoot()
+		val statusBounds = onNodeWithText(Res.string.progress_share_ready.value, useUnmergedTree = true).getUnclippedBoundsInRoot()
+		assertTrue(statusBounds.top >= titleBounds.bottom && statusBounds.left == titleBounds.left)
+		onAllNodesWithTag("transfer-row-progress").assertCountEquals(0)
 		onNodeWithText("Photos").performClick()
 		runOnIdle { assertEquals(9UL, selectedId) }
 	}
 
-	@Test
-	fun desktopSendRowsUseRightClickActionsWithoutThreeDotButtons() = runComposeUiTest {
-		var sharedTransfer = false
-		setContent {
-			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Windows) {
-				VniDropTheme(isDarkTheme = true) {
-					Home(listOf(outgoingTransfer()), onShareSent = { sharedTransfer = true })
-				}
-			}
-		}
-
-		onAllNodesWithContentDescription(Res.string.button_more_actions.value).assertCountEquals(0)
-		onNodeWithText("Photos").performMouseInput { rightClick() }
-		val menuItem = onNodeWithText(Res.string.transfer_share_title.value).assertIsDisplayed()
-		val menuImage = menuItem.captureToImage().toPixelMap()
-		val brightPixels = (0 until menuImage.width).sumOf { x ->
-			(0 until menuImage.height).count { y ->
-				val pixel = menuImage[x, y]
-				pixel.red > 0.95f && pixel.green > 0.95f && pixel.blue > 0.95f
-			}
-		}
-		assertTrue(brightPixels < menuImage.width * menuImage.height / 2)
-		menuItem.performClick()
-		runOnIdle { assertTrue(sharedTransfer) }
-	}
 
 	@Test
 	fun desktopDeleteConfirmationIsNarrowAndEmphasizesTheTransferName() = runComposeUiTest {
@@ -953,14 +934,18 @@ class FoundationComposeTest {
 			}
 		}
 
-		// Desktop drawer, then the Android invite page.
+		// Desktop drawer, then the Android transfer page, which carries the invitation inline.
 		for (target in listOf(UiPlatform.Windows, UiPlatform.Android)) {
 			runOnIdle { platform.value = target }
 			waitUntil(timeoutMillis = 5_000) {
 				onAllNodesWithText(Res.string.transfer_qr_unavailable.value).fetchSemanticsNodes().isNotEmpty()
 			}
 			onNodeWithText(Res.string.transfer_qr_unavailable.value).assertIsDisplayed()
-			onNodeWithText(Res.string.button_download_invitation.value).assertIsDisplayed()
+			if (target == UiPlatform.Android) {
+				onNodeWithContentDescription(Res.string.button_save_invitation_file.value).assertIsDisplayed()
+			} else {
+				onNodeWithText(Res.string.button_download_invitation.value).assertIsDisplayed()
+			}
 		}
 	}
 
@@ -1010,7 +995,7 @@ class FoundationComposeTest {
 			VniDropTheme(isDarkTheme = false) {
 				Column {
 					Row(Modifier.testTag("top-bar")) {
-						TransfersTopBarActions(core.transfers) { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.All) }
+						TransfersTopBarActions(core.transfers, onScanQrCode = {}) { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.All) }
 					}
 					Home(core.transfers, onDeleteReceived = { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.Transfer(it)) })
 				}
@@ -1018,7 +1003,7 @@ class FoundationComposeTest {
 			}
 		}
 
-		onAllNodesWithContentDescription(Res.string.button_more_actions.value)[1].performClick()
+		onNodeWithText("Holiday photos").performTouchInput { longClick() }
 		onNodeWithText(Res.string.receive_delete_history_item.value).performClick()
 		val itemDescription = Res.string.receive_delete_history_description.value("Holiday photos")
 		val itemText = onNodeWithText(itemDescription).fetchSemanticsNode().config[SemanticsProperties.Text].single()
@@ -1027,7 +1012,7 @@ class FoundationComposeTest {
 				itemText.substring(range.start, range.end) == "Holiday photos"
 		})
 		onNodeWithText(Res.string.button_cancel.value).performClick()
-		onAllNodesWithContentDescription(Res.string.button_more_actions.value)[0].performClick()
+		onNodeWithContentDescription(Res.string.button_more_actions.value).performClick()
 		onNodeWithText(Res.string.receive_clear_history.value).performClick()
 		onNodeWithText(Res.string.receive_clear_history_title.value).assertIsDisplayed()
 		onNodeWithText(Res.string.receive_clear_history_description.value).assertIsDisplayed()
@@ -1039,7 +1024,7 @@ class FoundationComposeTest {
 	fun transfersOverflowIsHiddenWithoutClearableHistory() = runComposeUiTest {
 		setContent {
 			VniDropTheme(isDarkTheme = false) {
-				Row { TransfersTopBarActions(listOf(outgoingTransfer(), receivedTransfer().copy(status = TransferStatus.Receiving))) {} }
+				Row { TransfersTopBarActions(listOf(outgoingTransfer(), receivedTransfer().copy(status = TransferStatus.Receiving)), onScanQrCode = {}) {} }
 			}
 		}
 		onAllNodesWithContentDescription(Res.string.button_more_actions.value).assertCountEquals(0)
@@ -1056,30 +1041,14 @@ class FoundationComposeTest {
 				}
 			}
 		}
-		val now = onNodeWithText(Res.string.transfers_section_now.value).getUnclippedBoundsInRoot().top
+		val now = onNodeWithText(Res.string.transfers_section_in_progress.value).getUnclippedBoundsInRoot().top
 		val liveRow = onNodeWithText("Photos").getUnclippedBoundsInRoot().top
-		val earlier = onNodeWithText(Res.string.transfers_section_earlier.value).getUnclippedBoundsInRoot().top
+		val earlier = onNodeWithText(Res.string.transfers_section_recent.value).getUnclippedBoundsInRoot().top
 		val doneRow = onNodeWithText("Holiday photos").getUnclippedBoundsInRoot().top
 		assertTrue(now < liveRow && liveRow < earlier && earlier < doneRow)
 		onAllNodesWithText(Res.string.transfers_empty_title.value).assertCountEquals(0)
 	}
 
-	@Test
-	fun desktopReceiveRowsUseRightClickActionsWithoutTrailingDeleteButtons() = runComposeUiTest {
-		var deletedTransferId: ULong? = null
-		setContent {
-			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Linux) {
-				VniDropTheme(isDarkTheme = false) {
-					Home(listOf(receivedTransfer()), onDeleteReceived = { deletedTransferId = it })
-				}
-			}
-		}
-
-		onAllNodesWithContentDescription(Res.string.receive_delete_history_item.value).assertCountEquals(0)
-		onNodeWithText("Holiday photos").performMouseInput { rightClick() }
-		onNodeWithText(Res.string.receive_delete_history_item.value).assertIsDisplayed().performClick()
-		runOnIdle { assertEquals(10UL, deletedTransferId) }
-	}
 
 	@Test
 	fun snackbarActionAndCancellationAreForwarded() = runComposeUiTest {
@@ -1116,8 +1085,11 @@ class FoundationComposeTest {
 			transferThumbnails = emptyMap(),
 			receiversByTransfer = emptyMap(),
 			listState = rememberLazyListState(),
-			onSend = {},
+			onSendFiles = {},
+			onSendFolder = {},
 			onReceive = onReceive,
+			onScanQrCode = {},
+			onOpenInvitation = {},
 			onOpenSentTransfer = onOpenSent,
 			onShareSentTransfer = onShareSent,
 			onStopSharing = {},

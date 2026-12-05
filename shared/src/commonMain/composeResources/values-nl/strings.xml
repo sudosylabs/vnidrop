@@ -398,8 +398,11 @@
     <string name="transfer_interrupted_body">‘%1$s’ is onderbroken bij %2$s van %3$s. Het gaat verder zodra beide apparaten weer online zijn.</string>
     <string name="button_details">Details</string>
     <string name="send_more_count">+ %1$d meer</string>
+    <string name="field_name">Naam</string>
+    <string name="drop_target_title">Zet neer om een overdracht te maken</string>
     <string name="button_open_invitation">Uitnodiging openen</string>
     <string name="button_send_files">Bestanden versturen</string>
+    <string name="button_send_folder">Map versturen</string>
     <string name="send_menu_files_description">Kies er een of meer uit een map of app</string>
     <string name="send_menu_folder_description">Behoudt de mapstructuur</string>
     <string name="send_menu_saved_device">Naar een bewaard apparaat versturen</string>
@@ -421,6 +424,7 @@
     <string name="receive_name_hint">De afzender ziet deze naam en keurt het verzoek goed.</string>
     <string name="receive_no_overwrite_hint">Bestaande bestanden worden nooit vervangen.</string>
     <string name="receive_saving_to">Opslaan in</string>
+    <string name="field_save_to">Opslaan in</string>
     <string name="folder_unwritable_hint">Er kan niet naar deze map worden geschreven. Kies een andere map om door te gaan.</string>
     <string name="transfer_time_remaining">Nog %1$s</string>
     <string name="transfer_rate_per_second">%1$s/s</string>
@@ -440,6 +444,7 @@
     <string name="receive_tip_keep_open">Houd VniDrop open op beide apparaten.</string>
     <string name="receive_tip_matching_network">Beide apparaten hebben dezelfde netwerkinstellingen nodig (Instellingen › Netwerk).</string>
     <string name="receive_tip_nothing_overwritten">Bestaande bestanden zijn niet vervangen.</string>
+    <string name="button_try_again">Opnieuw proberen</string>
     <string name="startup_failed_title">VniDrop kon niet starten</string>
     <string name="startup_socket_hint">Sluit andere apps die het netwerk gebruiken en probeer het opnieuw.</string>
     <string name="saved_devices_empty_approval_note">Bewaarde apparaten vragen nog steeds vóór elke overdracht.</string>
@@ -447,7 +452,11 @@
     <string name="saved_devices_waiting_approval_count">%1$d wachten op goedkeuring</string>
     <string name="button_copy">Kopiëren</string>
     <string name="network_this_device_id">ID van dit apparaat</string>
-    <string name="settings_group_appearance_alerts">Weergave en meldingen</string>
+    <string name="settings_group_this_device">Dit apparaat</string>
+    <string name="settings_group_connection">Verbinding</string>
+    <string name="settings_theme_title">Thema</string>
+    <string name="appearance_system_colors_off">Uit: VniDrop-kleuren</string>
+    <string name="appearance_system_colors_on">Aan: achtergrondkleuren</string>
     <string name="settings_display_name_description">Zichtbaar voor apparaten waarnaar je verstuurt</string>
     <string name="notifications_topics_title">Je krijgt meldingen over</string>
     <string name="notifications_topic_requests">Ontvangstverzoeken die je goedkeuring nodig hebben</string>
@@ -460,9 +469,9 @@
     <string name="storage_usage_accessibility">Ontvangen bestanden %1$s, overdrachtsgegevens %2$s, tijdelijke bestanden %3$s</string>
     <string name="storage_free_up_action">Vrijmaken</string>
     <string name="button_delete">Verwijderen</string>
-    <string name="bug_report_row_description">Logboeken worden vóór verzending geschoond</string>
     <string name="about_version_license">Versie %1$s · %2$s</string>
     <string name="pairing_allow_context">%1$s heeft ‘%2$s’ ontvangen en biedt aan dit apparaat te onthouden.</string>
+    <string name="approval_sheet_warning">Keur alleen apparaten goed die je verwacht. Ze kunnen elk bestand in deze overdracht downloaden.</string>
     <string name="approval_scope_note">Goedkeuren geeft dit apparaat alleen toegang tot deze overdracht.</string>
     <string name="notifications_progress_receiving_title">‘%1$s’ ontvangen</string>
     <string name="notifications_progress_sending_title">‘%1$s’ versturen</string>
@@ -471,6 +480,21 @@
     <string name="notifications_request_body">‘%1$s’ wacht op je goedkeuring.</string>
     <string name="android_notification_channel_progress">Overdrachtsvoortgang</string>
     <string name="share_target_label">Versturen met VniDrop</string>
+    <string name="transfers_section_in_progress">Bezig</string>
+    <string name="transfers_section_recent">Recent</string>
+    <string name="transfers_empty_body">Verstuur bestanden vanaf dit apparaat of open een uitnodiging om ze te ontvangen.</string>
+    <string name="invitation_scan_hint">Scan met VniDrop op het andere apparaat</string>
+    <string name="button_save_invitation_file">Uitnodigingsbestand opslaan</string>
+    <string name="transfer_no_requests_yet">Nog niemand heeft erom gevraagd</string>
+    <string name="access_section_title">Wie het mag ontvangen</string>
+    <string name="access_ask_first">Eerst vragen</string>
+    <string name="access_anyone">Iedereen</string>
+    <string name="progress_waiting_receivers">Wachten op ontvangers</string>
+    <string name="progress_waiting_receivers_hint">Deel de uitnodiging. Elke ontvanger vraagt het je eerst.</string>
+    <string name="button_create">Maken</string>
+    <string name="button_add_files">Bestanden toevoegen</string>
+    <string name="button_remove">Verwijderen</string>
+    <string name="transfer_sent_to">Verstuurd naar %1$s</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d bestand</item>
         <item quantity="other">%1$d bestanden</item>
@@ -486,5 +510,9 @@
     <plurals name="saved_devices_interrupted_count">
         <item quantity="one">%1$d onderbroken</item>
         <item quantity="other">%1$d onderbroken</item>
+    </plurals>
+    <plurals name="transfer_sent_to_count">
+        <item quantity="one">Verstuurd naar %1$d apparaat</item>
+        <item quantity="other">Verstuurd naar %1$d apparaten</item>
     </plurals>
 </resources>

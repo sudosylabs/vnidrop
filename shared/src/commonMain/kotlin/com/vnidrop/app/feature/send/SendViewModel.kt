@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.vnidrop.app.core.CoreGateway
 import com.vnidrop.app.core.CoreSignal
 import com.vnidrop.app.core.ReceiverRequestModel
+import com.vnidrop.app.core.ShareAccessPolicy
 import com.vnidrop.app.core.TransferDirection
 import com.vnidrop.app.core.TransferStatus
 import com.vnidrop.app.ui.feedback.UiMessage
@@ -213,6 +214,12 @@ class SendViewModel(
 		val transferId = _state.value.stopTargetTransferId ?: return
 		_state.update { it.copy(stopTargetTransferId = null) }
 		stopSharing(transferId)
+	}
+
+	fun setAccessPolicy(transferId: ULong, accessPolicy: ShareAccessPolicy) {
+		viewModelScope.launch {
+			repository.setTransferAccessPolicy(transferId, accessPolicy).onFailure(messages::error)
+		}
 	}
 
 	private fun stopSharing(transferId: ULong) {

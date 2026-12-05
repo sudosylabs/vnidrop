@@ -51,19 +51,28 @@ import androidx.compose.ui.unit.sp
 import com.vnidrop.app.core.RelayMode
 import com.vnidrop.app.core.usesCustomRelayUrls
 import com.vnidrop.app.notifications.NotificationPermission
+import com.vnidrop.app.ui.components.SegmentGap
+import com.vnidrop.app.ui.components.SegmentHeader
+import com.vnidrop.app.ui.components.segmentContainerColor
+import com.vnidrop.app.ui.components.segmentShape
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.state.formatBytes
 import com.vnidrop.app.ui.theme.supportsDynamicColors
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import vnidrop.shared.generated.resources.device_name_title
+import vnidrop.shared.generated.resources.appearance_system_colors_off
+import vnidrop.shared.generated.resources.appearance_system_colors_on
+import vnidrop.shared.generated.resources.settings_theme_title
+import vnidrop.shared.generated.resources.settings_group_connection
+import vnidrop.shared.generated.resources.settings_group_this_device
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.about_bug_report
 import vnidrop.shared.generated.resources.about_title
 import vnidrop.shared.generated.resources.about_version_license
 import vnidrop.shared.generated.resources.android_notifications_permission_hint
 import vnidrop.shared.generated.resources.appearance_dynamic_colors
-import vnidrop.shared.generated.resources.appearance_dynamic_colors_description
 import vnidrop.shared.generated.resources.appearance_title
 import vnidrop.shared.generated.resources.bug_report_contact_hint
 import vnidrop.shared.generated.resources.bug_report_contact_label
@@ -74,7 +83,6 @@ import vnidrop.shared.generated.resources.bug_report_include_logs
 import vnidrop.shared.generated.resources.bug_report_include_logs_description
 import vnidrop.shared.generated.resources.bug_report_missing_expected
 import vnidrop.shared.generated.resources.bug_report_missing_what
-import vnidrop.shared.generated.resources.bug_report_row_description
 import vnidrop.shared.generated.resources.bug_report_steps_hint
 import vnidrop.shared.generated.resources.bug_report_steps_label
 import vnidrop.shared.generated.resources.bug_report_submit
@@ -85,7 +93,6 @@ import vnidrop.shared.generated.resources.button_clear
 import vnidrop.shared.generated.resources.button_copy
 import vnidrop.shared.generated.resources.button_delete
 import vnidrop.shared.generated.resources.button_open_settings
-import vnidrop.shared.generated.resources.field_username
 import vnidrop.shared.generated.resources.format_separated_pair
 import vnidrop.shared.generated.resources.linux_about
 import vnidrop.shared.generated.resources.network_this_device_id
@@ -100,7 +107,6 @@ import vnidrop.shared.generated.resources.notifications_topic_requests
 import vnidrop.shared.generated.resources.notifications_topics_title
 import vnidrop.shared.generated.resources.notifications_unsupported
 import vnidrop.shared.generated.resources.preferences_receive_folder_title
-import vnidrop.shared.generated.resources.preferences_title
 import vnidrop.shared.generated.resources.relay_add_url
 import vnidrop.shared.generated.resources.relay_apply
 import vnidrop.shared.generated.resources.relay_apply_restart_description
@@ -119,9 +125,7 @@ import vnidrop.shared.generated.resources.relay_policy_title
 import vnidrop.shared.generated.resources.relay_privacy_description
 import vnidrop.shared.generated.resources.relay_remove_url
 import vnidrop.shared.generated.resources.relay_strict_warning
-import vnidrop.shared.generated.resources.settings_advanced_title
 import vnidrop.shared.generated.resources.settings_display_name_description
-import vnidrop.shared.generated.resources.settings_group_appearance_alerts
 import vnidrop.shared.generated.resources.settings_network_title
 import vnidrop.shared.generated.resources.storage_calculating
 import vnidrop.shared.generated.resources.storage_clear_transfer_cache
@@ -151,60 +155,93 @@ internal fun AndroidSettingsOverview(
 	onSectionSelected: (SettingsSection) -> Unit,
 	onDynamicColorsChanged: (Boolean) -> Unit,
 ) {
-	Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-		GroupLabel(stringResource(Res.string.preferences_title))
-		SettingsCard(Modifier.padding(horizontal = 16.dp)) {
+	val thisDevice = listOf<@Composable () -> Unit>(
+		{
 			OverviewRow(
-				AppIcon.User,
-				stringResource(Res.string.field_username),
+				AppIcon.Badge,
+				stringResource(Res.string.device_name_title),
 				state.username.ifBlank { stringResource(Res.string.settings_display_name_description) },
 			) { onSectionSelected(SettingsSection.Preferences) }
+		},
+		{
 			OverviewRow(
 				AppIcon.Folder,
 				stringResource(Res.string.preferences_receive_folder_title),
 				state.receiveFolder?.let { folder -> folder.displayName.ifBlank { folder.value } },
 			) { onSectionSelected(SettingsSection.Preferences) }
-		}
-		GroupLabel(stringResource(Res.string.settings_group_appearance_alerts))
-		SettingsCard(Modifier.padding(horizontal = 16.dp)) {
-			OverviewRow(AppIcon.SystemTheme, stringResource(Res.string.appearance_title), themeModeLabel(state.themeMode)) {
+		},
+	)
+	val appearance = buildList<@Composable () -> Unit> {
+		add {
+			OverviewRow(AppIcon.Moon, stringResource(Res.string.settings_theme_title), themeModeLabel(state.themeMode)) {
 				onSectionSelected(SettingsSection.Appearance)
 			}
-			if (supportsDynamicColors()) {
+		}
+		if (supportsDynamicColors()) {
+			add {
 				SwitchRow(
-					icon = AppIcon.Sparkles,
+					icon = AppIcon.Palette,
 					title = stringResource(Res.string.appearance_dynamic_colors),
-					description = stringResource(Res.string.appearance_dynamic_colors_description),
+					description = stringResource(
+						if (state.useDynamicColors) Res.string.appearance_system_colors_on else Res.string.appearance_system_colors_off,
+					),
 					checked = state.useDynamicColors,
 					onCheckedChange = onDynamicColorsChanged,
 				)
 			}
+		}
+	}
+	val connection = listOf<@Composable () -> Unit>(
+		{
 			OverviewRow(AppIcon.Bell, stringResource(Res.string.notifications_title), notificationStatus(state)) {
 				onSectionSelected(SettingsSection.Notifications)
 			}
-		}
-		GroupLabel(stringResource(Res.string.settings_advanced_title))
-		SettingsCard(Modifier.padding(horizontal = 16.dp)) {
-			OverviewRow(AppIcon.Globe, stringResource(Res.string.settings_network_title), relayModeLabel(state.savedRelaySettings.mode)) {
+		},
+		{
+			OverviewRow(AppIcon.Router, stringResource(Res.string.settings_network_title), relayModeLabel(state.savedRelaySettings.mode)) {
 				onSectionSelected(SettingsSection.Network)
 			}
+		},
+	)
+	val about = listOf<@Composable () -> Unit>(
+		{
 			OverviewRow(
 				AppIcon.Storage,
 				stringResource(Res.string.storage_title),
 				// Usage is only measured on the Storage page; the row repeats the last result.
 				state.storage?.let { stringResource(Res.string.storage_total_on_device, formatBytes(it.deviceImpactBytes)) },
 			) { onSectionSelected(SettingsSection.Storage) }
-		}
-		GroupLabel(stringResource(Res.string.about_title))
-		SettingsCard(Modifier.padding(horizontal = 16.dp)) {
+		},
+		{
 			OverviewRow(
 				AppIcon.Info,
 				stringResource(Res.string.linux_about),
 				state.appVersion.takeIf(String::isNotBlank)?.let { stringResource(Res.string.about_version_license, it, LicenseName) },
 			) { onSectionSelected(SettingsSection.About) }
-			OverviewRow(AppIcon.Bug, stringResource(Res.string.about_bug_report), stringResource(Res.string.bug_report_row_description)) {
+		},
+		{
+			OverviewRow(AppIcon.Bug, stringResource(Res.string.about_bug_report), null) {
 				onSectionSelected(SettingsSection.BugReport)
 			}
+		},
+	)
+	Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+		SegmentHeader(stringResource(Res.string.settings_group_this_device))
+		SegmentedRows(thisDevice)
+		SegmentHeader(stringResource(Res.string.appearance_title))
+		SegmentedRows(appearance)
+		SegmentHeader(stringResource(Res.string.settings_group_connection))
+		SegmentedRows(connection)
+		SegmentHeader(stringResource(Res.string.about_title))
+		SegmentedRows(about)
+	}
+}
+
+@Composable
+private fun SegmentedRows(rows: List<@Composable () -> Unit>) {
+	Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(SegmentGap)) {
+		rows.forEachIndexed { index, row ->
+			Surface(Modifier.fillMaxWidth(), shape = segmentShape(index, rows.size), color = segmentContainerColor) { row() }
 		}
 	}
 }
@@ -458,19 +495,9 @@ internal fun AndroidBugReportSettings(
 }
 
 @Composable
-private fun GroupLabel(text: String) {
-	Text(
-		text,
-		modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
-		color = MaterialTheme.colorScheme.primary,
-		style = MaterialTheme.typography.labelLarge,
-	)
-}
-
-@Composable
 private fun SettingsCard(
 	modifier: Modifier = Modifier,
-	color: Color = MaterialTheme.colorScheme.surfaceContainer,
+	color: Color = segmentContainerColor,
 	shape: Shape = CardShape,
 	content: @Composable ColumnScope.() -> Unit,
 ) {

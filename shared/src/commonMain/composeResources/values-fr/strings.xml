@@ -398,8 +398,11 @@
     <string name="transfer_interrupted_body">« %1$s » a été interrompu à %2$s sur %3$s. Il reprendra quand les deux appareils seront de nouveau en ligne.</string>
     <string name="button_details">Détails</string>
     <string name="send_more_count">+ %1$d de plus</string>
+    <string name="field_name">Nom</string>
+    <string name="drop_target_title">Déposez pour créer un transfert</string>
     <string name="button_open_invitation">Ouvrir une invitation</string>
     <string name="button_send_files">Envoyer des fichiers</string>
+    <string name="button_send_folder">Envoyer un dossier</string>
     <string name="send_menu_files_description">Choisissez-en un ou plusieurs dans n’importe quel dossier ou application</string>
     <string name="send_menu_folder_description">Conserve l’arborescence du dossier</string>
     <string name="send_menu_saved_device">Envoyer à un appareil enregistré</string>
@@ -421,6 +424,7 @@
     <string name="receive_name_hint">L’expéditeur voit ce nom et approuve la demande.</string>
     <string name="receive_no_overwrite_hint">Les fichiers existants ne sont jamais remplacés.</string>
     <string name="receive_saving_to">Enregistrement dans</string>
+    <string name="field_save_to">Enregistrer dans</string>
     <string name="folder_unwritable_hint">Impossible d’écrire dans ce dossier. Choisissez un autre dossier pour continuer.</string>
     <string name="transfer_time_remaining">%1$s restantes</string>
     <string name="transfer_rate_per_second">%1$s/s</string>
@@ -440,6 +444,7 @@
     <string name="receive_tip_keep_open">Gardez VniDrop ouvert sur les deux appareils.</string>
     <string name="receive_tip_matching_network">Les deux appareils doivent avoir les mêmes réglages réseau (Réglages › Réseau).</string>
     <string name="receive_tip_nothing_overwritten">Les fichiers existants n’ont pas été remplacés.</string>
+    <string name="button_try_again">Réessayer</string>
     <string name="startup_failed_title">Impossible de démarrer VniDrop</string>
     <string name="startup_socket_hint">Fermez les autres applications qui utilisent le réseau, puis réessayez.</string>
     <string name="saved_devices_empty_approval_note">Les appareils enregistrés demandent toujours avant chaque transfert.</string>
@@ -447,7 +452,11 @@
     <string name="saved_devices_waiting_approval_count">%1$d en attente d’approbation</string>
     <string name="button_copy">Copier</string>
     <string name="network_this_device_id">ID de cet appareil</string>
-    <string name="settings_group_appearance_alerts">Apparence et alertes</string>
+    <string name="settings_group_this_device">Cet appareil</string>
+    <string name="settings_group_connection">Connexion</string>
+    <string name="settings_theme_title">Thème</string>
+    <string name="appearance_system_colors_off">Désactivé : couleurs VniDrop</string>
+    <string name="appearance_system_colors_on">Activé : couleurs du fond d’écran</string>
     <string name="settings_display_name_description">Visible par les appareils auxquels vous envoyez</string>
     <string name="notifications_topics_title">Vous serez informé de</string>
     <string name="notifications_topic_requests">Demandes de réception nécessitant votre approbation</string>
@@ -460,9 +469,9 @@
     <string name="storage_usage_accessibility">Fichiers reçus %1$s, données de transfert %2$s, fichiers temporaires %3$s</string>
     <string name="storage_free_up_action">Libérer</string>
     <string name="button_delete">Supprimer</string>
-    <string name="bug_report_row_description">Les journaux sont expurgés avant l’envoi</string>
     <string name="about_version_license">Version %1$s · %2$s</string>
     <string name="pairing_allow_context">%1$s a fini de recevoir « %2$s » et propose de mémoriser cet appareil.</string>
+    <string name="approval_sheet_warning">N’approuvez que les appareils que vous attendez. Ils pourront télécharger tous les fichiers de ce transfert.</string>
     <string name="approval_scope_note">L’approbation donne à cet appareil accès à ce transfert uniquement.</string>
     <string name="notifications_progress_receiving_title">Réception de « %1$s »</string>
     <string name="notifications_progress_sending_title">Envoi de « %1$s »</string>
@@ -471,6 +480,21 @@
     <string name="notifications_request_body">« %1$s » attend votre approbation.</string>
     <string name="android_notification_channel_progress">Progression des transferts</string>
     <string name="share_target_label">Envoyer avec VniDrop</string>
+    <string name="transfers_section_in_progress">En cours</string>
+    <string name="transfers_section_recent">Récents</string>
+    <string name="transfers_empty_body">Envoyez des fichiers depuis cet appareil, ou ouvrez une invitation pour en recevoir.</string>
+    <string name="invitation_scan_hint">Scannez avec VniDrop sur l’autre appareil</string>
+    <string name="button_save_invitation_file">Enregistrer le fichier d’invitation</string>
+    <string name="transfer_no_requests_yet">Personne n’a encore demandé</string>
+    <string name="access_section_title">Qui peut le recevoir</string>
+    <string name="access_ask_first">Demander d’abord</string>
+    <string name="access_anyone">Tout le monde</string>
+    <string name="progress_waiting_receivers">En attente de destinataires</string>
+    <string name="progress_waiting_receivers_hint">Partagez l’invitation. Chaque destinataire vous demande d’abord.</string>
+    <string name="button_create">Créer</string>
+    <string name="button_add_files">Ajouter des fichiers</string>
+    <string name="button_remove">Retirer</string>
+    <string name="transfer_sent_to">Envoyé à %1$s</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d fichier</item>
         <item quantity="other">%1$d fichiers</item>
@@ -486,5 +510,9 @@
     <plurals name="saved_devices_interrupted_count">
         <item quantity="one">%1$d interrompu</item>
         <item quantity="other">%1$d interrompus</item>
+    </plurals>
+    <plurals name="transfer_sent_to_count">
+        <item quantity="one">Envoyé à %1$d appareil</item>
+        <item quantity="other">Envoyé à %1$d appareils</item>
     </plurals>
 </resources>

@@ -622,6 +622,22 @@ class ViewModelsTest {
 	}
 
 	@Test
+	fun sendViewModelChangesWhoCanReceiveATransfer() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply {
+			mutableState.value = CoreState(isInitialized = true, transfers = listOf(sentTransfer(7UL)))
+		}
+		val viewModel = SendViewModel(core, FakeFilePreviewRepository(), UiMessageController())
+		advanceUntilIdle()
+
+		viewModel.setAccessPolicy(7UL, ShareAccessPolicy.AnyoneWithTransfer)
+		advanceUntilIdle()
+
+		assertEquals(listOf(7UL to ShareAccessPolicy.AnyoneWithTransfer), core.accessPolicyChanges)
+		assertEquals(ShareAccessPolicy.AnyoneWithTransfer, viewModel.coreState.value.transfers.single().accessPolicy)
+	}
+
+	@Test
 	fun sendViewModelStopsSharingOnlyAfterConfirmation() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val core = FakeCoreGateway().apply {

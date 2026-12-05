@@ -230,6 +230,7 @@ interface CoreGateway {
 	suspend fun clearReceiveHistory(): Result<ULong>
 	suspend fun receiverRequests(transferId: ULong): Result<List<ReceiverRequestModel>>
 	suspend fun respondReceiverRequest(requestId: String, accepted: Boolean, reason: String? = null): Result<Unit>
+	suspend fun setTransferAccessPolicy(transferId: ULong, accessPolicy: ShareAccessPolicy): Result<Unit>
 	suspend fun refresh(): Result<Unit>
 
 	// Saved devices / targeted transfers

@@ -4,13 +4,21 @@ use adw::prelude::*;
 use gtk::{gio, glib};
 use vnidrop_gnome::{error::Result, invitation, preferences::Preferences};
 
-use super::{i18n::text, App};
+use super::{
+    i18n::{format, text},
+    App,
+};
 
 #[derive(Clone)]
 pub(super) struct ReceiveDraft {
     pub ticket: String,
     pub folder: PathBuf,
     pub name: String,
+}
+
+pub(super) fn downloads_folder() -> PathBuf {
+    glib::user_special_dir(glib::UserDirectory::Downloads)
+        .unwrap_or_else(|| glib::home_dir().join("Downloads"))
 }
 
 pub(super) struct PreferenceWrite {
@@ -160,9 +168,8 @@ impl App {
                 let (ticket, inspection) = match result {
                     Ok(value) => value,
                     Err(key) => {
-                        app.reviewing.set(false);
-                        app.error(key);
-                        app.pump_invitations();
+                        // Stays reviewing until the alert closes, so the queue waits for it.
+                        app.present_unreadable_invitation(key);
                         return;
                     }
                 };
@@ -196,13 +203,61 @@ impl App {
         inspection: vnidrop::TicketInspection,
     ) {
         let app = self;
-        let (dialog, rows, header) = content("receive_review_title");
+        let (dialog, rows, header) = content("linux_receive_transfer");
+        header.set_show_start_title_buttons(false);
+        header.set_show_end_title_buttons(false);
         let metadata = inspection.metadata;
         let previous = app
             .receive_drafts
             .borrow()
             .get(&metadata.transfer_id)
             .cloned();
+
+        let heading = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        let title = gtk::Label::builder()
+            .label(&metadata.transfer_name)
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .build();
+        title.add_css_class("title-2");
+        heading.append(&title);
+        let contents = format(
+            "format_separated_pair",
+            &[
+                (
+                    "first",
+                    &format(
+                        "transfer_file_count",
+                        &[("count", &metadata.file_count.to_string())],
+                    ),
+                ),
+                ("second", &glib::format_size(metadata.total_size)),
+            ],
+        );
+        let summary = gtk::Label::builder()
+            .label(match &metadata.sender_name {
+                Some(sender) => format(
+                    "format_separated_pair",
+                    &[
+                        (
+                            "first",
+                            &format(
+                                "saved_devices_transfer_direction_incoming",
+                                &[("device", sender)],
+                            ),
+                        ),
+                        ("second", &contents),
+                    ],
+                ),
+                None => contents,
+            })
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .build();
+        summary.add_css_class("dim-label");
+        heading.append(&summary);
+        rows.append(&heading);
+
         let receiver_name = adw::EntryRow::builder()
             .title(text("field_username"))
             .text(
@@ -212,54 +267,128 @@ impl App {
                     .unwrap_or_else(|| app.preferences.borrow().username.clone()),
             )
             .build();
-        let receiver_group = adw::PreferencesGroup::new();
+        let receiver_group = adw::PreferencesGroup::builder()
+            .description(text("receive_name_hint"))
+            .build();
         receiver_group.add(&receiver_name);
         rows.append(&receiver_group);
-        let group = adw::PreferencesGroup::new();
-        group.add(&fact("field_transfer_name", &metadata.transfer_name));
-        if let Some(sender) = &metadata.sender_name {
-            group.add(&fact("field_sender_name", sender));
-        }
-        group.add(&fact("metadata_files", &metadata.file_count.to_string()));
-        group.add(&fact(
-            "metadata_size",
-            &glib::format_size(metadata.total_size),
-        ));
-        rows.append(&group);
+
         let folder: Rc<RefCell<PathBuf>> = Rc::new(RefCell::new(
             previous
                 .as_ref()
                 .map(|d| d.folder.clone())
                 .unwrap_or_else(|| app.preferences.borrow().receive_directory.clone()),
         ));
-        let destination = adw::PreferencesGroup::new();
-        let row = fact(
-            "preferences_receive_folder_title",
-            &folder.borrow().display().to_string(),
-        );
-        let choose = gtk::Button::from_icon_name("folder-open-symbolic");
-        choose.set_tooltip_text(Some(&text("linux_choose_destination")));
-        choose.set_valign(gtk::Align::Center);
+        let destination = adw::PreferencesGroup::builder()
+            .title(text("linux_destination"))
+            .build();
+        let row = adw::ActionRow::new();
+        row.add_prefix(&gtk::Image::from_icon_name("folder-symbolic"));
+        let choose = gtk::Button::builder()
+            .label(text("linux_choose_destination"))
+            .valign(gtk::Align::Center)
+            .build();
         row.add_suffix(&choose);
         destination.add(&row);
+        let reset = gtk::Button::builder()
+            .label(text("linux_reset"))
+            .valign(gtk::Align::Center)
+            .build();
+        reset.add_css_class("flat");
+        reset.add_css_class("accent");
+        let reset_row = adw::ActionRow::builder()
+            .title(text("linux_reset_receive_folder"))
+            .build();
+        reset_row.add_suffix(&reset);
+        destination.add(&reset_row);
         rows.append(&destination);
+        let approval = gtk::Label::builder()
+            .label(text("linux_receive_approval_hint"))
+            .wrap(true)
+            .xalign(0.0)
+            .build();
+        approval.add_css_class("caption");
+        approval.add_css_class("dim-label");
+        rows.append(&approval);
+
+        let cancel = gtk::Button::with_label(&text("button_cancel"));
+        header.pack_start(&cancel);
+        let receive = gtk::Button::builder()
+            .label(text("button_receive"))
+            .sensitive(false)
+            .build();
+        receive.add_css_class("suggested-action");
+        header.pack_end(&receive);
+        let closing = dialog.downgrade();
+        cancel.connect_clicked(move |_| {
+            if let Some(dialog) = closing.upgrade() {
+                dialog.close();
+            }
+        });
+
+        // Each folder change starts a check; only the latest one may update the dialog.
+        let generation = Rc::new(std::cell::Cell::new(0u32));
+        let check: Rc<dyn Fn()> = {
+            let (folder, row, reset_row, receive, generation) = (
+                folder.clone(),
+                row.clone(),
+                reset_row.clone(),
+                receive.clone(),
+                generation.clone(),
+            );
+            Rc::new(move || {
+                let path = folder.borrow().clone();
+                row.set_title(&glib::markup_escape_text(&path.display().to_string()));
+                row.set_subtitle(&text("linux_destination_hint"));
+                row.remove_css_class("error");
+                reset_row.set_visible(path != downloads_folder());
+                receive.set_sensitive(false);
+                let current = generation.get().wrapping_add(1);
+                generation.set(current);
+                let (row, receive, generation) = (row.clone(), receive.clone(), generation.clone());
+                glib::spawn_future_local(async move {
+                    let result = gio::spawn_blocking(move || {
+                        vnidrop_gnome::settings::validate_folder(&path)
+                    })
+                    .await
+                    .unwrap_or(Err("error_filesystem"));
+                    if generation.get() != current {
+                        return;
+                    }
+                    match result {
+                        Ok(()) => receive.set_sensitive(true),
+                        Err(_) => {
+                            row.set_subtitle(&std::format!(
+                                "✕ {}",
+                                text("linux_folder_not_writable")
+                            ));
+                            row.add_css_class("error");
+                        }
+                    }
+                });
+            })
+        };
+        check();
         let weak = Rc::downgrade(app);
-        let selected_folder = folder.clone();
+        let (selected_folder, recheck) = (folder.clone(), check.clone());
         choose.connect_clicked(move |_| {
             let Some(app) = weak.upgrade() else {
                 return;
             };
-            let (folder, row) = (selected_folder.clone(), row.clone());
+            let (folder, recheck) = (selected_folder.clone(), recheck.clone());
             glib::spawn_future_local(async move {
                 if let Some(path) = app.choose_folder().await {
-                    row.set_subtitle(&glib::markup_escape_text(&path.display().to_string()));
                     folder.replace(path);
+                    recheck();
                 }
             });
         });
-        let receive = gtk::Button::with_label(&text("button_receive_files"));
-        receive.add_css_class("suggested-action");
-        header.pack_end(&receive);
+        let (reset_folder, recheck) = (folder.clone(), check.clone());
+        reset.connect_clicked(move |_| {
+            reset_folder.replace(downloads_folder());
+            recheck();
+        });
+
         let weak = Rc::downgrade(app);
         let dialog_copy = dialog.downgrade();
         receive.connect_clicked(move |button| {
@@ -290,7 +419,7 @@ impl App {
                 })
                 .await
                 .unwrap_or(Err("error_filesystem"));
-                button.set_sensitive(true);
+                button.set_sensitive(result.is_ok());
                 dialog_copy.set_can_close(true);
                 if let Err(key) = result {
                     app.error(key);
@@ -333,6 +462,30 @@ impl App {
         });
         dialog.present(Some(&app.window));
     }
+
+    fn present_unreadable_invitation(self: &Rc<Self>, key: &str) {
+        let alert = adw::AlertDialog::builder()
+            .heading(text("linux_invitation_unreadable_title"))
+            .body(text(key))
+            .build();
+        alert.add_responses(&[
+            ("close", &text("button_close")),
+            ("open", &text("linux_open_another")),
+        ]);
+        alert.set_close_response("close");
+        alert.set_default_response(Some("open"));
+        alert.set_response_appearance("open", adw::ResponseAppearance::Suggested);
+        let app = self.clone();
+        glib::spawn_future_local(async move {
+            let response = alert.choose_future(Some(&app.window)).await;
+            app.reviewing.set(false);
+            if response == "open" {
+                app.pick_invitation();
+            }
+            app.pump_invitations();
+        });
+    }
+
     pub(super) async fn choose_folder(self: &Rc<Self>) -> Option<PathBuf> {
         let picker = gtk::FileDialog::builder()
             .title(text("linux_choose_destination"))

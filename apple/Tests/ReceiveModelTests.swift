@@ -96,21 +96,99 @@ final class ReceiveModelTests: XCTestCase {
 		XCTAssertTrue(ready)
 	}
 
+	private func inspected(_ id: UInt64 = 7) -> Result<TicketInspectionModel, Error> {
+		.success(TicketInspectionModel(kind: "vnidrop", metadata: TransferMetadataModel(
+			transferId: id, transferName: "test", senderName: "Studio Mac", contentHash: "hash", fileCount: 1, totalSize: 1)))
+	}
+
 	func testReceiveErrorOffersRetryOnlyForTransientFailure() async {
 		for (error, retry) in [(VnidropError.DestinationExists(reason: "occupied"), false), (.Network(reason: "offline"), true)] {
 			let core = FakeCoreGateway()
-			let messages = UiMessageController()
-			let model = ReceiveModel(repository: core, fileSystemService: FakeFileSystemService(), preferences: Fixtures.preferences(), messages: messages)
+			let model = makeModel(core)
 			core.setState(CoreState(isInitialized: true))
-			core.inspectionResult = .success(TicketInspectionModel(kind: "vnidrop", metadata: TransferMetadataModel(
-				transferId: 7, transferName: "test", senderName: nil, contentHash: "hash", fileCount: 1, totalSize: 1)))
+			core.inspectionResult = inspected()
 			core.receiveResult = .failure(error)
 			model.onInvitationResult(.invitationFile, .success("ticket"))
 			await waitUntil { model.state.inspection != nil && model.state.receiveFolder != nil }
 			model.receive()
-			await waitUntil { messages.current?.tone == .error }
-			XCTAssertEqual(messages.current?.onAction != nil, retry)
+			await waitUntil { model.state.failure != nil }
+			XCTAssertEqual(model.state.failure?.kind, .download)
+			XCTAssertEqual(model.state.failure?.canRetry, retry)
+			XCTAssertTrue(model.state.isAcquisitionOpen)
+			XCTAssertEqual(model.state.ticket, "ticket", "the invitation is kept so it can be tried again")
 		}
+	}
+
+	func testStartedReceiveClosesTheSheetAndOpensItsDetails() async {
+		let core = FakeCoreGateway()
+		let model = makeModel(core)
+		core.setState(CoreState(isInitialized: true))
+		core.inspectionResult = inspected()
+		var release: CheckedContinuation<Void, Never>?
+		core.receiveGate = { await withCheckedContinuation { release = $0 } }
+		model.onInvitationResult(.invitationFile, .success("ticket"))
+		await waitUntil { model.state.inspection != nil && model.state.receiveFolder != nil }
+		model.receive()
+		XCTAssertFalse(model.state.isAcquisitionOpen)
+		XCTAssertEqual(model.state.selectedTransferId, 7)
+
+		// A second Receive while this one runs shows it rather than a new sheet.
+		model.closeTransferDetails()
+		model.openAcquisition()
+		XCTAssertFalse(model.state.isAcquisitionOpen)
+		XCTAssertEqual(model.state.selectedTransferId, 7)
+
+		await waitUntil { release != nil }
+		release?.resume()
+		await waitUntil { !model.state.isReceiving }
+		XCTAssertEqual(model.state.selectedTransferId, 7)
+		XCTAssertNil(model.state.failure)
+	}
+
+	func testRetryAfterTransientFailureReceivesAgain() async {
+		let core = FakeCoreGateway()
+		let model = makeModel(core)
+		core.setState(CoreState(isInitialized: true))
+		core.inspectionResult = inspected()
+		core.receiveResult = .failure(VnidropError.Network(reason: "offline"))
+		model.onInvitationResult(.invitationFile, .success("ticket"))
+		await waitUntil { model.state.inspection != nil && model.state.receiveFolder != nil }
+		model.receive()
+		await waitUntil { model.state.failure != nil }
+
+		core.receiveResult = .success(())
+		model.retryFailedReceive()
+		XCTAssertNil(model.state.failure)
+		await waitUntil { !model.state.isReceiving && model.state.ticket.isEmpty }
+		XCTAssertNil(model.state.failure)
+		XCTAssertFalse(model.state.isAcquisitionOpen)
+	}
+
+	func testUnreadableInvitationShowsAnInvitationFailure() async {
+		let core = FakeCoreGateway()
+		let model = makeModel(core)
+		core.inspectionResult = .failure(VnidropError.Ticket(reason: "bad"))
+		model.onInvitationResult(.qrCode, .success("garbage"))
+		await waitUntil { model.state.failure != nil }
+		XCTAssertEqual(model.state.failure?.kind, .invitation(.qrCode))
+		XCTAssertEqual(model.state.failure?.canRetry, false)
+		XCTAssertTrue(model.state.ticket.isEmpty)
+		XCTAssertTrue(model.state.isAcquisitionOpen)
+
+		model.chooseAnotherInvitation()
+		XCTAssertNil(model.state.failure)
+		XCTAssertTrue(model.state.isAcquisitionOpen)
+	}
+
+	func testReceiveStepFollowsTheProgressPhase() {
+		XCTAssertEqual(ReceiveStep.current(nil), .connecting)
+		XCTAssertEqual(ReceiveStep.current(.network), .connecting)
+		XCTAssertEqual(ReceiveStep.current(.handshake), .requestingAccess)
+		XCTAssertEqual(ReceiveStep.current(.download), .downloading)
+		XCTAssertEqual(ReceiveStep.current(.export), .saving)
+		XCTAssertEqual(ReceiveStep.connecting.state(current: .downloading), .done)
+		XCTAssertEqual(ReceiveStep.downloading.state(current: .downloading), .now)
+		XCTAssertEqual(ReceiveStep.saving.state(current: .downloading), .todo)
 	}
 
 	func testCancelWaitsForTheInspectedReceiveToRegister() async {

@@ -5,7 +5,9 @@ use gtk::{gio, glib};
 use vnidrop::TransferAccessMode;
 use vnidrop_gnome::{
     invitation,
-    presentation::{self, InvitationStatus, InvitationTransfer, ReceiverStatus},
+    presentation::{
+        self, InvitationDirection, InvitationStatus, InvitationTransfer, ReceiverStatus,
+    },
     progress,
     session::Snapshot,
 };
@@ -41,12 +43,14 @@ pub(super) fn status_tag(glyph: &str, key: &str, style: &str) -> gtk::Label {
 }
 
 impl App {
-    pub(super) fn render_send_details(
-        self: &Rc<Self>,
+    /// Icon tile (or send preview), name, summary and glyph status tag shared by both directions.
+    pub(super) fn append_header(
+        &self,
         transfer: &InvitationTransfer,
-        snapshot: &Snapshot,
+        icon: &str,
+        summary: &str,
+        (glyph, key, style): (&str, &str, &str),
     ) {
-        let id = transfer.transfer_id;
         let header = gtk::Box::new(gtk::Orientation::Horizontal, 16);
         let tile = gtk::Box::builder()
             .width_request(56)
@@ -54,18 +58,22 @@ impl App {
             .valign(gtk::Align::Center)
             .build();
         tile.add_css_class("transfer-tile");
-        if let Some(texture) = self.previews.borrow().get(&id) {
-            let picture = gtk::Picture::for_paintable(texture);
+        tile.add_css_class(style);
+        let preview = (transfer.role == InvitationDirection::Send)
+            .then(|| self.previews.borrow().get(&transfer.transfer_id).cloned())
+            .flatten();
+        if let Some(texture) = preview {
+            let picture = gtk::Picture::for_paintable(&texture);
             picture.set_content_fit(gtk::ContentFit::Cover);
             picture.set_hexpand(true);
             tile.add_css_class("preview");
             tile.set_overflow(gtk::Overflow::Hidden);
             tile.append(&picture);
         } else {
-            let icon = gtk::Image::from_icon_name("go-up-symbolic");
-            icon.set_pixel_size(26);
-            icon.set_hexpand(true);
-            tile.append(&icon);
+            let image = gtk::Image::from_icon_name(icon);
+            image.set_pixel_size(26);
+            image.set_hexpand(true);
+            tile.append(&image);
         }
         header.append(&tile);
         let heading = gtk::Box::builder()
@@ -88,28 +96,41 @@ impl App {
         title.add_css_class("title-2");
         heading.append(&title);
         let summary = gtk::Label::builder()
-            .label(std::format!(
-                "{} · {} · {}",
-                format(
-                    "transfer_file_count",
-                    &[("count", &transfer.file_count.to_string())]
-                ),
-                glib::format_size(transfer.total_size),
-                text(if transfer.access_mode == TransferAccessMode::Public {
-                    "linux_access_anyone_short"
-                } else {
-                    "linux_access_approval_short"
-                })
-            ))
+            .label(summary)
             .wrap(true)
             .xalign(0.0)
             .build();
         summary.add_css_class("dim-label");
         heading.append(&summary);
         header.append(&heading);
-        let (glyph, key, style) = send_status(transfer.lifecycle);
         header.append(&status_tag(glyph, key, style));
         self.details.append(&header);
+    }
+
+    pub(super) fn render_send_details(
+        self: &Rc<Self>,
+        transfer: &InvitationTransfer,
+        snapshot: &Snapshot,
+    ) {
+        let summary = std::format!(
+            "{} · {} · {}",
+            format(
+                "transfer_file_count",
+                &[("count", &transfer.file_count.to_string())]
+            ),
+            glib::format_size(transfer.total_size),
+            text(if transfer.access_mode == TransferAccessMode::Public {
+                "linux_access_anyone_short"
+            } else {
+                "linux_access_approval_short"
+            })
+        );
+        self.append_header(
+            transfer,
+            "go-up-symbolic",
+            &summary,
+            send_status(transfer.lifecycle),
+        );
 
         let live = ProgressView::new();
         live.update(progress::for_transfer(&snapshot.events, transfer).as_ref());

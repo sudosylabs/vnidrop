@@ -1,5 +1,7 @@
 #if os(iOS)
 import UIKit
+import SwiftUI
+import SFSafeSymbols
 @preconcurrency import AVFoundation
 import UniformTypeIdentifiers
 
@@ -29,17 +31,26 @@ final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UID
 		presenter.present(picker, animated: true)
 	}
 
-	func scanQrCode(onResult: @escaping (Result<String, Error>) -> Void) {
+	func scanQrCode(onOpenFile: @escaping () -> Void, onResult: @escaping (Result<String, Error>) -> Void) {
 		cancel()
 		guard let presenter = topPresenter() else {
 			return onResult(.failure(InvitationError.viewControllerUnavailable))
 		}
 		ensureCameraAccess { [weak self] granted in
 			guard let self else { return }
-			guard granted else {
-				return onResult(.failure(InvitationError.cameraUnavailable))
+			// "Open a .vnd invitation instead" ends the scan, then opens the picker.
+			let openFile: () -> Void = { [weak self] in
+				self?.qrController = nil
+				onOpenFile()
 			}
-			let scanner = QrScannerViewController { result in
+			guard granted else {
+				let denied = UIHostingController(rootView: CameraDeniedView(
+					onOpenFile: { presenter.dismiss(animated: true, completion: openFile) },
+					onCancel: { presenter.dismiss(animated: true) }
+				))
+				return presenter.present(denied, animated: true)
+			}
+			let scanner = QrScannerViewController(onOpenFile: openFile) { result in
 				self.qrController = nil
 				onResult(result)
 			}
@@ -92,11 +103,13 @@ final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UID
 /// Full-screen camera QR scanner, ported from `QrScannerViewController`.
 final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
 	private let onResult: (Result<String, Error>) -> Void
+	private let onOpenFile: () -> Void
 	private let session = AVCaptureSession()
 	private var previewLayer: AVCaptureVideoPreviewLayer?
 	private var finished = false
 
-	init(onResult: @escaping (Result<String, Error>) -> Void) {
+	init(onOpenFile: @escaping () -> Void, onResult: @escaping (Result<String, Error>) -> Void) {
+		self.onOpenFile = onOpenFile
 		self.onResult = onResult
 		super.init(nibName: nil, bundle: nil)
 	}
@@ -108,20 +121,16 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 		super.viewDidLoad()
 		view.backgroundColor = .black
 
-		let hint = UILabel(frame: view.bounds)
-		hint.text = String(localized: L10n.Receive.methodScanDescription)
-		hint.textColor = .white
-		hint.textAlignment = .center
-		hint.numberOfLines = 0
-		hint.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-		view.addSubview(hint)
-
-		let close = UIButton(type: .system)
-		close.setTitle(String(localized: L10n.Button.cancel), for: .normal)
-		close.setTitleColor(.white, for: .normal)
-		close.frame = CGRect(x: 16, y: 52, width: 88, height: 36)
-		close.addAction(UIAction { [weak self] _ in self?.cancelScan() }, for: .touchUpInside)
-		view.addSubview(close)
+		let overlay = UIHostingController(rootView: ScannerOverlay(
+			onCancel: { [weak self] in self?.cancelScan() },
+			onOpenFile: { [weak self] in self?.openFileInstead() }
+		))
+		overlay.view.backgroundColor = .clear
+		overlay.view.frame = view.bounds
+		overlay.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+		addChild(overlay)
+		view.addSubview(overlay.view)
+		overlay.didMove(toParent: self)
 
 		configureSession()
 	}
@@ -138,6 +147,13 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 
 	func cancelScan() {
 		finish(.failure(InvitationError.cancelled))
+	}
+
+	private func openFileInstead() {
+		if finished { return }
+		finished = true
+		if session.isRunning { session.stopRunning() }
+		dismiss(animated: true, completion: onOpenFile)
 	}
 
 	private func configureSession() {
@@ -183,6 +199,70 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 			dismiss(animated: true) { self.onResult(result) }
 		} else {
 			onResult(result)
+		}
+	}
+}
+
+/// Instruction, viewfinder and actions over the live camera preview.
+private struct ScannerOverlay: View {
+	let onCancel: () -> Void
+	let onOpenFile: () -> Void
+
+	var body: some View {
+		VStack(spacing: 16) {
+			HStack {
+				Button(String(localized: L10n.Button.cancel), action: onCancel)
+					.buttonStyle(.glass)
+				Spacer()
+			}
+			Spacer()
+			RoundedRectangle(cornerRadius: 28)
+				.strokeBorder(.white.opacity(0.9), lineWidth: 3)
+				.frame(width: 250, height: 250)
+				.accessibilityHidden(true)
+			Text(String(localized: L10n.Scanner.instruction))
+				.font(.headline)
+				.multilineTextAlignment(.center)
+			Spacer()
+			Button(String(localized: L10n.Scanner.openFileInstead), action: onOpenFile)
+				.buttonStyle(.glass)
+				.controlSize(.large)
+			Text(String(localized: L10n.Scanner.privacyNote))
+				.font(.footnote)
+				.multilineTextAlignment(.center)
+				.opacity(0.8)
+		}
+		.foregroundStyle(.white)
+		.padding(20)
+	}
+}
+
+/// Shown instead of the scanner when camera access was refused: how to turn it
+/// on, or the file route that needs no camera.
+private struct CameraDeniedView: View {
+	@Environment(\.openURL) private var openURL
+	let onOpenFile: () -> Void
+	let onCancel: () -> Void
+
+	var body: some View {
+		NavigationStack {
+			ContentUnavailableView {
+				Label(String(localized: L10n.Scanner.cameraNeededTitle), systemSymbol: .cameraFill)
+			} description: {
+				Text(String(localized: L10n.Error.camera))
+				Text(String(localized: L10n.Apple.cameraSettingsHint))
+			} actions: {
+				Button(String(localized: L10n.Button.openSettings)) {
+					if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+				}
+				.prominentButtonStyle()
+				Button(String(localized: L10n.Scanner.openFileInstead), action: onOpenFile)
+			}
+			.toolbar {
+				ToolbarItem(placement: .cancellationAction) {
+					Button(String(localized: L10n.Button.cancel), action: onCancel)
+				}
+			}
 		}
 	}
 }

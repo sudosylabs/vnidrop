@@ -85,6 +85,14 @@ final class AppSession: ObservableObject {
 		sendModel.startNewTransfer(kind)
 	}
 
+	/// Opens a saved device and its send composer (Send menu).
+	func startSending(toDevice peerEndpointId: String) {
+		guard !isComposingOrReceiving else { return }
+		appModel.selectDestination(.savedDevices)
+		savedDevicesModel.openDevice(peerEndpointId)
+		savedDevicesModel.beginSend(to: peerEndpointId)
+	}
+
 	/// Shows the invitation chooser from anywhere (menu command, toolbar, empty state).
 	func startReceiving() {
 		guard !isComposingOrReceiving else { return }

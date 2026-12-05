@@ -30,6 +30,10 @@ struct SavedDevicesState: Equatable {
 	var sendTransferName = ""
 	var isCreatingSend = false
 
+	/// Endpoint ID of the device whose details are open. Held here, not in the
+	/// view, so the sidebar and the Send menu can open a device too.
+	var selectedPeerId: String?
+
 	/// True when the device being labelled already has one, so "Clear" has
 	/// something to clear.
 	var hasExistingLabel: Bool {
@@ -56,6 +60,19 @@ struct SavedDevicesState: Equatable {
 
 	var isEmpty: Bool {
 		savedDevices.isEmpty && pendingRelationships.isEmpty && eligibilities.isEmpty
+	}
+
+	/// Eligibilities whose peer already has a pending relationship are represented
+	/// by that relationship instead, so the same device never appears twice.
+	var pendingEligibilities: [PairingEligibilityModel] {
+		let pendingIds = Set(pendingRelationships.map(\.remoteEndpointId))
+		return eligibilities.filter { !pendingIds.contains($0.peerEndpointId) }
+	}
+
+	/// Decisions waiting on this device: incoming pairing requests and devices
+	/// ready to remember. An outgoing request waits on the other device instead.
+	var attentionCount: Int {
+		pendingRelationships.filter { $0.state == .pendingIncoming }.count + pendingEligibilities.count
 	}
 
 	func transfers(for peerEndpointId: String) -> [SavedDeviceTransferItem] {
@@ -313,6 +330,9 @@ final class SavedDevicesModel: ObservableObject {
 	}
 
 	// MARK: - Send
+
+	func openDevice(_ peerEndpointId: String) { state.selectedPeerId = peerEndpointId }
+	func closeDevice() { state.selectedPeerId = nil }
 
 	/// Opens targeted-send composition for a saved device.
 	func beginSend(to peerEndpointId: String) {

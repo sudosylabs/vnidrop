@@ -135,8 +135,18 @@ struct RootView: View {
 			List(selection: sidebarBinding) {
 				ForEach(AppDestination.navigationCases) { destination in
 					Label(String(localized: destination.labelKey), systemSymbol: destination.systemSymbol)
-						.badge(destination == .transfers ? activeTransferCount : 0)
-						.tag(destination)
+						.badge(badge(for: destination))
+						.tag(SidebarItem.destination(destination))
+				}
+				if !savedDevicesModel.state.savedDevices.isEmpty {
+					Section {
+						ForEach(savedDevicesModel.state.savedDevices) { device in
+							Label(device.displayName, systemSymbol: .macbookAndIphone)
+								.tag(SidebarItem.device(device.endpointId))
+						}
+					} header: {
+						Text(String(localized: L10n.Saved.devicesListTitle))
+					}
 				}
 			}
 			.navigationSplitViewColumnWidth(min: 200, ideal: 228, max: 300)
@@ -151,6 +161,7 @@ struct RootView: View {
 				} label: {
 					Label(String(localized: destination.labelKey), systemSymbol: destination.systemSymbol)
 				}
+				.badge(destination == .savedDevices ? savedDevicesModel.state.attentionCount : 0)
 			}
 		}
 		.tabViewStyle(.sidebarAdaptable)
@@ -158,16 +169,41 @@ struct RootView: View {
 	}
 
 	#if os(macOS)
-	private var activeTransferCount: Int {
-		sendModel.coreState.transfers.filter { $0.status.isActive }.count
+	/// A sidebar row: one of the app's places, or a saved device listed under them.
+	private enum SidebarItem: Hashable {
+		case destination(AppDestination)
+		case device(String)
 	}
 
-	private var sidebarBinding: Binding<AppDestination?> {
+	/// Transfers counts what is running; Devices counts decisions waiting here.
+	private func badge(for destination: AppDestination) -> Int {
+		switch destination {
+		case .transfers: return sendModel.coreState.transfers.filter { $0.status.isActive }.count
+		case .savedDevices: return savedDevicesModel.state.attentionCount
+		case .settings: return 0
+		}
+	}
+
+	private var sidebarBinding: Binding<SidebarItem?> {
 		Binding(
-			get: { appModel.destination },
+			get: {
+				if appModel.destination == .savedDevices, let peerId = savedDevicesModel.state.selectedPeerId {
+					return .device(peerId)
+				}
+				return .destination(appModel.destination)
+			},
 			set: { newValue in
-				if let value = newValue {
-					Task { @MainActor in appModel.selectDestination(value) }
+				Task { @MainActor in
+					switch newValue {
+					case .destination(let destination):
+						if destination == .savedDevices { savedDevicesModel.closeDevice() }
+						appModel.selectDestination(destination)
+					case .device(let peerId):
+						savedDevicesModel.openDevice(peerId)
+						appModel.selectDestination(.savedDevices)
+					case nil:
+						break
+					}
 				}
 			}
 		)
@@ -192,7 +228,9 @@ struct RootView: View {
 				sendModel: sendModel,
 				receiveModel: receiveModel,
 				windowClass: windowClass,
+				savedDevicesModel: savedDevicesModel,
 				onSend: { session.startSending($0) },
+				onSendToDevice: { session.startSending(toDevice: $0) },
 				onReceive: session.startReceiving
 			)
 		case .savedDevices:

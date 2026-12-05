@@ -934,22 +934,32 @@ class FoundationComposeTest {
 	@Test
 	fun oversizedInvitationShowsQrUnavailableInsteadOfLoadingForever() = runComposeUiTest {
 		val transfer = outgoingTransfer().copy(ticket = "a".repeat(2_954))
+		val platform = mutableStateOf(UiPlatform.Windows)
 		setContent {
-			VniDropTheme(isDarkTheme = false) {
-				SendScreen(
-					coreState = CoreState(isInitialized = true, transfers = listOf(transfer)),
-					state = SendState(
-						selectedTransferId = transfer.transferId,
-						detailPanel = com.vnidrop.app.feature.send.TransferDetailPanel.Share,
-					),
-					windowClass = WindowClass.Desktop,
-					home = {}, onCloseTransferDetails = {}, onCopyTicket = {},
-				)
+			CompositionLocalProvider(LocalUiPlatform provides platform.value) {
+				VniDropTheme(isDarkTheme = false) {
+					SendScreen(
+						coreState = CoreState(isInitialized = true, transfers = listOf(transfer)),
+						state = SendState(
+							selectedTransferId = transfer.transferId,
+							detailPanel = com.vnidrop.app.feature.send.TransferDetailPanel.Share,
+						),
+						windowClass = if (platform.value == UiPlatform.Android) WindowClass.Phone else WindowClass.Desktop,
+						home = {}, onCloseTransferDetails = {}, onCopyTicket = {},
+					)
+				}
 			}
 		}
 
-		onNodeWithText(Res.string.transfer_qr_unavailable.value).assertIsDisplayed()
-		onNodeWithText(Res.string.button_download_invitation.value).assertIsDisplayed()
+		// Desktop drawer, then the Android invite page.
+		for (target in listOf(UiPlatform.Windows, UiPlatform.Android)) {
+			runOnIdle { platform.value = target }
+			waitUntil(timeoutMillis = 5_000) {
+				onAllNodesWithText(Res.string.transfer_qr_unavailable.value).fetchSemanticsNodes().isNotEmpty()
+			}
+			onNodeWithText(Res.string.transfer_qr_unavailable.value).assertIsDisplayed()
+			onNodeWithText(Res.string.button_download_invitation.value).assertIsDisplayed()
+		}
 	}
 
 	@Test

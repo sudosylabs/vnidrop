@@ -1,7 +1,6 @@
 package com.vnidrop.app.feature.send
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,8 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.UiPlatform
+import com.vnidrop.app.feature.transfers.AndroidTransferRow
 import com.vnidrop.app.core.CoreEventModel
 import com.vnidrop.app.core.ReceiverDeliveryStatus
 import com.vnidrop.app.core.ReceiverRequestModel
@@ -98,18 +96,12 @@ private fun TransferListItem(
 	onDelete: () -> Unit,
 ) {
 	if (LocalUiPlatform.current == UiPlatform.Android) {
-		ListItem(
-			modifier = Modifier.clickable(onClick = onClick),
-			headlineContent = { Text(transfer.transferName ?: stringResource(Res.string.send_new_transfer_title), maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
-			supportingContent = {
-				Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-					Text("${formatBytes(transfer.totalSize)} · ${displayNameForStatus(transfer.status)}", style = MaterialTheme.typography.bodyMedium)
-					if (progress != null) ProgressRow(label = progress.label, progress = progress.progress, detail = progress.detail)
-				}
-			},
-			leadingContent = { FileArtwork(thumbnailBytes, Modifier.size(40.dp).clip(MaterialTheme.shapes.small)) },
-			trailingContent = { TransferActionsMenu(transfer, onShare, onStopSharing, onDelete) },
-			colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+		AndroidTransferRow(
+			transfer = transfer,
+			name = transfer.transferName ?: stringResource(Res.string.send_new_transfer_title),
+			progress = progress,
+			onClick = onClick,
+			trailing = { TransferActionsMenu(transfer, onShare, onStopSharing, onDelete) },
 		)
 		return
 	}

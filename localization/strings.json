@@ -7139,21 +7139,6 @@
         "ru": "Активные прямые передачи будут остановлены, а новые приглашения и запросы сопряжения от этого устройства будут отклонены."
       }
     },
-    "linux_select_device": {
-      "context": "Native Linux device list-detail empty selection.",
-      "targets": ["linux"],
-      "translations": {
-        "en": "Select a device",
-        "fr": "Sélectionnez un appareil",
-        "es": "Selecciona un dispositivo",
-        "it": "Seleziona un dispositivo",
-        "de": "Wähle ein Gerät",
-        "pt": "Selecione um dispositivo",
-        "pl": "Wybierz urządzenie",
-        "nl": "Selecteer een apparaat",
-        "ru": "Выберите устройство"
-      }
-    },
     "linux_manage_device": {
       "context": "Linux device page: open the management dialog.",
       "targets": ["linux"],

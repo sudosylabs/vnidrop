@@ -9,7 +9,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.ui.components.Field
+import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.components.PrimaryButton
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.theme.LocalVniDropColors
@@ -49,6 +51,10 @@ internal fun BugReportSettings(
 	val info = state.deviceInfo
 	Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 		SettingsTopBar(stringResource(Res.string.about_bug_report), onBack, showBack)
+		if (LocalUiPlatform.current == UiPlatform.Android) {
+			AndroidBugReportSettings(state, onWhatChanged, onExpectedChanged, onStepsChanged, onContactChanged, onIncludeLogsChanged, onSubmit)
+			return@Column
+		}
 		Text(
 			stringResource(Res.string.bug_report_description),
 			color = LocalVniDropColors.current.foregroundLighter,

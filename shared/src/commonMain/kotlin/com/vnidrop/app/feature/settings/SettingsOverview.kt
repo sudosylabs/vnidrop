@@ -93,7 +93,7 @@ internal fun SettingsOverview(
 }
 
 @Composable
-private fun relayModeLabel(mode: RelayMode): String = when (mode) {
+internal fun relayModeLabel(mode: RelayMode): String = when (mode) {
 	RelayMode.Automatic -> stringResource(Res.string.relay_mode_automatic)
 	RelayMode.StrictCustom -> stringResource(Res.string.relay_mode_custom)
 	RelayMode.CustomWithDirectFallback -> stringResource(Res.string.relay_mode_custom_direct_fallback)
@@ -101,7 +101,7 @@ private fun relayModeLabel(mode: RelayMode): String = when (mode) {
 }
 
 @Composable
-private fun themeModeLabel(mode: ThemeMode): String = when (mode) {
+internal fun themeModeLabel(mode: ThemeMode): String = when (mode) {
 	ThemeMode.System -> stringResource(Res.string.appearance_system_mode)
 	ThemeMode.Light -> stringResource(Res.string.appearance_light_mode)
 	ThemeMode.Dark -> stringResource(Res.string.appearance_dark_mode)

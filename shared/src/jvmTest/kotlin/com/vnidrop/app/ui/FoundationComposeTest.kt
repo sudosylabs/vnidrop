@@ -59,7 +59,7 @@ import com.vnidrop.app.feature.send.TransferComposer
 import com.vnidrop.app.feature.send.TransferDraftDestination
 import com.vnidrop.app.feature.send.TransferDraftSource
 import com.vnidrop.app.feature.send.TransferDraftState
-import com.vnidrop.app.feature.settings.SettingsOverview
+import com.vnidrop.app.feature.settings.AndroidSettingsOverview
 import com.vnidrop.app.feature.settings.SettingsScreen
 import com.vnidrop.app.feature.settings.SettingsSection
 import com.vnidrop.app.feature.settings.SettingsState
@@ -91,14 +91,17 @@ import vnidrop.shared.generated.resources.about_is_title
 import vnidrop.shared.generated.resources.about_isnt_title
 import vnidrop.shared.generated.resources.about_privacy_title
 import vnidrop.shared.generated.resources.about_tagline
-import vnidrop.shared.generated.resources.approval_endpoint_id
 import vnidrop.shared.generated.resources.button_approve
 import vnidrop.shared.generated.resources.button_cancel
 import vnidrop.shared.generated.resources.button_choose_files
+import vnidrop.shared.generated.resources.button_clear
 import vnidrop.shared.generated.resources.button_close
+import vnidrop.shared.generated.resources.button_copy
+import vnidrop.shared.generated.resources.button_delete
 import vnidrop.shared.generated.resources.button_download_invitation
 import vnidrop.shared.generated.resources.button_more_actions
 import vnidrop.shared.generated.resources.button_open_settings
+import vnidrop.shared.generated.resources.field_username
 import vnidrop.shared.generated.resources.nav_receive
 import vnidrop.shared.generated.resources.linux_transfers
 import vnidrop.shared.generated.resources.nav_saved_devices
@@ -110,7 +113,6 @@ import vnidrop.shared.generated.resources.notifications_enable_action
 import vnidrop.shared.generated.resources.notifications_local_title
 import vnidrop.shared.generated.resources.notifications_request_prompt
 import vnidrop.shared.generated.resources.notifications_title
-import vnidrop.shared.generated.resources.preferences_title
 import vnidrop.shared.generated.resources.receive_choose_method_title
 import vnidrop.shared.generated.resources.receive_clear_history
 import vnidrop.shared.generated.resources.receive_clear_history_description
@@ -133,9 +135,7 @@ import vnidrop.shared.generated.resources.settings_subtitle
 import vnidrop.shared.generated.resources.snackbar_dismiss
 import vnidrop.shared.generated.resources.status_available
 import vnidrop.shared.generated.resources.storage_calculating
-import vnidrop.shared.generated.resources.storage_clear_transfer_cache
 import vnidrop.shared.generated.resources.storage_clear_transfer_cache_description
-import vnidrop.shared.generated.resources.storage_delete_transfers
 import vnidrop.shared.generated.resources.storage_delete_transfers_description
 import vnidrop.shared.generated.resources.storage_received_files
 import vnidrop.shared.generated.resources.storage_transfer_data
@@ -252,16 +252,17 @@ class FoundationComposeTest {
 			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Android) {
 				VniDropTheme(isDarkTheme = false) {
 					Box(Modifier.width(320.dp)) {
-						SettingsOverview(
+						AndroidSettingsOverview(
 							state = SettingsState(username = longUsername),
 							onSectionSelected = {},
+							onDynamicColorsChanged = {},
 						)
 					}
 				}
 			}
 		}
 
-		val preferencesBounds = onNodeWithText(Res.string.preferences_title.value, useUnmergedTree = true).getUnclippedBoundsInRoot()
+		val preferencesBounds = onNodeWithText(Res.string.field_username.value, useUnmergedTree = true).getUnclippedBoundsInRoot()
 		val usernameBounds = onNodeWithText(longUsername, useUnmergedTree = true).getUnclippedBoundsInRoot()
 		val networkBounds = onNodeWithText(Res.string.settings_network_title.value, useUnmergedTree = true).getUnclippedBoundsInRoot()
 		val modeBounds = onNodeWithText(Res.string.relay_mode_automatic.value, useUnmergedTree = true).getUnclippedBoundsInRoot()
@@ -316,7 +317,8 @@ class FoundationComposeTest {
 		}
 
 		onNodeWithText(Res.string.settings_network_title.value).performClick()
-		onNodeWithText(Res.string.approval_endpoint_id.value("endpoint-for-allowlist")).assertIsDisplayed()
+		onNodeWithText("endpoint…lowlist").assertIsDisplayed()
+		onNodeWithText(Res.string.button_copy.value).assertIsDisplayed()
 		onNodeWithText(Res.string.relay_mode_custom.value).performClick()
 		onNodeWithText(Res.string.relay_strict_warning.value).assertIsDisplayed()
 		onNodeWithText(Res.string.relay_add_url.value).assertIsDisplayed()
@@ -352,13 +354,13 @@ class FoundationComposeTest {
 			}
 		}
 
-		onNodeWithText(Res.string.storage_clear_transfer_cache.value).performClick()
-		onNodeWithText(Res.string.storage_clear_transfer_cache_description.value).assertIsDisplayed()
+		onNodeWithText(Res.string.button_clear.value).performClick()
+		onAllNodesWithText(Res.string.storage_clear_transfer_cache_description.value).assertCountEquals(2)
 		runOnIdle { assertFalse(cacheClearRequested) }
 		onNodeWithTag("confirm-clear-transfer-cache").performClick()
 		runOnIdle { assertTrue(cacheClearRequested) }
 
-		onNodeWithText(Res.string.storage_delete_transfers.value).performClick()
+		onNodeWithText(Res.string.button_delete.value).performClick()
 		onNodeWithText(Res.string.storage_delete_transfers_description.value).assertIsDisplayed()
 		runOnIdle { assertFalse(deleteRequested) }
 
@@ -725,7 +727,7 @@ class FoundationComposeTest {
 					Row {
 						Box(Modifier.size(width = 300.dp, height = 600.dp)) { Home(emptyList()) }
 						Box(Modifier.size(width = 300.dp, height = 600.dp)) {
-							SettingsOverview(SettingsState(), onSectionSelected = {})
+							AndroidSettingsOverview(SettingsState(), onSectionSelected = {}, onDynamicColorsChanged = {})
 						}
 					}
 				}

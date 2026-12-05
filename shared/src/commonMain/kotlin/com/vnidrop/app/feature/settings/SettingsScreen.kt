@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.core.RelayMode
+import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.state.WindowClass
 import com.vnidrop.app.ui.theme.ThemeMode
 import org.jetbrains.compose.resources.stringResource
@@ -61,10 +63,14 @@ fun SettingsScreen(
 			horizontalArrangement = Arrangement.spacedBy(24.dp),
 		) {
 			Column(Modifier.widthIn(min = 280.dp, max = 340.dp)) {
-				SettingsOverview(
-					state,
-					onSectionSelected,
-				)
+				if (LocalUiPlatform.current == UiPlatform.Android) {
+					AndroidSettingsOverview(state, onSectionSelected, onDynamicColorsChanged)
+				} else {
+					SettingsOverview(
+						state,
+						onSectionSelected,
+					)
+				}
 			}
 			Column(Modifier.weight(1f)) {
 				SettingsSectionContent(
@@ -102,10 +108,14 @@ fun SettingsScreen(
 		}
 	} else {
 		when (state.selectedSection) {
-			SettingsSection.Overview -> SettingsOverview(
-				state,
-				onSectionSelected,
-			)
+			SettingsSection.Overview -> if (LocalUiPlatform.current == UiPlatform.Android) {
+				AndroidSettingsOverview(state, onSectionSelected, onDynamicColorsChanged)
+			} else {
+				SettingsOverview(
+					state,
+					onSectionSelected,
+				)
+			}
 			else -> SettingsSectionContent(
 				state = state,
 				windowClass = windowClass,

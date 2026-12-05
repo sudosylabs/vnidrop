@@ -8,7 +8,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.notifications.NotificationPermission
+import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.components.SecondaryButton
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.theme.LocalVniDropColors
@@ -31,6 +33,10 @@ internal fun NotificationSettings(
 ) {
 	Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 		SettingsTopBar(stringResource(Res.string.notifications_title), onBack, showBack)
+		if (LocalUiPlatform.current == UiPlatform.Android) {
+			AndroidNotificationSettings(state, onEnabledChanged, onOpenSettings)
+			return@Column
+		}
 		SettingsGroup {
 			SettingsToggleRow(
 				icon = AppIcon.Bell,

@@ -1,6 +1,15 @@
 package com.vnidrop.app.feature.approvals
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import com.vnidrop.app.UiPlatform
+import com.vnidrop.app.ui.components.emphasizedValueText
+import com.vnidrop.app.ui.platform.LocalUiPlatform
+import vnidrop.shared.generated.resources.approval_scope_note
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,6 +60,10 @@ fun ApprovalModalHost(
 	val receiver = request.receiverName
 		?: request.receiverDeviceName
 		?: stringResource(Res.string.approval_nearby_device)
+	if (LocalUiPlatform.current == UiPlatform.Android) {
+		AndroidApprovalDialog(state, request, receiver, busy, onAccept, onRefuse, showNotificationPrompt, onEnableNotifications)
+		return
+	}
 	val colors = LocalVniDropColors.current
 	Dialog(
 		onDismissRequest = {},
@@ -121,3 +134,49 @@ fun ApprovalModalHost(
 		}
 	}
 }
+
+@Composable
+private fun AndroidApprovalDialog(
+	state: ApprovalState,
+	request: PendingApproval,
+	receiver: String,
+	busy: Boolean,
+	onAccept: (String) -> Unit,
+	onRefuse: (String) -> Unit,
+	showNotificationPrompt: Boolean,
+	onEnableNotifications: () -> Unit,
+) {
+	val scheme = MaterialTheme.colorScheme
+	val scope = stringResource(Res.string.approval_scope_note)
+	AlertDialog(
+		// Nothing is served until the user decides, so the dialog can't be dismissed.
+		onDismissRequest = {},
+		properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+		icon = { PlatformIcon(AppIcon.ShieldCheck, contentDescription = null) },
+		title = { Text(stringResource(Res.string.approval_connection_request), textAlign = TextAlign.Center) },
+		text = {
+			Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+				Text(emphasizedValueText(stringResource(Res.string.approval_request_body, receiver, request.transferName), receiver))
+				// Trusted identity is the endpoint id; display names are peer-provided, so show all of it.
+				Surface(shape = RoundedCornerShape(12.dp), color = scheme.surfaceContainerHighest) {
+					Text(
+						stringResource(Res.string.approval_endpoint_id, groupedEndpointId(request.remoteEndpointId)),
+						modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+						fontFamily = FontFamily.Monospace,
+						style = MaterialTheme.typography.bodySmall,
+					)
+				}
+				Text(
+					if (state.pending.size > 1) scope + " " + stringResource(Res.string.approval_pending_count, state.pending.size) else scope,
+					color = scheme.onSurfaceVariant,
+					style = MaterialTheme.typography.bodySmall,
+				)
+				if (showNotificationPrompt) NotificationEnableCallout(onEnable = onEnableNotifications)
+			}
+		},
+		dismissButton = { TextButton(onClick = { onRefuse(request.id) }, enabled = !busy) { Text(stringResource(Res.string.button_refuse)) } },
+		confirmButton = { Button(onClick = { onAccept(request.id) }, enabled = !busy) { Text(stringResource(Res.string.button_approve)) } },
+	)
+}
+
+private fun groupedEndpointId(endpointId: String): String = endpointId.chunked(4).joinToString(" ")

@@ -47,6 +47,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vnidrop.app.core.rememberPickedShareSourceAdapter
 import com.vnidrop.app.feature.app.AppGraphViewModel
 import com.vnidrop.app.feature.app.AppViewModel
+import com.vnidrop.app.feature.app.StartupErrorPage
 import com.vnidrop.app.feature.approvals.ApprovalModalHost
 import com.vnidrop.app.feature.receive.ReceiveMethod
 import com.vnidrop.app.feature.receive.ReceiveViewModel
@@ -65,6 +66,7 @@ import com.vnidrop.app.feature.transfers.TransfersRailAction
 import com.vnidrop.app.feature.transfers.TransfersRoute
 import com.vnidrop.app.feature.transfers.TransfersTopBarActions
 import com.vnidrop.app.platform.PlatformSystemAppearance
+import com.vnidrop.app.ui.feedback.UiText
 import com.vnidrop.app.ui.feedback.VniDropSnackbarHost
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
@@ -350,6 +352,13 @@ fun App(
 					label = stringResource(Res.string.app_starting),
 					showOverlay = !sendCoreState.isInitialized && !appState.startupSettled,
 					windowChrome = windowChrome,
+					error = appState.startupError,
+					onRetry = appViewModel::retryStartup,
+					onReportBug = {
+						appViewModel.dismissStartupError()
+						settingsViewModel.selectSection(SettingsSection.BugReport)
+						appViewModel.selectDestination(AppDestination.Settings)
+					},
 				)
 			}
 		}
@@ -369,6 +378,9 @@ internal fun StartupLayer(
 	label: String,
 	showOverlay: Boolean,
 	windowChrome: (@Composable () -> Unit)?,
+	error: UiText? = null,
+	onRetry: () -> Unit = {},
+	onReportBug: () -> Unit = {},
 ) {
 	AnimatedVisibility(
 		visible = showOverlay,
@@ -376,6 +388,9 @@ internal fun StartupLayer(
 		exit = fadeOut(tween(StartupOverlayFadeDurationMillis)),
 	) {
 		StartupOverlay(label)
+	}
+	if (error != null && LocalUiPlatform.current == UiPlatform.Android) {
+		StartupErrorPage(error, onRetry, onReportBug)
 	}
 	windowChrome?.invoke()
 }

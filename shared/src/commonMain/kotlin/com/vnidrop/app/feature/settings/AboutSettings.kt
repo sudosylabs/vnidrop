@@ -114,7 +114,7 @@ internal fun AboutSettings(
 			SettingsDivider(startPadding = 16.dp)
 			AboutInfoItem(stringResource(Res.string.os_version_title), info?.operatingSystem ?: unavailable)
 			SettingsDivider(startPadding = 16.dp)
-			AboutInfoItem(stringResource(Res.string.about_license_label), "Apache 2.0")
+			AboutInfoItem(stringResource(Res.string.about_license_label), LicenseName)
 			SettingsDivider()
 			SettingsRow(
 				icon = AppIcon.Shield,
@@ -208,3 +208,5 @@ private fun AboutInfoItem(title: String, value: String) {
 }
 
 private fun String?.orUnavailable(fallback: String): String = this?.takeIf(String::isNotBlank) ?: fallback
+
+internal const val LicenseName = "Apache 2.0"

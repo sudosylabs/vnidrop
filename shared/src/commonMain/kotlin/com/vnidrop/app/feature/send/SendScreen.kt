@@ -8,6 +8,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -40,9 +41,7 @@ fun SendScreen(
 	state: SendState,
 	windowClass: WindowClass,
 	shareActions: TransferShareActions = UnavailableTransferShareActions,
-	onOpenComposer: () -> Unit,
-	onTransferSelected: (ULong) -> Unit,
-	onShareTransfer: (ULong) -> Unit = {},
+	home: @Composable (LazyListState) -> Unit,
 	onStopSharing: (ULong) -> Unit = {},
 	onCloseTransferDetails: () -> Unit,
 	onCopyTicket: (String) -> Unit,
@@ -52,7 +51,6 @@ fun SendScreen(
 	onCloseDetailPanel: () -> Unit = {},
 	onInvitationResult: (InvitationAction, Result<Unit>) -> Unit = { _, _ -> },
 	onRequestDelete: () -> Unit = {},
-	onRequestDeleteTransfer: (ULong) -> Unit = {},
 	onDismissDelete: () -> Unit = {},
 	onConfirmDelete: () -> Unit = {},
 ) {
@@ -64,7 +62,8 @@ fun SendScreen(
 		qrCache.keys.retainAll(outgoingTransfers.mapNotNull { it.ticket }.toSet())
 	}
 
-	val catalogListState = rememberLazyListState()
+	// Hoisted so returning from details restores the home list position.
+	val homeListState = rememberLazyListState()
 	val content: @Composable (Transfer?) -> Unit = { selectedTransfer ->
 		if (selectedTransfer != null) {
 			TransferDetails(
@@ -82,19 +81,7 @@ fun SendScreen(
 				onDelete = onRequestDelete,
 			)
 		} else {
-			TransferCatalog(
-				transfers = outgoingTransfers,
-				transferThumbnails = state.transferThumbnails,
-				receiversByTransfer = state.receiversByTransfer,
-				events = coreState.events,
-				windowClass = windowClass,
-				onOpenComposer = onOpenComposer,
-				onTransferSelected = onTransferSelected,
-				onShare = onShareTransfer,
-				onStopSharing = onStopSharing,
-				onDelete = onRequestDeleteTransfer,
-				listState = catalogListState,
-			)
+			home(homeListState)
 		}
 	}
 

@@ -370,7 +370,10 @@ impl App {
     }
 
     fn actions(self: &Rc<Self>) {
-        self.action("review-requests", |app| app.review_transfer_request());
+        self.action("review-requests", |app| {
+            app.review_transfer_request();
+            app.present_approval();
+        });
         self.action("review-devices", |app| app.review_device_request());
         self.action("send", |app| app.compose(Vec::new()));
         self.action("send-folder", |app| {
@@ -643,11 +646,21 @@ impl App {
                         .as_ref()
                         .is_some_and(Snapshot::has_obligations)
                 });
+            let progress = app
+                .snapshot
+                .borrow()
+                .as_ref()
+                .map(vnidrop_gnome::impact::quit)
+                .unwrap_or_default();
+            let body = std::iter::once(text("linux_close_body"))
+                .chain((!progress.is_empty()).then(|| progress.join("\n")))
+                .collect::<Vec<_>>()
+                .join("\n\n");
             if active
-                && !dialogs::confirm(
+                && !dialogs::confirm_text(
                     &app.window,
-                    "linux_close_title",
-                    "linux_close_body",
+                    &text("linux_close_title"),
+                    &body,
                     "linux_quit_stop",
                 )
                 .await

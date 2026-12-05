@@ -230,7 +230,7 @@ impl App {
         self: &Rc<Self>,
         transfer: &presentation::InvitationTransfer,
     ) {
-        let id = transfer.transfer_id;
+        let (id, total, role) = (transfer.transfer_id, transfer.total_size, transfer.role);
         let active = presentation::is_active(transfer);
         let action = gtk::Button::with_label(&text(if active {
             if transfer.role == InvitationDirection::Send {
@@ -248,8 +248,24 @@ impl App {
             let Some(app) = weak.upgrade() else {
                 return;
             };
+            let sharing = active && role == InvitationDirection::Send;
+            let impact = if sharing {
+                app.snapshot
+                    .borrow()
+                    .as_ref()
+                    .map(|snapshot| vnidrop_gnome::impact::stop_sharing(snapshot, id, total))
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            };
             glib::spawn_future_local(async move {
-                let (title, body, action) = if active {
+                let (title, body, action) = if sharing {
+                    (
+                        "linux_stop_sharing_title",
+                        "linux_cancel_body",
+                        "linux_stop_sharing",
+                    )
+                } else if active {
                     (
                         "linux_cancel_title",
                         "linux_cancel_body",
@@ -262,7 +278,12 @@ impl App {
                         "linux_remove_history",
                     )
                 };
-                if !dialogs::confirm(&app.window, title, body, action).await {
+                let body = if impact.is_empty() {
+                    text(body)
+                } else {
+                    impact.join(" ")
+                };
+                if !dialogs::confirm_text(&app.window, &text(title), &body, action).await {
                     return;
                 }
                 app.dispatch(

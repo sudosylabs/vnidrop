@@ -15,7 +15,7 @@ use crate::presentation::{
     InvitationDirection, InvitationReceiver, InvitationStatus, InvitationTransfer,
 };
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct Snapshot {
     pub transfers: Vec<InvitationTransfer>,
     pub requests: Vec<InvitationReceiver>,

@@ -157,6 +157,11 @@ pub(super) fn stop_confirmation(app: &Rc<App>) {
         .downcast::<adw::AlertDialog>()
         .unwrap();
     capture(&app.window, "stop-confirmation");
+    assert_eq!(
+        dialog.heading().as_deref(),
+        Some(text("linux_stop_sharing_title").as_str())
+    );
+    assert_eq!(dialog.response_label("confirm"), text("linux_stop_sharing"));
     assert_ne!(
         dialog.response_label("cancel"),
         dialog.response_label("confirm"),

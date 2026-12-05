@@ -3,6 +3,7 @@ pub mod devices;
 pub mod draft;
 pub mod error;
 pub mod events;
+pub mod impact;
 pub mod invitation;
 pub mod preferences;
 pub mod presentation;

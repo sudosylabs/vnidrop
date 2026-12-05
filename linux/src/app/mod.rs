@@ -463,7 +463,7 @@ impl App {
         let page = self.object::<adw::StatusPage>("startup");
         page.set_title(&text("linux_startup_error"));
         page.set_description(Some(&text(key)));
-        let keyring = key.starts_with("linux_keyring_");
+        let keyring = matches!(key, "linux_keyring_locked" | "linux_keyring_unavailable");
         page.set_icon_name(Some(if keyring {
             "dialog-password-symbolic"
         } else {

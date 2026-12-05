@@ -1,9 +1,9 @@
 import SFSafeSymbols
 import SwiftUI
 
-/// The screen people return to: what is running now, then earlier transfers in
-/// both directions. Send and Receive are its two primary actions. Wider windows
-/// show the selected transfer's details beside the list; phones push them.
+/// The screen people return to: what is running now, then recent transfers in
+/// both directions. Send and Receive are its two toolbar actions. Wider windows
+/// show the selected transfer's details beside the list; phones zoom into them.
 struct TransfersScreen: View {
 	@ObservedObject var sendModel: SendModel
 	@ObservedObject var receiveModel: ReceiveModel
@@ -12,20 +12,125 @@ struct TransfersScreen: View {
 	let onSend: (ShareSourceKind) -> Void
 	let onSendToDevice: (String) -> Void
 	let onReceive: () -> Void
+	var column: SplitColumn = .whole
 
 	/// Outgoing transfer pending a list-level delete confirmation.
 	@State private var sendDeleteTarget: Transfer?
+	@State private var isDropTargeted = false
+	@State private var dropTask: Task<Void, Never>?
+	@Namespace private var zoom
 
 	private var sections: TransferSections { TransferSections(sendModel.coreState.transfers) }
 	private var showsDetailBeside: Bool {
 		windowClass != .phone
 			&& (sendModel.state.selectedTransferId != nil || receiveModel.state.selectedTransferId != nil)
 	}
-	private var hasDeletableHistory: Bool {
-		sendModel.coreState.transfers.contains { $0.direction == .receive && $0.status.isTerminalReceiveHistory }
-	}
 
 	var body: some View {
+		switch column {
+		case .whole: wholeScreen
+		case .list: listColumn
+		case .detail: detailColumn
+		}
+	}
+
+	/// The list column of the macOS window: its title says what is running, and
+	/// files dropped on it open the send review.
+	private var listColumn: some View {
+		Group {
+			if sections.isEmpty {
+				emptyState
+			} else {
+				list
+			}
+		}
+		.overlay { if isDropTargeted { dropOutline } }
+		.animation(.easeOut(duration: 0.15), value: isDropTargeted)
+		.dropDestination(for: URL.self) { urls, _ in
+			acceptDrop(urls)
+		} isTargeted: { isDropTargeted = $0 }
+		.navigationTitle(Text(String(localized: L10n.Linux.transfers)))
+		#if os(macOS)
+		.navigationSubtitle(listSubtitle)
+		#endif
+		.onChange(of: sendModel.state.selectedTransferId) { _, id in
+			if id != nil { receiveModel.closeTransferDetails() }
+		}
+		.onChange(of: receiveModel.state.selectedTransferId) { _, id in
+			if id != nil { sendModel.closeTransferDetails() }
+		}
+		.modifier(SendSheets(model: sendModel, deleteTarget: $sendDeleteTarget))
+		.modifier(ReceiveSheets(model: receiveModel))
+	}
+
+	/// The selected transfer, cross-faded when another is picked; nothing when
+	/// none is, as the window leaves the column empty.
+	private var detailColumn: some View {
+		ZStack {
+			if let id = sendModel.state.selectedTransferId {
+				SendTransferDetail(model: sendModel)
+					.id("send-\(id)")
+					.transition(.opacity)
+			} else if let id = receiveModel.state.selectedTransferId {
+				ReceiveTransferDetail(model: receiveModel, savedDevices: savedDevicesModel.state.savedDevices)
+					.id("receive-\(id)")
+					.transition(.opacity)
+			} else {
+				Color.clear
+			}
+		}
+		.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+		.animation(.easeInOut(duration: 0.18), value: sendModel.state.selectedTransferId)
+		.animation(.easeInOut(duration: 0.18), value: receiveModel.state.selectedTransferId)
+	}
+
+	private var listSubtitle: String {
+		if sections.isEmpty { return "" }
+		return sections.now.isEmpty
+			? String(localized: L10n.Transfers.upToDate)
+			: L10n.Transfers.inProgressCount(count: sections.now.count)
+	}
+
+	private var dropOutline: some View {
+		RoundedRectangle(cornerRadius: 14)
+			.strokeBorder(.tint, lineWidth: 3)
+			.background(RoundedRectangle(cornerRadius: 14).fill(.tint.opacity(0.06)))
+			.overlay {
+				VStack(spacing: 4) {
+					Image(systemSymbol: .squareAndArrowDown)
+						.font(.system(size: 34, weight: .light))
+						.foregroundStyle(.tint)
+						.padding(.bottom, 8)
+					Text(String(localized: L10n.Drop.toShareTitle)).font(.headline)
+					Text(String(localized: L10n.Drop.toShareBody))
+						.foregroundStyle(.secondary)
+						.multilineTextAlignment(.center)
+						.frame(maxWidth: 220)
+				}
+				.padding(24)
+			}
+			.padding(EdgeInsets(top: 4, leading: 10, bottom: 10, trailing: 10))
+			.transition(.opacity)
+			.allowsHitTesting(false)
+	}
+
+	/// One dropped folder shares that folder; otherwise the dropped files are
+	/// shared and any folders among them are left out.
+	private func acceptDrop(_ urls: [URL]) -> Bool {
+		guard sendModel.canAcceptNewTransferFiles, !urls.isEmpty else { return false }
+		let isFolder = urls.count == 1 && urls[0].hasDirectoryPath
+		let picked = isFolder ? urls : urls.filter { !$0.hasDirectoryPath }
+		guard !picked.isEmpty else { return false }
+		dropTask?.cancel()
+		dropTask = PickerSupport.loadShareSelection(picked, isDirectory: isFolder) { files in
+			guard !files.isEmpty, sendModel.canAcceptNewTransferFiles else { return false }
+			sendModel.onFilesPicked(files)
+			return true
+		}
+		return true
+	}
+
+	private var wholeScreen: some View {
 		NavigationStack {
 			Group {
 				if sections.isEmpty {
@@ -38,7 +143,7 @@ struct TransfersScreen: View {
 							if sendModel.state.selectedTransferId != nil {
 								SendTransferDetail(model: sendModel)
 							} else {
-								ReceiveTransferDetail(model: receiveModel)
+								ReceiveTransferDetail(model: receiveModel, savedDevices: savedDevicesModel.state.savedDevices)
 							}
 						}
 						.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -49,8 +154,13 @@ struct TransfersScreen: View {
 			}
 			.navigationTitle(Text(String(localized: L10n.Linux.transfers)))
 			.toolbar { toolbar }
-			.modifier(SendTransferNavigation(model: sendModel, pushesDetails: windowClass == .phone))
-			.modifier(ReceiveTransferNavigation(model: receiveModel, pushesDetails: windowClass == .phone))
+			.modifier(SendTransferNavigation(model: sendModel, pushesDetails: windowClass == .phone, zoom: zoom))
+			.modifier(ReceiveTransferNavigation(
+				model: receiveModel,
+				pushesDetails: windowClass == .phone,
+				savedDevices: savedDevicesModel.state.savedDevices,
+				zoom: zoom
+			))
 		}
 		// The models open their own details too (a new share, a started receive):
 		// keep one open at a time.
@@ -66,80 +176,124 @@ struct TransfersScreen: View {
 
 	@ToolbarContentBuilder
 	private var toolbar: some ToolbarContent {
-		#if os(macOS)
-		ToolbarItemGroup(placement: .primaryAction) {
+		ToolbarItem(placement: .primaryAction) {
 			Button(action: onReceive) {
-				Label(String(localized: L10n.Button.openInvitation), systemSymbol: .arrowDown)
+				#if os(iOS)
+				Label(String(localized: L10n.Button.receive), systemSymbol: .qrcodeViewfinder)
+					.labelStyle(.iconOnly)
+				#else
+				Label(String(localized: L10n.Button.receive), systemSymbol: .arrowDownToLine)
+					.labelStyle(.titleAndIcon)
+				#endif
 			}
+		}
+		#if os(iOS)
+		ToolbarSpacer(.fixed, placement: .primaryAction)
+		#endif
+		ToolbarItem(placement: .primaryAction) {
+			#if os(iOS)
 			Menu {
 				sendMenuItems
 			} label: {
-				Label(String(localized: L10n.Button.sendFiles), systemSymbol: .arrowUp)
+				HStack(spacing: 6) {
+					Image(systemSymbol: .plus)
+					Text(String(localized: L10n.Nav.send))
+				}
+				.font(.body.weight(.semibold))
+				.padding(.horizontal, 4)
 			} primaryAction: {
 				onSend(.files)
 			}
-			.prominentButtonStyle()
-		}
-		#endif
-		if hasDeletableHistory {
-			ToolbarItem(placement: .secondaryAction) {
-				Button(role: .destructive, action: receiveModel.requestClearHistory) {
-					Label(String(localized: L10n.Receive.clearHistory), systemSymbol: .trash)
-				}
+			.menuStyle(.button)
+			.glassProminentButtonStyle()
+			#else
+			Button { onSend(.files) } label: {
+				Label(String(localized: L10n.Nav.send), systemSymbol: .arrowUpToLine)
+					.labelStyle(.titleAndIcon)
 			}
+			.glassProminentButtonStyle()
+			#endif
 		}
 	}
 
 	private var list: some View {
 		List(selection: selectionBinding) {
-			#if os(iOS)
-			Section {
-				primaryActions
-			}
-			.listRowInsets(EdgeInsets())
-			.listRowBackground(Color.clear)
-			#endif
 			if !sections.now.isEmpty {
 				Section {
 					ForEach(sections.now) { row(for: $0) }
 				} header: {
-					Text(String(localized: L10n.Transfers.sectionNow))
+					Text(String(localized: L10n.Transfers.sectionInProgress))
 				}
 			}
 			if !sections.earlier.isEmpty {
 				Section {
 					ForEach(sections.earlier) { row(for: $0) }
 				} header: {
-					Text(String(localized: L10n.Transfers.sectionEarlier))
+					Text(String(localized: L10n.Transfers.sectionRecent))
 				}
 			}
 		}
+		#if os(iOS)
+		.listStyle(.insetGrouped)
+		.headerProminence(.increased)
+		#endif
 		.animation(.snappy(duration: 0.25), value: sections)
 	}
 
 	@ViewBuilder
 	private func row(for transfer: Transfer) -> some View {
-		switch transfer.direction {
-		case .send: sendRow(transfer)
-		case .receive: receiveRow(transfer)
-		}
-	}
-
-	private func sendRow(_ transfer: Transfer) -> some View {
 		Button {
 			select(transfer)
 		} label: {
 			TransferRow(
-				transfer: transfer,
-				thumbnail: sendModel.state.transferThumbnails[transfer.transferId],
-				progress: transfer.status.isActive ? sendModel.listProgress(for: transfer) : nil,
+				presentation: TransferPresenter.present(
+					transfer,
+					sendModel: sendModel,
+					receiveModel: receiveModel,
+					savedDevices: savedDevicesModel.state.savedDevices
+				),
+				thumbnail: transfer.direction == .send ? sendModel.state.transferThumbnails[transfer.transferId] : nil,
+				glyph: TransferGlyph(name: transfer.transferName, fileCount: transfer.fileCount),
 				opensDetails: windowClass == .phone
 			)
+			#if os(iOS)
+			.matchedTransitionSource(id: transfer.id, in: zoom)
+			#endif
 		}
 		.buttonStyle(.plain)
 		.tag(transfer.id)
-		.contextMenu {
-			if transfer.ticket != nil {
+		.transition(.asymmetric(
+			insertion: .scale(scale: 0.96).combined(with: .opacity),
+			removal: .opacity
+		))
+		.swipeActions(edge: .trailing, allowsFullSwipe: true) { deleteAction(transfer) }
+		.contextMenu { contextMenu(transfer) }
+	}
+
+	@ViewBuilder
+	private func deleteAction(_ transfer: Transfer) -> some View {
+		switch transfer.direction {
+		case .send:
+			Button(role: .destructive) {
+				sendDeleteTarget = transfer
+			} label: {
+				Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
+			}
+		case .receive:
+			if transfer.status.isTerminalReceiveHistory {
+				Button(role: .destructive) {
+					receiveModel.requestDeleteHistoryItem(transfer.transferId)
+				} label: {
+					Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
+				}
+			}
+		}
+	}
+
+	@ViewBuilder
+	private func contextMenu(_ transfer: Transfer) -> some View {
+		if transfer.direction == .send {
+			if transfer.ticket != nil && transfer.status == .sharing {
 				Button {
 					sendModel.openShareTarget(transfer.transferId)
 				} label: {
@@ -154,12 +308,8 @@ struct TransfersScreen: View {
 				}
 			}
 			Divider()
-			Button(role: .destructive) {
-				sendDeleteTarget = transfer
-			} label: {
-				Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
-			}
 		}
+		deleteAction(transfer)
 	}
 
 	/// Highlights the transfer whose details are open, in either direction.
@@ -222,91 +372,43 @@ struct TransfersScreen: View {
 		}
 	}
 
-	private func receiveRow(_ transfer: Transfer) -> some View {
-		Button {
-			select(transfer)
-		} label: {
-			TransferRow(
-				transfer: transfer,
-				thumbnail: nil,
-				progress: transfer.status == .receiving
-					? progressForTransfer(events: receiveModel.coreState.events, transferId: transfer.transferId)
-					: nil,
-				opensDetails: windowClass == .phone
-			)
-		}
-		.buttonStyle(.plain)
-		.tag(transfer.id)
-		.swipeActions(edge: .trailing, allowsFullSwipe: true) {
-			if transfer.status.isTerminalReceiveHistory {
-				Button(role: .destructive) {
-					receiveModel.requestDeleteHistoryItem(transfer.transferId)
-				} label: {
-					Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
-				}
-			}
-		}
-		.contextMenu {
-			if transfer.status.isTerminalReceiveHistory {
-				Button(role: .destructive) {
-					receiveModel.requestDeleteHistoryItem(transfer.transferId)
-				} label: {
-					Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
-				}
-			}
-		}
-	}
-
-	#if os(iOS)
-	/// Send and Receive as the screen's two primary buttons. On macOS they live in
-	/// the window toolbar and the File menu instead.
-	private var primaryActions: some View {
-		HStack(spacing: 10) {
-			Menu {
-				sendMenuItems
-			} label: {
-				Label(String(localized: L10n.Nav.send), systemSymbol: .arrowUp)
-					.frame(maxWidth: .infinity)
-			}
-			.menuStyle(.button)
-			.prominentButtonStyle()
-			Button(action: onReceive) {
-				Label(String(localized: L10n.Button.receive), systemSymbol: .arrowDown)
-					.frame(maxWidth: .infinity)
-			}
-			.buttonStyle(.bordered)
-		}
-		.font(.headline)
-		.controlSize(.extraLarge)
-		.buttonBorderShape(.capsule)
-	}
-	#endif
-
 	private var emptyState: some View {
-		VStack(spacing: 0) {
-			#if os(iOS)
-			primaryActions.padding(.horizontal, 16).padding(.vertical, 8)
-			#endif
-			ContentUnavailableView {
-				Label {
-					Text(String(localized: L10n.Transfers.emptyTitle))
-				} icon: {
-					Image(systemSymbol: .drop).foregroundStyle(.tint)
-				}
-			} description: {
-				Text(String(localized: L10n.Linux.emptyBody))
-				Text(String(localized: L10n.Transfers.emptyConsent))
-			} actions: {
-				#if os(macOS)
-				HStack(spacing: 8) {
-					Button(String(localized: L10n.Button.sendFiles)) { onSend(.files) }
-						.prominentButtonStyle()
-					Button(String(localized: L10n.Button.openInvitation), action: onReceive)
-				}
-				.controlSize(.large)
-				#endif
+		#if os(macOS)
+		ContentUnavailableView {
+			Label {
+				Text(String(localized: L10n.Transfers.emptyTitleMac))
+			} icon: {
+				Image(systemSymbol: .arrowUpArrowDown)
+			}
+		} description: {
+			Text(String(localized: L10n.Transfers.emptyBodyMac))
+		} actions: {
+			HStack(spacing: 8) {
+				Button(String(localized: L10n.Button.openInvitationEllipsis), action: onReceive)
+				Button(String(localized: L10n.Button.sendFilesEllipsis)) { onSend(.files) }
+					.keyboardShortcut(.defaultAction)
 			}
 		}
+		#else
+		ContentUnavailableView {
+			Label {
+				Text(String(localized: L10n.Transfers.emptyTitle))
+			} icon: {
+				Image(systemSymbol: .arrowUpArrowDown)
+			}
+		} description: {
+			Text(String(localized: L10n.Transfers.emptyBody))
+		} actions: {
+			HStack(spacing: 10) {
+				Button(String(localized: L10n.Nav.send)) { onSend(.files) }
+					.prominentButtonStyle()
+				Button(String(localized: L10n.Button.receive), action: onReceive)
+					.buttonStyle(.bordered)
+			}
+			.buttonBorderShape(.capsule)
+			.controlSize(.large)
+		}
+		#endif
 	}
 }
 
@@ -333,36 +435,28 @@ extension TransferStatus {
 	}
 }
 
-/// One transfer in either direction: status tile, name, status and size, and a
-/// progress bar while it runs.
-private struct TransferRow: View {
-	let transfer: Transfer
+/// One transfer in either direction: its artwork, name and status, and a bar
+/// while bytes move. A failure adds a red warning glyph to the status.
+struct TransferRow: View {
+	@Environment(\.vniColors) private var colors
+	let presentation: TransferPresentation
 	let thumbnail: Data?
-	let progress: TransferProgress?
+	let glyph: TransferGlyph
 	let opensDetails: Bool
 
 	var body: some View {
 		HStack(spacing: 12) {
-			leading
-			VStack(alignment: .leading, spacing: 4) {
-				Text(name)
-					.font(VniType.rowTitle)
+			TransferArtwork(thumbnail: thumbnail, glyph: glyph, size: 40, cornerRadius: 7)
+			VStack(alignment: .leading, spacing: 2) {
+				Text(presentation.title)
+					.font(.body)
 					.lineLimit(1)
-				Text(L10n.Format.separatedPair(first: statusText, second: formatBytes(transfer.totalSize)))
-					.font(VniType.rowDetail)
-					.foregroundStyle(.secondary)
-					.lineLimit(1)
-				if transfer.status.isActive {
-					progressBar
+				statusLine
+				if presentation.isLive {
+					bar.padding(.top, 5)
 				}
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
-			if let percent {
-				Text(L10n.Format.percent(percent: percent))
-					.font(VniType.rowDetail.monospacedDigit())
-					.foregroundStyle(.secondary)
-					.contentTransition(.numericText())
-			}
 			if opensDetails {
 				Image(systemSymbol: .chevronForward)
 					.font(.footnote.weight(.semibold))
@@ -375,59 +469,28 @@ private struct TransferRow: View {
 	}
 
 	@ViewBuilder
-	private var leading: some View {
-		if let thumbnail {
-			FileArtwork(thumbnail: thumbnail)
-				.frame(width: StatusTile.defaultSize, height: StatusTile.defaultSize)
-		} else {
-			StatusTile(symbol: transfer.statusSymbol, tone: transfer.statusTone)
+	private var statusLine: some View {
+		HStack(spacing: 4) {
+			if presentation.isFailure {
+				Image(systemSymbol: .exclamationmarkTriangle)
+					.imageScale(.small)
+			}
+			Text(presentation.statusWithPercent)
+				.contentTransition(.numericText())
+				.animation(.smooth, value: presentation.fraction)
 		}
+		.font(.subheadline)
+		.foregroundStyle(presentation.isFailure ? AnyShapeStyle(colors.danger) : AnyShapeStyle(.secondary))
+		.lineLimit(1)
 	}
 
 	@ViewBuilder
-	private var progressBar: some View {
-		if let value = progress?.progress {
+	private var bar: some View {
+		if let value = presentation.fraction {
 			ProgressView(value: value)
-				.animation(.linear(duration: 0.5), value: value)
+				.animation(.smooth, value: value)
 		} else {
 			ProgressView().progressViewStyle(.linear)
-		}
-	}
-
-	private var percent: Int? {
-		progress?.progress.map { Int(($0 * 100).rounded(.down)) }
-	}
-
-	private var name: String {
-		transfer.transferName ?? String(localized: transfer.direction == .send
-			? L10n.Send.newTransferTitle
-			: L10n.Receive.unknownTransfer)
-	}
-
-	private var statusText: String {
-		progress?.label ?? statusLabel(transfer.status)
-	}
-}
-
-extension Transfer {
-	/// Status vocabulary shared by the platforms: direction while running, then the
-	/// outcome. Colour is a third cue; the status word is always shown beside it.
-	var statusSymbol: SFSymbol {
-		switch status {
-		case .importing, .sharing: return .arrowUp
-		case .receiving: return .arrowDown
-		case .done: return .checkmark
-		case .failed: return .xmark
-		case .cancelled, .stopped: return .nosign
-		}
-	}
-
-	var statusTone: PillTone {
-		switch status {
-		case .importing, .sharing, .receiving: return .brand
-		case .done: return .success
-		case .failed: return .destructive
-		case .cancelled, .stopped: return .neutral
 		}
 	}
 }

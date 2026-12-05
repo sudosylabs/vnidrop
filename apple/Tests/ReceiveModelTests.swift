@@ -180,17 +180,6 @@ final class ReceiveModelTests: XCTestCase {
 		XCTAssertTrue(model.state.isAcquisitionOpen)
 	}
 
-	func testReceiveStepFollowsTheProgressPhase() {
-		XCTAssertEqual(ReceiveStep.current(nil), .connecting)
-		XCTAssertEqual(ReceiveStep.current(.network), .connecting)
-		XCTAssertEqual(ReceiveStep.current(.handshake), .requestingAccess)
-		XCTAssertEqual(ReceiveStep.current(.download), .downloading)
-		XCTAssertEqual(ReceiveStep.current(.export), .saving)
-		XCTAssertEqual(ReceiveStep.connecting.state(current: .downloading), .done)
-		XCTAssertEqual(ReceiveStep.downloading.state(current: .downloading), .now)
-		XCTAssertEqual(ReceiveStep.saving.state(current: .downloading), .todo)
-	}
-
 	func testCancelWaitsForTheInspectedReceiveToRegister() async {
 		let core = FakeCoreGateway()
 		let model = makeModel(core)

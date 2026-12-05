@@ -9,6 +9,9 @@ struct VniDropColors: Equatable {
 	let accent: Color
 	/// Tinted background behind accent symbols and selected rows.
 	let accentFill: Color
+	/// Fill of prominent controls. Dark mode fills with a deeper purple than the
+	/// text accent so the white label keeps its contrast.
+	let accentFilled: Color
 	/// Text and symbols drawn on a filled accent control.
 	let onAccent: Color
 	let success: Color
@@ -22,12 +25,13 @@ struct VniDropColors: Equatable {
 }
 
 extension VniDropColors {
-	// The light accent is darker than the old brand purple so white button text and
-	// accent text on white both pass WCAG AA. Mirrored by the `AccentColor` asset
-	// (the macOS sidebar selection and other system-drawn accents); keep in sync.
+	// White button text and accent text on white both pass WCAG AA. Mirrored by
+	// the `AccentColor` asset (the macOS sidebar selection and other system-drawn
+	// accents); keep in sync.
 	static let light = VniDropColors(
-		accent: .rgb(0x7B35D9),
+		accent: .rgb(0x8B2FE0),
 		accentFill: platformValue(iOS: .rgb(0xF1E8FC), macOS: .rgb(0xEFE6FB)),
+		accentFilled: .rgb(0x8B2FE0),
 		onAccent: .white,
 		success: .rgb(0x1E7B34),
 		successFill: platformValue(iOS: .rgb(0xE3F5E7), macOS: .rgb(0xE2F4E6)),
@@ -38,11 +42,11 @@ extension VniDropColors {
 		neutralFill: .rgb(0x767680, opacity: 0.12)
 	)
 
-	// The dark accent is light, so filled controls carry dark text instead of white.
 	static let dark = VniDropColors(
-		accent: .rgb(0xB888FF),
+		accent: .rgb(0xB57BF7),
 		accentFill: platformValue(iOS: .rgb(0x2E2340), macOS: .rgb(0x3A2A55)),
-		onAccent: .rgb(0x1A0B2E),
+		accentFilled: .rgb(0x9333EA),
+		onAccent: .white,
 		success: platformValue(iOS: .rgb(0x5FD37E), macOS: .rgb(0x6CD58A)),
 		successFill: platformValue(iOS: .rgb(0x13301B), macOS: .rgb(0x1E3A26)),
 		warning: platformValue(iOS: .rgb(0xFFD25E), macOS: .rgb(0xF5C451)),

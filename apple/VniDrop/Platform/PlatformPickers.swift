@@ -182,7 +182,7 @@ private struct SendPickers: ViewModifier {
 			),
 			accept: { files in
 				guard model.state.isComposerOpen, !model.state.isSharing else { return false }
-				model.onFilesPicked(files)
+				model.addPickedFiles(files)
 				return true
 			},
 			onFailure: model.onFilePickFailed

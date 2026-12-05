@@ -136,22 +136,46 @@ struct RootView: View {
 				ForEach(AppDestination.navigationCases) { destination in
 					Label(String(localized: destination.labelKey), systemSymbol: destination.systemSymbol)
 						.badge(badge(for: destination))
-						.tag(SidebarItem.destination(destination))
-				}
-				if !savedDevicesModel.state.savedDevices.isEmpty {
-					Section {
-						ForEach(savedDevicesModel.state.savedDevices) { device in
-							Label(device.displayName, systemSymbol: .macbookAndIphone)
-								.tag(SidebarItem.device(device.endpointId))
-						}
-					} header: {
-						Text(String(localized: L10n.Saved.devicesListTitle))
-					}
+						.tag(destination)
 				}
 			}
-			.navigationSplitViewColumnWidth(min: 200, ideal: 228, max: 300)
+			.safeAreaInset(edge: .bottom, spacing: 0) {
+				SettingsLink {
+					HStack(spacing: 8) {
+						Label(String(localized: L10n.Menu.settingsEllipsis), systemSymbol: .gearshape)
+						Spacer(minLength: 0)
+						Text(verbatim: "⌘,").font(.caption).foregroundStyle(.tertiary)
+					}
+					.foregroundStyle(.secondary)
+					.padding(.horizontal, 8)
+					.frame(height: 30)
+					.contentShape(Rectangle())
+				}
+				.buttonStyle(.plain)
+				.padding(10)
+			}
+			.navigationSplitViewColumnWidth(min: 190, ideal: 212, max: 280)
+		} content: {
+			screen(for: appModel.destination, windowClass: windowClass, column: .list)
+				.navigationSplitViewColumnWidth(min: 280, ideal: 330, max: 420)
 		} detail: {
-			screen(for: appModel.destination, windowClass: windowClass)
+			screen(for: appModel.destination, windowClass: windowClass, column: .detail)
+				.toolbar {
+					// On every page, as Send and Receive are the window's two actions.
+					ToolbarItem(placement: .primaryAction) {
+						Button(action: session.startReceiving) {
+							Label(String(localized: L10n.Button.receive), systemSymbol: .arrowDownToLine)
+								.labelStyle(.titleAndIcon)
+						}
+					}
+					ToolbarItem(placement: .primaryAction) {
+						Button { session.startSending(.files) } label: {
+							Label(String(localized: L10n.Nav.send), systemSymbol: .arrowUpToLine)
+								.labelStyle(.titleAndIcon)
+						}
+						.glassProminentButtonStyle()
+					}
+				}
 		}
 		#else
 		TabView(selection: destinationBinding) {
@@ -165,16 +189,31 @@ struct RootView: View {
 			}
 		}
 		.tabViewStyle(.sidebarAdaptable)
+		.tabBarMinimizeBehavior(.onScrollDown)
+		.modifier(LiveTransferAccessory(
+			sendModel: sendModel,
+			receiveModel: receiveModel,
+			savedDevices: savedDevicesModel.state.savedDevices,
+			onOpen: openLiveTransfer
+		))
 		#endif
 	}
 
-	#if os(macOS)
-	/// A sidebar row: one of the app's places, or a saved device listed under them.
-	private enum SidebarItem: Hashable {
-		case destination(AppDestination)
-		case device(String)
+	#if os(iOS)
+	private func openLiveTransfer(_ transfer: Transfer) {
+		appModel.selectDestination(.transfers)
+		switch transfer.direction {
+		case .send:
+			receiveModel.closeTransferDetails()
+			sendModel.openTransfer(transfer.transferId)
+		case .receive:
+			sendModel.closeTransferDetails()
+			receiveModel.openTransfer(transfer.transferId)
+		}
 	}
+	#endif
 
+	#if os(macOS)
 	/// Transfers counts what is running; Devices counts decisions waiting here.
 	private func badge(for destination: AppDestination) -> Int {
 		switch destination {
@@ -184,26 +223,13 @@ struct RootView: View {
 		}
 	}
 
-	private var sidebarBinding: Binding<SidebarItem?> {
+	private var sidebarBinding: Binding<AppDestination?> {
 		Binding(
-			get: {
-				if appModel.destination == .savedDevices, let peerId = savedDevicesModel.state.selectedPeerId {
-					return .device(peerId)
-				}
-				return .destination(appModel.destination)
-			},
+			get: { appModel.destination },
 			set: { newValue in
+				// Deferred like the iOS tab selection: the list writes it during a view update.
 				Task { @MainActor in
-					switch newValue {
-					case .destination(let destination):
-						if destination == .savedDevices { savedDevicesModel.closeDevice() }
-						appModel.selectDestination(destination)
-					case .device(let peerId):
-						savedDevicesModel.openDevice(peerId)
-						appModel.selectDestination(.savedDevices)
-					case nil:
-						break
-					}
+					if let newValue { appModel.selectDestination(newValue) }
 				}
 			}
 		)
@@ -221,7 +247,7 @@ struct RootView: View {
 	#endif
 
 	@ViewBuilder
-	private func screen(for destination: AppDestination, windowClass: WindowClass) -> some View {
+	private func screen(for destination: AppDestination, windowClass: WindowClass, column: SplitColumn = .whole) -> some View {
 		switch destination {
 		case .transfers:
 			TransfersScreen(
@@ -231,12 +257,13 @@ struct RootView: View {
 				savedDevicesModel: savedDevicesModel,
 				onSend: { session.startSending($0) },
 				onSendToDevice: { session.startSending(toDevice: $0) },
-				onReceive: session.startReceiving
+				onReceive: session.startReceiving,
+				column: column
 			)
 		case .savedDevices:
-			SavedDevicesScreen(model: savedDevicesModel, windowClass: windowClass)
+			SavedDevicesScreen(model: savedDevicesModel, windowClass: windowClass, column: column)
 		case .settings:
-			SettingsScreen(model: settingsModel, windowClass: windowClass)
+			SettingsScreen(model: settingsModel, receiveModel: receiveModel, windowClass: windowClass)
 		}
 	}
 
@@ -257,6 +284,77 @@ struct RootView: View {
 		}
 	}
 }
+
+#if os(iOS)
+/// The transfer whose bytes are moving, above the tab bar on every tab. It is
+/// there only while something downloads, and opens that transfer when tapped.
+private struct LiveTransferAccessory: ViewModifier {
+	@ObservedObject var sendModel: SendModel
+	@ObservedObject var receiveModel: ReceiveModel
+	let savedDevices: [SavedDeviceModel]
+	let onOpen: (Transfer) -> Void
+
+	private var live: (Transfer, TransferPresentation)? {
+		for transfer in sendModel.coreState.transfers where transfer.status.isActive {
+			let presentation = TransferPresenter.present(
+				transfer, sendModel: sendModel, receiveModel: receiveModel, savedDevices: savedDevices
+			)
+			if presentation.fraction != nil { return (transfer, presentation) }
+		}
+		return nil
+	}
+
+	func body(content: Content) -> some View {
+		if #available(iOS 26.1, *) {
+			let live = live
+			content.tabViewBottomAccessory(isEnabled: live != nil) {
+				if let (transfer, presentation) = live {
+					LiveTransferBar(presentation: presentation) { onOpen(transfer) }
+				}
+			}
+		} else {
+			content
+		}
+	}
+}
+
+private struct LiveTransferBar: View {
+	@Environment(\.vniColors) private var colors
+	let presentation: TransferPresentation
+	let onTap: () -> Void
+
+	var body: some View {
+		Button(action: onTap) {
+			HStack(spacing: 12) {
+				VStack(alignment: .leading, spacing: 1) {
+					Text(presentation.title)
+						.font(.subheadline.weight(.semibold))
+						.lineLimit(1)
+					Text(presentation.statusWithPercent)
+						.font(.caption)
+						.foregroundStyle(.secondary)
+						.contentTransition(.numericText())
+						.lineLimit(1)
+				}
+				Spacer(minLength: 8)
+				ZStack {
+					Circle().stroke(colors.accent.opacity(0.2), lineWidth: 3)
+					Circle()
+						.trim(from: 0, to: presentation.fraction ?? 0)
+						.stroke(colors.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+						.rotationEffect(.degrees(-90))
+				}
+				.frame(width: 22, height: 22)
+				.animation(.smooth, value: presentation.fraction)
+			}
+			.padding(.horizontal, 16)
+			.contentShape(Rectangle())
+		}
+		.buttonStyle(.plain)
+		.accessibilityElement(children: .combine)
+	}
+}
+#endif
 
 /// Hosts the approval modal, observing the coordinator passed in from the persisted
 /// `AppGraph`. Kept as a child view so the `@ObservedObject` subscription is

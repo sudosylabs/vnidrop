@@ -84,13 +84,21 @@ struct ReceiveSheets: ViewModifier {
 struct ReceiveTransferNavigation: ViewModifier {
 	@ObservedObject var model: ReceiveModel
 	let pushesDetails: Bool
+	let savedDevices: [SavedDeviceModel]
+	let zoom: Namespace.ID
+
+	private var selectedLocalId: String? {
+		guard let id = model.state.selectedTransferId else { return nil }
+		return model.coreState.transfers.first { $0.direction == .receive && $0.transferId == id }?.id
+	}
 
 	func body(content: Content) -> some View {
 		content.navigationDestination(isPresented: Binding(
 			get: { pushesDetails && model.state.selectedTransferId != nil },
 			set: { if !$0 { model.closeTransferDetails() } }
 		)) {
-			ReceiveTransferDetail(model: model)
+			ReceiveTransferDetail(model: model, savedDevices: savedDevices)
+				.zoomTransition(from: selectedLocalId, in: zoom)
 		}
 	}
 }

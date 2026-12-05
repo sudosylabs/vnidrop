@@ -1,10 +1,11 @@
 import SwiftUI
 import SFSafeSymbols
 
-/// An incoming transfer: live progress and its steps while it downloads, then
-/// the outcome and where the files went.
+/// An incoming transfer: live progress while it downloads, then the outcome and
+/// where the files went.
 struct ReceiveTransferDetail: View {
 	@ObservedObject var model: ReceiveModel
+	let savedDevices: [SavedDeviceModel]
 
 	private var transfer: Transfer? {
 		guard let id = model.state.selectedTransferId else { return nil }
@@ -13,180 +14,181 @@ struct ReceiveTransferDetail: View {
 
 	var body: some View {
 		if let transfer {
-			ReceiveTransferPage(model: model, transfer: transfer)
+			ReceiveTransferPage(model: model, transfer: transfer, savedDevices: savedDevices)
 		}
 	}
 }
 
 private struct ReceiveTransferPage: View {
+	@Environment(\.vniColors) private var colors
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@ObservedObject var model: ReceiveModel
 	let transfer: Transfer
+	let savedDevices: [SavedDeviceModel]
 
 	private var isReceiving: Bool { transfer.status == .receiving }
 	private var progress: TransferProgress? {
 		isReceiving ? progressForTransfer(events: model.coreState.events, transferId: transfer.transferId) : nil
 	}
-	/// Only the running receive still knows its invitation's sender.
 	private var senderName: String? {
-		guard model.state.activeReceiveTransferId == transfer.transferId else { return nil }
-		return model.state.inspection?.metadata.senderName.flatMap { $0.isEmpty ? nil : $0 }
+		TransferPresenter.senderName(transfer, model: model, savedDevices: savedDevices)
+	}
+	private var name: String { transfer.transferName ?? String(localized: L10n.Receive.unknownTransfer) }
+	private var sizeSummary: String {
+		L10n.Format.separatedPair(
+			first: L10n.Transfer.fileCount(count: Int(transfer.fileCount)),
+			second: formatBytes(transfer.totalSize)
+		)
+	}
+	private var canRetry: Bool {
+		model.state.activeReceiveTransferId == transfer.transferId && model.state.failure?.canRetry == true
 	}
 
 	var body: some View {
-		Form {
-			Section { header }
+		List {
+			Section { outcome }
+				.listRowBackground(Color.clear)
+				.listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
 			if isReceiving {
+				Section { progressCard }
 				Section {
-					ForEach(ReceiveStep.allCases, id: \.self) { step in
-						StepRow(step: step, state: step.state(current: ReceiveStep.current(progress?.phase)))
+					Button(String(localized: L10n.Button.cancel), role: .destructive, action: model.cancelActiveReceive)
+						.frame(maxWidth: .infinity)
+				}
+			} else if transfer.status == .done {
+				if model.canShowReceivedFiles {
+					Section {
+						Button(action: model.showReceivedFiles) {
+							#if os(macOS)
+							Text(String(localized: L10n.Apple.showInFinder))
+							#else
+							Text(String(localized: L10n.Button.showInFiles))
+							#endif
+						}
+						.frame(maxWidth: .infinity)
+					} footer: {
+						if let folder = model.state.receiveFolder?.displayName {
+							Text(L10n.Receive.savedToLocation(location: folder))
+						}
 					}
 				}
-			}
-			if isReceiving || transfer.status == .done {
+			} else if transfer.status.isTerminalReceiveHistory {
 				Section {
-					LabeledContent(String(localized: L10n.Receive.savingTo),
-								   value: model.state.receiveFolder?.displayName ?? String(localized: L10n.Value.unavailable))
-					LabeledContent(String(localized: L10n.Receive.existingFilesLabel),
-								   value: String(localized: L10n.Receive.existingFilesValue))
+					HStack(spacing: 12) {
+						Button(String(localized: L10n.Button.remove), role: .destructive) {
+							model.requestDeleteHistoryItem(transfer.transferId)
+						}
+						.buttonStyle(.bordered)
+						if canRetry {
+							Button(String(localized: L10n.Button.tryAgain), action: model.retryFailedReceive)
+								.prominentButtonStyle()
+						}
+					}
+					.buttonBorderShape(.capsule)
+					.controlSize(.large)
+					.frame(maxWidth: .infinity)
 				}
+				.listRowBackground(Color.clear)
 			}
-			Section { actions }
 		}
-		.formStyle(.grouped)
-		.navigationTitle(Text(transfer.transferName ?? String(localized: L10n.Receive.unknownTransfer)))
 		#if os(iOS)
+		.listStyle(.insetGrouped)
 		.navigationBarTitleDisplayMode(.inline)
 		#endif
-	}
-
-	private var header: some View {
-		VStack(alignment: .leading, spacing: 6) {
-			if let senderName {
-				Text(L10n.Saved.devicesTransferDirectionIncoming(device: senderName))
-					.font(VniType.rowDetail).foregroundStyle(.secondary)
-			}
-			Text(transfer.transferName ?? String(localized: L10n.Receive.unknownTransfer))
-				.font(VniType.titleLarge)
-				.lineLimit(2)
-			if isReceiving {
-				receivingStatus
-			} else {
-				HStack(spacing: 10) {
-					StatusTile(symbol: transfer.statusSymbol, tone: transfer.statusTone)
-					VStack(alignment: .leading, spacing: 2) {
-						Text(String(localized: transfer.status == .done ? L10n.Receive.completed : statusLabelKey(transfer.status)))
-							.font(VniType.rowTitle)
-						Text(L10n.Format.separatedPair(
-							first: L10n.Transfer.fileCount(count: Int(transfer.fileCount)),
-							second: formatBytes(transfer.totalSize)))
-							.font(VniType.rowDetail).foregroundStyle(.secondary)
+		.navigationTitle(Text(name))
+		.toolbar {
+			if transfer.status.isTerminalReceiveHistory {
+				ToolbarItem(placement: .primaryAction) {
+					Menu {
+						Button(role: .destructive) {
+							model.requestDeleteHistoryItem(transfer.transferId)
+						} label: {
+							Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
+						}
+					} label: {
+						Label(String(localized: L10n.Button.moreActions), systemSymbol: .ellipsis)
 					}
 				}
+			}
+		}
+	}
+
+	private var outcome: some View {
+		VStack(spacing: 0) {
+			switch transfer.status {
+			case .done:
+				Image(systemSymbol: .checkmarkCircleFill)
+					.font(.system(size: 56))
+					.foregroundStyle(colors.success)
+					.symbolEffect(.bounce, options: .nonRepeating, isActive: !reduceMotion)
+					.transition(.symbolEffect(.automatic))
+			case .failed:
+				Image(systemSymbol: .exclamationmarkTriangleFill)
+					.font(.system(size: 52))
+					.foregroundStyle(colors.danger)
+			default:
+				EmptyView()
+			}
+			Text(headline)
+				.font(.title2.bold())
+				.multilineTextAlignment(.center)
+				.padding(.top, 14)
+			Text(subline)
+				.font(.subheadline)
+				.foregroundStyle(.secondary)
+				.multilineTextAlignment(.center)
 				.padding(.top, 4)
-			}
 		}
-		.padding(.vertical, 4)
-	}
-
-	@ViewBuilder
-	private var receivingStatus: some View {
-		let fraction = progress?.progress
-		if let fraction {
-			Text(L10n.Format.percent(percent: Int((fraction * 100).rounded(.down))))
-				.font(.system(size: 34, weight: .bold).monospacedDigit())
-				.contentTransition(.numericText())
-				.animation(.default, value: fraction)
-			Text(L10n.Saved.devicesTransferProgress(
-				verified: formatBytes(UInt64(Double(transfer.totalSize) * fraction)),
-				total: formatBytes(transfer.totalSize)))
-				.font(VniType.rowDetail).foregroundStyle(.secondary)
-			ProgressView(value: fraction)
-		} else {
-			Text(String(localized: progress?.labelKey ?? L10n.Progress.receiving))
-				.font(VniType.rowDetail).foregroundStyle(.secondary)
-			ProgressView().progressViewStyle(.linear)
-		}
-		if let detail = progress?.detail {
-			Text(detail)
-				.font(VniType.rowDetail).foregroundStyle(.secondary)
-				.lineLimit(1).truncationMode(.middle)
-		}
-	}
-
-	@ViewBuilder
-	private var actions: some View {
-		if isReceiving {
-			Button(role: .destructive, action: model.cancelActiveReceive) {
-				Label(String(localized: L10n.Button.cancelDownload), systemSymbol: .xmarkCircle)
-			}
-		} else {
-			if transfer.status == .done && model.canShowReceivedFiles {
-				Button(action: model.showReceivedFiles) {
-					#if os(macOS)
-					Label(String(localized: L10n.Apple.showInFinder), systemSymbol: .folder)
-					#else
-					Label(String(localized: L10n.Button.showInFiles), systemSymbol: .folder)
-					#endif
-				}
-			}
-			if transfer.status.isTerminalReceiveHistory {
-				Button(role: .destructive) {
-					model.requestDeleteHistoryItem(transfer.transferId)
-				} label: {
-					Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
-				}
-			}
-		}
-	}
-}
-
-/// The stages a receive goes through, in order, as named in its progress events.
-enum ReceiveStep: CaseIterable {
-	case connecting, requestingAccess, downloading, saving
-
-	enum State { case done, now, todo }
-
-	/// The stage a progress phase belongs to; before any event, connecting.
-	static func current(_ phase: EventPhase?) -> ReceiveStep {
-		switch phase {
-		case .handshake, .access: return .requestingAccess
-		case .download: return .downloading
-		case .export: return .saving
-		default: return .connecting
-		}
-	}
-
-	func state(current: ReceiveStep) -> State {
-		let all = Self.allCases
-		guard let mine = all.firstIndex(of: self), let now = all.firstIndex(of: current) else { return .todo }
-		if mine < now { return .done }
-		return mine == now ? .now : .todo
-	}
-
-	var labelKey: String.LocalizationValue {
-		switch self {
-		case .connecting: return L10n.Progress.connecting
-		case .requestingAccess: return L10n.Progress.requestingAccess
-		case .downloading: return L10n.Progress.downloading
-		case .saving: return L10n.Progress.saving
-		}
-	}
-}
-
-private struct StepRow: View {
-	let step: ReceiveStep
-	let state: ReceiveStep.State
-
-	var body: some View {
-		HStack(spacing: 12) {
-			switch state {
-			case .done: StatusTile(symbol: .checkmark, tone: .success, size: 24)
-			case .now: StatusTile(symbol: .arrowDown, tone: .brand, size: 24)
-			case .todo: StatusTile(symbol: .circle, tone: .neutral, size: 24)
-			}
-			Text(String(localized: step.labelKey))
-				.foregroundStyle(state == .todo ? .secondary : .primary)
-		}
+		.frame(maxWidth: .infinity)
 		.accessibilityElement(children: .combine)
+	}
+
+	private var headline: String {
+		switch transfer.status {
+		case .done: return String(localized: L10n.Receive.completed)
+		case .failed: return String(localized: L10n.Progress.interrupted)
+		case .receiving: return String(localized: progress?.labelKey ?? L10n.Progress.downloading)
+		case .importing, .sharing, .cancelled, .stopped: return statusLabel(transfer.status)
+		}
+	}
+
+	private var subline: String {
+		guard let senderName else { return sizeSummary }
+		let from = L10n.Saved.devicesTransferDirectionIncoming(device: senderName)
+		return L10n.Format.separatedPair(first: from, second: sizeSummary)
+	}
+
+	@ViewBuilder
+	private var progressCard: some View {
+		let fraction = progress?.progress
+		VStack(alignment: .leading, spacing: 10) {
+			HStack(alignment: .firstTextBaseline) {
+				Text(fraction.map { L10n.Format.percent(percent: Int(($0 * 100).rounded(.down))) } ?? " ")
+					.font(.system(size: 34, weight: .bold).monospacedDigit())
+					.contentTransition(.numericText())
+					.animation(.smooth, value: fraction)
+				Spacer()
+				if let fraction {
+					Text(L10n.Saved.devicesTransferProgress(
+						verified: formatBytes(UInt64(Double(transfer.totalSize) * fraction)),
+						total: formatBytes(transfer.totalSize)))
+						.font(.subheadline.monospacedDigit())
+						.foregroundStyle(.secondary)
+				}
+			}
+			if let fraction {
+				ProgressView(value: fraction).animation(.smooth, value: fraction)
+			} else {
+				ProgressView().progressViewStyle(.linear)
+			}
+			if let detail = progress?.detail {
+				Text(detail)
+					.font(.subheadline)
+					.foregroundStyle(.secondary)
+					.lineLimit(1)
+					.truncationMode(.middle)
+			}
+		}
+		.padding(.vertical, 6)
 	}
 }

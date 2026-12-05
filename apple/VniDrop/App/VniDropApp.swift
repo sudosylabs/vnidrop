@@ -29,9 +29,13 @@ struct VniDropApp: App {
 		Window(Text(verbatim: "VniDrop"), id: mainWindowId) {
 			RootView(session: session)
 				.ignoresSafeArea()
+				// Set here, not inside RootView: its GeometryReader hides a minimum
+				// from the window, and three columns clip below this size.
+				.frame(minWidth: 900, minHeight: 600)
 				.onOpenURL(perform: openInvitation)
 		}
 		.defaultSize(width: 1100, height: 720)
+		.windowResizability(.contentMinSize)
 		.commands {
 			TransferCommands(session: session)
 			#if DIRECT_DISTRIBUTION
@@ -86,7 +90,7 @@ private struct SettingsWindow: View {
 	}
 
 	var body: some View {
-		SettingsScreen(model: session.settingsModel, windowClass: .desktop)
+		SettingsScreen(model: session.settingsModel, receiveModel: session.receiveModel, windowClass: .desktop)
 			.frame(minWidth: 560, idealWidth: 640, minHeight: 480, idealHeight: 560)
 			.overlay {
 				if appModel.isSettingsWindowKey {

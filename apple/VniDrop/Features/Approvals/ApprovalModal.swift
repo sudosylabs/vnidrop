@@ -30,60 +30,113 @@ private struct ApprovalDetents: ViewModifier {
 		#if os(iOS)
 		content.presentationDetents([.medium])
 		#else
-		content.frame(minWidth: 420, minHeight: 320)
+		content.frame(width: 420)
 		#endif
 	}
 }
 
+/// "Pixel 9 wants to receive “Holiday photos”": who is asking, the device ID that
+/// identifies it (names are peer-provided and untrusted), a caution, and the
+/// decision.
 private struct ApprovalSheet: View {
 	let state: ApprovalState
 	let request: PendingApproval
 	let onAccept: (String) -> Void
 	let onRefuse: (String) -> Void
 
-	private var footnote: String {
-		let scope = String(localized: L10n.Approval.scopeNote)
-		guard state.pending.count > 1 else { return scope }
-		return L10n.Format.separatedPair(first: L10n.Approval.pendingCount(count: state.pending.count), second: scope)
+	private var receiver: String {
+		request.receiverName ?? request.receiverDeviceName ?? String(localized: L10n.Approval.nearbyDevice)
 	}
 
 	var body: some View {
 		let busy = state.respondingIds.contains(request.id)
-		let receiver = request.receiverName ?? request.receiverDeviceName ?? String(localized: L10n.Approval.nearbyDevice)
-		VStack(spacing: 14) {
-			StatusTile(symbol: .personBadgeShieldCheckmarkFill, tone: .brand, size: 56)
-				.padding(.top, 8)
+		VStack(spacing: 0) {
+			#if os(macOS)
+			Image(systemSymbol: .iphone)
+				.font(.system(size: 30, weight: .light))
+				.foregroundStyle(.tint)
+				.padding(.bottom, 12)
+			Text(L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName))
+				.font(.headline)
+				.multilineTextAlignment(.center)
+				.fixedSize(horizontal: false, vertical: true)
+			#else
 			Text(String(localized: L10n.Approval.connectionRequest))
 				.font(.title3.weight(.semibold))
 			Text(L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName))
 				.multilineTextAlignment(.center)
 				.fixedSize(horizontal: false, vertical: true)
-			Text(L10n.Approval.endpointId(deviceId: request.remoteEndpointId))
-				.font(.caption.monospaced())
-				.foregroundStyle(.secondary)
-				.multilineTextAlignment(.center)
-				.textSelection(.enabled)
-			Text(footnote)
-				.font(.caption)
+				.padding(.top, 6)
+			#endif
+			Text(String(localized: L10n.Approval.sheetWarning))
+				.font(.subheadline)
 				.foregroundStyle(.secondary)
 				.multilineTextAlignment(.center)
 				.fixedSize(horizontal: false, vertical: true)
-			Spacer(minLength: 0)
-			if busy { ProgressView() }
-			HStack(spacing: 10) {
-				Button(role: .destructive, action: { onRefuse(request.id) }) {
-					Text(String(localized: L10n.Button.refuse)).frame(maxWidth: .infinity)
-				}
-				.buttonStyle(.bordered)
-				Button(action: { onAccept(request.id) }) {
-					Text(String(localized: L10n.Button.approve)).frame(maxWidth: .infinity)
-				}
-				.prominentButtonStyle()
-				.keyboardShortcut(.defaultAction)
+				.padding(.top, 8)
+			deviceId.padding(.top, 16)
+			if state.pending.count > 1 {
+				Text(L10n.Approval.pendingCount(count: state.pending.count))
+					.font(.footnote)
+					.foregroundStyle(.secondary)
+					.padding(.top, 8)
 			}
-			.controlSize(.large)
-			.disabled(busy)
+			Spacer(minLength: 16)
+			buttons.disabled(busy)
 		}
-		.padding(24)
+		.padding(.horizontal, 20)
+		.padding(.top, 24)
+		.padding(.bottom, 16)
+		.overlay { if busy { ProgressView() } }
 	}
+
+	private var deviceId: some View {
+		HStack(alignment: .firstTextBaseline, spacing: 12) {
+			Text(String(localized: L10n.Device.idLabel))
+			Spacer(minLength: 8)
+			Text(verbatim: groupedEndpointId(request.remoteEndpointId))
+				.font(.subheadline.monospaced())
+				.foregroundStyle(.secondary)
+				.multilineTextAlignment(.trailing)
+				.textSelection(.enabled)
+		}
+		.padding(.horizontal, 16)
+		.padding(.vertical, 12)
+		.background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+		.accessibilityElement(children: .combine)
+	}
+
+	private var buttons: some View {
+		HStack(spacing: 10) {
+			Button { onRefuse(request.id) } label: {
+				Text(String(localized: L10n.Button.refuse)).frame(maxWidth: .infinity)
+			}
+			#if os(iOS)
+			.buttonStyle(.glass)
+			#endif
+			.keyboardShortcut(.cancelAction)
+			Button { onAccept(request.id) } label: {
+				Text(String(localized: L10n.Button.approve)).frame(maxWidth: .infinity)
+			}
+			#if os(iOS)
+			.glassProminentButtonStyle()
+			#else
+			.prominentButtonStyle()
+			#endif
+			.keyboardShortcut(.defaultAction)
+		}
+		.controlSize(.large)
+		#if os(iOS)
+		.controlSize(.extraLarge)
+		#endif
+	}
+}
+
+/// The endpoint ID in groups of four, so two people can read it out to each other.
+func groupedEndpointId(_ endpointId: String) -> String {
+	stride(from: 0, to: endpointId.count, by: 4).map { start -> String in
+		let from = endpointId.index(endpointId.startIndex, offsetBy: start)
+		let to = endpointId.index(from, offsetBy: 4, limitedBy: endpointId.endIndex) ?? endpointId.endIndex
+		return String(endpointId[from..<to])
+	}.joined(separator: " ")
 }

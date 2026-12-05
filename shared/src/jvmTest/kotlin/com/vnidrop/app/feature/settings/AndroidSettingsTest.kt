@@ -30,13 +30,15 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import vnidrop.shared.generated.resources.settings_group_connection
+import vnidrop.shared.generated.resources.settings_group_this_device
+import vnidrop.shared.generated.resources.device_id_label
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.about_bug_report
 import vnidrop.shared.generated.resources.approval_pending_count
-import vnidrop.shared.generated.resources.approval_scope_note
+import vnidrop.shared.generated.resources.approval_sheet_warning
 import vnidrop.shared.generated.resources.bug_report_missing_expected
 import vnidrop.shared.generated.resources.bug_report_missing_what
-import vnidrop.shared.generated.resources.bug_report_row_description
 import vnidrop.shared.generated.resources.button_approve
 import vnidrop.shared.generated.resources.button_clear
 import vnidrop.shared.generated.resources.button_open_settings
@@ -87,7 +89,8 @@ class AndroidSettingsTest {
 		onNodeWithText(Res.string.windows_off.value).assertExists()
 		onNodeWithText("${formatBytes(storage.deviceImpactBytes)} on this device").assertExists()
 		onNodeWithText("Version 0.9.0 · Apache 2.0").assertExists()
-		onNodeWithText(Res.string.bug_report_row_description.value).assertExists()
+		onNodeWithText(Res.string.settings_group_this_device.value).assertExists()
+		onNodeWithText(Res.string.settings_group_connection.value).assertExists()
 
 		onNodeWithText(Res.string.notifications_title.value).performClick()
 		onNodeWithText(Res.string.settings_network_title.value).performClick()
@@ -176,8 +179,9 @@ class AndroidSettingsTest {
 			),
 		)
 		setContent { Android { ApprovalModalHost(approvals, onAccept = { calls += "approve:$it" }, onRefuse = { calls += "refuse:$it" }) } }
-		onNodeWithText("Device ID: 7f3a 91c2 aa55 bb66 cc77 dd88 5d0e 04b1").assertExists()
-		onNodeWithText("${Res.string.approval_scope_note.value} ${Res.string.approval_pending_count.value(2)}").assertExists()
+		onNodeWithText(Res.string.device_id_label.value).assertExists()
+		onNodeWithText("7f3a 91c2 aa55 bb66 cc77 dd88 5d0e 04b1").assertExists()
+		onNodeWithText("${Res.string.approval_sheet_warning.value} ${Res.string.approval_pending_count.value(2)}").assertExists()
 		onNodeWithText(Res.string.button_refuse.value).performClick()
 		onNodeWithText(Res.string.button_approve.value).performClick()
 		runOnIdle { assertEquals(listOf("refuse:r1", "approve:r1"), calls) }

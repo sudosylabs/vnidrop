@@ -1,10 +1,16 @@
 package com.vnidrop.app.feature.send
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import com.vnidrop.app.core.ShareAccessPolicy
+import com.vnidrop.app.feature.transfers.LocalTransferTransition
+import com.vnidrop.app.feature.transfers.TransferTransitionScopes
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +42,7 @@ import com.vnidrop.app.ui.state.WindowClass
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.*
 
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SendScreen(
 	coreState: CoreState,
@@ -56,6 +63,7 @@ fun SendScreen(
 	onRequestDelete: () -> Unit = {},
 	onDismissDelete: () -> Unit = {},
 	onConfirmDelete: () -> Unit = {},
+	onAccessPolicyChange: (ULong, ShareAccessPolicy) -> Unit = { _, _ -> },
 ) {
 	val outgoingTransfers = coreState.transfers.filter { it.direction == TransferDirection.Send }
 	val selectedTransfer = state.selectedTransferId?.let { id -> outgoingTransfers.firstOrNull { it.transferId == id } }
@@ -71,67 +79,72 @@ fun SendScreen(
 		TransferDetailPanel.Activity, TransferDetailPanel.Receivers -> true
 		null -> false
 	}
-	// Android shows the invitation as its own page; other platforms use a drawer over details.
-	val showInvitePage = android && canShowDetailPanel && state.detailPanel == TransferDetailPanel.Share
 	val stopTarget = state.stopTargetTransferId?.let { id -> outgoingTransfers.firstOrNull { it.transferId == id } }
 
 	// Hoisted so returning from details restores the home list position.
 	val homeListState = rememberLazyListState()
-	val content: @Composable (Transfer?, Boolean) -> Unit = { selectedTransfer, invite ->
-		if (selectedTransfer != null && invite) {
-			AndroidInvitePage(
-				transfer = selectedTransfer,
-				actions = shareActions,
-				qrBitmap = selectedTransfer.ticket?.let(qrCache::get),
-				onQrRendered = { ticket, bitmap -> qrCache[ticket] = bitmap },
-				onResult = onInvitationResult,
-				onBack = onCloseTransferDetails,
-				onOpenDetails = onCloseDetailPanel,
-			)
-		} else if (selectedTransfer != null) {
-			TransferDetails(
-				transfer = selectedTransfer,
-				events = coreState.events,
-				pendingReceivers = state.receiverHistory.count {
-					it.status == ReceiverDeliveryStatus.Requested || it.status == ReceiverDeliveryStatus.Accepted
-				},
-				completedReceivers = state.receiverHistory.count { it.status == ReceiverDeliveryStatus.Completed },
-				receivers = state.receiverHistory,
-				loadingReceivers = state.isLoadingReceivers,
-				onBack = onCloseTransferDetails,
-				onActivity = onActivity,
-				onReceivers = onReceivers,
-				onShare = onShare,
-				onStopSharing = { onStopSharing(selectedTransfer.transferId) },
-				onDelete = onRequestDelete,
-			)
-		} else {
-			home(homeListState)
+	if (android) {
+		val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+		SharedTransitionLayout(Modifier.fillMaxSize()) {
+			AnimatedContent(
+				targetState = selectedTransfer?.transferId,
+				modifier = Modifier.fillMaxSize(),
+				transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+			) { transferId ->
+				CompositionLocalProvider(LocalTransferTransition provides TransferTransitionScopes(this@SharedTransitionLayout, this)) {
+					val transfer = transferId?.let { id -> outgoingTransfers.firstOrNull { it.transferId == id } }
+					if (transfer != null) {
+						AndroidTransferDetails(
+							transfer = transfer,
+							events = coreState.events,
+							receivers = state.receiverHistory,
+							loadingReceivers = state.isLoadingReceivers,
+							shareActions = shareActions,
+							qrBitmap = transfer.ticket?.let(qrCache::get),
+							onQrRendered = { ticket, bitmap -> qrCache[ticket] = bitmap },
+							onInvitationResult = onInvitationResult,
+							onBack = onCloseTransferDetails,
+							onStopSharing = { onStopSharing(transfer.transferId) },
+							onDelete = onRequestDelete,
+							onAccessPolicyChange = { onAccessPolicyChange(transfer.transferId, it) },
+						)
+					} else {
+						home(homeListState)
+					}
+				}
+			}
+		}
+	} else {
+		Box(Modifier.fillMaxSize()) {
+			if (selectedTransfer != null) {
+				TransferDetails(
+					transfer = selectedTransfer,
+					events = coreState.events,
+					pendingReceivers = state.receiverHistory.count {
+						it.status == ReceiverDeliveryStatus.Requested || it.status == ReceiverDeliveryStatus.Accepted
+					},
+					completedReceivers = state.receiverHistory.count { it.status == ReceiverDeliveryStatus.Completed },
+					receivers = state.receiverHistory,
+					loadingReceivers = state.isLoadingReceivers,
+					onBack = onCloseTransferDetails,
+					onActivity = onActivity,
+					onReceivers = onReceivers,
+					onShare = onShare,
+					onStopSharing = { onStopSharing(selectedTransfer.transferId) },
+					onDelete = onRequestDelete,
+				)
+			} else {
+				home(homeListState)
+			}
 		}
 	}
 
-	if (android) {
-		AnimatedContent(
-			targetState = selectedTransfer to showInvitePage,
-			contentKey = { (transfer, invite) -> transfer?.transferId to invite },
-			modifier = Modifier.fillMaxSize(),
-			transitionSpec = {
-				val deeper = targetState.first != null && (initialState.first == null || targetState.second)
-				val direction = if (deeper) 1 else -1
-				(slideInHorizontally { direction * it / 4 } + fadeIn()) togetherWith
-					(slideOutHorizontally { -direction * it / 4 } + fadeOut())
-			},
-		) { (transfer, invite) -> content(transfer, invite) }
-	} else {
-		Box(Modifier.fillMaxSize()) { content(selectedTransfer, false) }
-	}
-
 	PlatformBackHandler(
-		selectedTransfer != null && (showInvitePage || !canShowDetailPanel) &&
+		selectedTransfer != null && (android || !canShowDetailPanel) &&
 			!(deleteTarget != null && state.isDeleteConfirmationOpen) && stopTarget == null,
 		onCloseTransferDetails,
 	)
-	if (LocalPageActive.current && selectedTransfer != null && state.detailPanel != null && canShowDetailPanel && !showInvitePage) {
+	if (LocalPageActive.current && selectedTransfer != null && state.detailPanel != null && canShowDetailPanel && !android) {
 		AdaptiveDrawer(windowClass = windowClass, onDismissRequest = onCloseDetailPanel) {
 			when (state.detailPanel) {
 				TransferDetailPanel.Activity -> TransferActivityPanel(coreState.events, selectedTransfer.transferId)

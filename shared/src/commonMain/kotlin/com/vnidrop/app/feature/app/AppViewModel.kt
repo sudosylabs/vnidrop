@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 data class AppState(
 	val destination: AppDestination = AppDestination.Transfers,
 	val themeMode: ThemeMode = ThemeMode.System,
-	val useDynamicColors: Boolean = true,
+	val useDynamicColors: Boolean = false,
 	/** True after the first core initialize attempt finishes (success or failure). */
 	val startupSettled: Boolean = false,
 	/** Why the last core initialize attempt failed, until the user retries or moves on. */

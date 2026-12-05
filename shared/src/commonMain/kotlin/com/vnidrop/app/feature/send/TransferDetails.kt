@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.core.CoreEventModel
 import com.vnidrop.app.core.ReceiverDeliveryStatus
 import com.vnidrop.app.core.ReceiverRequestModel
@@ -52,7 +51,6 @@ import com.vnidrop.app.ui.components.SecondaryButton
 import com.vnidrop.app.ui.components.emphasizedValueText
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
-import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.state.TransferProgress
 import com.vnidrop.app.ui.state.displayNameForStatus
 import com.vnidrop.app.ui.state.formatBytes
@@ -89,10 +87,6 @@ internal fun TransferDetails(
 	onStopSharing: () -> Unit,
 	onDelete: () -> Unit,
 ) {
-	if (LocalUiPlatform.current == UiPlatform.Android) {
-		AndroidTransferDetails(transfer, events, receivers, loadingReceivers, onBack, onShare, onStopSharing, onDelete)
-		return
-	}
 	LazyColumn(
 		modifier = Modifier.fillMaxSize().statusBarsPadding(),
 		contentPadding = PaddingValues(16.dp),

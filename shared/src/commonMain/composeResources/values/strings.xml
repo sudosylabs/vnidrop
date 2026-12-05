@@ -398,8 +398,11 @@
     <string name="transfer_interrupted_body">“%1$s” was interrupted at %2$s of %3$s. It continues when both devices are online again.</string>
     <string name="button_details">Details</string>
     <string name="send_more_count">+ %1$d more</string>
+    <string name="field_name">Name</string>
+    <string name="drop_target_title">Drop to create a transfer</string>
     <string name="button_open_invitation">Open invitation</string>
     <string name="button_send_files">Send files</string>
+    <string name="button_send_folder">Send folder</string>
     <string name="send_menu_files_description">Pick one or many from any folder or app</string>
     <string name="send_menu_folder_description">Keeps the folder structure</string>
     <string name="send_menu_saved_device">Send to a saved device</string>
@@ -421,6 +424,7 @@
     <string name="receive_name_hint">The sender sees this name and approves the request.</string>
     <string name="receive_no_overwrite_hint">Existing files are never replaced.</string>
     <string name="receive_saving_to">Saving to</string>
+    <string name="field_save_to">Save to</string>
     <string name="folder_unwritable_hint">This folder can’t be written to. Choose another folder to continue.</string>
     <string name="transfer_time_remaining">%1$s remaining</string>
     <string name="transfer_rate_per_second">%1$s/s</string>
@@ -440,6 +444,7 @@
     <string name="receive_tip_keep_open">Keep VniDrop open on both devices.</string>
     <string name="receive_tip_matching_network">Both devices need matching network settings (Settings › Network).</string>
     <string name="receive_tip_nothing_overwritten">Existing files were not replaced.</string>
+    <string name="button_try_again">Try again</string>
     <string name="startup_failed_title">VniDrop couldn’t start</string>
     <string name="startup_socket_hint">Close other apps using the network, then try again.</string>
     <string name="saved_devices_empty_approval_note">Saved devices still ask before every transfer.</string>
@@ -447,7 +452,11 @@
     <string name="saved_devices_waiting_approval_count">%1$d waiting for approval</string>
     <string name="button_copy">Copy</string>
     <string name="network_this_device_id">This device ID</string>
-    <string name="settings_group_appearance_alerts">Appearance and alerts</string>
+    <string name="settings_group_this_device">This device</string>
+    <string name="settings_group_connection">Connection</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="appearance_system_colors_off">Off: VniDrop colors</string>
+    <string name="appearance_system_colors_on">On: wallpaper colors</string>
     <string name="settings_display_name_description">Shown to devices you send to</string>
     <string name="notifications_topics_title">You will be told about</string>
     <string name="notifications_topic_requests">Receive requests that need your approval</string>
@@ -460,9 +469,9 @@
     <string name="storage_usage_accessibility">Received files %1$s, transfer data %2$s, temporary files %3$s</string>
     <string name="storage_free_up_action">Free up</string>
     <string name="button_delete">Delete</string>
-    <string name="bug_report_row_description">Logs are redacted before sending</string>
     <string name="about_version_license">Version %1$s · %2$s</string>
     <string name="pairing_allow_context">%1$s finished receiving “%2$s” and offered to remember this device.</string>
+    <string name="approval_sheet_warning">Only approve devices you expect. They can download every file in this transfer.</string>
     <string name="approval_scope_note">Approving gives this device access to this transfer only.</string>
     <string name="notifications_progress_receiving_title">Receiving “%1$s”</string>
     <string name="notifications_progress_sending_title">Sending “%1$s”</string>
@@ -471,6 +480,21 @@
     <string name="notifications_request_body">“%1$s” is waiting for your approval.</string>
     <string name="android_notification_channel_progress">Transfer progress</string>
     <string name="share_target_label">Send with VniDrop</string>
+    <string name="transfers_section_in_progress">In progress</string>
+    <string name="transfers_section_recent">Recent</string>
+    <string name="transfers_empty_body">Send files from this device, or open an invitation to receive them.</string>
+    <string name="invitation_scan_hint">Scan with VniDrop on the other device</string>
+    <string name="button_save_invitation_file">Save invitation file</string>
+    <string name="transfer_no_requests_yet">No one has asked yet</string>
+    <string name="access_section_title">Who can receive it</string>
+    <string name="access_ask_first">Ask first</string>
+    <string name="access_anyone">Anyone</string>
+    <string name="progress_waiting_receivers">Waiting for receivers</string>
+    <string name="progress_waiting_receivers_hint">Share the invitation. Each receiver asks you first.</string>
+    <string name="button_create">Create</string>
+    <string name="button_add_files">Add files</string>
+    <string name="button_remove">Remove</string>
+    <string name="transfer_sent_to">Sent to %1$s</string>
     <plurals name="transfer_file_count">
         <item quantity="other">%1$d files</item>
         <item quantity="one">%1$d file</item>
@@ -486,5 +510,9 @@
     <plurals name="saved_devices_interrupted_count">
         <item quantity="one">%1$d interrupted</item>
         <item quantity="other">%1$d interrupted</item>
+    </plurals>
+    <plurals name="transfer_sent_to_count">
+        <item quantity="one">Sent to %1$d device</item>
+        <item quantity="other">Sent to %1$d devices</item>
     </plurals>
 </resources>

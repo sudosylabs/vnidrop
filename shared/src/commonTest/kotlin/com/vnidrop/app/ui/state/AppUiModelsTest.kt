@@ -132,6 +132,19 @@ class AppUiModelsTest {
 	}
 
 	@Test
+	fun sendFractionCountsFinishedReceiversAsWhole() {
+		val events = listOf(
+			event(id = "b-p", phase = "transfer", kind = "progress", data = """{"connection_id":2,"request_id":1,"endpoint_id":"peer-b","end_offset":50}""", direction = "send"),
+			event(id = "b-s", phase = "transfer", kind = "started", data = """{"connection_id":2,"request_id":1,"endpoint_id":"peer-b","size":100}""", direction = "send"),
+			event(id = "a-c", phase = "transfer", kind = "completed", data = """{"connection_id":1,"request_id":1,"endpoint_id":"peer-a"}""", direction = "send"),
+			event(id = "a-s", phase = "transfer", kind = "started", data = """{"connection_id":1,"request_id":1,"endpoint_id":"peer-a","size":100}""", direction = "send"),
+		)
+		assertEquals(1f, sendFractionAcrossReceivers(events, 7UL, listOf("peer-a"), totalSizeHint = 100UL))
+		assertEquals(0.75f, sendFractionAcrossReceivers(events, 7UL, listOf("peer-a", "peer-b"), totalSizeHint = 100UL))
+		assertEquals(null, sendFractionAcrossReceivers(events, 7UL, emptyList()))
+	}
+
+	@Test
 	fun progressForReceiverAggregatesMultiBlobSendByEndpoint() {
 		val events = listOf(
 			// newest first

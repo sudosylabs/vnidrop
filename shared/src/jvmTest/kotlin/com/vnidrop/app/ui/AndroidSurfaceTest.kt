@@ -40,11 +40,13 @@ class AndroidSurfaceTest {
 		val receive = mutableStateOf(false)
 		val dark = mutableStateOf(true)
 		var surface = Color.Unspecified
+		var page = Color.Unspecified
 		setContent {
 			// OEM palettes can give background and surface different tones.
 			val scheme = if (dark.value) darkColorScheme(background = Color.Black, surface = Color(0xFF161616))
 			else lightColorScheme(background = Color.White, surface = Color(0xFFF5F2FA))
 			surface = scheme.surface
+			page = scheme.background
 			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Android) {
 				MaterialTheme(colorScheme = scheme) {
 					Box(Modifier.size(360.dp, 700.dp)) {
@@ -54,7 +56,7 @@ class AndroidSurfaceTest {
 							coreInitialized = true,
 							state = TransferDraftState(destination = TransferDraftDestination.Invitation),
 							onSelectFile = {}, onSelectFolder = {}, onRemoveFile = {}, onTransferNameChanged = {},
-							onSenderNameChanged = {}, onAccessPolicyChanged = {}, onSubmit = {}, onDismiss = {}, snackbarHost = {},
+							onAccessPolicyChanged = {}, onSubmit = {}, onDismiss = {}, snackbarHost = {},
 						)
 					}
 				}
@@ -64,9 +66,11 @@ class AndroidSurfaceTest {
 			for (isReceive in listOf(false, true)) {
 				runOnIdle { dark.value = isDark; receive.value = isReceive }
 				val tag = if (isReceive) "receive-acquisition" else "android-transfer-composer"
+				// The composer is a full-screen page on the page colour; the receive sheet sits on surface.
 				val pixels = onNodeWithTag(tag).captureToImage().toPixelMap()
+				val expected = if (isReceive) surface else page
 				for (y in 0 until pixels.height) {
-					assertEquals(surface.toArgb(), pixels[1, y].toArgb(), "Page edge differs at y=$y ($tag, dark=$isDark)")
+					assertEquals(expected.toArgb(), pixels[1, y].toArgb(), "Page edge differs at y=$y ($tag, dark=$isDark)")
 				}
 			}
 		}

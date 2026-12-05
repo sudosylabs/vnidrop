@@ -14,13 +14,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.isDesktop
+import com.vnidrop.app.ui.components.navigationContainerColor
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.platform.DesktopNavigationWidthDp
 import com.vnidrop.app.ui.state.WindowClass
@@ -73,6 +74,8 @@ fun AppSidebarNavigation(
 	}
 }
 
+/** Collapsed WideNavigationRail on Android medium and expanded windows, with the FAB in its header. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AndroidNavigationRail(
 	selected: AppDestination,
@@ -80,26 +83,19 @@ private fun AndroidNavigationRail(
 	modifier: Modifier = Modifier,
 	header: (@Composable ColumnScope.() -> Unit)?,
 ) {
-	NavigationRail(
+	WideNavigationRail(
 		modifier = modifier.fillMaxHeight(),
-		containerColor = MaterialTheme.colorScheme.surface,
-		header = header?.let { content -> { content(); Spacer(Modifier.height(16.dp)) } },
+		colors = WideNavigationRailDefaults.colors(containerColor = navigationContainerColor),
+		header = header?.let { content -> { Column { content() } } },
 	) {
-		Spacer(Modifier.height(4.dp))
 		primaryNavigationItems.forEach { item ->
-			val label = stringResource(item.label)
-			NavigationRailItem(
-				selected = item.destination == selected,
+			val isSelected = item.destination == selected
+			WideNavigationRailItem(
+				selected = isSelected,
 				onClick = { onDestinationSelected(item.destination) },
-				icon = { PlatformIcon(item.icon, contentDescription = null) },
-				label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-				colors = NavigationRailItemDefaults.colors(
-					selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-					selectedTextColor = MaterialTheme.colorScheme.onSurface,
-					indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-					unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-					unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-				),
+				icon = { PlatformIcon(if (isSelected) item.selectedIcon else item.icon, contentDescription = null) },
+				label = { Text(stringResource(item.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+				railExpanded = false,
 			)
 		}
 	}
@@ -177,24 +173,17 @@ fun AppBottomNavigation(
 ) {
 	NavigationBar(
 		modifier = modifier.fillMaxWidth(),
-		containerColor = MaterialTheme.colorScheme.surfaceContainer,
+		containerColor = navigationContainerColor,
 	) {
 		primaryNavigationItems.forEach { item ->
-			val label = stringResource(item.label)
+			val isSelected = item.destination == selected
 			NavigationBarItem(
-				selected = item.destination == selected,
+				selected = isSelected,
 				onClick = { onDestinationSelected(item.destination) },
 				icon = {
-					PlatformIcon(item.icon, contentDescription = null, modifier = Modifier.size(24.dp))
+					PlatformIcon(if (isSelected) item.selectedIcon else item.icon, contentDescription = null, modifier = Modifier.size(24.dp))
 				},
-				label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-				colors = NavigationBarItemDefaults.colors(
-					selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-					selectedTextColor = MaterialTheme.colorScheme.onSurface,
-					indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-					unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-					unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-				),
+				label = { Text(stringResource(item.label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
 			)
 		}
 	}

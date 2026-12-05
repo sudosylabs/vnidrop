@@ -1,5 +1,17 @@
 package com.vnidrop.app.feature.send
 
+import com.vnidrop.app.ui.components.segmentShape
+import com.vnidrop.app.ui.components.segmentContainerColor
+import com.vnidrop.app.ui.components.SegmentHeader
+import com.vnidrop.app.ui.components.SegmentGap
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,103 +79,110 @@ internal fun AndroidTransferComposer(
 	onSelectFolder: () -> Unit,
 	onRemoveFile: (DraftSourceId) -> Unit,
 	onTransferNameChanged: (String) -> Unit,
-	onSenderNameChanged: (String) -> Unit,
 	onAccessPolicyChanged: (ShareAccessPolicy) -> Unit,
 	onSubmit: () -> Unit,
 	onDismiss: () -> Unit,
 	snackbarHost: @Composable () -> Unit,
 ) {
 	val editable = !state.isSubmitting && !state.isPicking
+	val page = MaterialTheme.colorScheme.background
 	Scaffold(
-		containerColor = MaterialTheme.colorScheme.surface,
+		containerColor = page,
 		modifier = Modifier.fillMaxSize().imePadding().testTag("android-transfer-composer"),
 		topBar = {
 			TopAppBar(
-				title = { Text(stringResource(if (state.sources.isEmpty()) Res.string.send_choose_file_title else Res.string.send_review_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+				title = { Text(stringResource(if (state.sources.isEmpty()) Res.string.send_choose_file_title else Res.string.send_new_transfer_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
 				navigationIcon = {
 					IconButton(onClick = onDismiss, enabled = !state.isSubmitting) { PlatformIcon(AppIcon.Close, stringResource(Res.string.button_close)) }
 				},
+				actions = {
+					if (state.sources.isNotEmpty()) Button(
+						onClick = onSubmit,
+						enabled = state.canSubmit(coreInitialized),
+						modifier = Modifier.padding(end = 12.dp).testTag("submit-transfer"),
+					) {
+						if (state.isSubmitting) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
+						Text(stringResource(when {
+							state.isSubmitting -> Res.string.button_sharing_file
+							state.destination is TransferDraftDestination.Targeted -> Res.string.saved_devices_send_action
+							else -> Res.string.button_create
+						}))
+					}
+				},
+				colors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page),
 			)
 		},
 		snackbarHost = snackbarHost,
-		bottomBar = {
-			if (state.sources.isNotEmpty()) Surface(color = MaterialTheme.colorScheme.surface) {
-				Button(
-					onClick = onSubmit,
-					enabled = state.canSubmit(coreInitialized),
-					modifier = Modifier.navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)
-						.fillMaxWidth().heightIn(min = 56.dp).testTag("submit-transfer"),
-					contentPadding = PaddingValues(16.dp),
-				) {
-					if (state.isSubmitting) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
-					Text(stringResource(when {
-						state.isSubmitting -> Res.string.button_sharing_file
-						state.destination is TransferDraftDestination.Targeted -> Res.string.saved_devices_send_action
-						else -> Res.string.button_share_file
-					}))
-				}
-			}
-		},
 	) { insets ->
 		LazyColumn(
 			modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets),
-			contentPadding = PaddingValues(bottom = 16.dp),
+			contentPadding = PaddingValues(bottom = 40.dp),
 		) {
 			if (state.isPicking || state.isSubmitting) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
 			if (state.sources.isEmpty()) {
 				item {
-					Text(stringResource(Res.string.send_choose_file_body), Modifier.padding(horizontal = 24.dp, vertical = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+					Text(stringResource(Res.string.send_choose_file_body), Modifier.padding(horizontal = 32.dp, vertical = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
 				}
 				item {
-					ListItem(
-						modifier = Modifier.clickable(enabled = editable, onClick = onSelectFile),
-						headlineContent = { Text(stringResource(Res.string.button_choose_files)) },
-						leadingContent = { PlatformIcon(AppIcon.File, null, tint = MaterialTheme.colorScheme.primary) },
+					val choices = listOf(
+						Triple(AppIcon.FileFilled, Res.string.button_choose_files, onSelectFile),
+						Triple(AppIcon.FolderFilled, Res.string.button_choose_folder, onSelectFolder),
 					)
-					ListItem(
-						modifier = Modifier.clickable(enabled = editable, onClick = onSelectFolder),
-						headlineContent = { Text(stringResource(Res.string.button_choose_folder)) },
-						leadingContent = { PlatformIcon(AppIcon.Folder, null, tint = MaterialTheme.colorScheme.primary) },
-					)
-				}
-			} else {
-				item(key = "sources") { SourcesCard(state, editable, onSelectFile, onRemoveFile) }
-			}
-			if (state.sources.isNotEmpty()) {
-				item {
-					Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-						OutlinedTextField(
-							value = state.transferName, onValueChange = onTransferNameChanged,
-							label = { Text(stringResource(Res.string.field_transfer_name)) },
-							modifier = Modifier.fillMaxWidth(), enabled = editable, singleLine = true,
-						)
-						when (val destination = state.destination) {
-							TransferDraftDestination.Invitation -> OutlinedTextField(
-								value = state.senderName, onValueChange = onSenderNameChanged,
-								label = { Text(stringResource(Res.string.field_sender_name)) },
-								modifier = Modifier.fillMaxWidth(), enabled = editable, singleLine = true,
-							)
-							is TransferDraftDestination.Targeted -> Text(destination.receiver.displayName, style = MaterialTheme.typography.titleMedium)
-							null -> Unit
+					Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(SegmentGap)) {
+						choices.forEachIndexed { index, (icon, label, action) ->
+							Surface(
+								onClick = action,
+								enabled = editable,
+								shape = segmentShape(index, choices.size),
+								color = segmentContainerColor,
+							) {
+								Row(
+									Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp),
+									verticalAlignment = Alignment.CenterVertically,
+									horizontalArrangement = Arrangement.spacedBy(16.dp),
+								) {
+									PlatformIcon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+									Text(stringResource(label), style = MaterialTheme.typography.bodyLarge)
+								}
+							}
 						}
 					}
 				}
-				if (state.destination == TransferDraftDestination.Invitation) item {
-					Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-						Text(stringResource(Res.string.send_access_title), style = MaterialTheme.typography.titleSmall)
-						Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-							listOf(ShareAccessPolicy.RequireApproval, ShareAccessPolicy.AnyoneWithTransfer).forEach { policy ->
-								AccessPolicyCard(policy, selected = state.accessPolicy == policy, enabled = editable) { onAccessPolicyChanged(policy) }
+			} else {
+				item(key = "sources") { Sources(state, editable, onSelectFile, onRemoveFile) }
+				item(key = "fields") {
+					Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+						OutlinedTextField(
+							value = state.transferName, onValueChange = onTransferNameChanged,
+							label = { Text(stringResource(Res.string.field_name)) },
+							modifier = Modifier.fillMaxWidth(), enabled = editable, singleLine = true,
+						)
+						// The sender name comes from Settings > Device name, so invitations add no field of their own.
+						when (val destination = state.destination) {
+							TransferDraftDestination.Invitation, null -> Unit
+							is TransferDraftDestination.Targeted -> Text(destination.receiver.displayName, style = MaterialTheme.typography.titleMedium)
+						}
+					}
+				}
+				if (state.destination == TransferDraftDestination.Invitation) item(key = "access") {
+					Column {
+						SegmentHeader(stringResource(Res.string.send_access_title), Modifier.padding(top = 4.dp))
+						val policies = listOf(ShareAccessPolicy.RequireApproval, ShareAccessPolicy.AnyoneWithTransfer)
+						Column(Modifier.padding(horizontal = 16.dp).selectableGroup(), verticalArrangement = Arrangement.spacedBy(SegmentGap)) {
+							policies.forEachIndexed { index, policy ->
+								AccessPolicyRow(policy, segmentShape(index, policies.size), selected = state.accessPolicy == policy, enabled = editable) {
+									onAccessPolicyChanged(policy)
+								}
 							}
 						}
-						if (state.accessPolicy == ShareAccessPolicy.AnyoneWithTransfer) {
-							val colors = LocalVniDropColors.current
-							Row(
-								Modifier.fillMaxWidth().background(colors.warning200, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
-								horizontalArrangement = Arrangement.spacedBy(10.dp),
-							) {
-								PlatformIcon(AppIcon.Info, contentDescription = null, tint = colors.warning600, modifier = Modifier.size(20.dp))
-								Text(stringResource(Res.string.send_access_anyone_warning), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+						AnimatedVisibility(
+							visible = state.accessPolicy == ShareAccessPolicy.AnyoneWithTransfer,
+							enter = fadeIn() + expandVertically(),
+							exit = fadeOut() + shrinkVertically(),
+						) {
+							Row(Modifier.padding(start = 32.dp, end = 32.dp, top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+								PlatformIcon(AppIcon.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 1.dp).size(18.dp))
+								Text(stringResource(Res.string.send_access_anyone_warning), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
 							}
 						}
 					}
@@ -174,86 +193,93 @@ internal fun AndroidTransferComposer(
 }
 
 @Composable
-private fun SourcesCard(
+private fun Sources(
 	state: TransferDraftState,
 	editable: Boolean,
-	onChangeFiles: () -> Unit,
+	onAddFiles: () -> Unit,
 	onRemoveFile: (DraftSourceId) -> Unit,
 ) {
 	var expanded by rememberSaveable { mutableStateOf(false) }
 	val visible = if (expanded) state.sources else state.sources.take(COLLAPSED_SOURCE_COUNT)
-	Column(
-		Modifier.padding(horizontal = 16.dp).fillMaxWidth()
-			.background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(20.dp)).padding(vertical = 8.dp),
-	) {
-		Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-			val count = state.sources.size
-			Text(
-				"${pluralStringResource(Res.plurals.transfer_file_count, count, count)} · ${formatBytes(state.totalSelectedBytes)}",
-				Modifier.weight(1f),
-				style = MaterialTheme.typography.titleSmall,
-			)
-			TextButton(onClick = onChangeFiles, enabled = editable) { Text(stringResource(Res.string.button_change_files)) }
-		}
-		visible.forEach { file ->
-			Row(
-				Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = 16.dp, end = 4.dp),
-				verticalAlignment = Alignment.CenterVertically,
-				horizontalArrangement = Arrangement.spacedBy(12.dp),
-			) {
-				PlatformIcon(if (file.isDirectory) AppIcon.Folder else AppIcon.File, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-				Text(file.displayName, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-				Text(
-					when {
-						file.isDirectory -> stringResource(Res.string.send_folder_label)
-						file.sizeBytes != null -> formatBytes(file.sizeBytes)
-						else -> stringResource(Res.string.send_file_size_unknown)
-					},
-					style = MaterialTheme.typography.bodySmall,
-					color = MaterialTheme.colorScheme.onSurfaceVariant,
-				)
-				IconButton(onClick = { onRemoveFile(file.id) }, enabled = editable) {
-					PlatformIcon(AppIcon.Close, stringResource(Res.string.button_remove_file), modifier = Modifier.size(20.dp))
+	val hidden = state.sources.size - visible.size
+	val count = state.sources.size
+	val rows = visible.size + 1 + if (hidden > 0) 1 else 0
+	Column {
+		SegmentHeader("${pluralStringResource(Res.plurals.transfer_file_count, count, count)} · ${formatBytes(state.totalSelectedBytes)}", Modifier.padding(top = 0.dp))
+		Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(SegmentGap)) {
+			visible.forEachIndexed { index, file ->
+				Surface(shape = segmentShape(index, rows), color = segmentContainerColor) {
+					Row(
+						Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 8.dp),
+						verticalAlignment = Alignment.CenterVertically,
+						horizontalArrangement = Arrangement.spacedBy(16.dp),
+					) {
+						Box(Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+							if (file.thumbnailBytes != null) {
+								FileArtwork(file.thumbnailBytes, Modifier.fillMaxSize())
+							} else {
+								PlatformIcon(if (file.isDirectory) AppIcon.FolderFilled else AppIcon.FileFilled, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+							}
+						}
+						Column(Modifier.weight(1f)) {
+							Text(file.displayName, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+							Text(
+								when {
+									file.isDirectory -> stringResource(Res.string.send_folder_label)
+									file.sizeBytes != null -> formatBytes(file.sizeBytes)
+									else -> stringResource(Res.string.send_file_size_unknown)
+								},
+								style = MaterialTheme.typography.bodyMedium,
+								color = MaterialTheme.colorScheme.onSurfaceVariant,
+							)
+						}
+						IconButton(onClick = { onRemoveFile(file.id) }, enabled = editable) {
+							PlatformIcon(AppIcon.Close, stringResource(Res.string.button_remove_file), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+						}
+					}
 				}
 			}
-		}
-		val hidden = state.sources.size - visible.size
-		if (hidden > 0) {
-			TextButton(onClick = { expanded = true }, modifier = Modifier.padding(horizontal = 4.dp)) {
-				Text(stringResource(Res.string.send_more_count, hidden))
+			if (hidden > 0) {
+				Surface(onClick = { expanded = true }, shape = segmentShape(visible.size, rows), color = segmentContainerColor) {
+					Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 24.dp), contentAlignment = Alignment.CenterStart) {
+						Text(stringResource(Res.string.send_more_count, hidden), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+					}
+				}
+			}
+			Surface(onClick = onAddFiles, enabled = editable, shape = segmentShape(rows - 1, rows), color = segmentContainerColor) {
+				Row(
+					Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 24.dp),
+					verticalAlignment = Alignment.CenterVertically,
+					horizontalArrangement = Arrangement.spacedBy(8.dp),
+				) {
+					PlatformIcon(AppIcon.Add, null, tint = MaterialTheme.colorScheme.primary)
+					Text(stringResource(Res.string.button_add_files), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+				}
 			}
 		}
 	}
 }
 
 @Composable
-private fun AccessPolicyCard(policy: ShareAccessPolicy, selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
+private fun AccessPolicyRow(policy: ShareAccessPolicy, shape: Shape, selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
 	val approval = policy == ShareAccessPolicy.RequireApproval
-	val scheme = MaterialTheme.colorScheme
-	val shape = RoundedCornerShape(20.dp)
-	Row(
-		Modifier.fillMaxWidth().clip(shape)
-			.background(if (selected) scheme.primaryContainer else scheme.surfaceContainer)
-			.border(2.dp, if (selected) scheme.primary else Color.Transparent, shape)
-			.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
-			.padding(horizontal = 16.dp, vertical = 14.dp),
-		horizontalArrangement = Arrangement.spacedBy(12.dp),
-	) {
-		PlatformIcon(
-			if (approval) AppIcon.Shield else AppIcon.Globe,
-			contentDescription = null,
-			tint = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-			modifier = Modifier.size(24.dp),
-		)
-		Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-			Text(stringResource(if (approval) Res.string.send_access_approval else Res.string.send_access_anyone), style = MaterialTheme.typography.titleSmall)
-			Text(
-				stringResource(if (approval) Res.string.send_access_approval_description else Res.string.send_access_anyone_description),
-				style = MaterialTheme.typography.bodyMedium,
-				color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-			)
+	Surface(shape = shape, color = segmentContainerColor) {
+		Row(
+			Modifier.fillMaxWidth()
+				.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
+				.padding(start = 16.dp, end = 24.dp, top = 14.dp, bottom = 14.dp),
+			horizontalArrangement = Arrangement.spacedBy(16.dp),
+		) {
+			RadioButton(selected = selected, onClick = null, enabled = enabled, modifier = Modifier.padding(top = 2.dp))
+			Column(Modifier.weight(1f)) {
+				Text(stringResource(if (approval) Res.string.send_access_approval else Res.string.send_access_anyone), style = MaterialTheme.typography.bodyLarge)
+				Text(
+					stringResource(if (approval) Res.string.send_access_approval_description else Res.string.send_access_anyone_description),
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			}
 		}
-		RadioButton(selected = selected, onClick = null, enabled = enabled)
 	}
 }
 

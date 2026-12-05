@@ -30,7 +30,7 @@ data class AppPreferences(
 	/** Stable anonymous install id for bug-report correlation; never an account or advertising id. */
 	val diagnosticsInstallId: String = "",
 	val relaySettings: RelaySettings = RelaySettings(),
-	val useDynamicColors: Boolean = true,
+	val useDynamicColors: Boolean = false,
 )
 
 class AppPreferencesDefaults(
@@ -84,7 +84,7 @@ class AppPreferencesRepository(
 			AppPreferences(
 				username = prefs[PreferenceKeys.Username]?.takeIf { it.isNotBlank() } ?: defaults.username,
 				receiveFolder = resolveReceiveFolder(prefs, defaults.receiveFolder),
-				useDynamicColors = prefs[PreferenceKeys.DynamicColors] ?: true,
+				useDynamicColors = prefs[PreferenceKeys.DynamicColors] ?: false,
 				themeMode = prefs[PreferenceKeys.ThemeMode]?.let { themeModeOrNull(it) } ?: defaults.themeMode,
 				notificationsEnabled = prefs[PreferenceKeys.NotificationsEnabled] ?: defaults.notificationsEnabled,
 				diagnosticsInstallId = prefs[PreferenceKeys.DiagnosticsInstallId].orEmpty(),

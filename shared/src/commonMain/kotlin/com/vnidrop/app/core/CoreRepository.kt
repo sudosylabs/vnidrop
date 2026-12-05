@@ -269,6 +269,12 @@ class CoreRepository internal constructor(
 		activeCore.respondReceiverRequest(requestId, accepted, reason)
 	}
 
+	override suspend fun setTransferAccessPolicy(transferId: ULong, accessPolicy: ShareAccessPolicy): Result<Unit> =
+		runCore { activeCore ->
+			activeCore.setTransferAccessMode(transferId, accessPolicy.toNative())
+			refreshSnapshot(activeCore)
+		}
+
 	override suspend fun refresh(): Result<Unit> = runCore(::refreshSnapshot)
 
 	override suspend fun listPairingEligibilities(): Result<List<PairingEligibilityModel>> = runCore { activeCore ->

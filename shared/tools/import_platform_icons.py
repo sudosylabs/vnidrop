@@ -31,34 +31,48 @@ class IconSource:
 ICONS = (
 	IconSource("add", "add", "Add", "add", "plus"),
 	IconSource("arrow_back", "arrow_back", "Arrow Left", "arrow_left", "arrow-left"),
+	IconSource("badge", "badge", "Contact Card", "contact_card", "id-card"),
 	IconSource("bell", "notifications", "Alert", "alert", "bell"),
 	IconSource("bug", "bug_report", "Bug", "bug", "bug"),
 	IconSource("check", "check", "Checkmark", "checkmark", "check"),
+	IconSource("check_circle", "check_circle:fill1", "Checkmark Circle", "checkmark_circle", "circle-check"),
 	IconSource("chevron_right", "chevron_right", "Chevron Right", "chevron_right", "chevron-right"),
 	IconSource("close", "close", "Dismiss", "dismiss", "x"),
 	IconSource("code", "code", "Code", "code", "code-xml"),
 	IconSource("cloud_off", "cloud_off", "Cloud Off", "cloud_off", "cloud-off"),
 	IconSource("delete", "delete", "Delete", "delete", "trash-2"),
 	IconSource("device", "devices", "Desktop", "desktop", "monitor"),
+	IconSource("device_filled", "devices:fill1", "Desktop", "desktop", "monitor"),
 	IconSource("document", "description", "Document", "document", "file-text"),
 	IconSource("download", "download", "Arrow Download", "arrow_download", "download"),
+	IconSource("error", "error", "Error Circle", "error_circle", "circle-alert"),
 	IconSource("file", "draft", "Document", "document", "file"),
+	IconSource("file_filled", "draft:fill1", "Document", "document", "file-text"),
+	IconSource("file_pdf", "picture_as_pdf:fill1", "Document", "document", "file-text"),
+	IconSource("file_zip", "folder_zip:fill1", "Folder Zip", "folder_zip", "file-archive"),
 	IconSource("flashlight", "flashlight_on", "Flashlight", "flashlight", "flashlight"),
 	IconSource("folder", "folder", "Folder", "folder", "folder"),
+	IconSource("folder_filled", "folder:fill1", "Folder", "folder", "folder"),
+	IconSource("folder_open", "folder_open", "Folder Open", "folder_open", "folder-open"),
 	IconSource("globe", "language", "Globe", "globe", "globe"),
 	IconSource("hand", "back_hand", "Hand Right", "hand_right", "hand"),
+	IconSource("image", "image:fill1", "Image", "image", "image"),
 	IconSource("info", "info", "Info", "info", "info"),
 	IconSource("lock", "lock", "Lock Closed", "lock_closed", "lock"),
 	IconSource("megaphone", "campaign", "Megaphone", "megaphone", "megaphone"),
 	IconSource("more_vertical", "more_vert", "More Vertical", "more_vertical", "ellipsis-vertical"),
 	IconSource("moon", "dark_mode", "Weather Moon", "weather_moon", "moon"),
+	IconSource("palette", "palette", "Color", "color", "palette"),
 	IconSource("qr_code", "qr_code_scanner", "QR Code", "qr_code", "qr-code"),
 	IconSource("radio", "cell_tower", "Cellular Data 1", "cellular_data_1", "radio-tower"),
+	IconSource("refresh", "refresh", "Arrow Clockwise", "arrow_clockwise", "rotate-cw"),
+	IconSource("router", "router", "Router", "router", "router"),
 	IconSource("scan", "document_scanner", "Scan Type", "scan_type", "scan-line"),
 	IconSource("send", "send", "Send", "send", "send"),
 	IconSource("share", "share", "Share", "share", "share-2"),
 	IconSource("sparkles", "auto_awesome", "Sparkle", "sparkle", "sparkles"),
 	IconSource("settings", "settings", "Settings", "settings", "settings"),
+	IconSource("settings_filled", "settings:fill1", "Settings", "settings", "settings"),
 	IconSource("shield", "shield", "Shield", "shield", "shield"),
 	IconSource("shield_check", "verified_user", "Shield Checkmark", "shield_checkmark", "shield-check"),
 	IconSource("stop_circle", "stop_circle", "Stop", "stop", "circle-stop"),
@@ -70,6 +84,7 @@ ICONS = (
 	IconSource("total_storage", "data_usage", "Data Pie", "data_pie", "chart-pie"),
 	IconSource("transfers", "swap_vert", "Arrow Swap", "arrow_swap", "arrow-up-down"),
 	IconSource("transfer_data", "inventory_2", "Archive", "archive", "package"),
+	IconSource("upload", "upload", "Arrow Upload", "arrow_upload", "upload"),
 	IconSource("user", "account_circle", "Person Circle", "person_circle", "circle-user-round"),
 	IconSource("user_off", "person_off", "Person Prohibited", "person_prohibited", "user-round-x"),
 )
@@ -99,10 +114,13 @@ def write_vector(name: str, family: str, vector: ET.Element) -> None:
 
 
 def import_material(icon: IconSource) -> None:
+	# "name:fill1" selects the filled variant of a symbol.
+	symbol, _, variant = icon.material.partition(":")
+	file = f"{symbol}_{variant}" if variant else symbol
 	url = (
 		"https://raw.githubusercontent.com/google/material-design-icons/"
-		f"{MATERIAL_REVISION}/symbols/android/{icon.material}/materialsymbolsrounded/"
-		f"{icon.material}_24px.xml"
+		f"{MATERIAL_REVISION}/symbols/android/{symbol}/materialsymbolsrounded/"
+		f"{file}_24px.xml"
 	)
 	vector = ET.fromstring(fetch(url))
 	vector.attrib.pop(android_attr("tint"), None)

@@ -279,60 +279,6 @@ private fun ReceiveOutcomePanel(outcome: ReceiveOutcome, onClose: () -> Unit, on
 }
 
 @Composable
-internal fun ReceiveTransferRow(
-	transfer: Transfer,
-	progress: com.vnidrop.app.ui.state.TransferProgress?,
-	onDelete: () -> Unit,
-	onOpen: (() -> Unit)? = null,
-) {
-	val terminal = transfer.status.isTerminalReceiveHistory()
-	if (LocalUiPlatform.current == UiPlatform.Android) {
-		var expanded by remember { mutableStateOf(false) }
-		AndroidTransferRow(
-			transfer = transfer,
-			name = transfer.transferName ?: stringResource(Res.string.receive_unknown_transfer),
-			progress = progress.takeIf { transfer.status == TransferStatus.Receiving },
-			onClick = onOpen,
-			trailing = if (terminal) ({ Box {
-				IconButton(onClick = { expanded = true }) { PlatformIcon(AppIcon.MoreVertical, stringResource(Res.string.button_more_actions)) }
-				DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-					DropdownMenuItem(text = { Text(stringResource(Res.string.receive_delete_history_item)) }, onClick = { expanded = false; onDelete() })
-				}
-			} }) else null,
-		)
-		return
-	}
-	val usesDesktopMenu = LocalUiPlatform.current.isDesktop
-	val contextMenuItems = if (usesDesktopMenu && terminal) {
-		listOf(AppContextMenuItem(stringResource(Res.string.receive_delete_history_item), onDelete))
-	} else {
-		emptyList()
-	}
-	PlatformContextMenu(contextMenuItems) {
-		Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), color = LocalVniDropColors.current.backgroundSurface200) {
-			Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-			Box(Modifier.size(44.dp).background(LocalVniDropColors.current.backgroundSurface300, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-				PlatformIcon(AppIcon.File, null, tint = LocalVniDropColors.current.foregroundLighter)
-			}
-			Spacer(Modifier.width(12.dp))
-			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-				Text(transfer.transferName ?: stringResource(Res.string.receive_unknown_transfer), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-				Text("${formatBytes(transfer.totalSize)} · ${displayNameForStatus(transfer.status)}", color = LocalVniDropColors.current.foregroundLighter, style = MaterialTheme.typography.bodySmall)
-				if (transfer.status == TransferStatus.Receiving && progress != null) {
-					ProgressRow(label = progress.label, progress = progress.progress, detail = progress.detail)
-				}
-			}
-			if (terminal && !usesDesktopMenu) {
-				IconButton(onClick = onDelete) {
-					PlatformIcon(AppIcon.Delete, stringResource(Res.string.receive_delete_history_item), tint = LocalVniDropColors.current.destructiveDefault)
-				}
-			}
-			}
-		}
-	}
-}
-
-@Composable
 private fun ReceiveHistoryDeletePanel(
 	clearAll: Boolean,
 	transferName: String?,

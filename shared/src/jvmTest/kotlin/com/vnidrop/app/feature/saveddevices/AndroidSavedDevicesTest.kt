@@ -140,7 +140,7 @@ class AndroidSavedDevicesTest {
 			Android {
 				TransfersHome(
 					transfers = emptyList(), events = emptyList(), transferThumbnails = emptyMap(), receiversByTransfer = emptyMap(),
-					listState = rememberLazyListState(), onSend = {}, onReceive = {}, onOpenSentTransfer = {}, onShareSentTransfer = {},
+					listState = rememberLazyListState(), onSendFiles = {}, onSendFolder = {}, onReceive = {}, onScanQrCode = {}, onOpenInvitation = {}, onOpenSentTransfer = {}, onShareSentTransfer = {},
 					onStopSharing = {}, onDeleteSentTransfer = {}, onDeleteReceivedTransfer = {},
 					interruptedTransfers = interrupted.value,
 					onInterruptedDetails = { calls += "details:$it" },

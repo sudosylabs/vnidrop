@@ -398,8 +398,11 @@
     <string name="transfer_interrupted_body">«%1$s» se interrumpió en %2$s de %3$s. Continuará cuando ambos dispositivos vuelvan a estar conectados.</string>
     <string name="button_details">Detalles</string>
     <string name="send_more_count">+ %1$d más</string>
+    <string name="field_name">Nombre</string>
+    <string name="drop_target_title">Suelta para crear una transferencia</string>
     <string name="button_open_invitation">Abrir invitación</string>
     <string name="button_send_files">Enviar archivos</string>
+    <string name="button_send_folder">Enviar carpeta</string>
     <string name="send_menu_files_description">Elige uno o varios de cualquier carpeta o aplicación</string>
     <string name="send_menu_folder_description">Mantiene la estructura de carpetas</string>
     <string name="send_menu_saved_device">Enviar a un dispositivo guardado</string>
@@ -421,6 +424,7 @@
     <string name="receive_name_hint">El remitente ve este nombre y aprueba la solicitud.</string>
     <string name="receive_no_overwrite_hint">Los archivos existentes nunca se reemplazan.</string>
     <string name="receive_saving_to">Guardando en</string>
+    <string name="field_save_to">Guardar en</string>
     <string name="folder_unwritable_hint">No se puede escribir en esta carpeta. Elige otra carpeta para continuar.</string>
     <string name="transfer_time_remaining">Quedan %1$s</string>
     <string name="transfer_rate_per_second">%1$s/s</string>
@@ -440,6 +444,7 @@
     <string name="receive_tip_keep_open">Mantén VniDrop abierto en ambos dispositivos.</string>
     <string name="receive_tip_matching_network">Ambos dispositivos necesitan los mismos ajustes de red (Ajustes › Red).</string>
     <string name="receive_tip_nothing_overwritten">No se reemplazaron los archivos existentes.</string>
+    <string name="button_try_again">Volver a intentarlo</string>
     <string name="startup_failed_title">VniDrop no pudo iniciarse</string>
     <string name="startup_socket_hint">Cierra otras aplicaciones que usen la red e inténtalo de nuevo.</string>
     <string name="saved_devices_empty_approval_note">Los dispositivos guardados siguen pidiendo permiso antes de cada transferencia.</string>
@@ -447,7 +452,11 @@
     <string name="saved_devices_waiting_approval_count">%1$d esperando aprobación</string>
     <string name="button_copy">Copiar</string>
     <string name="network_this_device_id">ID de este dispositivo</string>
-    <string name="settings_group_appearance_alerts">Apariencia y alertas</string>
+    <string name="settings_group_this_device">Este dispositivo</string>
+    <string name="settings_group_connection">Conexión</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="appearance_system_colors_off">Desactivado: colores de VniDrop</string>
+    <string name="appearance_system_colors_on">Activado: colores del fondo de pantalla</string>
     <string name="settings_display_name_description">Se muestra a los dispositivos a los que envías</string>
     <string name="notifications_topics_title">Se te avisará de</string>
     <string name="notifications_topic_requests">Solicitudes de recepción que necesitan tu aprobación</string>
@@ -460,9 +469,9 @@
     <string name="storage_usage_accessibility">Archivos recibidos %1$s, datos de transferencia %2$s, archivos temporales %3$s</string>
     <string name="storage_free_up_action">Liberar</string>
     <string name="button_delete">Eliminar</string>
-    <string name="bug_report_row_description">Los registros se anonimizan antes de enviarse</string>
     <string name="about_version_license">Versión %1$s · %2$s</string>
     <string name="pairing_allow_context">%1$s terminó de recibir «%2$s» y ofreció recordar este dispositivo.</string>
+    <string name="approval_sheet_warning">Aprueba solo los dispositivos que esperas. Podrán descargar todos los archivos de esta transferencia.</string>
     <string name="approval_scope_note">Al aprobar, este dispositivo solo tendrá acceso a esta transferencia.</string>
     <string name="notifications_progress_receiving_title">Recibiendo «%1$s»</string>
     <string name="notifications_progress_sending_title">Enviando «%1$s»</string>
@@ -471,6 +480,21 @@
     <string name="notifications_request_body">«%1$s» espera tu aprobación.</string>
     <string name="android_notification_channel_progress">Progreso de transferencias</string>
     <string name="share_target_label">Enviar con VniDrop</string>
+    <string name="transfers_section_in_progress">En curso</string>
+    <string name="transfers_section_recent">Recientes</string>
+    <string name="transfers_empty_body">Envía archivos desde este dispositivo o abre una invitación para recibirlos.</string>
+    <string name="invitation_scan_hint">Escanéalo con VniDrop en el otro dispositivo</string>
+    <string name="button_save_invitation_file">Guardar archivo de invitación</string>
+    <string name="transfer_no_requests_yet">Nadie lo ha pedido todavía</string>
+    <string name="access_section_title">Quién puede recibirlo</string>
+    <string name="access_ask_first">Preguntar antes</string>
+    <string name="access_anyone">Cualquiera</string>
+    <string name="progress_waiting_receivers">Esperando destinatarios</string>
+    <string name="progress_waiting_receivers_hint">Comparte la invitación. Cada destinatario te lo pedirá antes.</string>
+    <string name="button_create">Crear</string>
+    <string name="button_add_files">Añadir archivos</string>
+    <string name="button_remove">Quitar</string>
+    <string name="transfer_sent_to">Enviado a %1$s</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d archivo</item>
         <item quantity="other">%1$d archivos</item>
@@ -486,5 +510,9 @@
     <plurals name="saved_devices_interrupted_count">
         <item quantity="one">%1$d interrumpida</item>
         <item quantity="other">%1$d interrumpidas</item>
+    </plurals>
+    <plurals name="transfer_sent_to_count">
+        <item quantity="one">Enviado a %1$d dispositivo</item>
+        <item quantity="other">Enviado a %1$d dispositivos</item>
     </plurals>
 </resources>

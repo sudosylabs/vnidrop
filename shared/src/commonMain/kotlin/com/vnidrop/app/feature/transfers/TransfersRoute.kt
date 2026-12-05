@@ -9,6 +9,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vnidrop.app.core.SavedDeviceModel
 import com.vnidrop.app.feature.saveddevices.SavedDeviceTransferItem
+import com.vnidrop.app.feature.receive.ReceiveMethod
 import com.vnidrop.app.feature.receive.ReceiveOverlays
 import com.vnidrop.app.feature.receive.ReceiveViewModel
 import com.vnidrop.app.feature.receive.rememberReceiveInvitationActions
@@ -45,6 +46,19 @@ internal fun TransfersRoute(
 	val invitationActions = rememberReceiveInvitationActions()
 	DisposableEffect(invitationActions) { onDispose(invitationActions::cancel) }
 
+	LaunchedEffect(receiveState.pendingMethod) {
+		val method = receiveState.pendingMethod ?: return@LaunchedEffect
+		receiveViewModel.consumePendingMethod()
+		val onResult: (Result<String>) -> Unit = { receiveViewModel.onInvitationResult(method, it) }
+		when (method) {
+			ReceiveMethod.QrCode -> invitationActions.scanQrCode(
+				onOpenFileInstead = { invitationActions.pickInvitation { receiveViewModel.onInvitationResult(ReceiveMethod.InvitationFile, it) } },
+				onResult = onResult,
+			)
+			ReceiveMethod.InvitationFile -> invitationActions.pickInvitation(onResult)
+		}
+	}
+
 	LaunchedEffect(sendViewModel) {
 		sendViewModel.effectFlow.collect { effect ->
 			when (effect) {
@@ -65,13 +79,20 @@ internal fun TransfersRoute(
 				transferThumbnails = sendState.transferThumbnails,
 				receiversByTransfer = sendState.receiversByTransfer,
 				listState = listState,
-				onSend = sendViewModel::openSendMenu,
-				onReceive = receiveViewModel::openAcquisition,
-				onOpenSentTransfer = sendViewModel::openTransfer,
-				onShareSentTransfer = { transferId ->
-					sendViewModel.openTransfer(transferId)
-					sendViewModel.openShare()
+				onSendFiles = {
+					draftViewModel.openInvitation(defaultSenderName)
+					draftViewModel.chooseFiles()
 				},
+				onSendFolder = {
+					draftViewModel.openInvitation(defaultSenderName)
+					draftViewModel.chooseFolder()
+				},
+				onReceive = receiveViewModel::openAcquisition,
+				onScanQrCode = { receiveViewModel.startAcquisition(ReceiveMethod.QrCode) },
+				onOpenInvitation = { receiveViewModel.startAcquisition(ReceiveMethod.InvitationFile) },
+				onOpenSentTransfer = sendViewModel::openTransfer,
+				// The transfer page carries the invitation, so sharing opens it.
+				onShareSentTransfer = sendViewModel::openTransfer,
 				onStopSharing = sendViewModel::requestStopSharing,
 				onDeleteSentTransfer = { sendViewModel.requestDeleteTransfer(it) },
 				onDeleteReceivedTransfer = receiveViewModel::requestDeleteHistoryItem,
@@ -94,6 +115,7 @@ internal fun TransfersRoute(
 		onRequestDelete = { sendViewModel.requestDeleteTransfer() },
 		onDismissDelete = sendViewModel::dismissDeleteTransfer,
 		onConfirmDelete = sendViewModel::confirmDeleteTransfer,
+		onAccessPolicyChange = sendViewModel::setAccessPolicy,
 	)
 	if (sendState.isSendMenuOpen) {
 		SendMenuSheet(

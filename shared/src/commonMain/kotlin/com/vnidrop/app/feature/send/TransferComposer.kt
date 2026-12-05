@@ -82,7 +82,7 @@ internal fun TransferComposer(
 	snackbarHost: @Composable () -> Unit = {},
 ) {
 	if (LocalUiPlatform.current == UiPlatform.Android) {
-		AndroidTransferComposer(coreInitialized, state, onSelectFile, onSelectFolder, onRemoveFile, onTransferNameChanged, onSenderNameChanged, onAccessPolicyChanged, onSubmit, onDismiss, snackbarHost)
+		AndroidTransferComposer(coreInitialized, state, onSelectFile, onSelectFolder, onRemoveFile, onTransferNameChanged, onAccessPolicyChanged, onSubmit, onDismiss, snackbarHost)
 		return
 	}
 	Column(

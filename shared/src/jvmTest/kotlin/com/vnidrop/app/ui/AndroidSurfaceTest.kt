@@ -18,7 +18,10 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.core.CoreState
+import com.vnidrop.app.core.TicketInspectionModel
+import com.vnidrop.app.core.TransferMetadataModel
 import com.vnidrop.app.feature.receive.AndroidReceiveAcquisition
+import com.vnidrop.app.feature.receive.ReceiveAcquisitionCallbacks
 import com.vnidrop.app.feature.receive.ReceiveInvitationActions
 import com.vnidrop.app.feature.receive.ReceiveMethodAvailability
 import com.vnidrop.app.feature.receive.ReceiveState
@@ -26,6 +29,7 @@ import com.vnidrop.app.feature.send.AndroidTransferComposer
 import com.vnidrop.app.feature.send.TransferDraftDestination
 import com.vnidrop.app.feature.send.TransferDraftState
 import com.vnidrop.app.ui.platform.LocalUiPlatform
+import com.vnidrop.app.ui.state.WindowClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -45,8 +49,7 @@ class AndroidSurfaceTest {
 				MaterialTheme(colorScheme = scheme) {
 					Box(Modifier.size(360.dp, 700.dp)) {
 						if (receive.value) AndroidReceiveAcquisition(
-							CoreState(), ReceiveState(), invitations, onDismiss = {}, onNameChanged = {},
-							onResult = { _, _ -> }, onReceive = {}, onCancelReceive = {}, messages = null,
+							CoreState(), reviewing, WindowClass.Phone, invitations, noReceiveCallbacks, messages = null,
 						) else AndroidTransferComposer(
 							coreInitialized = true,
 							state = TransferDraftState(destination = TransferDraftDestination.Invitation),
@@ -68,6 +71,17 @@ class AndroidSurfaceTest {
 			}
 		}
 	}
+
+	private val reviewing = ReceiveState(
+		isAcquisitionOpen = true,
+		ticket = "ticket",
+		inspection = TicketInspectionModel("collection", TransferMetadataModel(1u, "Photos", null, "hash", 1u, 10u)),
+	)
+
+	private val noReceiveCallbacks = ReceiveAcquisitionCallbacks(
+		onDismiss = {}, onHide = {}, onNameChanged = {}, onResult = { _, _ -> }, onReceive = {}, onCancelReceive = {},
+		onChangeFolder = null, onClearOutcome = {}, onRetry = {}, onRevealFolder = {},
+	)
 
 	private val invitations = object : ReceiveInvitationActions {
 		override val fileAvailability = ReceiveMethodAvailability.Available

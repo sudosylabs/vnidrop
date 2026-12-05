@@ -203,8 +203,8 @@ impl App {
         let split: adw::NavigationSplitView = builder.object("split").unwrap();
         let sidebar: adw::Sidebar = builder.object("sidebar").unwrap();
         for (id, key) in [
-            ("receive_content", "linux_receive_ellipsis"),
-            ("send_content", "linux_send_files_ellipsis"),
+            ("header_receive_content", "linux_receive_ellipsis"),
+            ("header_send_content", "linux_send_files_ellipsis"),
         ] {
             builder
                 .object::<adw::ButtonContent>(id)
@@ -216,7 +216,7 @@ impl App {
         breakpoint.add_setter(&split, "collapsed", Some(&true.to_value()));
         breakpoint.add_setter(&sidebar, "mode", Some(&adw::SidebarMode::Page.to_value()));
         // Narrow header bars keep the icons; the buttons keep their accessible names.
-        for id in ["receive_content", "send_content"] {
+        for id in ["header_receive_content", "header_send_content"] {
             breakpoint.add_setter(
                 &builder.object::<adw::ButtonContent>(id).unwrap(),
                 "label",
@@ -233,7 +233,7 @@ impl App {
             sidebar,
             content_nav: builder.object("content_nav").unwrap(),
             navigation: RefCell::new(None),
-            transfer_list: builder.object("transfer_list").unwrap(),
+            transfer_list: builder.object("home_transfer_list").unwrap(),
             details: builder.object("details").unwrap(),
             toasts: builder.object("toasts").unwrap(),
             builder,

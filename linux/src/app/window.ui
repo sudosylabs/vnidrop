@@ -82,7 +82,7 @@
                         <child type="top"><object class="AdwHeaderBar">
                           <child type="start"><object class="GtkButton" id="receive">
                             <property name="action-name">app.open</property>
-                            <property name="child"><object class="AdwButtonContent" id="receive_content">
+                            <property name="child"><object class="AdwButtonContent" id="header_receive_content">
                               <property name="icon-name">folder-download-symbolic</property>
                               <property name="can-shrink">true</property>
                             </object></property>
@@ -90,7 +90,7 @@
                           </object></child>
                           <child type="end"><object class="GtkButton" id="send">
                             <property name="action-name">app.send</property>
-                            <property name="child"><object class="AdwButtonContent" id="send_content">
+                            <property name="child"><object class="AdwButtonContent" id="header_send_content">
                               <property name="icon-name">document-send-symbolic</property>
                               <property name="can-shrink">true</property>
                             </object></property>
@@ -108,7 +108,7 @@
                               <property name="hscrollbar-policy">never</property>
                               <property name="child"><object class="AdwClamp">
                                 <property name="maximum-size">640</property>
-                                <property name="child"><object class="GtkBox" id="transfer_list">
+                                <property name="child"><object class="GtkBox" id="home_transfer_list">
                                   <property name="orientation">vertical</property>
                                   <property name="margin-start">12</property><property name="margin-end">12</property>
                                   <property name="margin-top">12</property><property name="margin-bottom">32</property>

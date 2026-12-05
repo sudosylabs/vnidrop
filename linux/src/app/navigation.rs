@@ -10,7 +10,10 @@ use super::App;
 impl App {
     pub(super) fn show_transfers(self: &Rc<Self>) {
         self.clear_review_highlight();
-        self.showing_devices.set(false);
+        // The content pane may show a device; force the transfer page to rebuild its header.
+        if self.showing_devices.replace(false) {
+            self.detail_fingerprint.borrow_mut().clear();
+        }
         self.render();
     }
 

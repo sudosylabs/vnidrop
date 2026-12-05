@@ -41,6 +41,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vnidrop.app.core.TargetedTransferStateModel
+import com.vnidrop.app.core.rememberReceiveFolderPicker
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vnidrop.app.core.rememberPickedShareSourceAdapter
 import com.vnidrop.app.feature.app.AppGraphViewModel
@@ -168,6 +170,7 @@ fun App(
 	val approvalState by graph.approvalCoordinator.state.collectAsStateWithLifecycle()
 	val savedDevicesState by savedDevicesViewModel.state.collectAsStateWithLifecycle()
 	val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
+	val receiveFolderPicker = rememberReceiveFolderPicker(settingsViewModel::onReceiveFolderPicked, settingsViewModel::onReceiveFolderPickFailed)
 	val username by graph.preferencesRepository.preferences
 		.map { it.username }
 		.collectAsStateWithLifecycle(initialValue = dependencies.environment.defaultUsername)
@@ -252,6 +255,12 @@ fun App(
 								messages = graph.messages,
 								savedDevices = savedDevicesState.savedDevices,
 								onSendToDevice = { device -> targetedDraftViewModel.openTargeted(device, unnamedDeviceName) },
+								onChangeReceiveFolder = if (settingsState.supportsCustomReceiveFolders) receiveFolderPicker::pickFolder else null,
+								interruptedTransfers = savedDevicesState.targetedTransfers.filter { it.state == TargetedTransferStateModel.Interrupted },
+								onInterruptedDetails = { peer ->
+									savedDevicesViewModel.showDevice(peer)
+									appViewModel.selectDestination(AppDestination.SavedDevices)
+								},
 								onTransferCreated = { creation ->
 									if (creation.awaitsRemoteApproval) settingsViewModel.promptForBackgroundNotifications()
 								},

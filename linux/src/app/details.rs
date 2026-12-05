@@ -3,15 +3,10 @@ use vnidrop_gnome::presentation::{InvitationDirection, InvitationStatus, Receive
 use std::rc::Rc;
 
 use adw::prelude::*;
-use gtk::{gio, glib};
+use gtk::glib;
 use vnidrop_gnome::{presentation, progress};
 
-use super::{
-    dialogs::{self, fact},
-    i18n::text,
-    widgets::ProgressView,
-    App,
-};
+use super::{dialogs, i18n::text, App};
 
 impl App {
     pub(super) fn render(self: &Rc<Self>) {
@@ -50,18 +45,29 @@ impl App {
         if let Some(history) = self.targeted_history.borrow().as_ref() {
             history.render(self);
         }
-        let devices = self.devices.borrow().clone();
-        if let Some(devices) = devices {
-            devices.render(self);
-        }
         self.object::<gtk::Stack>("root")
-            .set_visible_child_name(if self.showing_devices.get() {
+            .set_visible_child_name("main");
+        self.render_sidebar(snapshot);
+        let devices = self
+            .devices
+            .borrow()
+            .clone()
+            .filter(|_| self.showing_devices.get());
+        self.object::<gtk::Stack>("content_stack")
+            .set_visible_child_name(if devices.is_some() {
                 "devices"
             } else {
-                "main"
+                "transfer"
             });
-        self.render_sidebar(snapshot);
-        self.render_details();
+        if let Some(devices) = devices {
+            self.object::<adw::Banner>("failure_banner")
+                .set_revealed(false);
+            devices.render(self);
+        } else {
+            self.object::<gtk::Button>("manage_device")
+                .set_visible(false);
+            self.render_details();
+        }
         let qr = self.qr.borrow().clone();
         if let Some(qr) = qr {
             qr.refresh(snapshot);
@@ -152,6 +158,24 @@ impl App {
         while let Some(child) = self.details.first_child() {
             self.details.remove(&child);
         }
+        self.object::<adw::Banner>("failure_banner")
+            .set_revealed(false);
+        self.banner_ticket.take();
+        let title = self.object::<adw::WindowTitle>("detail_title");
+        title.set_title(&match transfer {
+            Some(transfer) => transfer
+                .transfer_name
+                .clone()
+                .unwrap_or_else(|| text("receive_unknown_transfer")),
+            None => text("transfer_details_title"),
+        });
+        title.set_subtitle(&transfer.map_or_else(String::new, |transfer| {
+            text(if transfer.role == InvitationDirection::Send {
+                "linux_outgoing"
+            } else {
+                "linux_incoming"
+            })
+        }));
         let Some(transfer) = transfer else {
             let (title, body) = if *self.detail_fingerprint.borrow() == "drop" {
                 ("linux_drop_title", "linux_drop_hint")
@@ -168,7 +192,6 @@ impl App {
             );
             return;
         };
-        let id = transfer.transfer_id;
         if transfer.role == InvitationDirection::Send {
             self.render_send_details(transfer, snapshot.as_ref().unwrap());
             if had_focus {
@@ -176,134 +199,7 @@ impl App {
             }
             return;
         }
-        if transfer.role == InvitationDirection::Receive
-            && matches!(
-                transfer.lifecycle,
-                InvitationStatus::Failed | InvitationStatus::Cancelled
-            )
-        {
-            if let Some(ticket) = transfer.ticket.clone().or_else(|| {
-                self.receive_drafts
-                    .borrow()
-                    .get(&id)
-                    .map(|d| d.ticket.clone())
-            }) {
-                let retry = super::widgets::icon_button("button_retry", "view-refresh-symbolic");
-                let weak = Rc::downgrade(self);
-                retry.connect_clicked(move |_| {
-                    if let Some(app) = weak.upgrade() {
-                        app.review_saved_invitation(ticket.clone());
-                    }
-                });
-                self.details.append(&retry);
-            }
-        }
-        let title = gtk::Label::builder()
-            .label(
-                transfer
-                    .transfer_name
-                    .as_deref()
-                    .unwrap_or(&text("receive_unknown_transfer")),
-            )
-            .wrap(true)
-            .xalign(0.0)
-            .selectable(true)
-            .build();
-        super::widgets::protect_selection(&title);
-        title.add_css_class("title-1");
-        self.details.append(&title);
-        let state = gtk::Label::builder()
-            .label(text(presentation::status_key(transfer.lifecycle)))
-            .xalign(0.0)
-            .build();
-        state.add_css_class("dim-label");
-        self.details.append(&state);
-        let live = ProgressView::new();
-        live.update(progress::for_transfer(&snapshot.as_ref().unwrap().events, transfer).as_ref());
-        self.details.append(&live.root);
-        self.detail_progress.replace(Some(live));
-        let summary = adw::PreferencesGroup::new();
-        summary.add(&fact(
-            "linux_direction",
-            &text(if transfer.role == InvitationDirection::Send {
-                "linux_outgoing"
-            } else {
-                "linux_incoming"
-            }),
-        ));
-        summary.add(&fact("metadata_files", &transfer.file_count.to_string()));
-        summary.add(&fact(
-            "metadata_size",
-            &glib::format_size(transfer.total_size),
-        ));
-        self.details.append(&summary);
-        self.append_activity(transfer);
-        let artifacts = snapshot
-            .as_ref()
-            .unwrap()
-            .artifacts
-            .iter()
-            .filter(|artifact| artifact.transfer_local_id == transfer.local_id)
-            .collect::<Vec<_>>();
-        if !artifacts.is_empty() {
-            let files = adw::PreferencesGroup::builder()
-                .title(text("storage_received_files"))
-                .build();
-            for artifact in artifacts {
-                let row = adw::ActionRow::builder()
-                    .title(glib::markup_escape_text(&artifact.relative_path))
-                    .activatable(true)
-                    .build();
-                row.add_suffix(&gtk::Image::from_icon_name("document-open-symbolic"));
-                let (content_type, _) =
-                    gio::content_type_guess(Some(&artifact.relative_path), None);
-                row.add_prefix(&gtk::Image::from_gicon(
-                    &gio::content_type_get_symbolic_icon(&content_type),
-                ));
-                let file = gio::File::for_path(&artifact.locator);
-                let reveal = gtk::Button::from_icon_name("folder-open-symbolic");
-                reveal.set_tooltip_text(Some(&text("button_show_in_files")));
-                reveal.set_valign(gtk::Align::Center);
-                let reveal_file = file.clone();
-                let weak = Rc::downgrade(self);
-                reveal.connect_clicked(move |_| {
-                    let Some(app) = weak.upgrade() else {
-                        return;
-                    };
-                    let file = reveal_file.clone();
-                    glib::spawn_future_local(async move {
-                        if gtk::FileLauncher::new(Some(&file))
-                            .open_containing_folder_future(Some(&app.window))
-                            .await
-                            .is_err()
-                        {
-                            app.error("linux_open_failed");
-                        }
-                    });
-                });
-                row.add_suffix(&reveal);
-
-                let weak = Rc::downgrade(self);
-                row.connect_activated(move |_| {
-                    let Some(app) = weak.upgrade() else {
-                        return;
-                    };
-                    let file = file.clone();
-                    glib::spawn_future_local(async move {
-                        if gtk::FileLauncher::new(Some(&file))
-                            .launch_future(Some(&app.window))
-                            .await
-                            .is_err()
-                        {
-                            app.error("linux_open_failed");
-                        }
-                    });
-                });
-                files.add(&row);
-            }
-            self.details.append(&files);
-        }
-        self.append_transfer_action(transfer);
+        self.render_receive_details(transfer, snapshot.as_ref().unwrap());
         if had_focus {
             self.details.child_focus(gtk::DirectionType::TabForward);
         }

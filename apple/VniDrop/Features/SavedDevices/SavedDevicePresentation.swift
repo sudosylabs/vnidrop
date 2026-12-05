@@ -42,23 +42,6 @@ extension TargetedTransferStateModel {
 	}
 }
 
-/// A device identity avatar. Deliberately generic: the core exposes no trustworthy
-/// hardware type, so showing a specific device silhouette would imply knowledge
-/// VniDrop does not have.
-struct DeviceAvatar: View {
-	var symbol: SFSymbol = .macbookAndIphone
-	var tint: Color = .secondary
-	var size: CGFloat = 40
-
-	var body: some View {
-		Image(systemSymbol: symbol)
-			.font(.system(size: size * 0.45))
-			.foregroundStyle(tint)
-			.frame(width: size, height: size)
-			.background(.quaternary, in: RoundedRectangle(cornerRadius: size * 0.225))
-	}
-}
-
 /// The endpoint ID, shown as secondary diagnostic detail. Truncated in the middle
 /// so both ends stay recognizable, and never used as a device's name.
 struct EndpointIdLabel: View {

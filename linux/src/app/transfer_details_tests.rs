@@ -267,6 +267,107 @@ pub(super) fn send_details_layout(app: &Rc<App>) {
     capture(&app.window, "send-details");
 }
 
+/// Renders injected receive rows so each lifecycle is checked without a second device.
+pub(super) fn receive_details_layout(app: &Rc<App>) {
+    let stored = |status: &str| -> vnidrop_gnome::presentation::InvitationTransfer {
+        vnidrop::StoredTransfer {
+            local_id: "layout-receive".into(),
+            transfer_id: 4242,
+            peer_id: None,
+            direction: "receive".into(),
+            status: status.into(),
+            transfer_name: Some("Field notes".into()),
+            content_hash: None,
+            ticket: Some("layout-ticket".into()),
+            file_count: 1,
+            total_size: 2048,
+            access_mode: vnidrop::TransferAccessMode::ApprovalRequired,
+            created_at: 1_000,
+            updated_at: 93_400,
+        }
+        .into()
+    };
+    let show = |status: &str| {
+        {
+            let mut snapshot = app.snapshot.borrow_mut();
+            let snapshot = snapshot.as_mut().unwrap();
+            snapshot.transfers.retain(|t| t.transfer_id != 4242);
+            snapshot.transfers.push(stored(status));
+            snapshot
+                .artifacts
+                .retain(|a| a.transfer_local_id != "layout-receive");
+            snapshot.artifacts.push(vnidrop::ReceivedArtifact {
+                id: "layout-artifact".into(),
+                transfer_local_id: "layout-receive".into(),
+                protocol_transfer_id: 4242,
+                relative_path: "Field notes/a.txt".into(),
+                locator_kind: vnidrop::ReceivedLocatorKind::FilesystemPath,
+                locator: "/srv/received/Field notes/a.txt".into(),
+                logical_size: 2048,
+                published_at: 93_400,
+            });
+        }
+        app.selected.replace(Some((4242, "receive".into())));
+        app.render_details();
+        let mut found = Vec::new();
+        labels(app.details.upcast_ref(), &mut found);
+        found
+    };
+
+    let found = show("done");
+    assert!(
+        found.contains(&std::format!("✓ {}", text("status_received"))),
+        "a finished receive shows its glyph and word: {found:?}"
+    );
+    assert!(found.contains(&text("transfer_finished_in").replace("{duration}", "1 min 32 s")));
+    for step in vnidrop_gnome::receiving::STEPS {
+        assert!(
+            action_row(&app.details, &text(step)).is_some(),
+            "{step} step"
+        );
+    }
+    let open = button(&app.details, &|b| {
+        b.label().as_deref() == Some(&text("linux_open_folder"))
+    })
+    .unwrap();
+    assert!(open.is_sensitive());
+    assert!(action_row(&app.details, "/srv/received").is_some());
+    let title = app.object::<adw::WindowTitle>("detail_title");
+    assert_eq!(title.title(), "Field notes");
+    assert_eq!(title.subtitle(), text("linux_incoming"));
+    let banner = app.object::<adw::Banner>("failure_banner");
+    assert!(!banner.is_revealed());
+    capture(&app.window, "receive-done");
+
+    let found = show("failed");
+    assert!(found.contains(&std::format!("✕ {}", text("status_failed"))));
+    assert!(banner.is_revealed(), "a failed receive offers Try Again");
+    assert_eq!(banner.title(), text("notifications_receive_failed_title"));
+    assert_eq!(app.banner_ticket.borrow().as_deref(), Some("layout-ticket"));
+    assert!(!button(&app.details, &|b| {
+        b.label().as_deref() == Some(&text("linux_open_folder"))
+    })
+    .unwrap()
+    .is_sensitive());
+    capture(&app.window, "receive-failed");
+
+    {
+        let mut snapshot = app.snapshot.borrow_mut();
+        let snapshot = snapshot.as_mut().unwrap();
+        snapshot.transfers.retain(|t| t.transfer_id != 4242);
+        snapshot
+            .artifacts
+            .retain(|a| a.transfer_local_id != "layout-receive");
+    }
+    app.selected.replace(None);
+    app.render_details();
+    assert!(
+        !banner.is_revealed(),
+        "leaving a failed receive hides its banner"
+    );
+    assert!(app.banner_ticket.borrow().is_none());
+}
+
 pub(super) fn qr_dialog_layout(app: &Rc<App>) {
     let dialog = app.window.visible_dialog().unwrap();
     assert_eq!(dialog.title(), text("linux_scan_to_receive"));

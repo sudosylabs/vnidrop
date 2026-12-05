@@ -46,5 +46,6 @@ internal fun SavedDevicesRoute(
 		onSaveLabel = viewModel::saveLabel,
 		onClearLabel = viewModel::clearLabel,
 		onDismissLabel = viewModel::dismissLabelEditor,
+		onDeviceShown = viewModel::onDeviceShown,
 	)
 }

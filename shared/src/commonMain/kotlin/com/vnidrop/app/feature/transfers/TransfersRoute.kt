@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vnidrop.app.core.SavedDeviceModel
+import com.vnidrop.app.feature.saveddevices.SavedDeviceTransferItem
 import com.vnidrop.app.feature.receive.ReceiveOverlays
 import com.vnidrop.app.feature.receive.ReceiveViewModel
 import com.vnidrop.app.feature.receive.rememberReceiveInvitationActions
@@ -31,6 +32,9 @@ internal fun TransfersRoute(
 	messages: UiMessageController,
 	savedDevices: List<SavedDeviceModel>,
 	onSendToDevice: (SavedDeviceModel) -> Unit,
+	onChangeReceiveFolder: (() -> Unit)?,
+	interruptedTransfers: List<SavedDeviceTransferItem>,
+	onInterruptedDetails: (String) -> Unit,
 	onTransferCreated: (TransferDraftCreation) -> Unit,
 ) {
 	val sendState by sendViewModel.state.collectAsStateWithLifecycle()
@@ -71,6 +75,10 @@ internal fun TransfersRoute(
 				onStopSharing = sendViewModel::requestStopSharing,
 				onDeleteSentTransfer = { sendViewModel.requestDeleteTransfer(it) },
 				onDeleteReceivedTransfer = receiveViewModel::requestDeleteHistoryItem,
+				activeReceiveTransferId = receiveState.activeReceiveTransferId,
+				onOpenReceive = receiveViewModel::openAcquisition,
+				interruptedTransfers = interruptedTransfers,
+				onInterruptedDetails = onInterruptedDetails,
 			)
 		},
 		onStopSharing = sendViewModel::requestStopSharing,
@@ -124,6 +132,11 @@ internal fun TransfersRoute(
 		onCancelReceive = receiveViewModel::cancelActiveReceive,
 		onDismissHistoryDelete = receiveViewModel::dismissHistoryDelete,
 		onConfirmHistoryDelete = receiveViewModel::confirmHistoryDelete,
+		onHideAcquisition = receiveViewModel::hideAcquisition,
+		onClearOutcome = receiveViewModel::clearOutcome,
+		onRetryReceive = receiveViewModel::retryReceive,
+		onRevealReceivedFolder = receiveViewModel::revealReceivedFolder,
+		onChangeReceiveFolder = onChangeReceiveFolder,
 	)
 	TransferDraftHost(draftViewModel, windowClass, messages) { creation ->
 		sendViewModel.onDraftCreated(creation)

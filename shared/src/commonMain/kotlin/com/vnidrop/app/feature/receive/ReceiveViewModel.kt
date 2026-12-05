@@ -43,6 +43,19 @@ sealed interface ReceiveHistoryDeleteTarget {
 	data object All : ReceiveHistoryDeleteTarget
 }
 
+/** How the last invitation or receive ended, shown as its own page while acquisition is open. */
+sealed interface ReceiveOutcome {
+	data class Received(
+		val transferName: String,
+		val fileCount: ULong,
+		val totalSize: ULong,
+		val folder: ReceiveFolder,
+		val canRevealFolder: Boolean,
+	) : ReceiveOutcome
+	data class DownloadFailed(val message: UiText, val canRetry: Boolean) : ReceiveOutcome
+	data class InvitationUnusable(val message: UiText, val method: ReceiveMethod) : ReceiveOutcome
+}
+
 data class ReceiveState(
 	val isAcquisitionOpen: Boolean = false,
 	val ticket: String = "",
@@ -59,6 +72,7 @@ data class ReceiveState(
 	val lastReceiveError: UiText? = null,
 	val historyDeleteTarget: ReceiveHistoryDeleteTarget? = null,
 	val isDeletingHistory: Boolean = false,
+	val outcome: ReceiveOutcome? = null,
 ) {
 	fun canReceive(coreInitialized: Boolean): Boolean =
 		coreInitialized && ticket.isNotBlank() && inspection != null &&
@@ -138,6 +152,26 @@ class ReceiveViewModel(
 	fun dismissAcquisition() {
 		if (!_state.value.isReceiving && !_state.value.isInspecting) resetAcquisition()
 	}
+
+	/** Leaves an active receive running in the background; the home list reopens it. */
+	fun hideAcquisition() {
+		if (_state.value.isReceiving) _state.update { it.copy(isAcquisitionOpen = false) }
+	}
+
+	/** Returns from an outcome page to choosing an invitation, keeping the sheet open. */
+	fun clearOutcome() = _state.update { it.copy(outcome = null) }
+
+	fun retryReceive() {
+		val failed = _state.value.outcome as? ReceiveOutcome.DownloadFailed ?: return
+		if (!failed.canRetry) return
+		_state.update { it.copy(outcome = null) }
+		receive()
+	}
+
+	fun revealReceivedFolder() {
+		val received = _state.value.outcome as? ReceiveOutcome.Received ?: return
+		revealReceiveFolder(received.folder)
+	}
 	fun setReceiverName(value: String) = _state.update { it.copy(receiverName = value) }
 	fun requestDeleteHistoryItem(transferId: ULong) {
 		val canDelete = coreState.value.transfers.any { transfer ->
@@ -210,8 +244,25 @@ class ReceiveViewModel(
 			}
 			result.fold(
 				onSuccess = {
+					val showPage = _state.value.isAcquisitionOpen
 					resetAcquisition()
 					val canRevealFolder = fileSystemService.canRevealReceiveFolder(folder)
+					val metadata = current.inspection.metadata
+					if (showPage) {
+						_state.update {
+							it.copy(
+								isAcquisitionOpen = true,
+								outcome = ReceiveOutcome.Received(
+									transferName = metadata.transferName,
+									fileCount = metadata.fileCount,
+									totalSize = metadata.totalSize,
+									folder = folder,
+									canRevealFolder = canRevealFolder,
+								),
+							)
+						}
+						return@fold
+					}
 					messages.tryShow(
 						UiMessage(
 							text = UiText.Resource(Res.string.receive_completed),
@@ -237,13 +288,16 @@ class ReceiveViewModel(
 						return@fold
 					}
 					val uiText = error.toUiText()
+					val showPage = _state.value.isAcquisitionOpen
 					_state.update {
 						it.copy(
 							isReceiving = false,
 							activeReceiveTransferId = null,
 							lastReceiveError = uiText,
+							outcome = if (showPage) ReceiveOutcome.DownloadFailed(uiText, error.canRetryWithoutChangingInput()) else it.outcome,
 						)
 					}
+					if (showPage) return@fold
 					messages.tryShow(
 						UiMessage(
 							text = uiText,
@@ -326,13 +380,21 @@ class ReceiveViewModel(
 					method = method,
 					inspection = null,
 					isInspecting = true,
+					outcome = null,
 				)
 			}
 			repository.inspectTicket(ticket).fold(
 				onSuccess = { inspection -> _state.update { it.copy(inspection = inspection, isInspecting = false) } },
 				onFailure = { error ->
-					_state.update { it.copy(ticket = "", method = null, inspection = null, isInspecting = false) }
-					messages.error(error)
+					_state.update {
+						it.copy(
+							ticket = "",
+							method = null,
+							inspection = null,
+							isInspecting = false,
+							outcome = ReceiveOutcome.InvitationUnusable(error.toUiText(), method),
+						)
+					}
 				},
 			)
 		}
@@ -348,6 +410,7 @@ class ReceiveViewModel(
 			isReceiving = false,
 			activeReceiveTransferId = null,
 			lastReceiveError = null,
+			outcome = null,
 		)
 	}
 }

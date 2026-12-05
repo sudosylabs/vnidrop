@@ -3,12 +3,14 @@ import SwiftUI
 
 /// The screen people return to: what is running now, then earlier transfers in
 /// both directions. Send and Receive are its two primary actions. Wider windows
-/// show the selected outgoing transfer beside the list; phones push it.
+/// show the selected transfer's details beside the list; phones push them.
 struct TransfersScreen: View {
 	@ObservedObject var sendModel: SendModel
 	@ObservedObject var receiveModel: ReceiveModel
 	let windowClass: WindowClass
+	@ObservedObject var savedDevicesModel: SavedDevicesModel
 	let onSend: (ShareSourceKind) -> Void
+	let onSendToDevice: (String) -> Void
 	let onReceive: () -> Void
 
 	/// Outgoing transfer pending a list-level delete confirmation.
@@ -16,7 +18,8 @@ struct TransfersScreen: View {
 
 	private var sections: TransferSections { TransferSections(sendModel.coreState.transfers) }
 	private var showsDetailBeside: Bool {
-		windowClass != .phone && sendModel.state.selectedTransferId != nil
+		windowClass != .phone
+			&& (sendModel.state.selectedTransferId != nil || receiveModel.state.selectedTransferId != nil)
 	}
 	private var hasDeletableHistory: Bool {
 		sendModel.coreState.transfers.contains { $0.direction == .receive && $0.status.isTerminalReceiveHistory }
@@ -31,8 +34,14 @@ struct TransfersScreen: View {
 					HStack(spacing: 0) {
 						list.frame(width: 360)
 						Divider()
-						SendTransferDetail(model: sendModel)
-							.frame(maxWidth: .infinity, maxHeight: .infinity)
+						Group {
+							if sendModel.state.selectedTransferId != nil {
+								SendTransferDetail(model: sendModel)
+							} else {
+								ReceiveTransferDetail(model: receiveModel)
+							}
+						}
+						.frame(maxWidth: .infinity, maxHeight: .infinity)
 					}
 				} else {
 					list
@@ -41,9 +50,18 @@ struct TransfersScreen: View {
 			.navigationTitle(Text(String(localized: L10n.Linux.transfers)))
 			.toolbar { toolbar }
 			.modifier(SendTransferNavigation(model: sendModel, pushesDetails: windowClass == .phone))
+			.modifier(ReceiveTransferNavigation(model: receiveModel, pushesDetails: windowClass == .phone))
+		}
+		// The models open their own details too (a new share, a started receive):
+		// keep one open at a time.
+		.onChange(of: sendModel.state.selectedTransferId) { _, id in
+			if id != nil { receiveModel.closeTransferDetails() }
+		}
+		.onChange(of: receiveModel.state.selectedTransferId) { _, id in
+			if id != nil { sendModel.closeTransferDetails() }
 		}
 		.modifier(SendSheets(model: sendModel, deleteTarget: $sendDeleteTarget))
-		.modifier(ReceiveSheets(model: receiveModel, windowClass: windowClass))
+		.modifier(ReceiveSheets(model: receiveModel))
 	}
 
 	@ToolbarContentBuilder
@@ -109,7 +127,7 @@ struct TransfersScreen: View {
 
 	private func sendRow(_ transfer: Transfer) -> some View {
 		Button {
-			sendModel.openTransfer(transfer.transferId)
+			select(transfer)
 		} label: {
 			TransferRow(
 				transfer: transfer,
@@ -119,7 +137,7 @@ struct TransfersScreen: View {
 			)
 		}
 		.buttonStyle(.plain)
-		.tag(transfer.transferId)
+		.tag(transfer.id)
 		.contextMenu {
 			if transfer.ticket != nil {
 				Button {
@@ -144,15 +162,40 @@ struct TransfersScreen: View {
 		}
 	}
 
-	/// Highlights the outgoing transfer whose details are open. Receive rows carry
-	/// no tag, so they are never selected.
-	private var selectionBinding: Binding<UInt64?> {
+	/// Highlights the transfer whose details are open, in either direction.
+	private var selectionBinding: Binding<String?> {
 		Binding(
-			get: { sendModel.state.selectedTransferId },
+			get: {
+				if let id = sendModel.state.selectedTransferId {
+					return transfer(id, .send)?.id
+				}
+				return receiveModel.state.selectedTransferId.flatMap { transfer($0, .receive)?.id }
+			},
 			set: { id in
-				if let id { sendModel.openTransfer(id) } else { sendModel.closeTransferDetails() }
+				if let transfer = sendModel.coreState.transfers.first(where: { $0.id == id }) {
+					select(transfer)
+				} else {
+					sendModel.closeTransferDetails()
+					receiveModel.closeTransferDetails()
+				}
 			}
 		)
+	}
+
+	private func transfer(_ id: UInt64, _ direction: TransferDirection) -> Transfer? {
+		sendModel.coreState.transfers.first { $0.transferId == id && $0.direction == direction }
+	}
+
+	/// One transfer's details are open at a time, whichever its direction.
+	private func select(_ transfer: Transfer) {
+		switch transfer.direction {
+		case .send:
+			receiveModel.closeTransferDetails()
+			sendModel.openTransfer(transfer.transferId)
+		case .receive:
+			sendModel.closeTransferDetails()
+			receiveModel.openTransfer(transfer.transferId)
+		}
 	}
 
 	@ViewBuilder
@@ -167,17 +210,33 @@ struct TransfersScreen: View {
 		} label: {
 			Label(String(localized: L10n.Button.chooseFolder), systemSymbol: .folder)
 		}
+		if !savedDevicesModel.state.savedDevices.isEmpty {
+			Divider()
+			Menu {
+				ForEach(savedDevicesModel.state.savedDevices) { device in
+					Button(device.displayName) { onSendToDevice(device.endpointId) }
+				}
+			} label: {
+				Label(String(localized: L10n.Send.menuSavedDevice), systemSymbol: .macbookAndIphone)
+			}
+		}
 	}
 
 	private func receiveRow(_ transfer: Transfer) -> some View {
-		TransferRow(
-			transfer: transfer,
-			thumbnail: nil,
-			progress: transfer.status == .receiving
-				? progressForTransfer(events: receiveModel.coreState.events, transferId: transfer.transferId)
-				: nil,
-			opensDetails: false
-		)
+		Button {
+			select(transfer)
+		} label: {
+			TransferRow(
+				transfer: transfer,
+				thumbnail: nil,
+				progress: transfer.status == .receiving
+					? progressForTransfer(events: receiveModel.coreState.events, transferId: transfer.transferId)
+					: nil,
+				opensDetails: windowClass == .phone
+			)
+		}
+		.buttonStyle(.plain)
+		.tag(transfer.id)
 		.swipeActions(edge: .trailing, allowsFullSwipe: true) {
 			if transfer.status.isTerminalReceiveHistory {
 				Button(role: .destructive) {

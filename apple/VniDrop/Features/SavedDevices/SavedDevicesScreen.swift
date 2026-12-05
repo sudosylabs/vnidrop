@@ -242,10 +242,10 @@ private struct SavedDeviceRow: View {
 			DeviceGlyph(symbol: .laptopcomputer, tone: needsAction ? .orange : .secondary)
 			VStack(alignment: .leading, spacing: 2) {
 				Text(device.displayName)
-					.font(VniType.rowTitle)
+					.font(DeviceRowType.title)
 					.lineLimit(1)
 				Text(summary)
-					.font(VniType.rowDetail)
+					.font(DeviceRowType.detail)
 					.foregroundStyle(.secondary)
 					.lineLimit(1)
 					.truncationMode(.middle)
@@ -335,8 +335,8 @@ private struct AttentionRow: View {
 		HStack(alignment: .top, spacing: 12) {
 			DeviceGlyph(symbol: symbol, tone: .secondary)
 			VStack(alignment: .leading, spacing: 2) {
-				Text(name).font(VniType.rowTitle).lineLimit(1)
-				Text(detail).font(VniType.rowDetail).foregroundStyle(.secondary)
+				Text(name).font(DeviceRowType.title).lineLimit(1)
+				Text(detail).font(DeviceRowType.detail).foregroundStyle(.secondary)
 				if busy {
 					ProgressView().controlSize(.small).padding(.top, 10)
 				} else if action != nil || onDecline != nil {
@@ -375,4 +375,16 @@ private struct DeviceGlyph: View {
 			.frame(width: 26)
 			.accessibilityHidden(true)
 	}
+}
+
+/// Device rows follow the system list type on iPhone and iPad (body over
+/// subheadline); the Mac keeps the denser shared row type.
+private enum DeviceRowType {
+	#if os(iOS)
+	static let title = Font.body
+	static let detail = Font.subheadline
+	#else
+	static let title = VniType.rowTitle
+	static let detail = VniType.rowDetail
+	#endif
 }

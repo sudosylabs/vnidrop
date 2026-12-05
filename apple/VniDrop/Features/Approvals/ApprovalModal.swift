@@ -50,8 +50,8 @@ private struct ApprovalSheet: View {
 
 	var body: some View {
 		let busy = state.respondingIds.contains(request.id)
+		#if os(macOS)
 		VStack(spacing: 0) {
-			#if os(macOS)
 			Image(systemSymbol: .iphone)
 				.font(.system(size: 30, weight: .light))
 				.foregroundStyle(.tint)
@@ -60,27 +60,11 @@ private struct ApprovalSheet: View {
 				.font(.headline)
 				.multilineTextAlignment(.center)
 				.fixedSize(horizontal: false, vertical: true)
-			#else
-			Text(String(localized: L10n.Approval.connectionRequest))
-				.font(.title3.weight(.semibold))
-			Text(L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName))
+			warning
 				.multilineTextAlignment(.center)
-				.fixedSize(horizontal: false, vertical: true)
-				.padding(.top, 6)
-			#endif
-			Text(String(localized: L10n.Approval.sheetWarning))
-				.font(.subheadline)
-				.foregroundStyle(.secondary)
-				.multilineTextAlignment(.center)
-				.fixedSize(horizontal: false, vertical: true)
 				.padding(.top, 8)
 			deviceId.padding(.top, 16)
-			if state.pending.count > 1 {
-				Text(L10n.Approval.pendingCount(count: state.pending.count))
-					.font(.footnote)
-					.foregroundStyle(.secondary)
-					.padding(.top, 8)
-			}
+			pendingCount
 			Spacer(minLength: 16)
 			buttons.disabled(busy)
 		}
@@ -88,6 +72,46 @@ private struct ApprovalSheet: View {
 		.padding(.top, 24)
 		.padding(.bottom, 16)
 		.overlay { if busy { ProgressView() } }
+		#else
+		VStack(alignment: .leading, spacing: 0) {
+			Text(String(localized: L10n.Approval.connectionRequest))
+				.font(.body.weight(.semibold))
+				.frame(maxWidth: .infinity)
+			Text(L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName))
+				.font(.title2.bold())
+				.fixedSize(horizontal: false, vertical: true)
+				.padding(.top, 24)
+				.padding(.horizontal, 4)
+			deviceId.padding(.top, 20)
+			warning
+				.font(.footnote)
+				.padding(.top, 10)
+				.padding(.horizontal, 4)
+			pendingCount
+			Spacer(minLength: 22)
+			buttons.disabled(busy)
+		}
+		.padding(.horizontal, 22)
+		.padding(.top, 22)
+		.padding(.bottom, 22)
+		.overlay { if busy { ProgressView() } }
+		#endif
+	}
+
+	private var warning: some View {
+		Text(String(localized: L10n.Approval.sheetWarning))
+			.font(.subheadline)
+			.foregroundStyle(.secondary)
+			.fixedSize(horizontal: false, vertical: true)
+	}
+
+	@ViewBuilder private var pendingCount: some View {
+		if state.pending.count > 1 {
+			Text(L10n.Approval.pendingCount(count: state.pending.count))
+				.font(.footnote)
+				.foregroundStyle(.secondary)
+				.padding(.top, 8)
+		}
 	}
 
 	private var deviceId: some View {
@@ -101,22 +125,22 @@ private struct ApprovalSheet: View {
 				.textSelection(.enabled)
 		}
 		.padding(.horizontal, 16)
-		.padding(.vertical, 12)
-		.background(.background.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+		.frame(minHeight: 48)
+		.background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 		.accessibilityElement(children: .combine)
 	}
 
 	private var buttons: some View {
 		HStack(spacing: 10) {
 			Button { onRefuse(request.id) } label: {
-				Text(String(localized: L10n.Button.refuse)).frame(maxWidth: .infinity)
+				Text(String(localized: L10n.Button.refuse)).fontWeight(.semibold).frame(maxWidth: .infinity)
 			}
 			#if os(iOS)
 			.buttonStyle(.glass)
 			#endif
 			.keyboardShortcut(.cancelAction)
 			Button { onAccept(request.id) } label: {
-				Text(String(localized: L10n.Button.approve)).frame(maxWidth: .infinity)
+				Text(String(localized: L10n.Button.approve)).fontWeight(.semibold).frame(maxWidth: .infinity)
 			}
 			#if os(iOS)
 			.glassProminentButtonStyle()
@@ -138,5 +162,5 @@ func groupedEndpointId(_ endpointId: String) -> String {
 		let from = endpointId.index(endpointId.startIndex, offsetBy: start)
 		let to = endpointId.index(from, offsetBy: 4, limitedBy: endpointId.endIndex) ?? endpointId.endIndex
 		return String(endpointId[from..<to])
-	}.joined(separator: " ")
+	}.joined(separator: " · ")
 }

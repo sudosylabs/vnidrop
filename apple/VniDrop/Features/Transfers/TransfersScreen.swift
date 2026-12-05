@@ -261,6 +261,9 @@ struct TransfersScreen: View {
 			#endif
 		}
 		.buttonStyle(.plain)
+		// Inset to the text column: a failure status starts with a symbol, which the
+		// list would otherwise take as the separator inset.
+		.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
 		.tag(transfer.id)
 		.transition(.asymmetric(
 			insertion: .scale(scale: 0.96).combined(with: .opacity),

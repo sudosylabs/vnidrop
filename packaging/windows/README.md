@@ -24,8 +24,8 @@ The package identity name, publisher, and Application ID must remain stable
 after the first release. The manifest display name uses the exact reserved Store
 name; the product's in-app branding and launcher remain `VniDrop`.
 
-The initial package targets Windows Desktop x64, Windows 10 version 2004
-(build 19041) or later. The product version comes from `version.properties`.
+The package targets Windows Desktop x64, Windows 11
+(build 22000) or later. The product version comes from `version.properties`.
 Because MSIX requires a non-zero major and reserves the fourth component, the
 package version adds `WINDOWS_VERSION_EPOCH` to the product major. With epoch
 `1`, product version `0.2.0` becomes package version `1.2.0.0`.
@@ -187,7 +187,7 @@ same account and profile. It checks the child and app integrity levels, since th
 Windows App SDK does not support notifications in elevated processes. The launcher
 also has a separate identity, privilege, profile-write and exit-code regression test.
 Neither test signs or changes the release MSIX. Store-delivered upgrades, real
-notification delivery/clicks and existing user profiles on Windows 10/11 remain
+notification delivery/clicks and existing user profiles on Windows 11 remain
 release acceptance checks.
 
 The script skips only cold notification COM activation when both

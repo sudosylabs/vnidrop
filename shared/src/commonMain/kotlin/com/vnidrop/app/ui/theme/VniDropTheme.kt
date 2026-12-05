@@ -89,6 +89,15 @@ object VniDropThemeTokens {
 	val checkedSwitchThumb = Color.White
 	val qrBacking = Color.White
 
+	// The camera scanner stays dark in both themes so the preview reads as a viewfinder.
+	val scannerBackground = Color(0xFF0F0D12)
+	val scannerContent = Color(0xFFF3EEF6)
+	val scannerContentVariant = Color(0xFFCDC4D2)
+	val scannerControl = Color(0xFF2D2932)
+	val scannerAccent = Color(0xFFDCB8FF)
+	val scannerOnAccent = Color(0xFF45007A)
+	val scannerScrim = Color(0x73000000)
+
 	// These values are a direct Compose port of the legacy Tauri theme tokens.
 	// The app uses these semantic tokens directly because Material3's ColorScheme
 	// cannot represent the full surface, border, and foreground stack.

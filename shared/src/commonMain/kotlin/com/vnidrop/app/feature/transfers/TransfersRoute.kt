@@ -31,6 +31,7 @@ internal fun TransfersRoute(
 	messages: UiMessageController,
 	savedDevices: List<SavedDeviceModel>,
 	onSendToDevice: (SavedDeviceModel) -> Unit,
+	onChangeReceiveFolder: (() -> Unit)?,
 	onTransferCreated: (TransferDraftCreation) -> Unit,
 ) {
 	val sendState by sendViewModel.state.collectAsStateWithLifecycle()
@@ -71,6 +72,8 @@ internal fun TransfersRoute(
 				onStopSharing = sendViewModel::requestStopSharing,
 				onDeleteSentTransfer = { sendViewModel.requestDeleteTransfer(it) },
 				onDeleteReceivedTransfer = receiveViewModel::requestDeleteHistoryItem,
+				activeReceiveTransferId = receiveState.activeReceiveTransferId,
+				onOpenReceive = receiveViewModel::openAcquisition,
 			)
 		},
 		onStopSharing = sendViewModel::requestStopSharing,
@@ -124,6 +127,11 @@ internal fun TransfersRoute(
 		onCancelReceive = receiveViewModel::cancelActiveReceive,
 		onDismissHistoryDelete = receiveViewModel::dismissHistoryDelete,
 		onConfirmHistoryDelete = receiveViewModel::confirmHistoryDelete,
+		onHideAcquisition = receiveViewModel::hideAcquisition,
+		onClearOutcome = receiveViewModel::clearOutcome,
+		onRetryReceive = receiveViewModel::retryReceive,
+		onRevealReceivedFolder = receiveViewModel::revealReceivedFolder,
+		onChangeReceiveFolder = onChangeReceiveFolder,
 	)
 	TransferDraftHost(draftViewModel, windowClass, messages) { creation ->
 		sendViewModel.onDraftCreated(creation)

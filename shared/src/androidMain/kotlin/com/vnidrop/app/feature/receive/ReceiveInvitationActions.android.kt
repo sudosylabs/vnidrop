@@ -24,7 +24,12 @@ actual fun rememberReceiveInvitationActions(): ReceiveInvitationActions {
 	var qrSession by remember { mutableStateOf<QrScanSession?>(null) }
 	qrSession?.let { session ->
 		if (activity != null) key(session) {
-			QrScanner(activity, onResult = session::complete, onDismiss = { session.close(); qrSession = null })
+			QrScanner(
+				activity,
+				onResult = session::complete,
+				onDismiss = { session.close(); qrSession = null },
+				onOpenFileInstead = session.onOpenFileInstead?.let { openFile -> { session.close(); qrSession = null; openFile() } },
+			)
 		}
 	}
 	val scope = rememberCoroutineScope()
@@ -55,10 +60,14 @@ actual fun rememberReceiveInvitationActions(): ReceiveInvitationActions {
 				filePicker.launch(arrayOf(InvitationMimeType, "application/octet-stream", "text/plain", "*/*"))
 			}
 
-			override fun scanQrCode(onResult: (Result<String>) -> Unit) {
+			override fun scanQrCode(onResult: (Result<String>) -> Unit) = startScan(null, onResult)
+
+			override fun scanQrCode(onOpenFileInstead: () -> Unit, onResult: (Result<String>) -> Unit) = startScan(onOpenFileInstead, onResult)
+
+			private fun startScan(onOpenFileInstead: (() -> Unit)?, onResult: (Result<String>) -> Unit) {
 				if (activity == null) return onResult(Result.failure(UnsupportedOperationException("QR scanning is unavailable")))
 				cancel()
-				qrSession = QrScanSession { result -> qrSession = null; onResult(result) }
+				qrSession = QrScanSession(onOpenFileInstead) { result -> qrSession = null; onResult(result) }
 			}
 
 			override fun cancel() {

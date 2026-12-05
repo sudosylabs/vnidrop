@@ -41,7 +41,7 @@ public sealed class TransferDetailsPageActions(TransferItem item)
             panel.Children.Add(Text(Strings.Get("transfer_event_preparing"), true));
             await ShowAsync(Strings.Get("transfer_share_title"), panel); return;
         }
-        await App.Window.ShowDialogAsync(new ShareTransferDialog(ticket, item.Name));
+        await App.Window.ShowDialogAsync(new ShareTransferDialog(ticket, item.Name, item.Summary, item.Direction == InvitationDirection.Send ? item.Access : ""));
     }
 
     public async Task ActivityAsync()

@@ -167,10 +167,11 @@ try {
         if (!$control -or [string]::IsNullOrWhiteSpace($control.Current.Name)) { throw "Missing navigation resource: $id" }
     }
     Assert-NoPageShortcutTooltip
-    Invoke-Control 'EmptyCreateTransfer'
-    Wait-Until { Control 'ChooseFilesButton' } 'Send dialog did not open.'
-    Invoke-Control 'CloseButton'
-    Wait-Until { $null -eq (Control 'ChooseFilesButton') } 'Send dialog did not close.'
+    Invoke-Control 'SendFilesButton'
+    Wait-Until { Control 'ChooseFilesButton' } 'New transfer page did not open.'
+    if (!(Control 'PART_BackButton').Current.IsEnabled) { throw 'Title-bar Back must enable on the new transfer page.' }
+    Invoke-Control 'CancelButton'
+    Wait-Until { $null -eq (Control 'ChooseFilesButton') -and (Control 'SendFilesButton') } 'Cancel did not return to Transfers.'
     Select-Control 'NavDevices'
     Wait-Until { $title = Control 'TitleText'; $description = Control 'DescriptionText'; $title -and $title.Current.Name -eq (Control 'NavDevices').Current.Name -and $description -and !$description.Current.IsOffscreen } 'Devices did not show its empty state.'
     $savedHeading = Control 'SavedDevicesHeading'

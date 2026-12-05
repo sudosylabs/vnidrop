@@ -8,6 +8,7 @@ pub mod preferences;
 pub mod presentation;
 pub mod progress;
 pub mod qr;
+pub mod receiving;
 pub mod session;
 
 pub mod targeted;

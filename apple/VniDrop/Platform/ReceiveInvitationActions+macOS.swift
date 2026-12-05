@@ -30,7 +30,7 @@ final class MacReceiveInvitationActions: ReceiveInvitationActions {
 		}
 	}
 
-	func scanQrCode(onResult: @escaping (Result<String, Error>) -> Void) {
+	func scanQrCode(onOpenFile: @escaping () -> Void, onResult: @escaping (Result<String, Error>) -> Void) {
 		onResult(.failure(InvitationError.qrUnavailable))
 	}
 

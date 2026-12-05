@@ -43,6 +43,7 @@ ICONS = (
 	IconSource("document", "description", "Document", "document", "file-text"),
 	IconSource("download", "download", "Arrow Download", "arrow_download", "download"),
 	IconSource("file", "draft", "Document", "document", "file"),
+	IconSource("flashlight", "flashlight_on", "Flashlight", "flashlight", "flashlight"),
 	IconSource("folder", "folder", "Folder", "folder", "folder"),
 	IconSource("globe", "language", "Globe", "globe", "globe"),
 	IconSource("hand", "back_hand", "Hand Right", "hand_right", "hand"),

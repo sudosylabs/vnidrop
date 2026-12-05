@@ -50,7 +50,6 @@ import com.vnidrop.app.ui.components.QuietButton
 import com.vnidrop.app.ui.components.SecondaryButton
 import com.vnidrop.app.ui.components.emphasizedValueText
 import com.vnidrop.app.ui.feedback.UiMessageController
-import com.vnidrop.app.ui.feedback.UiText
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.navigation.LocalPageActive
@@ -78,13 +77,39 @@ internal fun ReceiveOverlays(
 	onDismissHistoryDelete: () -> Unit,
 	onConfirmHistoryDelete: () -> Unit,
 	messages: UiMessageController? = null,
+	onHideAcquisition: () -> Unit = {},
+	onClearOutcome: () -> Unit = {},
+	onRetryReceive: () -> Unit = {},
+	onRevealReceivedFolder: () -> Unit = {},
+	onChangeReceiveFolder: (() -> Unit)? = null,
 ) {
 	val transfers = coreState.transfers.filter { it.direction == TransferDirection.Receive }
 	val native = LocalUiPlatform.current == UiPlatform.Android
 	if (state.isAcquisitionOpen && LocalPageActive.current) {
-		if (native) AndroidReceiveAcquisition(coreState, state, actions, onDismissAcquisition, onReceiverNameChanged, onInvitationResult, onReceive, onCancelReceive, messages)
+		if (native) AndroidReceiveAcquisition(
+			core = coreState,
+			state = state,
+			windowClass = windowClass,
+			actions = actions,
+			callbacks = ReceiveAcquisitionCallbacks(
+				onDismiss = onDismissAcquisition,
+				onHide = onHideAcquisition,
+				onNameChanged = onReceiverNameChanged,
+				onResult = onInvitationResult,
+				onReceive = onReceive,
+				onCancelReceive = onCancelReceive,
+				onChangeFolder = onChangeReceiveFolder,
+				onClearOutcome = onClearOutcome,
+				onRetry = onRetryReceive,
+				onRevealFolder = onRevealReceivedFolder,
+			),
+			messages = messages,
+		)
 		else AdaptiveDrawer(windowClass, onDismissAcquisition) {
-			if (state.ticket.isBlank()) {
+			val outcome = state.outcome
+			if (outcome != null) {
+				ReceiveOutcomePanel(outcome, onDismissAcquisition, onRetryReceive, onClearOutcome)
+			} else if (state.ticket.isBlank()) {
 				ReceiveMethodPanel(
 					actions = actions,
 					onResult = onInvitationResult,
@@ -219,13 +244,35 @@ private fun InvitationReviewPanel(
 			}
 			state.lastReceiveError?.let { error ->
 				Text(
-					when (error) {
-						is UiText.Dynamic -> error.value
-						is UiText.Resource -> stringResource(error.resource, *error.formatArgs.toTypedArray())
-					},
+					error.text(),
 					color = LocalVniDropColors.current.destructiveDefault,
 					style = MaterialTheme.typography.bodySmall,
 				)
+			}
+		}
+	}
+}
+
+@Composable
+private fun ReceiveOutcomePanel(outcome: ReceiveOutcome, onClose: () -> Unit, onRetry: () -> Unit, onChooseAgain: () -> Unit) {
+	Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+		val title = when (outcome) {
+			is ReceiveOutcome.Received -> Res.string.receive_completed
+			is ReceiveOutcome.DownloadFailed -> Res.string.notifications_receive_failed_title
+			is ReceiveOutcome.InvitationUnusable -> Res.string.receive_invitation_unusable_title
+		}
+		Text(stringResource(title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+		when (outcome) {
+			is ReceiveOutcome.Received -> Text(stringResource(Res.string.receive_saved_to, outcome.folder.displayName), color = LocalVniDropColors.current.foregroundLighter)
+			is ReceiveOutcome.DownloadFailed -> Text(outcome.message.text(), color = LocalVniDropColors.current.destructiveDefault)
+			is ReceiveOutcome.InvitationUnusable -> Text(outcome.message.text(), color = LocalVniDropColors.current.destructiveDefault)
+		}
+		Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+			SecondaryButton(stringResource(Res.string.button_close), onClick = onClose)
+			when (outcome) {
+				is ReceiveOutcome.Received -> Unit
+				is ReceiveOutcome.DownloadFailed -> if (outcome.canRetry) PrimaryButton(stringResource(Res.string.button_retry), onClick = onRetry)
+				is ReceiveOutcome.InvitationUnusable -> PrimaryButton(stringResource(Res.string.button_retry), onClick = onChooseAgain)
 			}
 		}
 	}
@@ -236,6 +283,7 @@ internal fun ReceiveTransferRow(
 	transfer: Transfer,
 	progress: com.vnidrop.app.ui.state.TransferProgress?,
 	onDelete: () -> Unit,
+	onOpen: (() -> Unit)? = null,
 ) {
 	val terminal = transfer.status.isTerminalReceiveHistory()
 	if (LocalUiPlatform.current == UiPlatform.Android) {
@@ -244,7 +292,7 @@ internal fun ReceiveTransferRow(
 			transfer = transfer,
 			name = transfer.transferName ?: stringResource(Res.string.receive_unknown_transfer),
 			progress = progress.takeIf { transfer.status == TransferStatus.Receiving },
-			onClick = null,
+			onClick = onOpen,
 			trailing = if (terminal) ({ Box {
 				IconButton(onClick = { expanded = true }) { PlatformIcon(AppIcon.MoreVertical, stringResource(Res.string.button_more_actions)) }
 				DropdownMenu(expanded, onDismissRequest = { expanded = false }) {

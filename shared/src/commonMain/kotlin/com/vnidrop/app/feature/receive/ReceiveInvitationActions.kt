@@ -12,6 +12,9 @@ interface ReceiveInvitationActions {
 
 	fun pickInvitation(onResult: (Result<String>) -> Unit)
 	fun scanQrCode(onResult: (Result<String>) -> Unit)
+
+	/** Scans with an escape hatch to the file picker; platforms without one just scan. */
+	fun scanQrCode(onOpenFileInstead: () -> Unit, onResult: (Result<String>) -> Unit) = scanQrCode(onResult)
 	fun cancel()
 }
 

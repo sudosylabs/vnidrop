@@ -61,7 +61,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import uniffi.vnidrop.VnidropException
 import vnidrop.shared.generated.resources.Res
-import vnidrop.shared.generated.resources.button_show_in_files
+import vnidrop.shared.generated.resources.receive_completed
 import vnidrop.shared.generated.resources.error_permission
 import vnidrop.shared.generated.resources.error_destination_exists
 import vnidrop.shared.generated.resources.notifications_enable_action
@@ -753,12 +753,47 @@ class ViewModelsTest {
 		assertEquals(1, core.receiveCount)
 		assertEquals("ticket-abc", core.lastReceiveTicket)
 		assertEquals("Receiver", core.lastReceiveReceiverName)
-		assertFalse(viewModel.state.value.isAcquisitionOpen)
 		assertEquals("", viewModel.state.value.ticket)
 		assertFalse(viewModel.state.value.isReceiving)
-		val completed = messages.messages.first()
-		assertEquals(null, completed.actionLabel)
-		assertEquals(null, completed.onAction)
+		assertTrue(viewModel.state.value.isAcquisitionOpen)
+		assertEquals(
+			com.vnidrop.app.feature.receive.ReceiveOutcome.Received("Photo", 1UL, 42UL, folder, canRevealFolder = false),
+			viewModel.state.value.outcome,
+		)
+		assertEquals(null, withTimeoutOrNull(1_000) { messages.messages.first() })
+
+		viewModel.dismissAcquisition()
+		assertFalse(viewModel.state.value.isAcquisitionOpen)
+		assertEquals(null, viewModel.state.value.outcome)
+	}
+
+	@Test
+	fun receiveViewModelHiddenReceiveReportsCompletionAsSnackbar() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply {
+			mutableState.value = mutableState.value.copy(isInitialized = true)
+			inspectionResult = Result.success(sampleTicketInspection())
+			receiveSuspend = true
+		}
+		val messages = UiMessageController()
+		val viewModel = ReceiveViewModel(core, FakeFileSystemService(folder), preferences(), messages)
+		advanceUntilIdle()
+		viewModel.hideAcquisition()
+		viewModel.onInvitationResult(com.vnidrop.app.feature.receive.ReceiveMethod.InvitationFile, Result.success("ticket"))
+		advanceUntilIdle()
+		assertTrue(viewModel.state.value.isAcquisitionOpen, "hide does nothing before a receive starts")
+
+		viewModel.receive()
+		testScheduler.runCurrent()
+		viewModel.hideAcquisition()
+		assertFalse(viewModel.state.value.isAcquisitionOpen)
+		assertTrue(viewModel.state.value.isReceiving)
+		core.completeSuspendedReceive()
+		advanceUntilIdle()
+
+		assertFalse(viewModel.state.value.isAcquisitionOpen)
+		assertEquals(null, viewModel.state.value.outcome)
+		assertEquals(UiText.Resource(Res.string.receive_completed), messages.messages.first().text)
 	}
 
 	@Test
@@ -807,10 +842,10 @@ class ViewModelsTest {
 
 		viewModel.receive()
 		advanceUntilIdle()
-		val completed = messages.messages.first()
+		val received = viewModel.state.value.outcome as com.vnidrop.app.feature.receive.ReceiveOutcome.Received
+		assertTrue(received.canRevealFolder)
 
-		assertEquals(UiText.Resource(Res.string.button_show_in_files), completed.actionLabel)
-		assertNotNull(completed.onAction).invoke()
+		viewModel.revealReceivedFolder()
 		advanceUntilIdle()
 		assertEquals(listOf(folder), fileSystem.revealedFolders)
 	}
@@ -865,8 +900,7 @@ class ViewModelsTest {
 		viewModel.receive()
 		advanceUntilIdle()
 
-		val completed = messages.messages.first()
-		assertNotNull(completed.onAction).invoke()
+		viewModel.revealReceivedFolder()
 		advanceUntilIdle()
 
 		assertEquals(
@@ -900,6 +934,15 @@ class ViewModelsTest {
 			UiText.Resource(Res.string.error_permission),
 			viewModel.state.value.lastReceiveError,
 		)
+		assertEquals(
+			com.vnidrop.app.feature.receive.ReceiveOutcome.DownloadFailed(UiText.Resource(Res.string.error_permission), canRetry = true),
+			viewModel.state.value.outcome,
+		)
+
+		viewModel.retryReceive()
+		advanceUntilIdle()
+		assertEquals(2, core.receiveCount)
+		assertEquals("ticket-xyz", core.lastReceiveTicket)
 	}
 
 	@Test
@@ -918,11 +961,41 @@ class ViewModelsTest {
 
 		viewModel.receive()
 		advanceUntilIdle()
-		val message = messages.messages.first()
 
+		assertEquals(
+			com.vnidrop.app.feature.receive.ReceiveOutcome.DownloadFailed(UiText.Resource(Res.string.error_destination_exists), canRetry = false),
+			viewModel.state.value.outcome,
+		)
+		assertEquals(null, withTimeoutOrNull(1_000) { messages.messages.first() })
+		viewModel.retryReceive()
+		advanceUntilIdle()
+		assertEquals(1, core.receiveCount)
+	}
+
+	@Test
+	fun receiveViewModelHiddenFailureKeepsSnackbarWithoutBlindRetry() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply {
+			mutableState.value = mutableState.value.copy(isInitialized = true)
+			inspectionResult = Result.success(sampleTicketInspection())
+			receiveResult = Result.failure(VnidropException.DestinationExists("target exists"))
+			receiveSuspend = true
+		}
+		val messages = UiMessageController()
+		val viewModel = ReceiveViewModel(core, FakeFileSystemService(folder), preferences(), messages)
+		advanceUntilIdle()
+		viewModel.onInvitationResult(com.vnidrop.app.feature.receive.ReceiveMethod.QrCode, Result.success("ticket"))
+		advanceUntilIdle()
+		viewModel.receive()
+		testScheduler.runCurrent()
+		viewModel.hideAcquisition()
+		core.completeSuspendedReceive()
+		advanceUntilIdle()
+
+		val message = messages.messages.first()
 		assertEquals(UiText.Resource(Res.string.error_destination_exists), message.text)
 		assertEquals(null, message.actionLabel)
-		assertEquals(null, message.onAction)
+		assertEquals(null, viewModel.state.value.outcome)
 	}
 
 	@Test
@@ -984,6 +1057,12 @@ class ViewModelsTest {
 		assertEquals("", viewModel.state.value.ticket)
 		assertEquals(null, viewModel.state.value.inspection)
 		assertFalse(viewModel.state.value.isInspecting)
+		val unusable = viewModel.state.value.outcome as com.vnidrop.app.feature.receive.ReceiveOutcome.InvitationUnusable
+		assertEquals(com.vnidrop.app.feature.receive.ReceiveMethod.InvitationFile, unusable.method)
+
+		viewModel.clearOutcome()
+		assertTrue(viewModel.state.value.isAcquisitionOpen)
+		assertEquals(null, viewModel.state.value.outcome)
 	}
 
 	@Test
@@ -1031,6 +1110,8 @@ class ViewModelsTest {
 
 		core.completeSuspendedReceive()
 		advanceUntilIdle()
+		assertTrue(viewModel.state.value.outcome is com.vnidrop.app.feature.receive.ReceiveOutcome.Received)
+		viewModel.dismissAcquisition()
 		assertFalse(viewModel.state.value.isAcquisitionOpen)
 	}
 

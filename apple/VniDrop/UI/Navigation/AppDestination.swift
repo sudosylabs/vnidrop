@@ -1,29 +1,36 @@
 import Foundation
 import SFSafeSymbols
 
-/// Top-level destinations, ported from `ui/navigation/AppDestination.kt`.
+/// Top-level places. Send and Receive are actions on Transfers, so the screen
+/// people return to shows what is running.
 enum AppDestination: String, CaseIterable, Identifiable {
-	case send
-	case receive
+	case transfers
 	case savedDevices
 	case settings
 
 	var id: String { rawValue }
 
+	/// Places shown in the iOS tab bar / iPad sidebar, or the macOS window sidebar.
+	/// Settings on macOS is the standard Settings scene (⌘,), not a sidebar item.
+	static var navigationCases: [AppDestination] {
+		#if os(macOS)
+		[.transfers, .savedDevices]
+		#else
+		allCases
+		#endif
+	}
+
 	var labelKey: String.LocalizationValue {
 		switch self {
-		case .send: return L10n.Nav.send
-		case .receive: return L10n.Nav.receive
+		case .transfers: return L10n.Linux.transfers
 		case .savedDevices: return L10n.Nav.savedDevices
 		case .settings: return L10n.Nav.settings
 		}
 	}
 
-	/// SF Symbol approximating the Compose line icon.
 	var systemSymbol: SFSymbol {
 		switch self {
-		case .send: return .paperplane
-		case .receive: return .trayAndArrowDown
+		case .transfers: return .arrowUpArrowDown
 		case .savedDevices: return .macbookAndIphone
 		case .settings: return .gearshape
 		}

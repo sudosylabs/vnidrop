@@ -92,7 +92,7 @@ struct SavedDeviceDetailsView: View {
 					ActionRow(
 						symbol: .paperplaneFill,
 						title: String(localized: L10n.Saved.devicesSendAction),
-						tint: VniDropColors.brandPurple
+						tint: .accentColor
 					)
 				}
 				.disabled(busy)
@@ -273,7 +273,7 @@ private struct TargetedTransferRow: View {
 
 				if let primary = primaryAction {
 					Button(String(localized: primary.title), action: primary.run)
-						.buttonStyle(.borderedProminent)
+						.prominentButtonStyle()
 						.controlSize(.small)
 						.disabled(busy)
 				}
@@ -406,7 +406,7 @@ private struct LabelEditorSheet: View {
 					.keyboardShortcut(.cancelAction)
 					.disabled(isSaving)
 				Button(String(localized: L10n.Saved.devicesLabelSave), action: model.saveLabel)
-					.buttonStyle(.borderedProminent)
+					.prominentButtonStyle()
 					.keyboardShortcut(.defaultAction)
 					.disabled(isSaving || !model.state.canSaveLabel)
 			}

@@ -1,9 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Root-level pickers that are NOT triggered from inside a sheet. Currently just
-/// the receive-folder picker (Settings is presented in the tab's navigation
-/// stack, not a sheet, so presenting from the root works).
+/// Scene-root pickers that are NOT triggered from inside a sheet. Currently just
+/// the receive-folder picker, attached to whichever scene shows Settings: the
+/// main window on iOS, the Settings window on macOS.
 struct PlatformPickers: ViewModifier {
 	@ObservedObject var settingsModel: SettingsModel
 

@@ -10,8 +10,8 @@ name: VniDrop
 options:
   bundleIdPrefix: com.vnidrop
   deploymentTarget:
-    iOS: "18.2"
-    macOS: "15.0"
+    iOS: "26.0"
+    macOS: "26.0"
   createIntermediateGroups: true
 
 # Build configurations. Declaring `configs` replaces XcodeGen's Debug/Release

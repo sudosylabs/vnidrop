@@ -8,8 +8,8 @@
       <RegistrySearch Id="WindowsBuildNumber" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
                       Name="CurrentBuildNumber" Type="raw" Bitness="always64" />
     </Property>
-    <Launch Condition="Installed OR (VersionNT64 AND WINDOWSBUILDNUMBER &gt;= 19041)"
-            Message="VniDrop requires Windows 10 version 2004 or later (x64)." />
+    <Launch Condition="Installed OR (VersionNT64 AND WINDOWSBUILDNUMBER &gt;= 22000)"
+            Message="VniDrop requires Windows 11 or later (x64)." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
     <Icon Id="AppIcon" SourceFile="$(var.Repo)/assets/windows/app-icon.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />

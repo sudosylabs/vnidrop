@@ -9,7 +9,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -59,13 +58,11 @@ private class AndroidLocalNotificationService(
 	private var launchPermissionRequest: (() -> Unit)? = null
 
 	fun updateChannelName(name: String) {
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			val manager = context.getSystemService(NotificationManager::class.java)
-			// Shown under system notification settings for this app.
-			manager.createNotificationChannel(
-				NotificationChannel(ChannelId, name, NotificationManager.IMPORTANCE_HIGH),
-			)
-		}
+		val manager = context.getSystemService(NotificationManager::class.java)
+		// Shown under system notification settings for this app.
+		manager.createNotificationChannel(
+			NotificationChannel(ChannelId, name, NotificationManager.IMPORTANCE_HIGH),
+		)
 	}
 
 	override suspend fun refreshPermission(): NotificationPermission = currentPermission().also { _permission.value = it }
@@ -89,11 +86,7 @@ private class AndroidLocalNotificationService(
 	}
 
 	override suspend fun openSettings(): Result<Unit> = runCatching {
-		val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-		} else {
-			Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
-		}
+		val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 		context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 	}
 
@@ -109,13 +102,7 @@ private class AndroidLocalNotificationService(
 				PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
 			)
 		}
-		val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			Notification.Builder(context, ChannelId)
-		} else {
-			@Suppress("DEPRECATION")
-			Notification.Builder(context)
-		}
-		val built = builder
+		val built = Notification.Builder(context, ChannelId)
 			.setSmallIcon(android.R.drawable.stat_sys_download_done)
 			.setContentTitle(notification.title)
 			.setContentText(notification.body)

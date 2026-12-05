@@ -134,7 +134,7 @@ try {
         if ($process.MainWindowHandle -ne 0) {
             $root = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
             $createTransfer = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-                [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'EmptyCreateTransfer'))
+                [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'SendFilesButton'))
         }
     } while ((!$createTransfer -or $createTransfer.Current.IsOffscreen) -and $deadline.Elapsed.TotalSeconds -lt 30)
     if (!$createTransfer -or $createTransfer.Current.IsOffscreen -or !$createTransfer.Current.Name -or $createTransfer.Current.Name -match '^[a-z]+_[a-z_]+$') {

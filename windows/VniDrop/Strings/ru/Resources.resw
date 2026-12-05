@@ -25,6 +25,7 @@
   <data name="about_privacy_title" xml:space="preserve"><value>Конфиденциальность и безопасность</value></data>
   <data name="about_tagline" xml:space="preserve"><value>Отправляйте файлы напрямую. Сохраняйте контроль над тем, кто их получает.</value></data>
   <data name="about_title" xml:space="preserve"><value>О приложении</value></data>
+  <data name="about_version_license" xml:space="preserve"><value>Версия {version} · {license}</value></data>
   <data name="app_identity_reset_action" xml:space="preserve"><value>Сбросить идентификатор устройства</value></data>
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>История передач и полученные файлы останутся на этом устройстве. Сохранённые устройства будут удалены, и их потребуется связать заново.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop не может восстановить защищённый идентификатор этого устройства. Сбросьте его, чтобы начать с новым идентификатором.</value></data>
@@ -38,10 +39,25 @@
   <data name="appearance_title" xml:space="preserve"><value>Оформление</value></data>
   <data name="approval_connection_request" xml:space="preserve"><value>Запрос на получение</value></data>
   <data name="approval_endpoint_id" xml:space="preserve"><value>Идентификатор устройства: {deviceId}</value></data>
+  <data name="approval_multiple_request_body" xml:space="preserve"><value>{devices} хотят получить «{transferName}».</value></data>
   <data name="approval_nearby_device" xml:space="preserve"><value>Устройство поблизости</value></data>
   <data name="approval_pending_count" xml:space="preserve"><value>Ожидающих запросов: {count}</value></data>
   <data name="approval_request_body" xml:space="preserve"><value>{receiver} хочет получить «{transferName}».</value></data>
+  <data name="approval_request_position" xml:space="preserve"><value>Запрос {position} из {count}</value></data>
+  <data name="approval_requesters_summary_few" xml:space="preserve"><value>{device} и ещё {count} устройства</value></data>
+  <data name="approval_requesters_summary_many" xml:space="preserve"><value>{device} и ещё {count} устройств</value></data>
+  <data name="approval_requesters_summary_one" xml:space="preserve"><value>{device} и ещё {count} устройство</value></data>
+  <data name="approval_requesters_summary_other" xml:space="preserve"><value>{device} и ещё {count} устройства</value></data>
+  <data name="approval_scope_note" xml:space="preserve"><value>Одобрение даёт этому устройству доступ только к этой передаче.</value></data>
+  <data name="background_active_transfers_few" xml:space="preserve"><value>{count} активные передачи</value></data>
+  <data name="background_active_transfers_many" xml:space="preserve"><value>{count} активных передач</value></data>
+  <data name="background_active_transfers_one" xml:space="preserve"><value>{count} активная передача</value></data>
+  <data name="background_active_transfers_other" xml:space="preserve"><value>{count} активной передачи</value></data>
   <data name="battery_level_title" xml:space="preserve"><value>Уровень заряда</value></data>
+  <data name="blocked_devices_count_few" xml:space="preserve"><value>{count} устройства</value></data>
+  <data name="blocked_devices_count_many" xml:space="preserve"><value>{count} устройств</value></data>
+  <data name="blocked_devices_count_one" xml:space="preserve"><value>{count} устройство</value></data>
+  <data name="blocked_devices_count_other" xml:space="preserve"><value>{count} устройства</value></data>
   <data name="bug_report_contact_hint" xml:space="preserve"><value>имя@пример.com</value></data>
   <data name="bug_report_contact_label" xml:space="preserve"><value>Контактный e-mail (необязательно)</value></data>
   <data name="bug_report_description" xml:space="preserve"><value>Расскажите, что пошло не так. Мы прикладываем сведения об устройстве и, при желании, недавние журналы (конфиденциальные значения скрыты).</value></data>
@@ -70,11 +86,16 @@
   <data name="button_choose_folder" xml:space="preserve"><value>Выбрать папку</value></data>
   <data name="button_clear" xml:space="preserve"><value>Очистить</value></data>
   <data name="button_close" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="button_copy" xml:space="preserve"><value>Копировать</value></data>
   <data name="button_create_new_transfer" xml:space="preserve"><value>Новая передача</value></data>
   <data name="button_delete_transfer" xml:space="preserve"><value>Удалить передачу</value></data>
+  <data name="button_details" xml:space="preserve"><value>Подробности</value></data>
   <data name="button_download_invitation" xml:space="preserve"><value>Сохранить файл .vnd</value></data>
   <data name="button_more_actions" xml:space="preserve"><value>Другие действия</value></data>
   <data name="button_native_share" xml:space="preserve"><value>Поделиться приглашением</value></data>
+  <data name="button_open_another_invitation" xml:space="preserve"><value>Открыть другое приглашение</value></data>
+  <data name="button_open_app" xml:space="preserve"><value>Открыть VniDrop</value></data>
+  <data name="button_open_invitation" xml:space="preserve"><value>Открыть приглашение</value></data>
   <data name="button_open_settings" xml:space="preserve"><value>Открыть Настройки</value></data>
   <data name="button_receive" xml:space="preserve"><value>Получить</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Начать получение</value></data>
@@ -82,11 +103,21 @@
   <data name="button_remove_file" xml:space="preserve"><value>Удалить файл</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>По умолчанию</value></data>
   <data name="button_retry" xml:space="preserve"><value>Повторить</value></data>
+  <data name="button_send_files" xml:space="preserve"><value>Отправить файлы</value></data>
+  <data name="button_send_folder" xml:space="preserve"><value>Отправить папку</value></data>
   <data name="button_share_file" xml:space="preserve"><value>Начать общий доступ</value></data>
   <data name="button_sharing_file" xml:space="preserve"><value>Подготовка передачи…</value></data>
   <data name="button_show_in_files" xml:space="preserve"><value>Показать в Файлах</value></data>
+  <data name="common_done" xml:space="preserve"><value>Готово</value></data>
+  <data name="device_id_label" xml:space="preserve"><value>ID устройства</value></data>
+  <data name="device_id_short" xml:space="preserve"><value>ID {deviceId}</value></data>
   <data name="device_model_title" xml:space="preserve"><value>Модель устройства</value></data>
   <data name="device_name_title" xml:space="preserve"><value>Имя устройства</value></data>
+  <data name="drop_target_body" xml:space="preserve"><value>Перед отправкой Вы проверите название и выберете, кто может получить файлы.</value></data>
+  <data name="drop_target_title" xml:space="preserve"><value>Отпустите, чтобы создать передачу</value></data>
+  <data name="duration_minutes" xml:space="preserve"><value>{minutes} мин</value></data>
+  <data name="duration_minutes_seconds" xml:space="preserve"><value>{minutes} мин {seconds} с</value></data>
+  <data name="duration_seconds" xml:space="preserve"><value>{seconds} с</value></data>
   <data name="error_camera" xml:space="preserve"><value>Для сканирования QR-кода требуется доступ к камере.</value></data>
   <data name="error_destination_exists" xml:space="preserve"><value>В папке назначения уже есть файл с таким именем. Выберите другую папку или удалите существующий файл.</value></data>
   <data name="error_device_info" xml:space="preserve"><value>Не удалось загрузить сведения об устройстве.</value></data>
@@ -107,6 +138,7 @@
   <data name="error_storage_full" xml:space="preserve"><value>Недостаточно места для сохранения этой передачи. Освободите место и повторите попытку.</value></data>
   <data name="error_transfer" xml:space="preserve"><value>Не удалось обработать данные передачи. Попросите отправителя поделиться ими снова.</value></data>
   <data name="field_receiver_name" xml:space="preserve"><value>Имя получателя</value></data>
+  <data name="field_save_to" xml:space="preserve"><value>Сохранить в</value></data>
   <data name="field_sender_name" xml:space="preserve"><value>Имя отправителя</value></data>
   <data name="field_transfer_name" xml:space="preserve"><value>Название передачи</value></data>
   <data name="field_username" xml:space="preserve"><value>Отображаемое имя</value></data>
@@ -114,6 +146,17 @@
   <data name="folder_status_unavailable" xml:space="preserve"><value>Недоступно</value></data>
   <data name="folder_status_validating" xml:space="preserve"><value>Проверка папки…</value></data>
   <data name="folder_status_writable" xml:space="preserve"><value>Готово</value></data>
+  <data name="folder_unwritable_hint" xml:space="preserve"><value>В эту папку нельзя записывать. Выберите другую папку, чтобы продолжить.</value></data>
+  <data name="format_percent" xml:space="preserve"><value>{percent}%</value></data>
+  <data name="format_separated_pair" xml:space="preserve"><value>{first} · {second}</value></data>
+  <data name="invite_privacy_hint" xml:space="preserve"><value>Относитесь к QR-коду или файлу .vnd как к частной ссылке доступа. Делитесь им только с нужными людьми.</value></data>
+  <data name="linux_about" xml:space="preserve"><value>О VniDrop</value></data>
+  <data name="linux_device_attention" xml:space="preserve"><value>Устройства для проверки · {count}</value></data>
+  <data name="linux_review_requests" xml:space="preserve"><value>Просмотреть</value></data>
+  <data name="linux_transfer_rate" xml:space="preserve"><value>{rate} · осталось {time}</value></data>
+  <data name="linux_transfers" xml:space="preserve"><value>Передачи</value></data>
+  <data name="linux_unblock_description" xml:space="preserve"><value>После разблокировки устройство сможет снова запросить доступ. Сохранённый доступ не восстанавливается.</value></data>
+  <data name="live_activity_receiving_from" xml:space="preserve"><value>Получение с {device}</value></data>
   <data name="metadata_files" xml:space="preserve"><value>Файлы</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Размер</value></data>
   <data name="metadata_status" xml:space="preserve"><value>Статус</value></data>
@@ -121,12 +164,16 @@
   <data name="nav_saved_devices" xml:space="preserve"><value>Устройства</value></data>
   <data name="nav_send" xml:space="preserve"><value>Отправить</value></data>
   <data name="nav_settings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="network_this_device_id" xml:space="preserve"><value>ID этого устройства</value></data>
   <data name="network_title" xml:space="preserve"><value>Сеть</value></data>
+  <data name="notifications_allowed" xml:space="preserve"><value>Разрешены</value></data>
   <data name="notifications_description" xml:space="preserve"><value>Получайте уведомления об активности передач, пока VniDrop работает в фоне.</value></data>
   <data name="notifications_enable_action" xml:space="preserve"><value>Включить</value></data>
   <data name="notifications_enabled_message" xml:space="preserve"><value>Уведомления включены.</value></data>
   <data name="notifications_local_title" xml:space="preserve"><value>Разрешить уведомления</value></data>
   <data name="notifications_permission_denied" xml:space="preserve"><value>Уведомления отключены для VniDrop. Вы можете включить их в Настройках.</value></data>
+  <data name="notifications_progress_receiving_title" xml:space="preserve"><value>Получение «{transferName}»</value></data>
+  <data name="notifications_progress_sending_title" xml:space="preserve"><value>Отправка «{transferName}»</value></data>
   <data name="notifications_receive_completed_body" xml:space="preserve"><value>«{transferName}» завершил загрузку.</value></data>
   <data name="notifications_receive_completed_title" xml:space="preserve"><value>Загрузка завершена</value></data>
   <data name="notifications_receive_failed_body" xml:space="preserve"><value>Не удалось получить «{transferName}».</value></data>
@@ -135,7 +182,9 @@
   <data name="notifications_receiver_completed_title" xml:space="preserve"><value>Передача получена</value></data>
   <data name="notifications_receiver_failed_body" xml:space="preserve"><value>{receiver} не удалось получить «{transferName}»</value></data>
   <data name="notifications_receiver_failed_title" xml:space="preserve"><value>Ошибка доставки</value></data>
+  <data name="notifications_request_body" xml:space="preserve"><value>«{transferName}» ожидает Вашего одобрения.</value></data>
   <data name="notifications_request_prompt" xml:space="preserve"><value>Уведомления отключены. Включите их, чтобы получать оповещения о будущих запросах.</value></data>
+  <data name="notifications_request_title" xml:space="preserve"><value>{device} хочет получить</value></data>
   <data name="notifications_send_failed_body" xml:space="preserve"><value>Не удалось поделиться «{transferName}».</value></data>
   <data name="notifications_send_failed_title" xml:space="preserve"><value>Не удалось поделиться</value></data>
   <data name="notifications_settings_open_failed" xml:space="preserve"><value>Не удалось открыть настройки уведомлений.</value></data>
@@ -150,6 +199,7 @@
   <data name="pairing_accept" xml:space="preserve"><value>Запомнить</value></data>
   <data name="pairing_allow_body" xml:space="preserve"><value>Вы по-прежнему будете подтверждать каждую передачу и сможете отозвать разрешение в любой момент.</value></data>
   <data name="pairing_allow_confirm" xml:space="preserve"><value>Разрешить</value></data>
+  <data name="pairing_allow_context" xml:space="preserve"><value>{device} завершило получение «{transferName}» и предлагает запомнить это устройство.</value></data>
   <data name="pairing_allow_title" xml:space="preserve"><value>Разрешить этому устройству отправлять вам файлы?</value></data>
   <data name="pairing_decline" xml:space="preserve"><value>Не сейчас</value></data>
   <data name="pairing_request_body" xml:space="preserve"><value>{device} разрешает отправлять файлы без нового приглашения.</value></data>
@@ -184,15 +234,22 @@
   <data name="receive_delete_history_title" xml:space="preserve"><value>Удалить из истории?</value></data>
   <data name="receive_empty_body" xml:space="preserve"><value>Откройте приглашение VniDrop или отсканируйте QR-код.</value></data>
   <data name="receive_empty_title" xml:space="preserve"><value>Пока ничего не получено</value></data>
+  <data name="receive_hint_invitation_stopped" xml:space="preserve"><value>Если отправитель закрыл общий доступ или изменил сетевые настройки, прежние приглашения перестают работать.</value></data>
+  <data name="receive_hint_unreachable" xml:space="preserve"><value>На обоих устройствах должен быть открыт VniDrop с одинаковыми сетевыми настройками.</value></data>
   <data name="receive_history_cleared" xml:space="preserve"><value>История получения очищена.</value></data>
   <data name="receive_history_title" xml:space="preserve"><value>История</value></data>
   <data name="receive_method_file" xml:space="preserve"><value>Открыть приглашение .vnd</value></data>
   <data name="receive_method_file_description" xml:space="preserve"><value>Выберите приглашение, сохранённое или отправленное на это устройство.</value></data>
   <data name="receive_method_scan" xml:space="preserve"><value>Сканировать QR-код</value></data>
   <data name="receive_method_scan_description" xml:space="preserve"><value>Используйте камеру, чтобы отсканировать код VniDrop отправителя.</value></data>
+  <data name="receive_name_hint" xml:space="preserve"><value>Отправитель видит это имя и одобряет запрос.</value></data>
   <data name="receive_new_subtitle" xml:space="preserve"><value>Передачи, полученные на этом устройстве.</value></data>
+  <data name="receive_no_overwrite_hint" xml:space="preserve"><value>Существующие файлы никогда не заменяются.</value></data>
   <data name="receive_open_files_failed" xml:space="preserve"><value>Не удалось открыть VniDrop в Файлах.</value></data>
   <data name="receive_review_title" xml:space="preserve"><value>Проверить передачу</value></data>
+  <data name="receive_saved_to" xml:space="preserve"><value>Сохранено в {location}</value></data>
+  <data name="receive_saving_to" xml:space="preserve"><value>Сохранение в</value></data>
+  <data name="receive_tip_nothing_overwritten" xml:space="preserve"><value>Существующие файлы не были заменены.</value></data>
   <data name="receive_title" xml:space="preserve"><value>Получить</value></data>
   <data name="receive_unknown_transfer" xml:space="preserve"><value>Передача VniDrop</value></data>
   <data name="relay_add_url" xml:space="preserve"><value>Добавить сервер-ретранслятор</value></data>
@@ -211,6 +268,7 @@
   <data name="relay_mode_custom_direct_fallback_description" xml:space="preserve"><value>Предпочитает настроенные пользовательские ретрансляторы. Если они недоступны, продолжает работу только через прямые соединения. Публичные ретрансляторы не используются.</value></data>
   <data name="relay_mode_local_only" xml:space="preserve"><value>Только локальная сеть</value></data>
   <data name="relay_mode_local_only_description" xml:space="preserve"><value>Отключает все ретрансляторы и разрешает только прямые соединения, прежде всего для устройств в одной сети.</value></data>
+  <data name="relay_policy_title" xml:space="preserve"><value>Политика ретрансляции</value></data>
   <data name="relay_privacy_description" xml:space="preserve"><value>Ретрансляторы передают зашифрованный трафик и не могут читать ваши файлы, но их оператор может видеть метаданные соединения.</value></data>
   <data name="relay_remove_url" xml:space="preserve"><value>Удалить сервер-ретранслятор</value></data>
   <data name="relay_restore_failed" xml:space="preserve"><value>Не удалось восстановить предыдущие настройки сети. Перезапустите VniDrop и проверьте конфигурацию ретрансляторов.</value></data>
@@ -222,6 +280,7 @@
   <data name="relay_validation_missing_url" xml:space="preserve"><value>Добавьте хотя бы один URL-адрес ретранслятора.</value></data>
   <data name="relay_validation_too_many_urls" xml:space="preserve"><value>Можно настроить до {maximum} серверов-ретрансляторов.</value></data>
   <data name="saved_devices_accept_pairing_action" xml:space="preserve"><value>Принять</value></data>
+  <data name="saved_devices_approval_note" xml:space="preserve"><value>Каждая прямая передача всё равно требует одобрения на получающем устройстве.</value></data>
   <data name="saved_devices_attention_title" xml:space="preserve"><value>Требует внимания</value></data>
   <data name="saved_devices_authenticated_name" xml:space="preserve"><value>Имя устройства: {name}</value></data>
   <data name="saved_devices_block_action" xml:space="preserve"><value>Заблокировать</value></data>
@@ -231,12 +290,17 @@
   <data name="saved_devices_decline_action" xml:space="preserve"><value>Отклонить</value></data>
   <data name="saved_devices_eligibility_title" xml:space="preserve"><value>Готово к запоминанию</value></data>
   <data name="saved_devices_empty" xml:space="preserve"><value>Завершите передачу, затем сохраните другое устройство.</value></data>
+  <data name="saved_devices_empty_approval_note" xml:space="preserve"><value>Сохранённые устройства всё равно спрашивают перед каждой передачей.</value></data>
   <data name="saved_devices_empty_title" xml:space="preserve"><value>Нет сохранённых устройств</value></data>
   <data name="saved_devices_endpoint" xml:space="preserve"><value>ID устройства: {deviceId}</value></data>
   <data name="saved_devices_forget_action" xml:space="preserve"><value>Забыть</value></data>
   <data name="saved_devices_forget_confirm_body" xml:space="preserve"><value>Забыть {device}? Перед следующей прямой передачей сохранение снова должны подтвердить обе стороны.</value></data>
   <data name="saved_devices_forget_confirm_title" xml:space="preserve"><value>Забыть устройство?</value></data>
   <data name="saved_devices_forgotten" xml:space="preserve"><value>Сохранённое устройство забыто</value></data>
+  <data name="saved_devices_interrupted_count_few" xml:space="preserve"><value>{count} прерваны</value></data>
+  <data name="saved_devices_interrupted_count_many" xml:space="preserve"><value>{count} прервано</value></data>
+  <data name="saved_devices_interrupted_count_one" xml:space="preserve"><value>{count} прервана</value></data>
+  <data name="saved_devices_interrupted_count_other" xml:space="preserve"><value>{count} прервано</value></data>
   <data name="saved_devices_label_action" xml:space="preserve"><value>Метка</value></data>
   <data name="saved_devices_label_clear" xml:space="preserve"><value>Очистить метку</value></data>
   <data name="saved_devices_label_placeholder" xml:space="preserve"><value>Метка</value></data>
@@ -251,7 +315,9 @@
   <data name="saved_devices_pending_incoming" xml:space="preserve"><value>Хочет запомнить это устройство</value></data>
   <data name="saved_devices_pending_outgoing" xml:space="preserve"><value>Ожидание другого устройства</value></data>
   <data name="saved_devices_pending_title" xml:space="preserve"><value>Ожидающее сопряжение</value></data>
+  <data name="saved_devices_ready_after" xml:space="preserve"><value>после «{transferName}»</value></data>
   <data name="saved_devices_remember_action" xml:space="preserve"><value>Запомнить</value></data>
+  <data name="saved_devices_section_saved" xml:space="preserve"><value>Сохранённые</value></data>
   <data name="saved_devices_send_action" xml:space="preserve"><value>Отправить файлы</value></data>
   <data name="saved_devices_send_started" xml:space="preserve"><value>Предложение передачи отправлено</value></data>
   <data name="saved_devices_transfer_cancel" xml:space="preserve"><value>Отменить</value></data>
@@ -264,7 +330,9 @@
   <data name="saved_devices_transfer_receive" xml:space="preserve"><value>Получить</value></data>
   <data name="saved_devices_transfer_resume" xml:space="preserve"><value>Продолжить</value></data>
   <data name="saved_devices_transfers_title" xml:space="preserve"><value>Прямые передачи</value></data>
+  <data name="saved_devices_unknown" xml:space="preserve"><value>Неизвестное устройство</value></data>
   <data name="saved_devices_unnamed" xml:space="preserve"><value>Сохранённое устройство</value></data>
+  <data name="saved_devices_waiting_approval_count" xml:space="preserve"><value>Ожидают одобрения: {count}</value></data>
   <data name="send_access_anyone" xml:space="preserve"><value>Любой, у кого есть эта передача</value></data>
   <data name="send_access_anyone_description" xml:space="preserve"><value>Одобрение не требуется. Используйте только для объектов, которыми вы готовы поделиться.</value></data>
   <data name="send_access_anyone_warning" xml:space="preserve"><value>Любой, у кого есть приглашение, может загружать, пока вы не остановите общий доступ. Не используйте это для личных или конфиденциальных объектов.</value></data>
@@ -278,22 +346,30 @@
   <data name="send_empty_title" xml:space="preserve"><value>Пока ничем не поделились</value></data>
   <data name="send_file_size_unknown" xml:space="preserve"><value>Размер недоступен</value></data>
   <data name="send_folder_label" xml:space="preserve"><value>Папка</value></data>
+  <data name="send_more_count" xml:space="preserve"><value>+ ещё {count}</value></data>
+  <data name="send_more_options" xml:space="preserve"><value>Другие параметры отправки</value></data>
   <data name="send_new_transfer_description" xml:space="preserve"><value>Создать новую передачу</value></data>
   <data name="send_new_transfer_title" xml:space="preserve"><value>Новая передача</value></data>
   <data name="send_review_title" xml:space="preserve"><value>Проверить передачу</value></data>
   <data name="send_selected_files_count" xml:space="preserve"><value>Выбрано файлов: {count}</value></data>
   <data name="send_stop_sharing" xml:space="preserve"><value>Остановить общий доступ</value></data>
   <data name="send_stop_sharing_description" xml:space="preserve"><value>Это остановит передачу и прервёт всех, кто сейчас её загружает. Она останется в вашей истории со статусом «Остановлена».</value></data>
+  <data name="send_stop_sharing_title" xml:space="preserve"><value>Остановить общий доступ?</value></data>
   <data name="send_subtitle" xml:space="preserve"><value>Передачи, которыми вы делитесь с этого устройства.</value></data>
   <data name="send_title" xml:space="preserve"><value>Отправить</value></data>
   <data name="send_transfer_created" xml:space="preserve"><value>Передача создана.</value></data>
   <data name="send_transfer_details_title" xml:space="preserve"><value>Сведения о передаче</value></data>
   <data name="send_transfers_title" xml:space="preserve"><value>Ваши передачи</value></data>
   <data name="settings_advanced_title" xml:space="preserve"><value>Дополнительно</value></data>
+  <data name="settings_app_theme" xml:space="preserve"><value>Тема приложения</value></data>
+  <data name="settings_display_name_description" xml:space="preserve"><value>Видно устройствам, которым Вы отправляете</value></data>
+  <data name="settings_group_appearance_alerts" xml:space="preserve"><value>Оформление и оповещения</value></data>
   <data name="settings_network_title" xml:space="preserve"><value>Сеть</value></data>
   <data name="settings_subtitle" xml:space="preserve"><value>Ваше имя, место сохранения передач, оформление и уведомления.</value></data>
   <data name="settings_title" xml:space="preserve"><value>Настройки</value></data>
   <data name="snackbar_dismiss" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="startup_failed_title" xml:space="preserve"><value>Не удалось запустить VniDrop</value></data>
+  <data name="startup_socket_hint" xml:space="preserve"><value>Закройте другие приложения, использующие сеть, и попробуйте снова.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Подтверждено</value></data>
   <data name="status_available" xml:space="preserve"><value>Доступно</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Ожидание подтверждения</value></data>
@@ -304,8 +380,11 @@
   <data name="status_failed" xml:space="preserve"><value>Ошибка</value></data>
   <data name="status_interrupted" xml:space="preserve"><value>Прервано</value></data>
   <data name="status_offering" xml:space="preserve"><value>Предложение</value></data>
+  <data name="status_pending" xml:space="preserve"><value>Ожидает</value></data>
   <data name="status_preparing" xml:space="preserve"><value>Подготовка</value></data>
+  <data name="status_received" xml:space="preserve"><value>Получено</value></data>
   <data name="status_receiving" xml:space="preserve"><value>Получение</value></data>
+  <data name="status_sharing" xml:space="preserve"><value>Общий доступ открыт</value></data>
   <data name="status_stopped" xml:space="preserve"><value>Остановлено</value></data>
   <data name="status_transferring" xml:space="preserve"><value>Передача</value></data>
   <data name="storage_app_data" xml:space="preserve"><value>Данные приложения</value></data>
@@ -324,14 +403,19 @@
   <data name="storage_free_up_space" xml:space="preserve"><value>Освободить место</value></data>
   <data name="storage_free_up_space_caption" xml:space="preserve"><value>Удаляет временные файлы и остатки прошлых передач. Ваши передачи и полученные файлы сохраняются.</value></data>
   <data name="storage_received_files" xml:space="preserve"><value>Полученные файлы</value></data>
+  <data name="storage_received_files_description" xml:space="preserve"><value>Сохраняются при очистке истории</value></data>
   <data name="storage_refresh" xml:space="preserve"><value>Обновить</value></data>
   <data name="storage_temporary" xml:space="preserve"><value>Временные файлы</value></data>
+  <data name="storage_temporary_description" xml:space="preserve"><value>Остатки прошлых передач</value></data>
   <data name="storage_title" xml:space="preserve"><value>Хранилище</value></data>
   <data name="storage_total" xml:space="preserve"><value>Всего</value></data>
+  <data name="storage_total_on_device" xml:space="preserve"><value>{size} на этом устройстве</value></data>
   <data name="storage_transfer_cache_cleared" xml:space="preserve"><value>Кэш передач очищен</value></data>
   <data name="storage_transfer_data" xml:space="preserve"><value>Данные передачи</value></data>
+  <data name="storage_transfer_data_description" xml:space="preserve"><value>История и кэш активных раздач</value></data>
   <data name="storage_transfers_deleted" xml:space="preserve"><value>Все передачи удалены</value></data>
   <data name="storage_unavailable" xml:space="preserve"><value>Данные об использовании хранилища пока недоступны</value></data>
+  <data name="storage_usage_accessibility" xml:space="preserve"><value>Полученные файлы {received}, данные передач {transferData}, временные файлы {temporary}</value></data>
   <data name="storage_usage_header" xml:space="preserve"><value>На этом устройстве</value></data>
   <data name="targeted_offer_body" xml:space="preserve"><value>{device} хочет отправить вам «{transferName}».</value></data>
   <data name="targeted_offer_title" xml:space="preserve"><value>Входящая передача</value></data>
@@ -358,11 +442,15 @@
   <data name="transfer_file_count_many" xml:space="preserve"><value>{count} файлов</value></data>
   <data name="transfer_file_count_one" xml:space="preserve"><value>{count} файл</value></data>
   <data name="transfer_file_count_other" xml:space="preserve"><value>{count} файла</value></data>
+  <data name="transfer_interrupted_body" xml:space="preserve"><value>«{transferName}» прервано на {verified} из {total}. Передача продолжится, когда оба устройства снова будут в сети.</value></data>
+  <data name="transfer_interrupted_title" xml:space="preserve"><value>Соединение потеряно</value></data>
   <data name="transfer_invitation_saved" xml:space="preserve"><value>Приглашение сохранено.</value></data>
   <data name="transfer_nearby_device" xml:space="preserve"><value>Устройство поблизости</value></data>
   <data name="transfer_no_activity" xml:space="preserve"><value>Пока нет активности для отображения.</value></data>
   <data name="transfer_no_receivers" xml:space="preserve"><value>Никто ещё не запросил эту передачу.</value></data>
+  <data name="transfer_qr_accessibility" xml:space="preserve"><value>QR-код этой передачи</value></data>
   <data name="transfer_qr_unavailable" xml:space="preserve"><value>QR-код недоступен для этого приглашения. Используйте «Поделиться» или «Скачать».</value></data>
+  <data name="transfer_rate_per_second" xml:space="preserve"><value>{size}/с</value></data>
   <data name="transfer_receiver_accepted" xml:space="preserve"><value>Одобрено — ожидание завершения</value></data>
   <data name="transfer_receiver_completed" xml:space="preserve"><value>Успешно получено</value></data>
   <data name="transfer_receiver_expired" xml:space="preserve"><value>Запрос истёк</value></data>
@@ -371,24 +459,44 @@
   <data name="transfer_receiver_requested" xml:space="preserve"><value>Ожидание вашего одобрения</value></data>
   <data name="transfer_receiver_unknown" xml:space="preserve"><value>Статус недоступен</value></data>
   <data name="transfer_receivers_completed_count" xml:space="preserve"><value>Завершено: {count}</value></data>
+  <data name="transfer_receivers_count_few" xml:space="preserve"><value>{count} получателя</value></data>
+  <data name="transfer_receivers_count_many" xml:space="preserve"><value>{count} получателей</value></data>
+  <data name="transfer_receivers_count_one" xml:space="preserve"><value>{count} получатель</value></data>
+  <data name="transfer_receivers_count_other" xml:space="preserve"><value>{count} получателя</value></data>
   <data name="transfer_receivers_description" xml:space="preserve"><value>Запросы, одобрения и завершённые доставки</value></data>
   <data name="transfer_receivers_pending" xml:space="preserve"><value>Ожидают: {count}</value></data>
   <data name="transfer_receivers_title" xml:space="preserve"><value>Получатели</value></data>
   <data name="transfer_scan_qr" xml:space="preserve"><value>Отсканируйте с помощью VniDrop, чтобы получить эту передачу</value></data>
   <data name="transfer_share_description" xml:space="preserve"><value>QR-код, файл приглашения и варианты поблизости</value></data>
   <data name="transfer_share_title" xml:space="preserve"><value>Поделиться</value></data>
+  <data name="transfer_stopped_at" xml:space="preserve"><value>Остановлено на {percent}%</value></data>
+  <data name="transfer_time_remaining" xml:space="preserve"><value>Осталось {time}</value></data>
+  <data name="transfers_active_count_few" xml:space="preserve"><value>{count} активные</value></data>
+  <data name="transfers_active_count_many" xml:space="preserve"><value>{count} активных</value></data>
+  <data name="transfers_active_count_one" xml:space="preserve"><value>{count} активная</value></data>
+  <data name="transfers_active_count_other" xml:space="preserve"><value>{count} активной</value></data>
+  <data name="transfers_active_sentence_few" xml:space="preserve"><value>Активны {count} передачи.</value></data>
+  <data name="transfers_active_sentence_many" xml:space="preserve"><value>Активны {count} передач.</value></data>
+  <data name="transfers_active_sentence_one" xml:space="preserve"><value>Активна {count} передача.</value></data>
+  <data name="transfers_active_sentence_other" xml:space="preserve"><value>Активны {count} передачи.</value></data>
+  <data name="transfers_empty_title" xml:space="preserve"><value>Передач пока нет</value></data>
+  <data name="transfers_section_earlier" xml:space="preserve"><value>Ранее</value></data>
+  <data name="tray_quit" xml:space="preserve"><value>Выйти из VniDrop</value></data>
   <data name="value_unavailable" xml:space="preserve"><value>Недоступно</value></data>
   <data name="version_title" xml:space="preserve"><value>Версия приложения</value></data>
   <data name="windows_blocked_devices" xml:space="preserve"><value>Заблокированные устройства</value></data>
   <data name="windows_bug_report_description" xml:space="preserve"><value>Опишите проблему, затем выберите получателя на панели «Поделиться» Windows. В отчёт включаются сведения об устройстве и, по желанию, недавние журналы со скрытыми конфиденциальными значениями.</value></data>
   <data name="windows_bug_report_include_logs_description" xml:space="preserve"><value>Добавляет в отчёт недавние журналы ядра. Конфиденциальные значения скрываются до открытия панели «Поделиться» Windows.</value></data>
   <data name="windows_bug_report_preparing" xml:space="preserve"><value>Подготовка отчёта…</value></data>
+  <data name="windows_bug_report_row_description" xml:space="preserve"><value>Открывает окно «Поделиться» Windows с Вашим отчётом</value></data>
   <data name="windows_bug_report_share" xml:space="preserve"><value>Поделиться отчётом</value></data>
   <data name="windows_bug_report_share_failed" xml:space="preserve"><value>Не удалось открыть панель «Поделиться» Windows. Отчёт остался на этой странице.</value></data>
   <data name="windows_close_body" xml:space="preserve"><value>При закрытии VniDrop передача и раздача файлов остановятся.</value></data>
+  <data name="windows_close_still_receiving" xml:space="preserve"><value>{device} ещё получает «{transferName}» ({percent}%).</value></data>
   <data name="windows_close_title" xml:space="preserve"><value>Закрыть VniDrop?</value></data>
   <data name="windows_delete_body" xml:space="preserve"><value>Удалить эту передачу из истории? Полученные файлы останутся на устройстве.</value></data>
   <data name="windows_keep_open" xml:space="preserve"><value>Не закрывайте VniDrop, пока другие получают эту передачу.</value></data>
+  <data name="windows_keep_running_tray" xml:space="preserve"><value>Продолжить работу в области уведомлений</value></data>
   <data name="windows_metadata_file_count" xml:space="preserve"><value>Количество файлов</value></data>
   <data name="windows_metadata_transfer_size" xml:space="preserve"><value>Размер передачи</value></data>
   <data name="windows_name_required" xml:space="preserve"><value>Введите отображаемое имя.</value></data>
@@ -398,7 +506,10 @@
   <data name="windows_open_folder" xml:space="preserve"><value>Открыть папку</value></data>
   <data name="windows_operation_failed" xml:space="preserve"><value>Не удалось выполнить действие. Повторите попытку.</value></data>
   <data name="windows_preferences_invalid" xml:space="preserve"><value>Не удалось прочитать сохранённые настройки. VniDrop сохранил их без изменений. Восстановите файл настроек перед повторным запуском.</value></data>
+  <data name="windows_preferences_invalid_title" xml:space="preserve"><value>Не удалось прочитать сохранённые настройки</value></data>
   <data name="windows_qr_unavailable" xml:space="preserve"><value>QR-код недоступен для этого приглашения. Используйте «Поделиться» или «Сохранить».</value></data>
+  <data name="windows_receive_drop_hint" xml:space="preserve"><value>Двойной щелчок по файлу .vnd в Проводнике тоже открывает его здесь.</value></data>
+  <data name="windows_receive_drop_title" xml:space="preserve"><value>Откройте или перетащите приглашение .vnd</value></data>
   <data name="windows_receive_empty" xml:space="preserve"><value>Откройте или перетащите приглашение .vnd, чтобы получить файлы с другого устройства.</value></data>
   <data name="windows_receivers" xml:space="preserve"><value>Получатели</value></data>
   <data name="windows_relay_invalid" xml:space="preserve"><value>Введите от 1 до 8 разных HTTPS-адресов ретрансляторов без учётных данных и фрагментов.</value></data>
@@ -423,5 +534,7 @@
   <data name="windows_size_unit_kilobyte" xml:space="preserve"><value>КБ</value></data>
   <data name="windows_size_unit_megabyte" xml:space="preserve"><value>МБ</value></data>
   <data name="windows_size_unit_terabyte" xml:space="preserve"><value>ТБ</value></data>
+  <data name="windows_stop_and_close" xml:space="preserve"><value>Остановить и закрыть</value></data>
   <data name="windows_unblock" xml:space="preserve"><value>Разблокировать</value></data>
+  <data name="windows_use_system_setting" xml:space="preserve"><value>Как в системе</value></data>
 </root>

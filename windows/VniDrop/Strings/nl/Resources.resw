@@ -25,6 +25,7 @@
   <data name="about_privacy_title" xml:space="preserve"><value>Privacy en beveiliging</value></data>
   <data name="about_tagline" xml:space="preserve"><value>Verstuur bestanden rechtstreeks. Houd controle over wie ze ontvangt.</value></data>
   <data name="about_title" xml:space="preserve"><value>Over</value></data>
+  <data name="about_version_license" xml:space="preserve"><value>Versie {version} · {license}</value></data>
   <data name="app_identity_reset_action" xml:space="preserve"><value>Apparaatidentiteit opnieuw instellen</value></data>
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>De overdrachtsgeschiedenis en ontvangen bestanden blijven op dit apparaat. Opgeslagen apparaten worden verwijderd en moeten opnieuw worden gekoppeld.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop kan de beveiligde identiteit van dit apparaat niet herstellen. Stel deze opnieuw in om met een nieuwe identiteit te beginnen.</value></data>
@@ -38,10 +39,25 @@
   <data name="appearance_title" xml:space="preserve"><value>Weergave</value></data>
   <data name="approval_connection_request" xml:space="preserve"><value>Ontvangstverzoek</value></data>
   <data name="approval_endpoint_id" xml:space="preserve"><value>Apparaat-ID: {deviceId}</value></data>
+  <data name="approval_multiple_request_body" xml:space="preserve"><value>{devices} willen ‘{transferName}’ ontvangen.</value></data>
   <data name="approval_nearby_device" xml:space="preserve"><value>Een apparaat in de buurt</value></data>
   <data name="approval_pending_count" xml:space="preserve"><value>{count} verzoeken in behandeling</value></data>
   <data name="approval_request_body" xml:space="preserve"><value>{receiver} wil ‘{transferName}’ ontvangen.</value></data>
+  <data name="approval_request_position" xml:space="preserve"><value>Verzoek {position} van {count}</value></data>
+  <data name="approval_requesters_summary_few" xml:space="preserve"><value>{device} en {count} andere apparaten</value></data>
+  <data name="approval_requesters_summary_many" xml:space="preserve"><value>{device} en {count} andere apparaten</value></data>
+  <data name="approval_requesters_summary_one" xml:space="preserve"><value>{device} en {count} ander apparaat</value></data>
+  <data name="approval_requesters_summary_other" xml:space="preserve"><value>{device} en {count} andere apparaten</value></data>
+  <data name="approval_scope_note" xml:space="preserve"><value>Goedkeuren geeft dit apparaat alleen toegang tot deze overdracht.</value></data>
+  <data name="background_active_transfers_few" xml:space="preserve"><value>{count} overdrachten actief</value></data>
+  <data name="background_active_transfers_many" xml:space="preserve"><value>{count} overdrachten actief</value></data>
+  <data name="background_active_transfers_one" xml:space="preserve"><value>{count} overdracht actief</value></data>
+  <data name="background_active_transfers_other" xml:space="preserve"><value>{count} overdrachten actief</value></data>
   <data name="battery_level_title" xml:space="preserve"><value>Batterijniveau</value></data>
+  <data name="blocked_devices_count_few" xml:space="preserve"><value>{count} apparaten</value></data>
+  <data name="blocked_devices_count_many" xml:space="preserve"><value>{count} apparaten</value></data>
+  <data name="blocked_devices_count_one" xml:space="preserve"><value>{count} apparaat</value></data>
+  <data name="blocked_devices_count_other" xml:space="preserve"><value>{count} apparaten</value></data>
   <data name="bug_report_contact_hint" xml:space="preserve"><value>naam@voorbeeld.com</value></data>
   <data name="bug_report_contact_label" xml:space="preserve"><value>Contact-e-mail (optioneel)</value></data>
   <data name="bug_report_description" xml:space="preserve"><value>Vertel ons wat er misging. We voegen apparaatgegevens toe en optioneel recente logbestanden (met gevoelige waarden onleesbaar gemaakt).</value></data>
@@ -70,11 +86,16 @@
   <data name="button_choose_folder" xml:space="preserve"><value>Map kiezen</value></data>
   <data name="button_clear" xml:space="preserve"><value>Wissen</value></data>
   <data name="button_close" xml:space="preserve"><value>Sluiten</value></data>
+  <data name="button_copy" xml:space="preserve"><value>Kopiëren</value></data>
   <data name="button_create_new_transfer" xml:space="preserve"><value>Nieuwe overdracht</value></data>
   <data name="button_delete_transfer" xml:space="preserve"><value>Overdracht verwijderen</value></data>
+  <data name="button_details" xml:space="preserve"><value>Details</value></data>
   <data name="button_download_invitation" xml:space="preserve"><value>.vnd-bestand bewaren</value></data>
   <data name="button_more_actions" xml:space="preserve"><value>Meer acties</value></data>
   <data name="button_native_share" xml:space="preserve"><value>Uitnodiging delen</value></data>
+  <data name="button_open_another_invitation" xml:space="preserve"><value>Andere uitnodiging openen</value></data>
+  <data name="button_open_app" xml:space="preserve"><value>VniDrop openen</value></data>
+  <data name="button_open_invitation" xml:space="preserve"><value>Uitnodiging openen</value></data>
   <data name="button_open_settings" xml:space="preserve"><value>Instellingen openen</value></data>
   <data name="button_receive" xml:space="preserve"><value>Ontvangen</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Ontvangen starten</value></data>
@@ -82,11 +103,21 @@
   <data name="button_remove_file" xml:space="preserve"><value>Bestand verwijderen</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>Standaard gebruiken</value></data>
   <data name="button_retry" xml:space="preserve"><value>Opnieuw proberen</value></data>
+  <data name="button_send_files" xml:space="preserve"><value>Bestanden versturen</value></data>
+  <data name="button_send_folder" xml:space="preserve"><value>Map versturen</value></data>
   <data name="button_share_file" xml:space="preserve"><value>Delen starten</value></data>
   <data name="button_sharing_file" xml:space="preserve"><value>Overdracht voorbereiden…</value></data>
   <data name="button_show_in_files" xml:space="preserve"><value>Toon in Bestanden</value></data>
+  <data name="common_done" xml:space="preserve"><value>Klaar</value></data>
+  <data name="device_id_label" xml:space="preserve"><value>Apparaat-ID</value></data>
+  <data name="device_id_short" xml:space="preserve"><value>ID {deviceId}</value></data>
   <data name="device_model_title" xml:space="preserve"><value>Apparaatmodel</value></data>
   <data name="device_name_title" xml:space="preserve"><value>Apparaatnaam</value></data>
+  <data name="drop_target_body" xml:space="preserve"><value>Je controleert de naam en wie het mag ontvangen voordat er iets wordt gedeeld.</value></data>
+  <data name="drop_target_title" xml:space="preserve"><value>Zet neer om een overdracht te maken</value></data>
+  <data name="duration_minutes" xml:space="preserve"><value>{minutes} min</value></data>
+  <data name="duration_minutes_seconds" xml:space="preserve"><value>{minutes} min {seconds} s</value></data>
+  <data name="duration_seconds" xml:space="preserve"><value>{seconds} s</value></data>
   <data name="error_camera" xml:space="preserve"><value>Voor het scannen van een QR-code is toegang tot de camera vereist.</value></data>
   <data name="error_destination_exists" xml:space="preserve"><value>Er staat al een bestand met dezelfde naam in de doelmap. Kies een andere map of verwijder het bestaande bestand.</value></data>
   <data name="error_device_info" xml:space="preserve"><value>Apparaatgegevens konden niet worden geladen.</value></data>
@@ -107,6 +138,7 @@
   <data name="error_storage_full" xml:space="preserve"><value>Er is onvoldoende opslagruimte om deze overdracht op te slaan. Maak ruimte vrij en probeer het opnieuw.</value></data>
   <data name="error_transfer" xml:space="preserve"><value>De overdrachtsgegevens konden niet worden verwerkt. Vraag de afzender ze opnieuw te delen.</value></data>
   <data name="field_receiver_name" xml:space="preserve"><value>Naam van ontvanger</value></data>
+  <data name="field_save_to" xml:space="preserve"><value>Opslaan in</value></data>
   <data name="field_sender_name" xml:space="preserve"><value>Naam van afzender</value></data>
   <data name="field_transfer_name" xml:space="preserve"><value>Naam van overdracht</value></data>
   <data name="field_username" xml:space="preserve"><value>Weergavenaam</value></data>
@@ -114,6 +146,17 @@
   <data name="folder_status_unavailable" xml:space="preserve"><value>Niet beschikbaar</value></data>
   <data name="folder_status_validating" xml:space="preserve"><value>Map controleren…</value></data>
   <data name="folder_status_writable" xml:space="preserve"><value>Gereed</value></data>
+  <data name="folder_unwritable_hint" xml:space="preserve"><value>Er kan niet naar deze map worden geschreven. Kies een andere map om door te gaan.</value></data>
+  <data name="format_percent" xml:space="preserve"><value>{percent}%</value></data>
+  <data name="format_separated_pair" xml:space="preserve"><value>{first} · {second}</value></data>
+  <data name="invite_privacy_hint" xml:space="preserve"><value>Behandel de QR-code of het .vnd-bestand als een privétoegangslink. Deel het alleen met de bedoelde personen.</value></data>
+  <data name="linux_about" xml:space="preserve"><value>Over VniDrop</value></data>
+  <data name="linux_device_attention" xml:space="preserve"><value>Te beoordelen apparaten · {count}</value></data>
+  <data name="linux_review_requests" xml:space="preserve"><value>Bekijken</value></data>
+  <data name="linux_transfer_rate" xml:space="preserve"><value>{rate} · nog {time}</value></data>
+  <data name="linux_transfers" xml:space="preserve"><value>Overdrachten</value></data>
+  <data name="linux_unblock_description" xml:space="preserve"><value>Na deblokkeren kan dit apparaat opnieuw toegang vragen. Opgeslagen toegang wordt niet hersteld.</value></data>
+  <data name="live_activity_receiving_from" xml:space="preserve"><value>Ontvangen van {device}</value></data>
   <data name="metadata_files" xml:space="preserve"><value>Bestanden</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Grootte</value></data>
   <data name="metadata_status" xml:space="preserve"><value>Status</value></data>
@@ -121,12 +164,16 @@
   <data name="nav_saved_devices" xml:space="preserve"><value>Apparaten</value></data>
   <data name="nav_send" xml:space="preserve"><value>Versturen</value></data>
   <data name="nav_settings" xml:space="preserve"><value>Instellingen</value></data>
+  <data name="network_this_device_id" xml:space="preserve"><value>ID van dit apparaat</value></data>
   <data name="network_title" xml:space="preserve"><value>Netwerk</value></data>
+  <data name="notifications_allowed" xml:space="preserve"><value>Toegestaan</value></data>
   <data name="notifications_description" xml:space="preserve"><value>Ontvang meldingen over overdrachtsactiviteit terwijl VniDrop op de achtergrond draait.</value></data>
   <data name="notifications_enable_action" xml:space="preserve"><value>Inschakelen</value></data>
   <data name="notifications_enabled_message" xml:space="preserve"><value>Meldingen ingeschakeld.</value></data>
   <data name="notifications_local_title" xml:space="preserve"><value>Meldingen toestaan</value></data>
   <data name="notifications_permission_denied" xml:space="preserve"><value>Meldingen zijn uitgeschakeld voor VniDrop. U kunt ze inschakelen in Instellingen.</value></data>
+  <data name="notifications_progress_receiving_title" xml:space="preserve"><value>‘{transferName}’ ontvangen</value></data>
+  <data name="notifications_progress_sending_title" xml:space="preserve"><value>‘{transferName}’ versturen</value></data>
   <data name="notifications_receive_completed_body" xml:space="preserve"><value>‘{transferName}’ is volledig gedownload.</value></data>
   <data name="notifications_receive_completed_title" xml:space="preserve"><value>Download voltooid</value></data>
   <data name="notifications_receive_failed_body" xml:space="preserve"><value>‘{transferName}’ kon niet worden ontvangen.</value></data>
@@ -135,7 +182,9 @@
   <data name="notifications_receiver_completed_title" xml:space="preserve"><value>Overdracht ontvangen</value></data>
   <data name="notifications_receiver_failed_body" xml:space="preserve"><value>{receiver} kon “{transferName}” niet ontvangen</value></data>
   <data name="notifications_receiver_failed_title" xml:space="preserve"><value>Levering mislukt</value></data>
+  <data name="notifications_request_body" xml:space="preserve"><value>‘{transferName}’ wacht op je goedkeuring.</value></data>
   <data name="notifications_request_prompt" xml:space="preserve"><value>Meldingen zijn uitgeschakeld. Schakel ze in om toekomstige verzoeken te ontvangen.</value></data>
+  <data name="notifications_request_title" xml:space="preserve"><value>{device} wil ontvangen</value></data>
   <data name="notifications_send_failed_body" xml:space="preserve"><value>‘{transferName}’ kon niet worden gedeeld.</value></data>
   <data name="notifications_send_failed_title" xml:space="preserve"><value>Delen mislukt</value></data>
   <data name="notifications_settings_open_failed" xml:space="preserve"><value>De meldingsinstellingen konden niet worden geopend.</value></data>
@@ -150,6 +199,7 @@
   <data name="pairing_accept" xml:space="preserve"><value>Onthouden</value></data>
   <data name="pairing_allow_body" xml:space="preserve"><value>Je bevestigt nog steeds elke overdracht en kunt dit altijd intrekken.</value></data>
   <data name="pairing_allow_confirm" xml:space="preserve"><value>Toestaan</value></data>
+  <data name="pairing_allow_context" xml:space="preserve"><value>{device} heeft ‘{transferName}’ ontvangen en biedt aan dit apparaat te onthouden.</value></data>
   <data name="pairing_allow_title" xml:space="preserve"><value>Dit apparaat toestaan je bestanden te sturen?</value></data>
   <data name="pairing_decline" xml:space="preserve"><value>Niet nu</value></data>
   <data name="pairing_request_body" xml:space="preserve"><value>{device} biedt aan bestanden van je te ontvangen zonder nieuwe uitnodiging.</value></data>
@@ -184,15 +234,22 @@
   <data name="receive_delete_history_title" xml:space="preserve"><value>Uit geschiedenis verwijderen?</value></data>
   <data name="receive_empty_body" xml:space="preserve"><value>Open een VniDrop-uitnodiging of scan een QR-code.</value></data>
   <data name="receive_empty_title" xml:space="preserve"><value>Nog niets ontvangen</value></data>
+  <data name="receive_hint_invitation_stopped" xml:space="preserve"><value>Als de afzender is gestopt met delen of de netwerkinstellingen heeft gewijzigd, werken eerdere uitnodigingen niet meer.</value></data>
+  <data name="receive_hint_unreachable" xml:space="preserve"><value>Op beide apparaten moet VniDrop open zijn, met dezelfde netwerkinstellingen.</value></data>
   <data name="receive_history_cleared" xml:space="preserve"><value>Ontvangstgeschiedenis gewist.</value></data>
   <data name="receive_history_title" xml:space="preserve"><value>Geschiedenis</value></data>
   <data name="receive_method_file" xml:space="preserve"><value>Een .vnd-uitnodiging openen</value></data>
   <data name="receive_method_file_description" xml:space="preserve"><value>Kies een uitnodiging die op dit apparaat is bewaard of gedeeld.</value></data>
   <data name="receive_method_scan" xml:space="preserve"><value>QR-code scannen</value></data>
   <data name="receive_method_scan_description" xml:space="preserve"><value>Gebruik de camera om de VniDrop-code van de afzender te scannen.</value></data>
+  <data name="receive_name_hint" xml:space="preserve"><value>De afzender ziet deze naam en keurt het verzoek goed.</value></data>
   <data name="receive_new_subtitle" xml:space="preserve"><value>Overdrachten die u op dit apparaat hebt ontvangen.</value></data>
+  <data name="receive_no_overwrite_hint" xml:space="preserve"><value>Bestaande bestanden worden nooit vervangen.</value></data>
   <data name="receive_open_files_failed" xml:space="preserve"><value>VniDrop kon niet worden geopend in Bestanden.</value></data>
   <data name="receive_review_title" xml:space="preserve"><value>Overdracht controleren</value></data>
+  <data name="receive_saved_to" xml:space="preserve"><value>Opgeslagen in {location}</value></data>
+  <data name="receive_saving_to" xml:space="preserve"><value>Opslaan in</value></data>
+  <data name="receive_tip_nothing_overwritten" xml:space="preserve"><value>Bestaande bestanden zijn niet vervangen.</value></data>
   <data name="receive_title" xml:space="preserve"><value>Ontvangen</value></data>
   <data name="receive_unknown_transfer" xml:space="preserve"><value>VniDrop-overdracht</value></data>
   <data name="relay_add_url" xml:space="preserve"><value>Relayserver toevoegen</value></data>
@@ -211,6 +268,7 @@
   <data name="relay_mode_custom_direct_fallback_description" xml:space="preserve"><value>Geeft de voorkeur aan de ingestelde aangepaste relays. Als die niet beschikbaar zijn, worden alleen rechtstreekse verbindingen gebruikt. Openbare relays worden nooit gebruikt.</value></data>
   <data name="relay_mode_local_only" xml:space="preserve"><value>Alleen lokaal netwerk</value></data>
   <data name="relay_mode_local_only_description" xml:space="preserve"><value>Schakelt alle relays uit en staat alleen rechtstreekse verbindingen toe, vooral voor apparaten in hetzelfde netwerk.</value></data>
+  <data name="relay_policy_title" xml:space="preserve"><value>Relaybeleid</value></data>
   <data name="relay_privacy_description" xml:space="preserve"><value>Relays sturen versleuteld verkeer door en kunnen uw bestanden niet lezen, maar de beheerder kan verbindingsmetadata bekijken.</value></data>
   <data name="relay_remove_url" xml:space="preserve"><value>Relayserver verwijderen</value></data>
   <data name="relay_restore_failed" xml:space="preserve"><value>De vorige netwerkinstellingen konden niet worden hersteld. Start VniDrop opnieuw en controleer uw relayconfiguratie.</value></data>
@@ -222,6 +280,7 @@
   <data name="relay_validation_missing_url" xml:space="preserve"><value>Voeg ten minste één relay-URL toe.</value></data>
   <data name="relay_validation_too_many_urls" xml:space="preserve"><value>U kunt maximaal {maximum} relayservers instellen.</value></data>
   <data name="saved_devices_accept_pairing_action" xml:space="preserve"><value>Accepteren</value></data>
+  <data name="saved_devices_approval_note" xml:space="preserve"><value>Elke directe overdracht moet nog steeds worden goedgekeurd op het ontvangende apparaat.</value></data>
   <data name="saved_devices_attention_title" xml:space="preserve"><value>Aandacht vereist</value></data>
   <data name="saved_devices_authenticated_name" xml:space="preserve"><value>Externe naam: {name}</value></data>
   <data name="saved_devices_block_action" xml:space="preserve"><value>Blokkeren</value></data>
@@ -231,12 +290,17 @@
   <data name="saved_devices_decline_action" xml:space="preserve"><value>Weigeren</value></data>
   <data name="saved_devices_eligibility_title" xml:space="preserve"><value>Klaar om te onthouden</value></data>
   <data name="saved_devices_empty" xml:space="preserve"><value>Voltooi een overdracht en kies daarna om het andere apparaat te onthouden.</value></data>
+  <data name="saved_devices_empty_approval_note" xml:space="preserve"><value>Bewaarde apparaten vragen nog steeds vóór elke overdracht.</value></data>
   <data name="saved_devices_empty_title" xml:space="preserve"><value>Geen opgeslagen apparaten</value></data>
   <data name="saved_devices_endpoint" xml:space="preserve"><value>Apparaat-ID: {deviceId}</value></data>
   <data name="saved_devices_forget_action" xml:space="preserve"><value>Vergeten</value></data>
   <data name="saved_devices_forget_confirm_body" xml:space="preserve"><value>{device} vergeten? Jullie moeten het opslaan allebei opnieuw goedkeuren voor een volgende directe overdracht.</value></data>
   <data name="saved_devices_forget_confirm_title" xml:space="preserve"><value>Apparaat vergeten?</value></data>
   <data name="saved_devices_forgotten" xml:space="preserve"><value>Opgeslagen apparaat vergeten</value></data>
+  <data name="saved_devices_interrupted_count_few" xml:space="preserve"><value>{count} onderbroken</value></data>
+  <data name="saved_devices_interrupted_count_many" xml:space="preserve"><value>{count} onderbroken</value></data>
+  <data name="saved_devices_interrupted_count_one" xml:space="preserve"><value>{count} onderbroken</value></data>
+  <data name="saved_devices_interrupted_count_other" xml:space="preserve"><value>{count} onderbroken</value></data>
   <data name="saved_devices_label_action" xml:space="preserve"><value>Label</value></data>
   <data name="saved_devices_label_clear" xml:space="preserve"><value>Label wissen</value></data>
   <data name="saved_devices_label_placeholder" xml:space="preserve"><value>Label</value></data>
@@ -251,7 +315,9 @@
   <data name="saved_devices_pending_incoming" xml:space="preserve"><value>Wil dit apparaat onthouden</value></data>
   <data name="saved_devices_pending_outgoing" xml:space="preserve"><value>Wachten op het andere apparaat</value></data>
   <data name="saved_devices_pending_title" xml:space="preserve"><value>Koppeling in behandeling</value></data>
+  <data name="saved_devices_ready_after" xml:space="preserve"><value>na ‘{transferName}’</value></data>
   <data name="saved_devices_remember_action" xml:space="preserve"><value>Onthouden</value></data>
+  <data name="saved_devices_section_saved" xml:space="preserve"><value>Bewaard</value></data>
   <data name="saved_devices_send_action" xml:space="preserve"><value>Bestanden versturen</value></data>
   <data name="saved_devices_send_started" xml:space="preserve"><value>Overdrachtsaanbod verstuurd</value></data>
   <data name="saved_devices_transfer_cancel" xml:space="preserve"><value>Annuleren</value></data>
@@ -264,7 +330,9 @@
   <data name="saved_devices_transfer_receive" xml:space="preserve"><value>Ontvangen</value></data>
   <data name="saved_devices_transfer_resume" xml:space="preserve"><value>Hervatten</value></data>
   <data name="saved_devices_transfers_title" xml:space="preserve"><value>Directe overdrachten</value></data>
+  <data name="saved_devices_unknown" xml:space="preserve"><value>Onbekend apparaat</value></data>
   <data name="saved_devices_unnamed" xml:space="preserve"><value>Opgeslagen apparaat</value></data>
+  <data name="saved_devices_waiting_approval_count" xml:space="preserve"><value>{count} wachten op goedkeuring</value></data>
   <data name="send_access_anyone" xml:space="preserve"><value>Iedereen met deze overdracht</value></data>
   <data name="send_access_anyone_description" xml:space="preserve"><value>Geen goedkeuring vereist. Gebruik dit alleen voor items die u gerust kunt delen.</value></data>
   <data name="send_access_anyone_warning" xml:space="preserve"><value>Iedereen met de uitnodiging kan downloaden totdat u stopt met delen. Gebruik dit niet voor privé- of gevoelige items.</value></data>
@@ -278,22 +346,30 @@
   <data name="send_empty_title" xml:space="preserve"><value>Nog niets gedeeld</value></data>
   <data name="send_file_size_unknown" xml:space="preserve"><value>Grootte niet beschikbaar</value></data>
   <data name="send_folder_label" xml:space="preserve"><value>Map</value></data>
+  <data name="send_more_count" xml:space="preserve"><value>+ {count} meer</value></data>
+  <data name="send_more_options" xml:space="preserve"><value>Meer verzendopties</value></data>
   <data name="send_new_transfer_description" xml:space="preserve"><value>Een nieuwe overdracht aanmaken</value></data>
   <data name="send_new_transfer_title" xml:space="preserve"><value>Nieuwe overdracht</value></data>
   <data name="send_review_title" xml:space="preserve"><value>Overdracht controleren</value></data>
   <data name="send_selected_files_count" xml:space="preserve"><value>{count} bestanden geselecteerd</value></data>
   <data name="send_stop_sharing" xml:space="preserve"><value>Stoppen met delen</value></data>
   <data name="send_stop_sharing_description" xml:space="preserve"><value>Hiermee stopt de overdracht en wordt iedereen die deze op dit moment downloadt onderbroken. De overdracht blijft in uw geschiedenis staan als Gestopt.</value></data>
+  <data name="send_stop_sharing_title" xml:space="preserve"><value>Stoppen met delen?</value></data>
   <data name="send_subtitle" xml:space="preserve"><value>Overdrachten die u vanaf dit apparaat deelt.</value></data>
   <data name="send_title" xml:space="preserve"><value>Versturen</value></data>
   <data name="send_transfer_created" xml:space="preserve"><value>Overdracht aangemaakt.</value></data>
   <data name="send_transfer_details_title" xml:space="preserve"><value>Overdrachtsdetails</value></data>
   <data name="send_transfers_title" xml:space="preserve"><value>Uw overdrachten</value></data>
   <data name="settings_advanced_title" xml:space="preserve"><value>Geavanceerd</value></data>
+  <data name="settings_app_theme" xml:space="preserve"><value>App-thema</value></data>
+  <data name="settings_display_name_description" xml:space="preserve"><value>Zichtbaar voor apparaten waarnaar je verstuurt</value></data>
+  <data name="settings_group_appearance_alerts" xml:space="preserve"><value>Weergave en meldingen</value></data>
   <data name="settings_network_title" xml:space="preserve"><value>Netwerk</value></data>
   <data name="settings_subtitle" xml:space="preserve"><value>Uw naam, waar overdrachten worden bewaard, weergave en meldingen.</value></data>
   <data name="settings_title" xml:space="preserve"><value>Instellingen</value></data>
   <data name="snackbar_dismiss" xml:space="preserve"><value>Sluiten</value></data>
+  <data name="startup_failed_title" xml:space="preserve"><value>VniDrop kon niet starten</value></data>
+  <data name="startup_socket_hint" xml:space="preserve"><value>Sluit andere apps die het netwerk gebruiken en probeer het opnieuw.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Goedgekeurd</value></data>
   <data name="status_available" xml:space="preserve"><value>Beschikbaar</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Wachten op goedkeuring</value></data>
@@ -304,8 +380,11 @@
   <data name="status_failed" xml:space="preserve"><value>Mislukt</value></data>
   <data name="status_interrupted" xml:space="preserve"><value>Onderbroken</value></data>
   <data name="status_offering" xml:space="preserve"><value>Aanbieden</value></data>
+  <data name="status_pending" xml:space="preserve"><value>In behandeling</value></data>
   <data name="status_preparing" xml:space="preserve"><value>Voorbereiden</value></data>
+  <data name="status_received" xml:space="preserve"><value>Ontvangen</value></data>
   <data name="status_receiving" xml:space="preserve"><value>Ontvangen</value></data>
+  <data name="status_sharing" xml:space="preserve"><value>Wordt gedeeld</value></data>
   <data name="status_stopped" xml:space="preserve"><value>Gestopt</value></data>
   <data name="status_transferring" xml:space="preserve"><value>Overdragen</value></data>
   <data name="storage_app_data" xml:space="preserve"><value>Appgegevens</value></data>
@@ -324,14 +403,19 @@
   <data name="storage_free_up_space" xml:space="preserve"><value>Ruimte vrijmaken</value></data>
   <data name="storage_free_up_space_caption" xml:space="preserve"><value>Verwijdert tijdelijke bestanden en resten van eerdere overdrachten. Je overdrachten en ontvangen bestanden blijven behouden.</value></data>
   <data name="storage_received_files" xml:space="preserve"><value>Ontvangen bestanden</value></data>
+  <data name="storage_received_files_description" xml:space="preserve"><value>Blijven bewaard als je de geschiedenis wist</value></data>
   <data name="storage_refresh" xml:space="preserve"><value>Vernieuwen</value></data>
   <data name="storage_temporary" xml:space="preserve"><value>Tijdelijke bestanden</value></data>
+  <data name="storage_temporary_description" xml:space="preserve"><value>Restanten van eerdere overdrachten</value></data>
   <data name="storage_title" xml:space="preserve"><value>Opslag</value></data>
   <data name="storage_total" xml:space="preserve"><value>Totaal</value></data>
+  <data name="storage_total_on_device" xml:space="preserve"><value>{size} op dit apparaat</value></data>
   <data name="storage_transfer_cache_cleared" xml:space="preserve"><value>Overdrachtscache gewist</value></data>
   <data name="storage_transfer_data" xml:space="preserve"><value>Overdrachtsgegevens</value></data>
+  <data name="storage_transfer_data_description" xml:space="preserve"><value>Geschiedenis en gecachte inhoud van actieve deelacties</value></data>
   <data name="storage_transfers_deleted" xml:space="preserve"><value>Alle overdrachten verwijderd</value></data>
   <data name="storage_unavailable" xml:space="preserve"><value>Opslaggebruik is nog niet beschikbaar</value></data>
+  <data name="storage_usage_accessibility" xml:space="preserve"><value>Ontvangen bestanden {received}, overdrachtsgegevens {transferData}, tijdelijke bestanden {temporary}</value></data>
   <data name="storage_usage_header" xml:space="preserve"><value>Op dit apparaat</value></data>
   <data name="targeted_offer_body" xml:space="preserve"><value>{device} wil u “{transferName}” sturen.</value></data>
   <data name="targeted_offer_title" xml:space="preserve"><value>Inkomende overdracht</value></data>
@@ -358,11 +442,15 @@
   <data name="transfer_file_count_many" xml:space="preserve"><value>{count} bestanden</value></data>
   <data name="transfer_file_count_one" xml:space="preserve"><value>{count} bestand</value></data>
   <data name="transfer_file_count_other" xml:space="preserve"><value>{count} bestanden</value></data>
+  <data name="transfer_interrupted_body" xml:space="preserve"><value>‘{transferName}’ is onderbroken bij {verified} van {total}. Het gaat verder zodra beide apparaten weer online zijn.</value></data>
+  <data name="transfer_interrupted_title" xml:space="preserve"><value>Verbinding verbroken</value></data>
   <data name="transfer_invitation_saved" xml:space="preserve"><value>Uitnodiging bewaard.</value></data>
   <data name="transfer_nearby_device" xml:space="preserve"><value>Apparaat in de buurt</value></data>
   <data name="transfer_no_activity" xml:space="preserve"><value>Er is nog geen activiteit om weer te geven.</value></data>
   <data name="transfer_no_receivers" xml:space="preserve"><value>Nog niemand heeft deze overdracht aangevraagd.</value></data>
+  <data name="transfer_qr_accessibility" xml:space="preserve"><value>QR-code voor deze overdracht</value></data>
   <data name="transfer_qr_unavailable" xml:space="preserve"><value>QR is niet beschikbaar voor deze uitnodiging. Gebruik in plaats daarvan Delen of Downloaden.</value></data>
+  <data name="transfer_rate_per_second" xml:space="preserve"><value>{size}/s</value></data>
   <data name="transfer_receiver_accepted" xml:space="preserve"><value>Goedgekeurd — wachten op voltooiing</value></data>
   <data name="transfer_receiver_completed" xml:space="preserve"><value>Succesvol ontvangen</value></data>
   <data name="transfer_receiver_expired" xml:space="preserve"><value>Verzoek verlopen</value></data>
@@ -371,24 +459,44 @@
   <data name="transfer_receiver_requested" xml:space="preserve"><value>Wachten op uw goedkeuring</value></data>
   <data name="transfer_receiver_unknown" xml:space="preserve"><value>Status niet beschikbaar</value></data>
   <data name="transfer_receivers_completed_count" xml:space="preserve"><value>{count} voltooid</value></data>
+  <data name="transfer_receivers_count_few" xml:space="preserve"><value>{count} ontvangers</value></data>
+  <data name="transfer_receivers_count_many" xml:space="preserve"><value>{count} ontvangers</value></data>
+  <data name="transfer_receivers_count_one" xml:space="preserve"><value>{count} ontvanger</value></data>
+  <data name="transfer_receivers_count_other" xml:space="preserve"><value>{count} ontvangers</value></data>
   <data name="transfer_receivers_description" xml:space="preserve"><value>Verzoeken, goedkeuringen en voltooide leveringen</value></data>
   <data name="transfer_receivers_pending" xml:space="preserve"><value>{count} in behandeling</value></data>
   <data name="transfer_receivers_title" xml:space="preserve"><value>Ontvangers</value></data>
   <data name="transfer_scan_qr" xml:space="preserve"><value>Scan met VniDrop om deze overdracht te ontvangen</value></data>
   <data name="transfer_share_description" xml:space="preserve"><value>QR-code, uitnodigingsbestand en opties in de buurt</value></data>
   <data name="transfer_share_title" xml:space="preserve"><value>Delen</value></data>
+  <data name="transfer_stopped_at" xml:space="preserve"><value>Gestopt bij {percent}%</value></data>
+  <data name="transfer_time_remaining" xml:space="preserve"><value>Nog {time}</value></data>
+  <data name="transfers_active_count_few" xml:space="preserve"><value>{count} actief</value></data>
+  <data name="transfers_active_count_many" xml:space="preserve"><value>{count} actief</value></data>
+  <data name="transfers_active_count_one" xml:space="preserve"><value>{count} actief</value></data>
+  <data name="transfers_active_count_other" xml:space="preserve"><value>{count} actief</value></data>
+  <data name="transfers_active_sentence_few" xml:space="preserve"><value>{count} overdrachten zijn actief.</value></data>
+  <data name="transfers_active_sentence_many" xml:space="preserve"><value>{count} overdrachten zijn actief.</value></data>
+  <data name="transfers_active_sentence_one" xml:space="preserve"><value>{count} overdracht is actief.</value></data>
+  <data name="transfers_active_sentence_other" xml:space="preserve"><value>{count} overdrachten zijn actief.</value></data>
+  <data name="transfers_empty_title" xml:space="preserve"><value>Nog geen overdrachten</value></data>
+  <data name="transfers_section_earlier" xml:space="preserve"><value>Eerder</value></data>
+  <data name="tray_quit" xml:space="preserve"><value>VniDrop afsluiten</value></data>
   <data name="value_unavailable" xml:space="preserve"><value>Niet beschikbaar</value></data>
   <data name="version_title" xml:space="preserve"><value>App-versie</value></data>
   <data name="windows_blocked_devices" xml:space="preserve"><value>Geblokkeerde apparaten</value></data>
   <data name="windows_bug_report_description" xml:space="preserve"><value>Beschrijf het probleem en kies daarna een bestemming in het Windows-deelvenster. Het rapport bevat apparaatgegevens en optioneel recente logbestanden waarin gevoelige waarden zijn afgeschermd.</value></data>
   <data name="windows_bug_report_include_logs_description" xml:space="preserve"><value>Voegt recente kernlogboeken toe aan het rapport. Gevoelige waarden worden afgeschermd voordat het Windows-deelvenster wordt geopend.</value></data>
   <data name="windows_bug_report_preparing" xml:space="preserve"><value>Rapport voorbereiden…</value></data>
+  <data name="windows_bug_report_row_description" xml:space="preserve"><value>Opent het Windows-deelvenster met je melding</value></data>
   <data name="windows_bug_report_share" xml:space="preserve"><value>Rapport delen</value></data>
   <data name="windows_bug_report_share_failed" xml:space="preserve"><value>Het Windows-deelvenster kon niet worden geopend. Uw rapport staat hier nog.</value></data>
   <data name="windows_close_body" xml:space="preserve"><value>Overdrachten en delen stoppen wanneer VniDrop sluit.</value></data>
+  <data name="windows_close_still_receiving" xml:space="preserve"><value>‘{transferName}’ wordt nog ontvangen door {device} ({percent}%).</value></data>
   <data name="windows_close_title" xml:space="preserve"><value>VniDrop sluiten?</value></data>
   <data name="windows_delete_body" xml:space="preserve"><value>Deze overdracht uit de geschiedenis verwijderen? Ontvangen bestanden blijven op dit apparaat staan.</value></data>
   <data name="windows_keep_open" xml:space="preserve"><value>Houd VniDrop open terwijl anderen deze overdracht ontvangen.</value></data>
+  <data name="windows_keep_running_tray" xml:space="preserve"><value>In plaats daarvan blijven draaien in het systeemvak</value></data>
   <data name="windows_metadata_file_count" xml:space="preserve"><value>Aantal bestanden</value></data>
   <data name="windows_metadata_transfer_size" xml:space="preserve"><value>Overdrachtsgrootte</value></data>
   <data name="windows_name_required" xml:space="preserve"><value>Voer een weergavenaam in.</value></data>
@@ -398,7 +506,10 @@
   <data name="windows_open_folder" xml:space="preserve"><value>Map openen</value></data>
   <data name="windows_operation_failed" xml:space="preserve"><value>Deze actie kon niet worden voltooid. Probeer het opnieuw.</value></data>
   <data name="windows_preferences_invalid" xml:space="preserve"><value>De opgeslagen voorkeuren konden niet worden gelezen. VniDrop heeft ze ongewijzigd bewaard. Herstel het voorkeurenbestand voordat je opnieuw start.</value></data>
+  <data name="windows_preferences_invalid_title" xml:space="preserve"><value>Je opgeslagen voorkeuren konden niet worden gelezen</value></data>
   <data name="windows_qr_unavailable" xml:space="preserve"><value>QR is niet beschikbaar voor deze uitnodiging. Gebruik in plaats daarvan Delen of Opslaan.</value></data>
+  <data name="windows_receive_drop_hint" xml:space="preserve"><value>Dubbelklikken op een .vnd-bestand in Verkenner opent het ook hier.</value></data>
+  <data name="windows_receive_drop_title" xml:space="preserve"><value>Open of zet een .vnd-uitnodiging neer</value></data>
   <data name="windows_receive_empty" xml:space="preserve"><value>Open een .vnd-uitnodiging of sleep deze hierheen om bestanden van een ander apparaat te ontvangen.</value></data>
   <data name="windows_receivers" xml:space="preserve"><value>Ontvangers</value></data>
   <data name="windows_relay_invalid" xml:space="preserve"><value>Voer 1 tot 8 verschillende HTTPS-relay-URL’s in, zonder inloggegevens of fragmenten.</value></data>
@@ -423,5 +534,7 @@
   <data name="windows_size_unit_kilobyte" xml:space="preserve"><value>KB</value></data>
   <data name="windows_size_unit_megabyte" xml:space="preserve"><value>MB</value></data>
   <data name="windows_size_unit_terabyte" xml:space="preserve"><value>TB</value></data>
+  <data name="windows_stop_and_close" xml:space="preserve"><value>Stoppen en sluiten</value></data>
   <data name="windows_unblock" xml:space="preserve"><value>Deblokkeren</value></data>
+  <data name="windows_use_system_setting" xml:space="preserve"><value>Systeeminstelling gebruiken</value></data>
 </root>

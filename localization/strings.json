@@ -1773,7 +1773,6 @@
     },
     "format_separated_pair": {
       "context": "Composes two already-localized values with a middot separator (e.g. size · status). {first} and {second} are the two values.",
-      "targets": ["apple"],
       "args": [
         {
           "name": "first",
@@ -6049,8 +6048,8 @@
       }
     },
     "windows_keep_open": {
-      "context": "Native Windows app",
-      "targets": ["windows"],
+      "context": "Transfer details footer (Windows, macOS): keep the app open while others receive.",
+      "targets": ["apple", "windows"],
       "translations": {
         "en": "Keep VniDrop open while others receive this transfer.",
         "fr": "Gardez VniDrop ouvert pendant que les destinataires reçoivent ce transfert.",
@@ -6319,8 +6318,8 @@
       }
     },
     "windows_off": {
-      "context": "Windows notifications toggle: disabled",
-      "targets": ["windows"],
+      "context": "Notifications status or toggle: notifications are turned off.",
+      "targets": ["kmp", "apple", "windows"],
       "translations": {
         "en": "Off",
         "fr": "Désactivées",
@@ -6334,8 +6333,7 @@
       }
     },
     "linux_transfers": {
-      "context": "Native GNOME application: transfers.",
-      "targets": ["linux"],
+      "context": "Title of the Transfers list or home screen on every platform.",
       "translations": {
         "en": "Transfers",
         "fr": "Transferts",
@@ -6364,8 +6362,8 @@
       }
     },
     "linux_empty_body": {
-      "context": "Native GNOME application: empty body.",
-      "targets": ["linux"],
+      "context": "Empty Transfers home body before any transfer exists.",
+      "targets": ["kmp", "apple", "linux"],
       "translations": {
         "en": "Send files to another device or open an invitation to receive them.",
         "fr": "Envoyez des fichiers à un autre appareil ou ouvrez une invitation pour en recevoir.",
@@ -6469,8 +6467,7 @@
       }
     },
     "linux_about": {
-      "context": "Native GNOME application: about.",
-      "targets": ["linux"],
+      "context": "Menu item or settings row that opens About VniDrop.",
       "translations": {
         "en": "About VniDrop",
         "fr": "À propos de VniDrop",
@@ -6934,8 +6931,7 @@
       }
     },
     "linux_review_requests": {
-      "context": "GNOME banner action: open the first transfer with a pending receiver approval.",
-      "targets": ["linux"],
+      "context": "Requests card or banner action: open the first transfer with a pending receiver approval.",
       "translations": {
         "en": "Review",
         "fr": "Examiner",
@@ -7114,8 +7110,8 @@
       }
     },
     "linux_unblock_description": {
-      "context": "Unblocking removes a deny rule, without restoring saved-device grants.",
-      "targets": ["linux"],
+      "context": "Blocked devices note: unblocking removes a deny rule, without restoring saved-device grants.",
+      "targets": ["windows", "linux"],
       "translations": {
         "en": "Unblocking lets this device request access again. It does not restore saved access.",
         "fr": "Le déblocage permet à cet appareil de redemander l’accès, sans rétablir l’accès enregistré.",
@@ -7201,8 +7197,8 @@
       ]
     },
     "linux_device_attention": {
-      "context": "Linux notification: count of devices awaiting a decision.",
-      "targets": ["linux"],
+      "context": "Devices section header or notification: count of devices awaiting a decision.",
+      "targets": ["windows", "linux"],
       "translations": {
         "en": "Devices to review · {count}",
         "fr": "Appareils à examiner · {count}",
@@ -7418,8 +7414,7 @@
       }
     },
     "linux_transfer_rate": {
-      "context": "Native Linux settings, diagnostics, or progress.",
-      "targets": ["linux"],
+      "context": "Transfer progress: speed and estimated time left. {rate} = speed, {time} = duration.",
       "translations": {
         "en": "{rate} · {time} remaining",
         "fr": "{rate} · {time} restantes",
@@ -7623,8 +7618,8 @@
       }
     },
     "linux_report_receipt": {
-      "context": "Native Linux bug-report delivery feedback.",
-      "targets": ["linux"],
+      "context": "Bug-report delivery feedback with the report reference (Linux, macOS).",
+      "targets": ["apple", "linux"],
       "translations": {
         "en": "Your report was received. Keep this reference if you contact support:\n{id}",
         "fr": "Votre signalement a été reçu. Conservez cette référence pour contacter l’assistance :\n{id}",
@@ -8171,6 +8166,4181 @@
         "pl": "Zaproszenie do transferu VniDrop",
         "nl": "VniDrop-overdrachtsuitnodiging",
         "ru": "Приглашение к передаче VniDrop"
+      }
+    },
+    "transfers_empty_title": {
+      "context": "Transfers home — empty state title before any transfer exists.",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "No transfers yet",
+        "fr": "Aucun transfert pour le moment",
+        "es": "Aún no hay transferencias",
+        "it": "Ancora nessun trasferimento",
+        "de": "Noch keine Übertragungen",
+        "pt": "Ainda não há transferências",
+        "pl": "Brak transferów",
+        "nl": "Nog geen overdrachten",
+        "ru": "Передач пока нет"
+      }
+    },
+    "transfers_empty_consent": {
+      "context": "Transfers home empty state — second sentence under the body on iOS and macOS.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Nothing is shared until you choose who can receive it.",
+        "fr": "Rien n’est partagé tant que vous n’avez pas choisi qui peut le recevoir.",
+        "es": "No se comparte nada hasta que eliges quién puede recibirlo.",
+        "it": "Non viene condiviso nulla finché non scegli chi può riceverlo.",
+        "de": "Nichts wird geteilt, bevor Sie festlegen, wer es empfangen darf.",
+        "pt": "Nada é partilhado até escolher quem o pode receber.",
+        "pl": "Nic nie zostanie udostępnione, dopóki nie wybierzesz, kto może to odebrać.",
+        "nl": "Er wordt niets gedeeld totdat je kiest wie het mag ontvangen.",
+        "ru": "Ничего не передаётся, пока Вы не выберете, кто может это получить."
+      }
+    },
+    "transfers_empty_step_choose": {
+      "context": "Transfers home empty state — step 1 of how sending works.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Choose files or a folder",
+        "fr": "Choisissez des fichiers ou un dossier",
+        "es": "Elige archivos o una carpeta",
+        "it": "Scegli file o una cartella",
+        "de": "Dateien oder einen Ordner auswählen",
+        "pt": "Escolha ficheiros ou uma pasta",
+        "pl": "Wybierz pliki lub folder",
+        "nl": "Kies bestanden of een map",
+        "ru": "Выберите файлы или папку"
+      }
+    },
+    "transfers_empty_step_share": {
+      "context": "Transfers home empty state — step 2 of how sending works.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Share the invitation as a QR code or file",
+        "fr": "Partagez l’invitation sous forme de code QR ou de fichier",
+        "es": "Comparte la invitación como código QR o archivo",
+        "it": "Condividi l’invito come codice QR o file",
+        "de": "Einladung als QR-Code oder Datei teilen",
+        "pt": "Partilhe o convite como código QR ou ficheiro",
+        "pl": "Udostępnij zaproszenie jako kod QR lub plik",
+        "nl": "Deel de uitnodiging als QR-code of bestand",
+        "ru": "Поделитесь приглашением в виде QR-кода или файла"
+      }
+    },
+    "transfers_empty_step_approve": {
+      "context": "Transfers home empty state — step 3 of how sending works.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Approve who receives it",
+        "fr": "Approuvez qui le reçoit",
+        "es": "Aprueba quién lo recibe",
+        "it": "Approva chi lo riceve",
+        "de": "Bestätigen, wer es empfängt",
+        "pt": "Aprove quem o recebe",
+        "pl": "Zatwierdź, kto to odbierze",
+        "nl": "Keur goed wie het ontvangt",
+        "ru": "Одобрите, кто получит файлы"
+      }
+    },
+    "transfers_section_now": {
+      "context": "Transfers home — section header for transfers running right now.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Now",
+        "fr": "En cours",
+        "es": "Ahora",
+        "it": "In corso",
+        "de": "Jetzt",
+        "pt": "Agora",
+        "pl": "Teraz",
+        "nl": "Nu",
+        "ru": "Сейчас"
+      }
+    },
+    "transfers_section_active": {
+      "context": "Linux transfers sidebar — section header for transfers running right now.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Active",
+        "fr": "Actifs",
+        "es": "Activas",
+        "it": "Attivi",
+        "de": "Aktiv",
+        "pt": "Ativas",
+        "pl": "Aktywne",
+        "nl": "Actief",
+        "ru": "Активные"
+      }
+    },
+    "transfers_section_earlier": {
+      "context": "Transfers list — section header for finished transfers (history).",
+      "translations": {
+        "en": "Earlier",
+        "fr": "Plus tôt",
+        "es": "Anteriores",
+        "it": "Precedenti",
+        "de": "Früher",
+        "pt": "Anteriores",
+        "pl": "Wcześniejsze",
+        "nl": "Eerder",
+        "ru": "Ранее"
+      }
+    },
+    "transfers_section_needs_you": {
+      "context": "iOS Transfers home — section header for requests waiting for the user’s decision.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Needs you",
+        "fr": "Action requise",
+        "es": "Requiere tu atención",
+        "it": "Richiede la tua attenzione",
+        "de": "Ihre Entscheidung",
+        "pt": "Requer a sua atenção",
+        "pl": "Wymaga Twojej decyzji",
+        "nl": "Actie nodig",
+        "ru": "Требует Вашего решения"
+      }
+    },
+    "transfers_active_count": {
+      "context": "Windows title bar — indicator of how many transfers are running. {count} = active transfers.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} active",
+          "other": "{count} active"
+        },
+        "fr": {
+          "one": "{count} actif",
+          "other": "{count} actifs"
+        },
+        "es": {
+          "one": "{count} activa",
+          "other": "{count} activas"
+        },
+        "it": {
+          "one": "{count} attivo",
+          "other": "{count} attivi"
+        },
+        "de": {
+          "one": "{count} aktiv",
+          "other": "{count} aktiv"
+        },
+        "pt": {
+          "one": "{count} ativa",
+          "other": "{count} ativas"
+        },
+        "pl": {
+          "one": "{count} aktywny",
+          "few": "{count} aktywne",
+          "many": "{count} aktywnych",
+          "other": "{count} aktywnego"
+        },
+        "nl": {
+          "one": "{count} actief",
+          "other": "{count} actief"
+        },
+        "ru": {
+          "one": "{count} активная",
+          "few": "{count} активные",
+          "many": "{count} активных",
+          "other": "{count} активной"
+        }
+      }
+    },
+    "background_active_transfers": {
+      "context": "Menu bar item, notification-area icon or app accessibility label while transfers run in the background. {count} = active transfers.",
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} transfer active",
+          "other": "{count} transfers active"
+        },
+        "fr": {
+          "one": "{count} transfert actif",
+          "other": "{count} transferts actifs"
+        },
+        "es": {
+          "one": "{count} transferencia activa",
+          "other": "{count} transferencias activas"
+        },
+        "it": {
+          "one": "{count} trasferimento attivo",
+          "other": "{count} trasferimenti attivi"
+        },
+        "de": {
+          "one": "{count} Übertragung aktiv",
+          "other": "{count} Übertragungen aktiv"
+        },
+        "pt": {
+          "one": "{count} transferência ativa",
+          "other": "{count} transferências ativas"
+        },
+        "pl": {
+          "one": "{count} aktywny transfer",
+          "few": "{count} aktywne transfery",
+          "many": "{count} aktywnych transferów",
+          "other": "{count} aktywnego transferu"
+        },
+        "nl": {
+          "one": "{count} overdracht actief",
+          "other": "{count} overdrachten actief"
+        },
+        "ru": {
+          "one": "{count} активная передача",
+          "few": "{count} активные передачи",
+          "many": "{count} активных передач",
+          "other": "{count} активной передачи"
+        }
+      }
+    },
+    "format_percent": {
+      "context": "Progress percentage shown next to a progress bar. {percent} = whole number 0–100.",
+      "args": [
+        {
+          "name": "percent",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "{percent}%",
+        "fr": "{percent} %",
+        "es": "{percent} %",
+        "it": "{percent}%",
+        "de": "{percent} %",
+        "pt": "{percent}%",
+        "pl": "{percent}%",
+        "nl": "{percent}%",
+        "ru": "{percent}%"
+      }
+    },
+    "transfer_receivers_count": {
+      "context": "Transfer row subtitle — how many devices received a shared transfer. {count} = receivers.",
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} receiver",
+          "other": "{count} receivers"
+        },
+        "fr": {
+          "one": "{count} destinataire",
+          "other": "{count} destinataires"
+        },
+        "es": {
+          "one": "{count} receptor",
+          "other": "{count} receptores"
+        },
+        "it": {
+          "one": "{count} destinatario",
+          "other": "{count} destinatari"
+        },
+        "de": {
+          "one": "{count} Empfänger",
+          "other": "{count} Empfänger"
+        },
+        "pt": {
+          "one": "{count} recetor",
+          "other": "{count} recetores"
+        },
+        "pl": {
+          "one": "{count} odbiorca",
+          "few": "{count} odbiorców",
+          "many": "{count} odbiorców",
+          "other": "{count} odbiorcy"
+        },
+        "nl": {
+          "one": "{count} ontvanger",
+          "other": "{count} ontvangers"
+        },
+        "ru": {
+          "one": "{count} получатель",
+          "few": "{count} получателя",
+          "many": "{count} получателей",
+          "other": "{count} получателя"
+        }
+      }
+    },
+    "transfer_receivers_receiving_count": {
+      "context": "Linux transfer row — how many receivers are downloading now. {count} = receivers.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "{count} receiving",
+        "fr": "{count} en réception",
+        "es": "{count} recibiendo",
+        "it": "{count} in ricezione",
+        "de": "{count} empfangen gerade",
+        "pt": "{count} a receber",
+        "pl": "Odbierający: {count}",
+        "nl": "{count} ontvangen nu",
+        "ru": "Получают: {count}"
+      }
+    },
+    "status_received": {
+      "context": "Status word for a transfer or receiver that finished receiving.",
+      "translations": {
+        "en": "Received",
+        "fr": "Reçu",
+        "es": "Recibido",
+        "it": "Ricevuto",
+        "de": "Empfangen",
+        "pt": "Recebido",
+        "pl": "Odebrano",
+        "nl": "Ontvangen",
+        "ru": "Получено"
+      }
+    },
+    "status_sharing": {
+      "context": "Status word for a transfer that is being shared right now.",
+      "translations": {
+        "en": "Sharing",
+        "fr": "Partage en cours",
+        "es": "Compartiendo",
+        "it": "In condivisione",
+        "de": "Wird geteilt",
+        "pt": "A partilhar",
+        "pl": "Udostępnianie",
+        "nl": "Wordt gedeeld",
+        "ru": "Общий доступ открыт"
+      }
+    },
+    "status_shared": {
+      "context": "Linux transfer row — status word for a transfer whose sharing has ended normally.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Shared",
+        "fr": "Partagé",
+        "es": "Compartido",
+        "it": "Condiviso",
+        "de": "Geteilt",
+        "pt": "Partilhado",
+        "pl": "Udostępniono",
+        "nl": "Gedeeld",
+        "ru": "Передано"
+      }
+    },
+    "status_pending": {
+      "context": "Status word for a saved device or request that is still pending.",
+      "translations": {
+        "en": "Pending",
+        "fr": "En attente",
+        "es": "Pendiente",
+        "it": "In attesa",
+        "de": "Ausstehend",
+        "pt": "Pendente",
+        "pl": "Oczekuje",
+        "nl": "In behandeling",
+        "ru": "Ожидает"
+      }
+    },
+    "status_paused": {
+      "context": "iOS status word for a transfer that iOS paused in the background.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Paused",
+        "fr": "En pause",
+        "es": "En pausa",
+        "it": "In pausa",
+        "de": "Pausiert",
+        "pt": "Em pausa",
+        "pl": "Wstrzymano",
+        "nl": "Gepauzeerd",
+        "ru": "Приостановлено"
+      }
+    },
+    "transfer_row_unreachable": {
+      "context": "Transfer row subtitle after a failure — short cause.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Couldn’t reach the sender",
+        "fr": "Impossible de joindre l’expéditeur",
+        "es": "No se pudo contactar con el remitente",
+        "it": "Impossibile raggiungere il mittente",
+        "de": "Absender nicht erreichbar",
+        "pt": "Não foi possível contactar o remetente",
+        "pl": "Nie można połączyć się z nadawcą",
+        "nl": "Afzender niet bereikbaar",
+        "ru": "Не удалось связаться с отправителем"
+      }
+    },
+    "transfer_interrupted_title": {
+      "context": "Warning banner title when a transfer lost its connection.",
+      "targets": [
+        "kmp",
+        "windows",
+        "linux"
+      ],
+      "translations": {
+        "en": "Connection lost",
+        "fr": "Connexion perdue",
+        "es": "Conexión perdida",
+        "it": "Connessione persa",
+        "de": "Verbindung unterbrochen",
+        "pt": "Ligação perdida",
+        "pl": "Utracono połączenie",
+        "nl": "Verbinding verbroken",
+        "ru": "Соединение потеряно"
+      }
+    },
+    "transfer_interrupted_body": {
+      "context": "Warning banner body when a transfer lost its connection. {verified} and {total} are formatted sizes.",
+      "targets": [
+        "kmp",
+        "windows",
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "transferName",
+          "type": "string"
+        },
+        {
+          "name": "verified",
+          "type": "string"
+        },
+        {
+          "name": "total",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "“{transferName}” was interrupted at {verified} of {total}. It continues when both devices are online again.",
+        "fr": "« {transferName} » a été interrompu à {verified} sur {total}. Il reprendra quand les deux appareils seront de nouveau en ligne.",
+        "es": "«{transferName}» se interrumpió en {verified} de {total}. Continuará cuando ambos dispositivos vuelvan a estar conectados.",
+        "it": "«{transferName}» si è interrotto a {verified} di {total}. Riprenderà quando entrambi i dispositivi saranno di nuovo online.",
+        "de": "„{transferName}“ wurde bei {verified} von {total} unterbrochen. Die Übertragung wird fortgesetzt, sobald beide Geräte wieder online sind.",
+        "pt": "«{transferName}» foi interrompida em {verified} de {total}. Continua quando ambos os dispositivos voltarem a estar online.",
+        "pl": "„{transferName}” przerwano przy {verified} z {total}. Transfer zostanie wznowiony, gdy oba urządzenia znów będą online.",
+        "nl": "‘{transferName}’ is onderbroken bij {verified} van {total}. Het gaat verder zodra beide apparaten weer online zijn.",
+        "ru": "«{transferName}» прервано на {verified} из {total}. Передача продолжится, когда оба устройства снова будут в сети."
+      }
+    },
+    "apple_transfer_paused_title": {
+      "context": "iOS banner title when iOS paused a transfer in the background.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "“{transferName}” paused",
+        "fr": "« {transferName} » en pause",
+        "es": "«{transferName}» en pausa",
+        "it": "«{transferName}» in pausa",
+        "de": "„{transferName}“ pausiert",
+        "pt": "«{transferName}» em pausa",
+        "pl": "„{transferName}” wstrzymano",
+        "nl": "‘{transferName}’ gepauzeerd",
+        "ru": "«{transferName}» приостановлено"
+      }
+    },
+    "apple_transfer_paused_body": {
+      "context": "iOS banner body when iOS paused a transfer in the background.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "iOS stopped VniDrop in the background. It resumes when both devices are open.",
+        "fr": "iOS a arrêté VniDrop en arrière-plan. Le transfert reprendra quand VniDrop sera ouvert sur les deux appareils.",
+        "es": "iOS detuvo VniDrop en segundo plano. Se reanudará cuando VniDrop esté abierto en ambos dispositivos.",
+        "it": "iOS ha interrotto VniDrop in background. Riprenderà quando VniDrop sarà aperto su entrambi i dispositivi.",
+        "de": "iOS hat VniDrop im Hintergrund angehalten. Die Übertragung wird fortgesetzt, sobald VniDrop auf beiden Geräten geöffnet ist.",
+        "pt": "O iOS parou o VniDrop em segundo plano. Retoma quando o VniDrop estiver aberto em ambos os dispositivos.",
+        "pl": "iOS zatrzymał VniDrop w tle. Transfer zostanie wznowiony, gdy VniDrop będzie otwarty na obu urządzeniach.",
+        "nl": "iOS heeft VniDrop op de achtergrond gestopt. Het gaat verder zodra VniDrop op beide apparaten open is.",
+        "ru": "iOS остановила VniDrop в фоне. Передача продолжится, когда VniDrop будет открыт на обоих устройствах."
+      }
+    },
+    "button_details": {
+      "context": "Button or section header that opens or labels transfer details.",
+      "translations": {
+        "en": "Details",
+        "fr": "Détails",
+        "es": "Detalles",
+        "it": "Dettagli",
+        "de": "Details",
+        "pt": "Detalhes",
+        "pl": "Szczegóły",
+        "nl": "Details",
+        "ru": "Подробности"
+      }
+    },
+    "approval_requesters_summary": {
+      "context": "Requests banner — names the first requesting device and counts the others. {device} = first device name, {count} = number of other devices.",
+      "targets": [
+        "windows",
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{device} and {count} other device",
+          "other": "{device} and {count} other devices"
+        },
+        "fr": {
+          "one": "{device} et {count} autre appareil",
+          "other": "{device} et {count} autres appareils"
+        },
+        "es": {
+          "one": "{device} y {count} dispositivo más",
+          "other": "{device} y {count} dispositivos más"
+        },
+        "it": {
+          "one": "{device} e {count} altro dispositivo",
+          "other": "{device} e altri {count} dispositivi"
+        },
+        "de": {
+          "one": "{device} und {count} weiteres Gerät",
+          "other": "{device} und {count} weitere Geräte"
+        },
+        "pt": {
+          "one": "{device} e mais {count} dispositivo",
+          "other": "{device} e mais {count} dispositivos"
+        },
+        "pl": {
+          "one": "{device} i {count} inne urządzenie",
+          "few": "{device} i {count} inne urządzenia",
+          "many": "{device} i {count} innych urządzeń",
+          "other": "{device} i {count} innego urządzenia"
+        },
+        "nl": {
+          "one": "{device} en {count} ander apparaat",
+          "other": "{device} en {count} andere apparaten"
+        },
+        "ru": {
+          "one": "{device} и ещё {count} устройство",
+          "few": "{device} и ещё {count} устройства",
+          "many": "{device} и ещё {count} устройств",
+          "other": "{device} и ещё {count} устройства"
+        }
+      }
+    },
+    "approval_multiple_request_body": {
+      "context": "Windows requests banner body when several devices asked for one transfer. {devices} = text from approval_requesters_summary.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "devices",
+          "type": "string"
+        },
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{devices} want to receive “{transferName}”.",
+        "fr": "{devices} souhaitent recevoir « {transferName} ».",
+        "es": "{devices} quieren recibir «{transferName}».",
+        "it": "{devices} vogliono ricevere «{transferName}».",
+        "de": "{devices} möchten „{transferName}“ empfangen.",
+        "pt": "{devices} querem receber «{transferName}».",
+        "pl": "{devices} chcą odebrać „{transferName}”.",
+        "nl": "{devices} willen ‘{transferName}’ ontvangen.",
+        "ru": "{devices} хотят получить «{transferName}»."
+      }
+    },
+    "send_more_count": {
+      "context": "Review transfer file list — collapsed remainder after the first files. {count} = files not shown.",
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "+ {count} more",
+        "fr": "+ {count} de plus",
+        "es": "+ {count} más",
+        "it": "+ altri {count}",
+        "de": "+ {count} weitere",
+        "pt": "+ mais {count}",
+        "pl": "+ {count} więcej",
+        "nl": "+ {count} meer",
+        "ru": "+ ещё {count}"
+      }
+    },
+    "transfer_name_and_more": {
+      "context": "Linux transfer row title for multi-file transfers. {name} = first file name, {count} = other files.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "{name} and {count} more",
+        "fr": "{name} et {count} autres",
+        "es": "{name} y {count} más",
+        "it": "{name} e altri {count}",
+        "de": "{name} und {count} weitere",
+        "pt": "{name} e mais {count}",
+        "pl": "{name} i {count} innych",
+        "nl": "{name} en {count} meer",
+        "ru": "{name} и ещё {count}"
+      }
+    },
+    "linux_received_toast": {
+      "context": "Linux toast after a transfer finished receiving.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{transferName} received",
+        "fr": "{transferName} reçu",
+        "es": "{transferName} recibido",
+        "it": "{transferName} ricevuto",
+        "de": "{transferName} empfangen",
+        "pt": "{transferName} recebido",
+        "pl": "Odebrano {transferName}",
+        "nl": "{transferName} ontvangen",
+        "ru": "{transferName} получено"
+      }
+    },
+    "field_name": {
+      "context": "iOS review transfer — label of the transfer name field inside the Details group.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Name",
+        "fr": "Nom",
+        "es": "Nombre",
+        "it": "Nome",
+        "de": "Name",
+        "pt": "Nome",
+        "pl": "Nazwa",
+        "nl": "Naam",
+        "ru": "Название"
+      }
+    },
+    "field_sender": {
+      "context": "iOS review transfer — label of the sender name field inside the Details group.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Sender",
+        "fr": "Expéditeur",
+        "es": "Remitente",
+        "it": "Mittente",
+        "de": "Absender",
+        "pt": "Remetente",
+        "pl": "Nadawca",
+        "nl": "Afzender",
+        "ru": "Отправитель"
+      }
+    },
+    "linux_access_approval_hint": {
+      "context": "Linux review transfer — subtitle of the access row when approval is required.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Each device asks first; you approve it here",
+        "fr": "Chaque appareil demande d’abord ; vous l’approuvez ici",
+        "es": "Cada dispositivo lo solicita primero; tú lo apruebas aquí",
+        "it": "Ogni dispositivo chiede prima; lo approvi qui",
+        "de": "Jedes Gerät fragt zuerst; Sie bestätigen es hier",
+        "pt": "Cada dispositivo pede primeiro; aprova-o aqui",
+        "pl": "Każde urządzenie najpierw pyta; zatwierdzasz je tutaj",
+        "nl": "Elk apparaat vraagt het eerst; jij keurt het hier goed",
+        "ru": "Каждое устройство сначала запрашивает доступ; Вы одобряете его здесь"
+      }
+    },
+    "linux_access_approval_short": {
+      "context": "Linux — short label for the “Ask before each download” access mode.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Approval required",
+        "fr": "Approbation requise",
+        "es": "Requiere aprobación",
+        "it": "Approvazione richiesta",
+        "de": "Bestätigung erforderlich",
+        "pt": "Aprovação necessária",
+        "pl": "Wymagane zatwierdzenie",
+        "nl": "Goedkeuring vereist",
+        "ru": "Требуется одобрение"
+      }
+    },
+    "linux_access_anyone_short": {
+      "context": "Linux — short label for the “Anyone with this transfer” access mode.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Anyone with the invitation",
+        "fr": "Toute personne ayant l’invitation",
+        "es": "Cualquiera con la invitación",
+        "it": "Chiunque abbia l’invito",
+        "de": "Alle mit der Einladung",
+        "pt": "Qualquer pessoa com o convite",
+        "pl": "Każdy z zaproszeniem",
+        "nl": "Iedereen met de uitnodiging",
+        "ru": "Любой, у кого есть приглашение"
+      }
+    },
+    "drop_target_title": {
+      "context": "Drop overlay title while files are dragged over the window.",
+      "targets": [
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "Drop to create a transfer",
+        "fr": "Déposez pour créer un transfert",
+        "es": "Suelta para crear una transferencia",
+        "it": "Rilascia per creare un trasferimento",
+        "de": "Ablegen, um eine Übertragung zu erstellen",
+        "pt": "Largue para criar uma transferência",
+        "pl": "Upuść, aby utworzyć transfer",
+        "nl": "Zet neer om een overdracht te maken",
+        "ru": "Отпустите, чтобы создать передачу"
+      }
+    },
+    "drop_target_body": {
+      "context": "Drop overlay body under the dragged file count and size.",
+      "targets": [
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "You’ll review the name and who can receive it before anything is shared.",
+        "fr": "Vous vérifierez le nom et qui peut le recevoir avant tout partage.",
+        "es": "Revisarás el nombre y quién puede recibirlo antes de compartir nada.",
+        "it": "Controllerai il nome e chi può riceverlo prima di condividere qualsiasi cosa.",
+        "de": "Sie prüfen den Namen und wer es empfangen darf, bevor etwas geteilt wird.",
+        "pt": "Vai rever o nome e quem o pode receber antes de partilhar o que quer que seja.",
+        "pl": "Przed udostępnieniem sprawdzisz nazwę i to, kto może to odebrać.",
+        "nl": "Je controleert de naam en wie het mag ontvangen voordat er iets wordt gedeeld.",
+        "ru": "Перед отправкой Вы проверите название и выберете, кто может получить файлы."
+      }
+    },
+    "linux_drop_title": {
+      "context": "Linux drop overlay title while files are dragged over the window.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Drop Files to Send",
+        "fr": "Déposez des fichiers à envoyer",
+        "es": "Suelta archivos para enviarlos",
+        "it": "Rilascia i file da inviare",
+        "de": "Dateien zum Senden ablegen",
+        "pt": "Largue ficheiros para enviar",
+        "pl": "Upuść pliki do wysłania",
+        "nl": "Zet bestanden neer om te versturen",
+        "ru": "Перетащите файлы для отправки"
+      }
+    },
+    "linux_drop_body": {
+      "context": "Linux drop overlay body after the dragged file count and size.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "You will name the transfer next",
+        "fr": "Vous nommerez le transfert ensuite",
+        "es": "A continuación pondrás nombre a la transferencia",
+        "it": "Poi darai un nome al trasferimento",
+        "de": "Als Nächstes benennen Sie die Übertragung",
+        "pt": "A seguir vai dar um nome à transferência",
+        "pl": "Następnie nadasz nazwę transferowi",
+        "nl": "Daarna geef je de overdracht een naam",
+        "ru": "Затем Вы назовёте передачу"
+      }
+    },
+    "linux_drop_hint": {
+      "context": "Linux empty content pane — hint about sending and dropping invitations.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Or use Send Files in the sidebar. Invitations (.vnd) dropped here open for receiving.",
+        "fr": "Ou utilisez Envoyer des fichiers dans la barre latérale. Les invitations (.vnd) déposées ici s’ouvrent pour la réception.",
+        "es": "O usa Enviar archivos en la barra lateral. Las invitaciones (.vnd) que sueltes aquí se abren para recibir.",
+        "it": "Oppure usa Invia file nella barra laterale. Gli inviti (.vnd) rilasciati qui si aprono per la ricezione.",
+        "de": "Oder verwenden Sie „Dateien senden“ in der Seitenleiste. Hier abgelegte Einladungen (.vnd) werden zum Empfangen geöffnet.",
+        "pt": "Ou utilize Enviar ficheiros na barra lateral. Os convites (.vnd) largados aqui abrem para receção.",
+        "pl": "Możesz też użyć opcji Wyślij pliki na pasku bocznym. Zaproszenia (.vnd) upuszczone tutaj otworzą się do odbioru.",
+        "nl": "Of gebruik Bestanden versturen in de zijbalk. Uitnodigingen (.vnd) die je hier neerzet, worden geopend om te ontvangen.",
+        "ru": "Или используйте «Отправить файлы» на боковой панели. Приглашения (.vnd), перетащенные сюда, откроются для получения."
+      }
+    },
+    "macos_empty_shortcuts": {
+      "context": "macOS empty transfer list — keyboard shortcut hint. Keep the ⌘ shortcuts unchanged.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "⌘N send · ⌘O open invitation · or drop files on the Dock icon",
+        "fr": "⌘N envoyer · ⌘O ouvrir une invitation · ou déposez des fichiers sur l’icône du Dock",
+        "es": "⌘N enviar · ⌘O abrir invitación · o suelta archivos en el icono del Dock",
+        "it": "⌘N invia · ⌘O apri invito · oppure rilascia i file sull’icona nel Dock",
+        "de": "⌘N senden · ⌘O Einladung öffnen · oder Dateien auf das Dock-Symbol ziehen",
+        "pt": "⌘N enviar · ⌘O abrir convite · ou largue ficheiros no ícone da Dock",
+        "pl": "⌘N wyślij · ⌘O otwórz zaproszenie · lub upuść pliki na ikonę w Docku",
+        "nl": "⌘N versturen · ⌘O uitnodiging openen · of zet bestanden op het Dock-symbool",
+        "ru": "⌘N — отправить · ⌘O — открыть приглашение · или перетащите файлы на значок в Dock"
+      }
+    },
+    "windows_receive_drop_title": {
+      "context": "Windows Receive page — drop area title.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Open or drop a .vnd invitation",
+        "fr": "Ouvrez ou déposez une invitation .vnd",
+        "es": "Abre o suelta una invitación .vnd",
+        "it": "Apri o rilascia un invito .vnd",
+        "de": ".vnd-Einladung öffnen oder ablegen",
+        "pt": "Abra ou largue um convite .vnd",
+        "pl": "Otwórz lub upuść zaproszenie .vnd",
+        "nl": "Open of zet een .vnd-uitnodiging neer",
+        "ru": "Откройте или перетащите приглашение .vnd"
+      }
+    },
+    "windows_receive_drop_hint": {
+      "context": "Windows Receive page — drop area hint.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Double-clicking a .vnd file in File Explorer also opens it here.",
+        "fr": "Un double-clic sur un fichier .vnd dans l’Explorateur de fichiers l’ouvre aussi ici.",
+        "es": "Al hacer doble clic en un archivo .vnd en el Explorador de archivos también se abre aquí.",
+        "it": "Anche facendo doppio clic su un file .vnd in Esplora file si apre qui.",
+        "de": "Ein Doppelklick auf eine .vnd-Datei im Datei-Explorer öffnet sie ebenfalls hier.",
+        "pt": "Fazer duplo clique num ficheiro .vnd no Explorador de Ficheiros também o abre aqui.",
+        "pl": "Dwukrotne kliknięcie pliku .vnd w Eksploratorze plików również otworzy go tutaj.",
+        "nl": "Dubbelklikken op een .vnd-bestand in Verkenner opent het ook hier.",
+        "ru": "Двойной щелчок по файлу .vnd в Проводнике тоже открывает его здесь."
+      }
+    },
+    "button_open_invitation": {
+      "context": "Button or menu command that opens a .vnd invitation file.",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "Open invitation",
+        "fr": "Ouvrir une invitation",
+        "es": "Abrir invitación",
+        "it": "Apri invito",
+        "de": "Einladung öffnen",
+        "pt": "Abrir convite",
+        "pl": "Otwórz zaproszenie",
+        "nl": "Uitnodiging openen",
+        "ru": "Открыть приглашение"
+      }
+    },
+    "button_send_files": {
+      "context": "Primary button or menu command that starts sending files.",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "Send files",
+        "fr": "Envoyer des fichiers",
+        "es": "Enviar archivos",
+        "it": "Invia file",
+        "de": "Dateien senden",
+        "pt": "Enviar ficheiros",
+        "pl": "Wyślij pliki",
+        "nl": "Bestanden versturen",
+        "ru": "Отправить файлы"
+      }
+    },
+    "button_send_folder": {
+      "context": "Menu command that starts sending one folder.",
+      "targets": [
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "Send folder",
+        "fr": "Envoyer un dossier",
+        "es": "Enviar carpeta",
+        "it": "Invia cartella",
+        "de": "Ordner senden",
+        "pt": "Enviar pasta",
+        "pl": "Wyślij folder",
+        "nl": "Map versturen",
+        "ru": "Отправить папку"
+      }
+    },
+    "send_more_options": {
+      "context": "Windows — accessibility label of the split button arrow next to Send files.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "More send options",
+        "fr": "Plus d’options d’envoi",
+        "es": "Más opciones de envío",
+        "it": "Altre opzioni di invio",
+        "de": "Weitere Sendeoptionen",
+        "pt": "Mais opções de envio",
+        "pl": "Więcej opcji wysyłania",
+        "nl": "Meer verzendopties",
+        "ru": "Другие параметры отправки"
+      }
+    },
+    "send_menu_files_description": {
+      "context": "Android send sheet — description under “Choose files”.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Pick one or many from any folder or app",
+        "fr": "Choisissez-en un ou plusieurs dans n’importe quel dossier ou application",
+        "es": "Elige uno o varios de cualquier carpeta o aplicación",
+        "it": "Scegline uno o più da qualsiasi cartella o app",
+        "de": "Eine oder mehrere aus beliebigen Ordnern oder Apps auswählen",
+        "pt": "Escolha um ou vários de qualquer pasta ou aplicação",
+        "pl": "Wybierz jeden lub wiele z dowolnego folderu lub aplikacji",
+        "nl": "Kies er een of meer uit een map of app",
+        "ru": "Выберите один или несколько из любой папки или приложения"
+      }
+    },
+    "send_menu_folder_description": {
+      "context": "Android send sheet — description under “Choose folder”.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Keeps the folder structure",
+        "fr": "Conserve l’arborescence du dossier",
+        "es": "Mantiene la estructura de carpetas",
+        "it": "Mantiene la struttura delle cartelle",
+        "de": "Behält die Ordnerstruktur bei",
+        "pt": "Mantém a estrutura da pasta",
+        "pl": "Zachowuje strukturę folderów",
+        "nl": "Behoudt de mapstructuur",
+        "ru": "Сохраняет структуру папки"
+      }
+    },
+    "send_menu_saved_device": {
+      "context": "Send menu — option to send directly to a saved device.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Send to a saved device",
+        "fr": "Envoyer à un appareil enregistré",
+        "es": "Enviar a un dispositivo guardado",
+        "it": "Invia a un dispositivo salvato",
+        "de": "An ein gespeichertes Gerät senden",
+        "pt": "Enviar para um dispositivo guardado",
+        "pl": "Wyślij do zapisanego urządzenia",
+        "nl": "Naar een bewaard apparaat versturen",
+        "ru": "Отправить на сохранённое устройство"
+      }
+    },
+    "send_menu_photos": {
+      "context": "iOS send menu — option that opens the photo library picker.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Photos & Videos",
+        "fr": "Photos et vidéos",
+        "es": "Fotos y vídeos",
+        "it": "Foto e video",
+        "de": "Fotos & Videos",
+        "pt": "Fotografias e vídeos",
+        "pl": "Zdjęcia i filmy",
+        "nl": "Foto’s en video’s",
+        "ru": "Фото и видео"
+      }
+    },
+    "macos_menu_transfer": {
+      "context": "macOS menu bar — title of the Transfer menu (Invite…, Stop Sharing).",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Transfer",
+        "fr": "Transfert",
+        "es": "Transferencia",
+        "it": "Trasferimento",
+        "de": "Übertragung",
+        "pt": "Transferência",
+        "pl": "Transfer",
+        "nl": "Overdracht",
+        "ru": "Передача"
+      }
+    },
+    "button_invite": {
+      "context": "Button on transfer details that opens the invitation (QR code, share, save).",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Invite",
+        "fr": "Inviter",
+        "es": "Invitar",
+        "it": "Invita",
+        "de": "Einladen",
+        "pt": "Convidar",
+        "pl": "Zaproś",
+        "nl": "Uitnodigen",
+        "ru": "Пригласить"
+      }
+    },
+    "linux_new_transfer": {
+      "context": "Linux primary menu — start a new transfer.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "New Transfer",
+        "fr": "Nouveau transfert",
+        "es": "Nueva transferencia",
+        "it": "Nuovo trasferimento",
+        "de": "Neue Übertragung",
+        "pt": "Nova transferência",
+        "pl": "Nowy transfer",
+        "nl": "Nieuwe overdracht",
+        "ru": "Новая передача"
+      }
+    },
+    "linux_keyboard_shortcuts": {
+      "context": "Linux primary menu — opens the keyboard shortcuts dialog.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Keyboard Shortcuts",
+        "fr": "Raccourcis clavier",
+        "es": "Atajos de teclado",
+        "it": "Scorciatoie da tastiera",
+        "de": "Tastenkürzel",
+        "pt": "Atalhos de teclado",
+        "pl": "Skróty klawiszowe",
+        "nl": "Sneltoetsen",
+        "ru": "Комбинации клавиш"
+      }
+    },
+    "linux_report_problem": {
+      "context": "Linux start-up failure page — button that opens the bug report.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Report a Problem",
+        "fr": "Signaler un problème",
+        "es": "Informar de un problema",
+        "it": "Segnala un problema",
+        "de": "Problem melden",
+        "pt": "Comunicar um problema",
+        "pl": "Zgłoś problem",
+        "nl": "Probleem melden",
+        "ru": "Сообщить о проблеме"
+      }
+    },
+    "linux_main_menu": {
+      "context": "Linux header bar — accessibility label of the primary menu button.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Main Menu",
+        "fr": "Menu principal",
+        "es": "Menú principal",
+        "it": "Menu principale",
+        "de": "Hauptmenü",
+        "pt": "Menu principal",
+        "pl": "Menu główne",
+        "nl": "Hoofdmenu",
+        "ru": "Главное меню"
+      }
+    },
+    "invite_title": {
+      "context": "Invitation screen title (QR code, share, save).",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Invite receivers",
+        "fr": "Inviter des destinataires",
+        "es": "Invitar a receptores",
+        "it": "Invita destinatari",
+        "de": "Empfänger einladen",
+        "pt": "Convidar recetores",
+        "pl": "Zaproś odbiorców",
+        "nl": "Ontvangers uitnodigen",
+        "ru": "Пригласить получателей"
+      }
+    },
+    "invite_pass_label": {
+      "context": "Android invitation pass — small label above the transfer name.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "VniDrop invitation",
+        "fr": "Invitation VniDrop",
+        "es": "Invitación de VniDrop",
+        "it": "Invito VniDrop",
+        "de": "VniDrop-Einladung",
+        "pt": "Convite VniDrop",
+        "pl": "Zaproszenie VniDrop",
+        "nl": "VniDrop-uitnodiging",
+        "ru": "Приглашение VniDrop"
+      }
+    },
+    "invite_privacy_hint": {
+      "context": "Invitation screen — privacy note under the share actions.",
+      "targets": [
+        "kmp",
+        "windows"
+      ],
+      "translations": {
+        "en": "Treat the QR code or .vnd file like a private access link. Share it only with the people you intend.",
+        "fr": "Traitez le code QR ou le fichier .vnd comme un lien d’accès privé. Ne le partagez qu’avec les personnes prévues.",
+        "es": "Trata el código QR o el archivo .vnd como un enlace de acceso privado. Compártelo solo con las personas que quieras.",
+        "it": "Tratta il codice QR o il file .vnd come un link di accesso privato. Condividilo solo con le persone previste.",
+        "de": "Behandeln Sie den QR-Code oder die .vnd-Datei wie einen privaten Zugangslink. Teilen Sie ihn nur mit den vorgesehenen Personen.",
+        "pt": "Trate o código QR ou o ficheiro .vnd como uma ligação de acesso privada. Partilhe-o apenas com as pessoas pretendidas.",
+        "pl": "Traktuj kod QR lub plik .vnd jak prywatny link dostępu. Udostępniaj go tylko zamierzonym osobom.",
+        "nl": "Behandel de QR-code of het .vnd-bestand als een privétoegangslink. Deel het alleen met de bedoelde personen.",
+        "ru": "Относитесь к QR-коду или файлу .vnd как к частной ссылке доступа. Делитесь им только с нужными людьми."
+      }
+    },
+    "apple_invite_share_hint": {
+      "context": "iOS/macOS invitation — note under Share and Save buttons.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Share opens AirDrop, Messages and Mail. Treat the invitation like a private access link.",
+        "fr": "Partager ouvre AirDrop, Messages et Mail. Traitez l’invitation comme un lien d’accès privé.",
+        "es": "Compartir abre AirDrop, Mensajes y Mail. Trata la invitación como un enlace de acceso privado.",
+        "it": "Condividi apre AirDrop, Messaggi e Mail. Tratta l’invito come un link di accesso privato.",
+        "de": "„Teilen“ öffnet AirDrop, Nachrichten und Mail. Behandeln Sie die Einladung wie einen privaten Zugangslink.",
+        "pt": "Partilhar abre o AirDrop, Mensagens e Mail. Trate o convite como uma ligação de acesso privada.",
+        "pl": "Udostępnij otwiera AirDrop, Wiadomości i Mail. Traktuj zaproszenie jak prywatny link dostępu.",
+        "nl": "Delen opent AirDrop, Berichten en Mail. Behandel de uitnodiging als een privétoegangslink.",
+        "ru": "«Поделиться» открывает AirDrop, Сообщения и Почту. Относитесь к приглашению как к частной ссылке доступа."
+      }
+    },
+    "invite_open_details": {
+      "context": "Android invitation screen — button that goes to transfer details.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Open transfer details",
+        "fr": "Ouvrir les détails du transfert",
+        "es": "Abrir detalles de la transferencia",
+        "it": "Apri dettagli del trasferimento",
+        "de": "Übertragungsdetails öffnen",
+        "pt": "Abrir detalhes da transferência",
+        "pl": "Otwórz szczegóły transferu",
+        "nl": "Overdrachtdetails openen",
+        "ru": "Открыть подробности передачи"
+      }
+    },
+    "apple_save_to_files": {
+      "context": "iOS invitation — saves the .vnd file with the Files app.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Save to Files",
+        "fr": "Enregistrer dans Fichiers",
+        "es": "Guardar en Archivos",
+        "it": "Salva su File",
+        "de": "In Dateien sichern",
+        "pt": "Guardar em Ficheiros",
+        "pl": "Zapisz w Plikach",
+        "nl": "Bewaar in Bestanden",
+        "ru": "Сохранить в «Файлы»"
+      }
+    },
+    "linux_scan_to_receive": {
+      "context": "Linux QR dialog title.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Scan to Receive",
+        "fr": "Scanner pour recevoir",
+        "es": "Escanear para recibir",
+        "it": "Scansiona per ricevere",
+        "de": "Zum Empfangen scannen",
+        "pt": "Digitalizar para receber",
+        "pl": "Zeskanuj, aby odebrać",
+        "nl": "Scan om te ontvangen",
+        "ru": "Отсканируйте для получения"
+      }
+    },
+    "linux_scan_hint": {
+      "context": "Linux QR dialog — explanation under the code.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Open VniDrop on the other device and scan. Each device still asks you before it receives.",
+        "fr": "Ouvrez VniDrop sur l’autre appareil et scannez. Chaque appareil vous demande toujours avant de recevoir.",
+        "es": "Abre VniDrop en el otro dispositivo y escanea. Cada dispositivo te pedirá permiso antes de recibir.",
+        "it": "Apri VniDrop sull’altro dispositivo e scansiona. Ogni dispositivo ti chiede comunque prima di ricevere.",
+        "de": "Öffnen Sie VniDrop auf dem anderen Gerät und scannen Sie. Jedes Gerät fragt Sie weiterhin, bevor es empfängt.",
+        "pt": "Abra o VniDrop no outro dispositivo e digitalize. Cada dispositivo continua a pedir-lhe autorização antes de receber.",
+        "pl": "Otwórz VniDrop na drugim urządzeniu i zeskanuj. Każde urządzenie i tak zapyta Cię przed odebraniem.",
+        "nl": "Open VniDrop op het andere apparaat en scan. Elk apparaat vraagt het je nog steeds voordat het ontvangt.",
+        "ru": "Откройте VniDrop на другом устройстве и отсканируйте. Каждое устройство всё равно спросит Вас перед получением."
+      }
+    },
+    "linux_qr_description": {
+      "context": "Linux transfer details — subtitle of the Show QR code row.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "For phones and tablets nearby",
+        "fr": "Pour les téléphones et tablettes à proximité",
+        "es": "Para teléfonos y tabletas cercanos",
+        "it": "Per telefoni e tablet nelle vicinanze",
+        "de": "Für Telefone und Tablets in der Nähe",
+        "pt": "Para telemóveis e tablets próximos",
+        "pl": "Dla telefonów i tabletów w pobliżu",
+        "nl": "Voor telefoons en tablets in de buurt",
+        "ru": "Для телефонов и планшетов поблизости"
+      }
+    },
+    "linux_show": {
+      "context": "Linux transfer details — button that shows the QR code.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Show",
+        "fr": "Afficher",
+        "es": "Mostrar",
+        "it": "Mostra",
+        "de": "Anzeigen",
+        "pt": "Mostrar",
+        "pl": "Pokaż",
+        "nl": "Tonen",
+        "ru": "Показать"
+      }
+    },
+    "linux_save_invitation_description": {
+      "context": "Linux transfer details — subtitle of the Save Invitation row.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "A .vnd file you can send any way you like",
+        "fr": "Un fichier .vnd que vous pouvez envoyer comme vous le souhaitez",
+        "es": "Un archivo .vnd que puedes enviar como quieras",
+        "it": "Un file .vnd che puoi inviare come preferisci",
+        "de": "Eine .vnd-Datei, die Sie beliebig versenden können",
+        "pt": "Um ficheiro .vnd que pode enviar como quiser",
+        "pl": "Plik .vnd, który możesz wysłać w dowolny sposób",
+        "nl": "Een .vnd-bestand dat je op elke manier kunt versturen",
+        "ru": "Файл .vnd, который можно отправить любым способом"
+      }
+    },
+    "linux_save_ellipsis": {
+      "context": "Linux transfer details — button that opens the save dialog for the invitation.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Save…",
+        "fr": "Enregistrer…",
+        "es": "Guardar…",
+        "it": "Salva…",
+        "de": "Speichern…",
+        "pt": "Guardar…",
+        "pl": "Zapisz…",
+        "nl": "Opslaan…",
+        "ru": "Сохранить…"
+      }
+    },
+    "transfer_qr_accessibility": {
+      "context": "Accessibility label of the invitation QR code image.",
+      "translations": {
+        "en": "QR code for this transfer",
+        "fr": "Code QR de ce transfert",
+        "es": "Código QR de esta transferencia",
+        "it": "Codice QR di questo trasferimento",
+        "de": "QR-Code für diese Übertragung",
+        "pt": "Código QR desta transferência",
+        "pl": "Kod QR tego transferu",
+        "nl": "QR-code voor deze overdracht",
+        "ru": "QR-код этой передачи"
+      }
+    },
+    "device_id_short": {
+      "context": "Short device identifier shown under a device name. {deviceId} = shortened ID.",
+      "args": [
+        {
+          "name": "deviceId",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "ID {deviceId}",
+        "fr": "ID {deviceId}",
+        "es": "ID {deviceId}",
+        "it": "ID {deviceId}",
+        "de": "ID {deviceId}",
+        "pt": "ID {deviceId}",
+        "pl": "ID {deviceId}",
+        "nl": "ID {deviceId}",
+        "ru": "ID {deviceId}"
+      }
+    },
+    "device_id_label": {
+      "context": "Label in front of a device identifier value.",
+      "translations": {
+        "en": "Device ID",
+        "fr": "ID de l’appareil",
+        "es": "ID del dispositivo",
+        "it": "ID dispositivo",
+        "de": "Geräte-ID",
+        "pt": "ID do dispositivo",
+        "pl": "ID urządzenia",
+        "nl": "Apparaat-ID",
+        "ru": "ID устройства"
+      }
+    },
+    "apple_keep_open_ios": {
+      "context": "iOS transfer details — footer about keeping the app open while sharing.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Keep VniDrop open while others receive. iPhone may pause sharing a few minutes after you leave the app.",
+        "fr": "Gardez VniDrop ouvert pendant que d’autres reçoivent. L’iPhone peut suspendre le partage quelques minutes après que vous quittez l’app.",
+        "es": "Mantén VniDrop abierto mientras otros reciben. El iPhone puede pausar el uso compartido unos minutos después de salir de la app.",
+        "it": "Tieni VniDrop aperto mentre gli altri ricevono. iPhone può mettere in pausa la condivisione alcuni minuti dopo che esci dall’app.",
+        "de": "Lassen Sie VniDrop geöffnet, während andere empfangen. Das iPhone kann das Teilen einige Minuten nach dem Verlassen der App pausieren.",
+        "pt": "Mantenha o VniDrop aberto enquanto outros recebem. O iPhone pode pausar a partilha alguns minutos depois de sair da app.",
+        "pl": "Pozostaw VniDrop otwarty, gdy inni odbierają. iPhone może wstrzymać udostępnianie kilka minut po wyjściu z aplikacji.",
+        "nl": "Houd VniDrop open terwijl anderen ontvangen. De iPhone kan het delen een paar minuten nadat je de app verlaat pauzeren.",
+        "ru": "Не закрывайте VniDrop, пока другие получают файлы. iPhone может приостановить общий доступ через несколько минут после выхода из приложения."
+      }
+    },
+    "macos_quit_stops_sharing": {
+      "context": "macOS transfer details — sentence after “Keep VniDrop open while others receive this transfer.”",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Quitting stops sharing.",
+        "fr": "Quitter arrête le partage.",
+        "es": "Salir detiene el uso compartido.",
+        "it": "Uscire interrompe la condivisione.",
+        "de": "Beenden stoppt das Teilen.",
+        "pt": "Sair para a partilha.",
+        "pl": "Zamknięcie aplikacji zatrzymuje udostępnianie.",
+        "nl": "Afsluiten stopt het delen.",
+        "ru": "Выход из приложения останавливает общий доступ."
+      }
+    },
+    "send_stop_sharing_title": {
+      "context": "Stop sharing confirmation dialog title.",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "Stop sharing?",
+        "fr": "Arrêter le partage ?",
+        "es": "¿Dejar de compartir?",
+        "it": "Interrompere la condivisione?",
+        "de": "Freigabe beenden?",
+        "pt": "Parar de partilhar?",
+        "pl": "Zatrzymać udostępnianie?",
+        "nl": "Stoppen met delen?",
+        "ru": "Остановить общий доступ?"
+      }
+    },
+    "linux_stop_sharing_title": {
+      "context": "Linux stop sharing confirmation dialog title.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Stop Sharing?",
+        "fr": "Arrêter le partage ?",
+        "es": "¿Dejar de compartir?",
+        "it": "Interrompere la condivisione?",
+        "de": "Freigabe beenden?",
+        "pt": "Parar de partilhar?",
+        "pl": "Zatrzymać udostępnianie?",
+        "nl": "Stoppen met delen?",
+        "ru": "Остановить общий доступ?"
+      }
+    },
+    "linux_stop_sharing": {
+      "context": "Linux destructive button that stops sharing a transfer.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Stop Sharing",
+        "fr": "Arrêter le partage",
+        "es": "Dejar de compartir",
+        "it": "Interrompi condivisione",
+        "de": "Freigabe beenden",
+        "pt": "Parar de partilhar",
+        "pl": "Zatrzymaj udostępnianie",
+        "nl": "Stoppen met delen",
+        "ru": "Остановить общий доступ"
+      }
+    },
+    "stop_sharing_receiver_impact": {
+      "context": "Stop sharing dialog — consequence for a receiver that is downloading. {percent} = progress 0–100.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "percent",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "{device} will stop receiving at {percent}%.",
+        "fr": "{device} cessera de recevoir à {percent} %.",
+        "es": "{device} dejará de recibir al {percent} %.",
+        "it": "{device} smetterà di ricevere al {percent}%.",
+        "de": "{device} hört bei {percent} % auf zu empfangen.",
+        "pt": "{device} deixará de receber nos {percent}%.",
+        "pl": "{device} przestanie odbierać przy {percent}%.",
+        "nl": "{device} stopt met ontvangen bij {percent}%.",
+        "ru": "{device} прекратит получение на {percent}%."
+      }
+    },
+    "stop_sharing_request_impact": {
+      "context": "Stop sharing dialog — consequence for a device whose request is still waiting.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device}’s request will be refused.",
+        "fr": "La demande de {device} sera refusée.",
+        "es": "La solicitud de {device} se rechazará.",
+        "it": "La richiesta di {device} verrà rifiutata.",
+        "de": "Die Anfrage von {device} wird abgelehnt.",
+        "pt": "O pedido de {device} será recusado.",
+        "pl": "Prośba urządzenia {device} zostanie odrzucona.",
+        "nl": "Het verzoek van {device} wordt geweigerd.",
+        "ru": "Запрос {device} будет отклонён."
+      }
+    },
+    "windows_close_still_receiving": {
+      "context": "Windows close dialog — names a receiver still downloading. {percent} = progress 0–100.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "transferName",
+          "type": "string"
+        },
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "percent",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "“{transferName}” is still being received by {device} ({percent}%).",
+        "fr": "« {transferName} » est encore en cours de réception par {device} ({percent} %).",
+        "es": "{device} todavía está recibiendo «{transferName}» ({percent} %).",
+        "it": "{device} sta ancora ricevendo «{transferName}» ({percent}%).",
+        "de": "„{transferName}“ wird noch von {device} empfangen ({percent} %).",
+        "pt": "{device} ainda está a receber «{transferName}» ({percent}%).",
+        "pl": "{device} wciąż odbiera „{transferName}” ({percent}%).",
+        "nl": "‘{transferName}’ wordt nog ontvangen door {device} ({percent}%).",
+        "ru": "{device} ещё получает «{transferName}» ({percent}%)."
+      }
+    },
+    "linux_quit_receiver_progress": {
+      "context": "Linux quit dialog — progress of a receiver still downloading. {percent} = progress 0–100.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "percent",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "{device} is at {percent}%.",
+        "fr": "{device} en est à {percent} %.",
+        "es": "{device} va por el {percent} %.",
+        "it": "{device} è al {percent}%.",
+        "de": "{device} ist bei {percent} %.",
+        "pt": "{device} está nos {percent}%.",
+        "pl": "{device} jest na {percent}%.",
+        "nl": "{device} is bij {percent}%.",
+        "ru": "{device}: {percent}%."
+      }
+    },
+    "windows_stop_and_close": {
+      "context": "Windows close dialog — destructive button.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Stop and close",
+        "fr": "Arrêter et fermer",
+        "es": "Detener y cerrar",
+        "it": "Interrompi e chiudi",
+        "de": "Stoppen und schließen",
+        "pt": "Parar e fechar",
+        "pl": "Zatrzymaj i zamknij",
+        "nl": "Stoppen en sluiten",
+        "ru": "Остановить и закрыть"
+      }
+    },
+    "transfer_receiver_requested_at": {
+      "context": "Linux receiver row — when the request arrived. {time} = relative time such as “2 min ago”.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "time",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Requested {time}",
+        "fr": "Demandé {time}",
+        "es": "Solicitado {time}",
+        "it": "Richiesto {time}",
+        "de": "Angefragt {time}",
+        "pt": "Pedido {time}",
+        "pl": "Prośba: {time}",
+        "nl": "Aangevraagd {time}",
+        "ru": "Запрошено {time}"
+      }
+    },
+    "transfer_receiver_finished_at": {
+      "context": "Linux receiver row — when the receiver finished. {time} = formatted time.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "time",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Finished {time}",
+        "fr": "Terminé {time}",
+        "es": "Finalizado {time}",
+        "it": "Terminato {time}",
+        "de": "Abgeschlossen {time}",
+        "pt": "Concluído {time}",
+        "pl": "Zakończono {time}",
+        "nl": "Voltooid {time}",
+        "ru": "Завершено {time}"
+      }
+    },
+    "transfer_finished_in": {
+      "context": "Linux receive progress — total duration after completion. {duration} = formatted duration.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "duration",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Finished in {duration}",
+        "fr": "Terminé en {duration}",
+        "es": "Finalizado en {duration}",
+        "it": "Terminato in {duration}",
+        "de": "Abgeschlossen in {duration}",
+        "pt": "Concluído em {duration}",
+        "pl": "Zakończono w {duration}",
+        "nl": "Voltooid in {duration}",
+        "ru": "Завершено за {duration}"
+      }
+    },
+    "scanner_instruction": {
+      "context": "QR scanner — instruction over the camera view.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Point the camera at the sender’s VniDrop code",
+        "fr": "Pointez l’appareil photo vers le code VniDrop de l’expéditeur",
+        "es": "Apunta la cámara al código de VniDrop del remitente",
+        "it": "Inquadra il codice VniDrop del mittente",
+        "de": "Richten Sie die Kamera auf den VniDrop-Code des Absenders",
+        "pt": "Aponte a câmara para o código VniDrop do remetente",
+        "pl": "Skieruj aparat na kod VniDrop nadawcy",
+        "nl": "Richt de camera op de VniDrop-code van de afzender",
+        "ru": "Наведите камеру на код VniDrop отправителя"
+      }
+    },
+    "scanner_open_file_instead": {
+      "context": "QR scanner — fallback button that opens an invitation file.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Open a .vnd invitation instead",
+        "fr": "Ouvrir plutôt une invitation .vnd",
+        "es": "Abrir una invitación .vnd en su lugar",
+        "it": "Apri invece un invito .vnd",
+        "de": "Stattdessen .vnd-Einladung öffnen",
+        "pt": "Abrir antes um convite .vnd",
+        "pl": "Zamiast tego otwórz zaproszenie .vnd",
+        "nl": "Open in plaats daarvan een .vnd-uitnodiging",
+        "ru": "Открыть приглашение .vnd"
+      }
+    },
+    "scanner_camera_needed_title": {
+      "context": "iOS QR scanner — title when camera access is denied.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Camera access needed",
+        "fr": "Accès à l’appareil photo requis",
+        "es": "Se necesita acceso a la cámara",
+        "it": "Accesso alla fotocamera necessario",
+        "de": "Kamerazugriff erforderlich",
+        "pt": "Acesso à câmara necessário",
+        "pl": "Wymagany dostęp do aparatu",
+        "nl": "Cameratoegang nodig",
+        "ru": "Нужен доступ к камере"
+      }
+    },
+    "apple_camera_settings_hint": {
+      "context": "iOS QR scanner — how to turn camera access back on.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Turn it on in Settings › VniDrop › Camera.",
+        "fr": "Activez-le dans Réglages › VniDrop › Appareil photo.",
+        "es": "Actívalo en Ajustes › VniDrop › Cámara.",
+        "it": "Attivalo in Impostazioni › VniDrop › Fotocamera.",
+        "de": "Aktivieren Sie ihn unter Einstellungen › VniDrop › Kamera.",
+        "pt": "Ative-o em Definições › VniDrop › Câmara.",
+        "pl": "Włącz go w Ustawienia › VniDrop › Aparat.",
+        "nl": "Zet het aan via Instellingen › VniDrop › Camera.",
+        "ru": "Включите его в Настройки › VniDrop › Камера."
+      }
+    },
+    "scanner_privacy_note": {
+      "context": "QR scanner camera permission — privacy reassurance.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Only the code is read. Nothing from the camera is saved or sent.",
+        "fr": "Seul le code est lu. Rien de ce que filme l’appareil photo n’est enregistré ni envoyé.",
+        "es": "Solo se lee el código. No se guarda ni se envía nada de la cámara.",
+        "it": "Viene letto solo il codice. Nulla della fotocamera viene salvato o inviato.",
+        "de": "Nur der Code wird gelesen. Nichts von der Kamera wird gespeichert oder gesendet.",
+        "pt": "Só o código é lido. Nada da câmara é guardado ou enviado.",
+        "pl": "Odczytywany jest tylko kod. Nic z aparatu nie jest zapisywane ani wysyłane.",
+        "nl": "Alleen de code wordt gelezen. Niets van de camera wordt opgeslagen of verstuurd.",
+        "ru": "Считывается только код. Ничего с камеры не сохраняется и не отправляется."
+      }
+    },
+    "button_scan_again": {
+      "context": "Button that reopens the QR scanner after a failed invitation.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Scan again",
+        "fr": "Scanner à nouveau",
+        "es": "Escanear de nuevo",
+        "it": "Scansiona di nuovo",
+        "de": "Erneut scannen",
+        "pt": "Digitalizar novamente",
+        "pl": "Skanuj ponownie",
+        "nl": "Opnieuw scannen",
+        "ru": "Сканировать снова"
+      }
+    },
+    "receive_folder_named": {
+      "context": "Android receive review — part of the subtitle naming the shared folder. {name} = folder name.",
+      "targets": [
+        "kmp"
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "folder “{name}”",
+        "fr": "dossier « {name} »",
+        "es": "carpeta «{name}»",
+        "it": "cartella «{name}»",
+        "de": "Ordner „{name}“",
+        "pt": "pasta «{name}»",
+        "pl": "folder „{name}”",
+        "nl": "map ‘{name}’",
+        "ru": "папка «{name}»"
+      }
+    },
+    "button_change_folder": {
+      "context": "Android receive review — button that picks another destination folder.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Change folder",
+        "fr": "Changer de dossier",
+        "es": "Cambiar carpeta",
+        "it": "Cambia cartella",
+        "de": "Ordner ändern",
+        "pt": "Alterar pasta",
+        "pl": "Zmień folder",
+        "nl": "Map wijzigen",
+        "ru": "Изменить папку"
+      }
+    },
+    "button_choose_ellipsis": {
+      "context": "macOS settings — button that opens a folder picker.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Choose…",
+        "fr": "Choisir…",
+        "es": "Elegir…",
+        "it": "Scegli…",
+        "de": "Auswählen…",
+        "pt": "Escolher…",
+        "pl": "Wybierz…",
+        "nl": "Kies…",
+        "ru": "Выбрать…"
+      }
+    },
+    "receive_name_hint": {
+      "context": "Receive review — help under the receiver name field.",
+      "translations": {
+        "en": "The sender sees this name and approves the request.",
+        "fr": "L’expéditeur voit ce nom et approuve la demande.",
+        "es": "El remitente ve este nombre y aprueba la solicitud.",
+        "it": "Il mittente vede questo nome e approva la richiesta.",
+        "de": "Der Absender sieht diesen Namen und bestätigt die Anfrage.",
+        "pt": "O remetente vê este nome e aprova o pedido.",
+        "pl": "Nadawca widzi tę nazwę i zatwierdza prośbę.",
+        "nl": "De afzender ziet deze naam en keurt het verzoek goed.",
+        "ru": "Отправитель видит это имя и одобряет запрос."
+      }
+    },
+    "receive_no_overwrite_hint": {
+      "context": "Receive review and progress — reassurance that existing files are kept.",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "Existing files are never replaced.",
+        "fr": "Les fichiers existants ne sont jamais remplacés.",
+        "es": "Los archivos existentes nunca se reemplazan.",
+        "it": "I file esistenti non vengono mai sostituiti.",
+        "de": "Vorhandene Dateien werden nie ersetzt.",
+        "pt": "Os ficheiros existentes nunca são substituídos.",
+        "pl": "Istniejące pliki nigdy nie są zastępowane.",
+        "nl": "Bestaande bestanden worden nooit vervangen.",
+        "ru": "Существующие файлы никогда не заменяются."
+      }
+    },
+    "apple_local_network_hint": {
+      "context": "iOS receive review — explains the Local Network prompt before iOS shows it.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Allow Local Network access if iOS asks, so devices on the same Wi‑Fi can connect directly.",
+        "fr": "Autorisez l’accès au réseau local si iOS le demande, pour que les appareils du même Wi‑Fi puissent se connecter directement.",
+        "es": "Permite el acceso a la red local si iOS lo pide, para que los dispositivos de la misma Wi‑Fi puedan conectarse directamente.",
+        "it": "Consenti l’accesso alla rete locale se iOS lo chiede, così i dispositivi sulla stessa Wi‑Fi possono connettersi direttamente.",
+        "de": "Erlauben Sie den Zugriff auf das lokale Netzwerk, wenn iOS fragt, damit sich Geräte im selben WLAN direkt verbinden können.",
+        "pt": "Permita o acesso à rede local se o iOS pedir, para que os dispositivos na mesma rede Wi‑Fi se liguem diretamente.",
+        "pl": "Zezwól na dostęp do sieci lokalnej, jeśli iOS o to poprosi, aby urządzenia w tej samej sieci Wi‑Fi mogły łączyć się bezpośrednio.",
+        "nl": "Sta toegang tot het lokale netwerk toe als iOS erom vraagt, zodat apparaten op hetzelfde wifi-netwerk direct verbinding kunnen maken.",
+        "ru": "Разрешите доступ к локальной сети, если iOS спросит, чтобы устройства в одной сети Wi‑Fi могли соединяться напрямую."
+      }
+    },
+    "linux_receive_approval_hint": {
+      "context": "Linux receive dialog — explains the approval step.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "The sender approves each receiving device. You will see “Requesting access” until they do.",
+        "fr": "L’expéditeur approuve chaque appareil destinataire. Vous verrez « Demande d’accès » jusqu’à son approbation.",
+        "es": "El remitente aprueba cada dispositivo receptor. Verás «Solicitando acceso» hasta que lo haga.",
+        "it": "Il mittente approva ogni dispositivo ricevente. Vedrai «Richiesta di accesso» finché non lo farà.",
+        "de": "Der Absender bestätigt jedes empfangende Gerät. Bis dahin sehen Sie „Zugriff wird angefragt“.",
+        "pt": "O remetente aprova cada dispositivo recetor. Verá «A pedir acesso» até que o faça.",
+        "pl": "Nadawca zatwierdza każde urządzenie odbierające. Do tego czasu zobaczysz „Prośba o dostęp”.",
+        "nl": "De afzender keurt elk ontvangend apparaat goed. Tot die tijd zie je ‘Toegang aanvragen’.",
+        "ru": "Отправитель одобряет каждое получающее устройство. До этого Вы будете видеть «Запрос доступа»."
+      }
+    },
+    "receive_existing_files_label": {
+      "context": "macOS receive progress — label of the existing-files policy row.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Existing files",
+        "fr": "Fichiers existants",
+        "es": "Archivos existentes",
+        "it": "File esistenti",
+        "de": "Vorhandene Dateien",
+        "pt": "Ficheiros existentes",
+        "pl": "Istniejące pliki",
+        "nl": "Bestaande bestanden",
+        "ru": "Существующие файлы"
+      }
+    },
+    "receive_existing_files_value": {
+      "context": "macOS receive progress — value of the existing-files policy row.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Never replaced — a new name is used",
+        "fr": "Jamais remplacés — un nouveau nom est utilisé",
+        "es": "Nunca se reemplazan: se usa un nombre nuevo",
+        "it": "Mai sostituiti: viene usato un nuovo nome",
+        "de": "Nie ersetzt – ein neuer Name wird verwendet",
+        "pt": "Nunca substituídos — é usado um novo nome",
+        "pl": "Nigdy nie są zastępowane — używana jest nowa nazwa",
+        "nl": "Nooit vervangen — er wordt een nieuwe naam gebruikt",
+        "ru": "Никогда не заменяются — используется новое имя"
+      }
+    },
+    "receive_saving_to": {
+      "context": "Receive progress — label in front of the destination folder.",
+      "translations": {
+        "en": "Saving to",
+        "fr": "Enregistrement dans",
+        "es": "Guardando en",
+        "it": "Salvataggio in",
+        "de": "Speichern in",
+        "pt": "A guardar em",
+        "pl": "Zapisywanie w",
+        "nl": "Opslaan in",
+        "ru": "Сохранение в"
+      }
+    },
+    "field_save_to": {
+      "context": "Receive review — label of the destination folder row.",
+      "targets": [
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "Save to",
+        "fr": "Enregistrer dans",
+        "es": "Guardar en",
+        "it": "Salva in",
+        "de": "Speichern in",
+        "pt": "Guardar em",
+        "pl": "Zapisz w",
+        "nl": "Opslaan in",
+        "ru": "Сохранить в"
+      }
+    },
+    "macos_folder_access_hint": {
+      "context": "macOS receive review — the saved folder needs a new security-scoped grant.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "VniDrop needs access to this folder again. Choose it once to grant access; nothing is replaced.",
+        "fr": "VniDrop a de nouveau besoin d’accéder à ce dossier. Choisissez-le une fois pour accorder l’accès ; rien n’est remplacé.",
+        "es": "VniDrop necesita acceso a esta carpeta de nuevo. Elígela una vez para dar acceso; no se reemplaza nada.",
+        "it": "VniDrop ha di nuovo bisogno di accedere a questa cartella. Sceglila una volta per concedere l’accesso; nulla viene sostituito.",
+        "de": "VniDrop benötigt erneut Zugriff auf diesen Ordner. Wählen Sie ihn einmal aus, um den Zugriff zu erlauben; nichts wird ersetzt.",
+        "pt": "O VniDrop precisa novamente de acesso a esta pasta. Escolha-a uma vez para conceder acesso; nada é substituído.",
+        "pl": "VniDrop ponownie potrzebuje dostępu do tego folderu. Wybierz go raz, aby przyznać dostęp; nic nie zostanie zastąpione.",
+        "nl": "VniDrop heeft opnieuw toegang tot deze map nodig. Kies hem één keer om toegang te geven; er wordt niets vervangen.",
+        "ru": "VniDrop снова нужен доступ к этой папке. Выберите её один раз, чтобы разрешить доступ; ничего не будет заменено."
+      }
+    },
+    "folder_unwritable_hint": {
+      "context": "Receive review — the chosen destination folder cannot be written.",
+      "targets": [
+        "kmp",
+        "windows"
+      ],
+      "translations": {
+        "en": "This folder can’t be written to. Choose another folder to continue.",
+        "fr": "Impossible d’écrire dans ce dossier. Choisissez un autre dossier pour continuer.",
+        "es": "No se puede escribir en esta carpeta. Elige otra carpeta para continuar.",
+        "it": "Impossibile scrivere in questa cartella. Scegli un’altra cartella per continuare.",
+        "de": "In diesen Ordner kann nicht geschrieben werden. Wählen Sie einen anderen Ordner, um fortzufahren.",
+        "pt": "Não é possível escrever nesta pasta. Escolha outra pasta para continuar.",
+        "pl": "Nie można zapisywać w tym folderze. Wybierz inny folder, aby kontynuować.",
+        "nl": "Er kan niet naar deze map worden geschreven. Kies een andere map om door te gaan.",
+        "ru": "В эту папку нельзя записывать. Выберите другую папку, чтобы продолжить."
+      }
+    },
+    "linux_folder_not_writable": {
+      "context": "Linux receive dialog — destination folder status error.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "This folder is not writable",
+        "fr": "Ce dossier n’est pas accessible en écriture",
+        "es": "No se puede escribir en esta carpeta",
+        "it": "Questa cartella non è scrivibile",
+        "de": "In diesen Ordner kann nicht geschrieben werden",
+        "pt": "Esta pasta não permite escrita",
+        "pl": "Ten folder nie jest zapisywalny",
+        "nl": "Deze map is niet beschrijfbaar",
+        "ru": "Эта папка недоступна для записи"
+      }
+    },
+    "linux_reset": {
+      "context": "Linux receive dialog — resets the destination to the default folder.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Reset",
+        "fr": "Réinitialiser",
+        "es": "Restablecer",
+        "it": "Ripristina",
+        "de": "Zurücksetzen",
+        "pt": "Repor",
+        "pl": "Resetuj",
+        "nl": "Herstellen",
+        "ru": "Сбросить"
+      }
+    },
+    "linux_receive_transfer": {
+      "context": "Linux receive dialog title.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Receive Transfer",
+        "fr": "Recevoir le transfert",
+        "es": "Recibir transferencia",
+        "it": "Ricevi trasferimento",
+        "de": "Übertragung empfangen",
+        "pt": "Receber transferência",
+        "pl": "Odbierz transfer",
+        "nl": "Overdracht ontvangen",
+        "ru": "Получить передачу"
+      }
+    },
+    "linux_destination": {
+      "context": "Linux receive progress — heading of the destination folder group.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Destination",
+        "fr": "Destination",
+        "es": "Destino",
+        "it": "Destinazione",
+        "de": "Ziel",
+        "pt": "Destino",
+        "pl": "Miejsce docelowe",
+        "nl": "Bestemming",
+        "ru": "Место назначения"
+      }
+    },
+    "linux_destination_hint": {
+      "context": "Linux receive progress — subtitle of the destination folder row.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Files appear here when each one finishes",
+        "fr": "Les fichiers apparaissent ici une fois terminés",
+        "es": "Los archivos aparecen aquí cuando termina cada uno",
+        "it": "I file compaiono qui quando ciascuno è completato",
+        "de": "Dateien erscheinen hier, sobald sie fertig sind",
+        "pt": "Os ficheiros aparecem aqui quando cada um termina",
+        "pl": "Pliki pojawiają się tutaj po ukończeniu każdego z nich",
+        "nl": "Bestanden verschijnen hier zodra ze klaar zijn",
+        "ru": "Файлы появляются здесь по мере завершения"
+      }
+    },
+    "linux_open_folder": {
+      "context": "Linux button or toast action that opens the receive folder.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Open Folder",
+        "fr": "Ouvrir le dossier",
+        "es": "Abrir carpeta",
+        "it": "Apri cartella",
+        "de": "Ordner öffnen",
+        "pt": "Abrir pasta",
+        "pl": "Otwórz folder",
+        "nl": "Map openen",
+        "ru": "Открыть папку"
+      }
+    },
+    "linux_progress": {
+      "context": "Linux receive progress — heading of the steps group.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Progress",
+        "fr": "Progression",
+        "es": "Progreso",
+        "it": "Avanzamento",
+        "de": "Fortschritt",
+        "pt": "Progresso",
+        "pl": "Postęp",
+        "nl": "Voortgang",
+        "ru": "Ход выполнения"
+      }
+    },
+    "transfer_time_remaining": {
+      "context": "Estimated time left for a running transfer. {time} = formatted duration.",
+      "args": [
+        {
+          "name": "time",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{time} remaining",
+        "fr": "{time} restantes",
+        "es": "Quedan {time}",
+        "it": "{time} rimanenti",
+        "de": "Noch {time}",
+        "pt": "Faltam {time}",
+        "pl": "Pozostało {time}",
+        "nl": "Nog {time}",
+        "ru": "Осталось {time}"
+      }
+    },
+    "transfer_rate_per_second": {
+      "context": "Transfer speed. {size} = formatted size such as “18 MB”.",
+      "args": [
+        {
+          "name": "size",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{size}/s",
+        "fr": "{size}/s",
+        "es": "{size}/s",
+        "it": "{size}/s",
+        "de": "{size}/s",
+        "pt": "{size}/s",
+        "pl": "{size}/s",
+        "nl": "{size}/s",
+        "ru": "{size}/с"
+      }
+    },
+    "duration_minutes": {
+      "context": "Short duration in minutes for time remaining or elapsed.",
+      "args": [
+        {
+          "name": "minutes",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "{minutes} min",
+        "fr": "{minutes} min",
+        "es": "{minutes} min",
+        "it": "{minutes} min",
+        "de": "{minutes} Min.",
+        "pt": "{minutes} min",
+        "pl": "{minutes} min",
+        "nl": "{minutes} min",
+        "ru": "{minutes} мин"
+      }
+    },
+    "duration_seconds": {
+      "context": "Short duration in seconds for time remaining or elapsed.",
+      "args": [
+        {
+          "name": "seconds",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "{seconds} s",
+        "fr": "{seconds} s",
+        "es": "{seconds} s",
+        "it": "{seconds} s",
+        "de": "{seconds} s",
+        "pt": "{seconds} s",
+        "pl": "{seconds} s",
+        "nl": "{seconds} s",
+        "ru": "{seconds} с"
+      }
+    },
+    "duration_minutes_seconds": {
+      "context": "Short duration in minutes and seconds for time remaining or elapsed.",
+      "args": [
+        {
+          "name": "minutes",
+          "type": "int"
+        },
+        {
+          "name": "seconds",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "{minutes} min {seconds} s",
+        "fr": "{minutes} min {seconds} s",
+        "es": "{minutes} min {seconds} s",
+        "it": "{minutes} min {seconds} s",
+        "de": "{minutes} Min. {seconds} s",
+        "pt": "{minutes} min {seconds} s",
+        "pl": "{minutes} min {seconds} s",
+        "nl": "{minutes} min {seconds} s",
+        "ru": "{minutes} мин {seconds} с"
+      }
+    },
+    "receive_steps_title": {
+      "context": "Android receive progress — accessibility label of the step list.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Steps",
+        "fr": "Étapes",
+        "es": "Pasos",
+        "it": "Passaggi",
+        "de": "Schritte",
+        "pt": "Passos",
+        "pl": "Kroki",
+        "nl": "Stappen",
+        "ru": "Этапы"
+      }
+    },
+    "common_done": {
+      "context": "Step note or button meaning the step or flow is finished.",
+      "translations": {
+        "en": "Done",
+        "fr": "Terminé",
+        "es": "Listo",
+        "it": "Fatto",
+        "de": "Fertig",
+        "pt": "Concluído",
+        "pl": "Gotowe",
+        "nl": "Klaar",
+        "ru": "Готово"
+      }
+    },
+    "transfer_stopped_at": {
+      "context": "Progress note when a transfer stopped part-way. {percent} = progress 0–100.",
+      "args": [
+        {
+          "name": "percent",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "Stopped at {percent}%",
+        "fr": "Arrêté à {percent} %",
+        "es": "Detenido al {percent} %",
+        "it": "Interrotto al {percent}%",
+        "de": "Bei {percent} % gestoppt",
+        "pt": "Parado nos {percent}%",
+        "pl": "Zatrzymano przy {percent}%",
+        "nl": "Gestopt bij {percent}%",
+        "ru": "Остановлено на {percent}%"
+      }
+    },
+    "button_hide": {
+      "context": "Android receive progress — hides the screen while the download continues.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Hide",
+        "fr": "Masquer",
+        "es": "Ocultar",
+        "it": "Nascondi",
+        "de": "Ausblenden",
+        "pt": "Ocultar",
+        "pl": "Ukryj",
+        "nl": "Verbergen",
+        "ru": "Скрыть"
+      }
+    },
+    "button_cancel_download": {
+      "context": "iOS/macOS receive progress — cancels the running download.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Cancel download",
+        "fr": "Annuler le téléchargement",
+        "es": "Cancelar descarga",
+        "it": "Annulla download",
+        "de": "Download abbrechen",
+        "pt": "Cancelar transferência",
+        "pl": "Anuluj pobieranie",
+        "nl": "Download annuleren",
+        "ru": "Отменить загрузку"
+      }
+    },
+    "receive_saved_to": {
+      "context": "Receive completed or incoming offer — where files are saved. {location} = folder path.",
+      "args": [
+        {
+          "name": "location",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Saved to {location}",
+        "fr": "Enregistré dans {location}",
+        "es": "Guardado en {location}",
+        "it": "Salvato in {location}",
+        "de": "Gespeichert in {location}",
+        "pt": "Guardado em {location}",
+        "pl": "Zapisano w {location}",
+        "nl": "Opgeslagen in {location}",
+        "ru": "Сохранено в {location}"
+      }
+    },
+    "apple_show_in_finder": {
+      "context": "macOS receive completed — reveals the received files in Finder.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Show in Finder",
+        "fr": "Afficher dans le Finder",
+        "es": "Mostrar en el Finder",
+        "it": "Mostra nel Finder",
+        "de": "Im Finder zeigen",
+        "pt": "Mostrar no Finder",
+        "pl": "Pokaż w Finderze",
+        "nl": "Toon in Finder",
+        "ru": "Показать в Finder"
+      }
+    },
+    "receive_invitation_unusable_title": {
+      "context": "Receive failure title when an invitation is unreadable, empty or stopped.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "This invitation can’t be used",
+        "fr": "Cette invitation ne peut pas être utilisée",
+        "es": "Esta invitación no se puede usar",
+        "it": "Questo invito non può essere usato",
+        "de": "Diese Einladung kann nicht verwendet werden",
+        "pt": "Este convite não pode ser usado",
+        "pl": "Nie można użyć tego zaproszenia",
+        "nl": "Deze uitnodiging kan niet worden gebruikt",
+        "ru": "Это приглашение нельзя использовать"
+      }
+    },
+    "receive_failure_tips_title": {
+      "context": "Receive failure — heading of the list of things to try.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "What you can try",
+        "fr": "Ce que vous pouvez essayer",
+        "es": "Qué puedes probar",
+        "it": "Cosa puoi provare",
+        "de": "Was Sie versuchen können",
+        "pt": "O que pode tentar",
+        "pl": "Co możesz spróbować",
+        "nl": "Wat je kunt proberen",
+        "ru": "Что можно попробовать"
+      }
+    },
+    "receive_tip_sender_stopped": {
+      "context": "Receive failure tip.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "If the sender stopped sharing, the old invitation no longer works.",
+        "fr": "Si l’expéditeur a arrêté le partage, l’ancienne invitation ne fonctionne plus.",
+        "es": "Si el remitente dejó de compartir, la invitación anterior ya no funciona.",
+        "it": "Se il mittente ha interrotto la condivisione, il vecchio invito non funziona più.",
+        "de": "Wenn der Absender das Teilen beendet hat, funktioniert die alte Einladung nicht mehr.",
+        "pt": "Se o remetente parou de partilhar, o convite antigo deixa de funcionar.",
+        "pl": "Jeśli nadawca zatrzymał udostępnianie, stare zaproszenie już nie działa.",
+        "nl": "Als de afzender is gestopt met delen, werkt de oude uitnodiging niet meer.",
+        "ru": "Если отправитель закрыл общий доступ, старое приглашение больше не работает."
+      }
+    },
+    "receive_tip_network_changed": {
+      "context": "Receive failure tip.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "If the sender changed network settings, ask for a new invitation.",
+        "fr": "Si l’expéditeur a modifié ses réglages réseau, demandez une nouvelle invitation.",
+        "es": "Si el remitente cambió los ajustes de red, pide una invitación nueva.",
+        "it": "Se il mittente ha cambiato le impostazioni di rete, chiedi un nuovo invito.",
+        "de": "Wenn der Absender die Netzwerkeinstellungen geändert hat, bitten Sie um eine neue Einladung.",
+        "pt": "Se o remetente alterou as definições de rede, peça um novo convite.",
+        "pl": "Jeśli nadawca zmienił ustawienia sieci, poproś o nowe zaproszenie.",
+        "nl": "Als de afzender de netwerkinstellingen heeft gewijzigd, vraag dan om een nieuwe uitnodiging.",
+        "ru": "Если отправитель изменил сетевые настройки, попросите новое приглашение."
+      }
+    },
+    "receive_tip_chat_app": {
+      "context": "Receive failure tip.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Opened from a chat app? Save the .vnd file first, then open it in VniDrop.",
+        "fr": "Ouvert depuis une app de discussion ? Enregistrez d’abord le fichier .vnd, puis ouvrez-le dans VniDrop.",
+        "es": "¿Lo abriste desde una app de chat? Guarda primero el archivo .vnd y luego ábrelo en VniDrop.",
+        "it": "Aperto da un’app di chat? Salva prima il file .vnd, poi aprilo in VniDrop.",
+        "de": "Aus einer Chat-App geöffnet? Speichern Sie zuerst die .vnd-Datei und öffnen Sie sie dann in VniDrop.",
+        "pt": "Abriu a partir de uma app de conversa? Guarde primeiro o ficheiro .vnd e depois abra-o no VniDrop.",
+        "pl": "Otwarto z komunikatora? Najpierw zapisz plik .vnd, a potem otwórz go w VniDrop.",
+        "nl": "Geopend vanuit een chatapp? Sla eerst het .vnd-bestand op en open het daarna in VniDrop.",
+        "ru": "Открыли из мессенджера? Сначала сохраните файл .vnd, затем откройте его в VniDrop."
+      }
+    },
+    "receive_tip_keep_open": {
+      "context": "Receive failure tip.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Keep VniDrop open on both devices.",
+        "fr": "Gardez VniDrop ouvert sur les deux appareils.",
+        "es": "Mantén VniDrop abierto en ambos dispositivos.",
+        "it": "Tieni VniDrop aperto su entrambi i dispositivi.",
+        "de": "Lassen Sie VniDrop auf beiden Geräten geöffnet.",
+        "pt": "Mantenha o VniDrop aberto em ambos os dispositivos.",
+        "pl": "Pozostaw VniDrop otwarty na obu urządzeniach.",
+        "nl": "Houd VniDrop open op beide apparaten.",
+        "ru": "Держите VniDrop открытым на обоих устройствах."
+      }
+    },
+    "receive_tip_matching_network": {
+      "context": "Receive failure tip.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Both devices need matching network settings (Settings › Network).",
+        "fr": "Les deux appareils doivent avoir les mêmes réglages réseau (Réglages › Réseau).",
+        "es": "Ambos dispositivos necesitan los mismos ajustes de red (Ajustes › Red).",
+        "it": "Entrambi i dispositivi devono avere le stesse impostazioni di rete (Impostazioni › Rete).",
+        "de": "Beide Geräte benötigen dieselben Netzwerkeinstellungen (Einstellungen › Netzwerk).",
+        "pt": "Ambos os dispositivos precisam das mesmas definições de rede (Definições › Rede).",
+        "pl": "Oba urządzenia muszą mieć takie same ustawienia sieci (Ustawienia › Sieć).",
+        "nl": "Beide apparaten hebben dezelfde netwerkinstellingen nodig (Instellingen › Netwerk).",
+        "ru": "На обоих устройствах должны совпадать сетевые настройки (Настройки › Сеть)."
+      }
+    },
+    "apple_tip_local_network": {
+      "context": "iOS receive failure tip.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Allow Local Network access for VniDrop.",
+        "fr": "Autorisez l’accès au réseau local pour VniDrop.",
+        "es": "Permite el acceso a la red local para VniDrop.",
+        "it": "Consenti l’accesso alla rete locale per VniDrop.",
+        "de": "Erlauben Sie VniDrop den Zugriff auf das lokale Netzwerk.",
+        "pt": "Permita o acesso à rede local para o VniDrop.",
+        "pl": "Zezwól VniDrop na dostęp do sieci lokalnej.",
+        "nl": "Sta toegang tot het lokale netwerk toe voor VniDrop.",
+        "ru": "Разрешите VniDrop доступ к локальной сети."
+      }
+    },
+    "receive_tip_nothing_overwritten": {
+      "context": "Receive failure — reassurance that no existing file was touched.",
+      "translations": {
+        "en": "Existing files were not replaced.",
+        "fr": "Les fichiers existants n’ont pas été remplacés.",
+        "es": "No se reemplazaron los archivos existentes.",
+        "it": "I file esistenti non sono stati sostituiti.",
+        "de": "Vorhandene Dateien wurden nicht ersetzt.",
+        "pt": "Os ficheiros existentes não foram substituídos.",
+        "pl": "Istniejące pliki nie zostały zastąpione.",
+        "nl": "Bestaande bestanden zijn niet vervangen.",
+        "ru": "Существующие файлы не были заменены."
+      }
+    },
+    "receive_hint_invitation_stopped": {
+      "context": "Receive failure hint for an unusable invitation.",
+      "targets": [
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "If the sender stopped sharing or changed network settings, earlier invitations stop working.",
+        "fr": "Si l’expéditeur a arrêté le partage ou modifié ses réglages réseau, les invitations précédentes ne fonctionnent plus.",
+        "es": "Si el remitente dejó de compartir o cambió los ajustes de red, las invitaciones anteriores dejan de funcionar.",
+        "it": "Se il mittente ha interrotto la condivisione o cambiato le impostazioni di rete, gli inviti precedenti smettono di funzionare.",
+        "de": "Wenn der Absender das Teilen beendet oder die Netzwerkeinstellungen geändert hat, funktionieren frühere Einladungen nicht mehr.",
+        "pt": "Se o remetente parou de partilhar ou alterou as definições de rede, os convites anteriores deixam de funcionar.",
+        "pl": "Jeśli nadawca zatrzymał udostępnianie lub zmienił ustawienia sieci, wcześniejsze zaproszenia przestają działać.",
+        "nl": "Als de afzender is gestopt met delen of de netwerkinstellingen heeft gewijzigd, werken eerdere uitnodigingen niet meer.",
+        "ru": "Если отправитель закрыл общий доступ или изменил сетевые настройки, прежние приглашения перестают работать."
+      }
+    },
+    "receive_hint_unreachable": {
+      "context": "Receive failure hint when the sender could not be reached.",
+      "targets": [
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "Both devices need VniDrop open and matching network settings.",
+        "fr": "VniDrop doit être ouvert sur les deux appareils, avec les mêmes réglages réseau.",
+        "es": "Ambos dispositivos necesitan VniDrop abierto y los mismos ajustes de red.",
+        "it": "Entrambi i dispositivi devono avere VniDrop aperto e le stesse impostazioni di rete.",
+        "de": "Auf beiden Geräten muss VniDrop geöffnet sein und dieselben Netzwerkeinstellungen haben.",
+        "pt": "Ambos os dispositivos precisam do VniDrop aberto e das mesmas definições de rede.",
+        "pl": "Na obu urządzeniach VniDrop musi być otwarty i mieć takie same ustawienia sieci.",
+        "nl": "Op beide apparaten moet VniDrop open zijn, met dezelfde netwerkinstellingen.",
+        "ru": "На обоих устройствах должен быть открыт VniDrop с одинаковыми сетевыми настройками."
+      }
+    },
+    "button_open_another_invitation": {
+      "context": "Receive failure — opens a different invitation file.",
+      "targets": [
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "Open another invitation",
+        "fr": "Ouvrir une autre invitation",
+        "es": "Abrir otra invitación",
+        "it": "Apri un altro invito",
+        "de": "Andere Einladung öffnen",
+        "pt": "Abrir outro convite",
+        "pl": "Otwórz inne zaproszenie",
+        "nl": "Andere uitnodiging openen",
+        "ru": "Открыть другое приглашение"
+      }
+    },
+    "linux_open_another": {
+      "context": "Linux unreadable invitation dialog — opens a different invitation file.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Open Another…",
+        "fr": "Ouvrir une autre…",
+        "es": "Abrir otra…",
+        "it": "Apri un altro…",
+        "de": "Andere öffnen…",
+        "pt": "Abrir outro…",
+        "pl": "Otwórz inne…",
+        "nl": "Andere openen…",
+        "ru": "Открыть другое…"
+      }
+    },
+    "button_try_again": {
+      "context": "iOS/macOS failure button that repeats the failed action.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Try again",
+        "fr": "Réessayer",
+        "es": "Volver a intentarlo",
+        "it": "Riprova",
+        "de": "Erneut versuchen",
+        "pt": "Tentar novamente",
+        "pl": "Spróbuj ponownie",
+        "nl": "Opnieuw proberen",
+        "ru": "Попробовать снова"
+      }
+    },
+    "linux_try_again": {
+      "context": "Linux start-up failure page — repeats start-up.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Try Again",
+        "fr": "Réessayer",
+        "es": "Volver a intentarlo",
+        "it": "Riprova",
+        "de": "Erneut versuchen",
+        "pt": "Tentar novamente",
+        "pl": "Spróbuj ponownie",
+        "nl": "Opnieuw proberen",
+        "ru": "Попробовать снова"
+      }
+    },
+    "linux_invitation_unreadable_title": {
+      "context": "Linux alert title for an unreadable invitation.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Can’t Open Invitation",
+        "fr": "Impossible d’ouvrir l’invitation",
+        "es": "No se puede abrir la invitación",
+        "it": "Impossibile aprire l’invito",
+        "de": "Einladung kann nicht geöffnet werden",
+        "pt": "Não é possível abrir o convite",
+        "pl": "Nie można otworzyć zaproszenia",
+        "nl": "Uitnodiging kan niet worden geopend",
+        "ru": "Не удаётся открыть приглашение"
+      }
+    },
+    "startup_failed_title": {
+      "context": "Start-up failure page title.",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "VniDrop couldn’t start",
+        "fr": "Impossible de démarrer VniDrop",
+        "es": "VniDrop no pudo iniciarse",
+        "it": "Impossibile avviare VniDrop",
+        "de": "VniDrop konnte nicht starten",
+        "pt": "Não foi possível iniciar o VniDrop",
+        "pl": "Nie udało się uruchomić VniDrop",
+        "nl": "VniDrop kon niet starten",
+        "ru": "Не удалось запустить VniDrop"
+      }
+    },
+    "startup_socket_hint": {
+      "context": "Start-up failure — follows the socket bind error.",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "Close other apps using the network, then try again.",
+        "fr": "Fermez les autres applications qui utilisent le réseau, puis réessayez.",
+        "es": "Cierra otras aplicaciones que usen la red e inténtalo de nuevo.",
+        "it": "Chiudi le altre app che usano la rete, poi riprova.",
+        "de": "Schließen Sie andere Apps, die das Netzwerk nutzen, und versuchen Sie es erneut.",
+        "pt": "Feche outras aplicações que estejam a usar a rede e tente novamente.",
+        "pl": "Zamknij inne aplikacje korzystające z sieci i spróbuj ponownie.",
+        "nl": "Sluit andere apps die het netwerk gebruiken en probeer het opnieuw.",
+        "ru": "Закройте другие приложения, использующие сеть, и попробуйте снова."
+      }
+    },
+    "linux_keyring_explanation": {
+      "context": "Linux keyring start-up failure — reassurance and where the identity lives.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Your transfers and received files are untouched. VniDrop keeps its device identity in the Secret Service (GNOME Keyring, KWallet or KeePassXC).",
+        "fr": "Vos transferts et fichiers reçus sont intacts. VniDrop conserve l’identité de l’appareil dans le Secret Service (GNOME Keyring, KWallet ou KeePassXC).",
+        "es": "Tus transferencias y archivos recibidos no se han modificado. VniDrop guarda la identidad del dispositivo en el Secret Service (GNOME Keyring, KWallet o KeePassXC).",
+        "it": "I tuoi trasferimenti e i file ricevuti non sono stati toccati. VniDrop conserva l’identità del dispositivo nel Secret Service (GNOME Keyring, KWallet o KeePassXC).",
+        "de": "Ihre Übertragungen und empfangenen Dateien sind unverändert. VniDrop speichert die Geräteidentität im Secret Service (GNOME Keyring, KWallet oder KeePassXC).",
+        "pt": "As suas transferências e ficheiros recebidos estão intactos. O VniDrop guarda a identidade do dispositivo no Secret Service (GNOME Keyring, KWallet ou KeePassXC).",
+        "pl": "Twoje transfery i odebrane pliki są nienaruszone. VniDrop przechowuje tożsamość urządzenia w Secret Service (GNOME Keyring, KWallet lub KeePassXC).",
+        "nl": "Je overdrachten en ontvangen bestanden zijn onaangetast. VniDrop bewaart de apparaatidentiteit in de Secret Service (GNOME Keyring, KWallet of KeePassXC).",
+        "ru": "Ваши передачи и полученные файлы не затронуты. VniDrop хранит идентификатор устройства в Secret Service (GNOME Keyring, KWallet или KeePassXC)."
+      }
+    },
+    "windows_preferences_invalid_title": {
+      "context": "Windows start-up page title when preferences cannot be read.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Your saved preferences could not be read",
+        "fr": "Impossible de lire vos préférences enregistrées",
+        "es": "No se pudieron leer tus preferencias guardadas",
+        "it": "Impossibile leggere le preferenze salvate",
+        "de": "Ihre gespeicherten Einstellungen konnten nicht gelesen werden",
+        "pt": "Não foi possível ler as preferências guardadas",
+        "pl": "Nie można odczytać zapisanych preferencji",
+        "nl": "Je opgeslagen voorkeuren konden niet worden gelezen",
+        "ru": "Не удалось прочитать сохранённые настройки"
+      }
+    },
+    "saved_devices_empty_approval_note": {
+      "context": "Saved devices empty state — second sentence.",
+      "translations": {
+        "en": "Saved devices still ask before every transfer.",
+        "fr": "Les appareils enregistrés demandent toujours avant chaque transfert.",
+        "es": "Los dispositivos guardados siguen pidiendo permiso antes de cada transferencia.",
+        "it": "I dispositivi salvati chiedono comunque prima di ogni trasferimento.",
+        "de": "Gespeicherte Geräte fragen weiterhin vor jeder Übertragung.",
+        "pt": "Os dispositivos guardados continuam a pedir antes de cada transferência.",
+        "pl": "Zapisane urządzenia nadal pytają przed każdym transferem.",
+        "nl": "Bewaarde apparaten vragen nog steeds vóór elke overdracht.",
+        "ru": "Сохранённые устройства всё равно спрашивают перед каждой передачей."
+      }
+    },
+    "saved_devices_section_saved": {
+      "context": "Navigation section header for saved devices.",
+      "targets": [
+        "windows",
+        "linux"
+      ],
+      "translations": {
+        "en": "Saved",
+        "fr": "Enregistrés",
+        "es": "Guardados",
+        "it": "Salvati",
+        "de": "Gespeichert",
+        "pt": "Guardados",
+        "pl": "Zapisane",
+        "nl": "Bewaard",
+        "ru": "Сохранённые"
+      }
+    },
+    "saved_devices_ready_after": {
+      "context": "Windows “Ready to remember” row — which transfer made the device eligible.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "after “{transferName}”",
+        "fr": "après « {transferName} »",
+        "es": "después de «{transferName}»",
+        "it": "dopo «{transferName}»",
+        "de": "nach „{transferName}“",
+        "pt": "após «{transferName}»",
+        "pl": "po „{transferName}”",
+        "nl": "na ‘{transferName}’",
+        "ru": "после «{transferName}»"
+      }
+    },
+    "blocked_devices_count": {
+      "context": "Blocked devices row subtitle. {count} = blocked devices.",
+      "targets": [
+        "windows",
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} device",
+          "other": "{count} devices"
+        },
+        "fr": {
+          "one": "{count} appareil",
+          "other": "{count} appareils"
+        },
+        "es": {
+          "one": "{count} dispositivo",
+          "other": "{count} dispositivos"
+        },
+        "it": {
+          "one": "{count} dispositivo",
+          "other": "{count} dispositivi"
+        },
+        "de": {
+          "one": "{count} Gerät",
+          "other": "{count} Geräte"
+        },
+        "pt": {
+          "one": "{count} dispositivo",
+          "other": "{count} dispositivos"
+        },
+        "pl": {
+          "one": "{count} urządzenie",
+          "few": "{count} urządzenia",
+          "many": "{count} urządzeń",
+          "other": "{count} urządzenia"
+        },
+        "nl": {
+          "one": "{count} apparaat",
+          "other": "{count} apparaten"
+        },
+        "ru": {
+          "one": "{count} устройство",
+          "few": "{count} устройства",
+          "many": "{count} устройств",
+          "other": "{count} устройства"
+        }
+      }
+    },
+    "saved_devices_unknown": {
+      "context": "Windows blocked devices — name shown when a blocked device has no name.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Unknown device",
+        "fr": "Appareil inconnu",
+        "es": "Dispositivo desconocido",
+        "it": "Dispositivo sconosciuto",
+        "de": "Unbekanntes Gerät",
+        "pt": "Dispositivo desconhecido",
+        "pl": "Nieznane urządzenie",
+        "nl": "Onbekend apparaat",
+        "ru": "Неизвестное устройство"
+      }
+    },
+    "saved_devices_approval_note": {
+      "context": "Saved device page — footer reminding that direct transfers still need approval.",
+      "translations": {
+        "en": "Every direct transfer still needs approval on the receiving device.",
+        "fr": "Chaque transfert direct doit toujours être approuvé sur l’appareil destinataire.",
+        "es": "Cada transferencia directa sigue necesitando aprobación en el dispositivo receptor.",
+        "it": "Ogni trasferimento diretto richiede comunque l’approvazione sul dispositivo ricevente.",
+        "de": "Jede direkte Übertragung muss weiterhin auf dem empfangenden Gerät bestätigt werden.",
+        "pt": "Cada transferência direta continua a precisar de aprovação no dispositivo recetor.",
+        "pl": "Każdy bezpośredni transfer nadal wymaga zatwierdzenia na urządzeniu odbierającym.",
+        "nl": "Elke directe overdracht moet nog steeds worden goedgekeurd op het ontvangende apparaat.",
+        "ru": "Каждая прямая передача всё равно требует одобрения на получающем устройстве."
+      }
+    },
+    "saved_devices_no_auto_receipt": {
+      "context": "macOS saved device page — sentence before the approval note.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Remembering a device never authorizes automatic receipt.",
+        "fr": "Mémoriser un appareil n’autorise jamais la réception automatique.",
+        "es": "Recordar un dispositivo nunca autoriza la recepción automática.",
+        "it": "Ricordare un dispositivo non autorizza mai la ricezione automatica.",
+        "de": "Das Speichern eines Geräts erlaubt nie den automatischen Empfang.",
+        "pt": "Memorizar um dispositivo nunca autoriza a receção automática.",
+        "pl": "Zapamiętanie urządzenia nigdy nie zezwala na automatyczny odbiór.",
+        "nl": "Een apparaat onthouden staat nooit automatisch ontvangen toe.",
+        "ru": "Сохранение устройства никогда не разрешает автоматическое получение."
+      }
+    },
+    "saved_devices_identity_note": {
+      "context": "iOS Devices page — footer about what a saved device identifies.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "A saved device identifies a VniDrop installation, not a person. Reinstalling creates a new identity.",
+        "fr": "Un appareil enregistré identifie une installation de VniDrop, pas une personne. Une réinstallation crée une nouvelle identité.",
+        "es": "Un dispositivo guardado identifica una instalación de VniDrop, no a una persona. Reinstalar crea una identidad nueva.",
+        "it": "Un dispositivo salvato identifica un’installazione di VniDrop, non una persona. La reinstallazione crea una nuova identità.",
+        "de": "Ein gespeichertes Gerät kennzeichnet eine VniDrop-Installation, keine Person. Eine Neuinstallation erzeugt eine neue Identität.",
+        "pt": "Um dispositivo guardado identifica uma instalação do VniDrop, não uma pessoa. Reinstalar cria uma nova identidade.",
+        "pl": "Zapisane urządzenie identyfikuje instalację VniDrop, a nie osobę. Ponowna instalacja tworzy nową tożsamość.",
+        "nl": "Een bewaard apparaat identificeert een VniDrop-installatie, geen persoon. Opnieuw installeren maakt een nieuwe identiteit.",
+        "ru": "Сохранённое устройство обозначает установку VniDrop, а не человека. При переустановке создаётся новый идентификатор."
+      }
+    },
+    "saved_devices_interrupted_count": {
+      "context": "Saved devices list subtitle — direct transfers that were interrupted. {count} = transfers.",
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} interrupted",
+          "other": "{count} interrupted"
+        },
+        "fr": {
+          "one": "{count} interrompu",
+          "other": "{count} interrompus"
+        },
+        "es": {
+          "one": "{count} interrumpida",
+          "other": "{count} interrumpidas"
+        },
+        "it": {
+          "one": "{count} interrotto",
+          "other": "{count} interrotti"
+        },
+        "de": {
+          "one": "{count} unterbrochen",
+          "other": "{count} unterbrochen"
+        },
+        "pt": {
+          "one": "{count} interrompida",
+          "other": "{count} interrompidas"
+        },
+        "pl": {
+          "one": "{count} przerwany",
+          "few": "{count} przerwane",
+          "many": "{count} przerwanych",
+          "other": "{count} przerwanego"
+        },
+        "nl": {
+          "one": "{count} onderbroken",
+          "other": "{count} onderbroken"
+        },
+        "ru": {
+          "one": "{count} прервана",
+          "few": "{count} прерваны",
+          "many": "{count} прервано",
+          "other": "{count} прервано"
+        }
+      }
+    },
+    "saved_devices_waiting_approval_count": {
+      "context": "Saved devices list subtitle — direct transfers waiting for approval. {count} = transfers.",
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "{count} waiting for approval",
+        "fr": "{count} en attente d’approbation",
+        "es": "{count} esperando aprobación",
+        "it": "{count} in attesa di approvazione",
+        "de": "{count} warten auf Bestätigung",
+        "pt": "{count} a aguardar aprovação",
+        "pl": "Oczekujące na zatwierdzenie: {count}",
+        "nl": "{count} wachten op goedkeuring",
+        "ru": "Ожидают одобрения: {count}"
+      }
+    },
+    "saved_devices_online": {
+      "context": "Linux saved device — the device is reachable now.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Online",
+        "fr": "En ligne",
+        "es": "En línea",
+        "it": "Online",
+        "de": "Online",
+        "pt": "Online",
+        "pl": "Online",
+        "nl": "Online",
+        "ru": "В сети"
+      }
+    },
+    "saved_devices_last_seen": {
+      "context": "Linux saved device — when the device was last reachable. {time} = relative time such as “yesterday”.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "time",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Last seen {time}",
+        "fr": "Vu pour la dernière fois {time}",
+        "es": "Visto por última vez {time}",
+        "it": "Visto l’ultima volta {time}",
+        "de": "Zuletzt gesehen {time}",
+        "pt": "Visto pela última vez {time}",
+        "pl": "Ostatnio widziane {time}",
+        "nl": "Laatst gezien {time}",
+        "ru": "Последний раз в сети {time}"
+      }
+    },
+    "button_copy": {
+      "context": "Button that copies a device ID to the clipboard.",
+      "translations": {
+        "en": "Copy",
+        "fr": "Copier",
+        "es": "Copiar",
+        "it": "Copia",
+        "de": "Kopieren",
+        "pt": "Copiar",
+        "pl": "Kopiuj",
+        "nl": "Kopiëren",
+        "ru": "Копировать"
+      }
+    },
+    "network_this_device_id": {
+      "context": "Network settings — label of this device’s identifier.",
+      "translations": {
+        "en": "This device ID",
+        "fr": "ID de cet appareil",
+        "es": "ID de este dispositivo",
+        "it": "ID di questo dispositivo",
+        "de": "ID dieses Geräts",
+        "pt": "ID deste dispositivo",
+        "pl": "ID tego urządzenia",
+        "nl": "ID van dit apparaat",
+        "ru": "ID этого устройства"
+      }
+    },
+    "nav_requests": {
+      "context": "macOS sidebar — item listing receive requests waiting for approval.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Requests",
+        "fr": "Demandes",
+        "es": "Solicitudes",
+        "it": "Richieste",
+        "de": "Anfragen",
+        "pt": "Pedidos",
+        "pl": "Prośby",
+        "nl": "Verzoeken",
+        "ru": "Запросы"
+      }
+    },
+    "settings_group_appearance_alerts": {
+      "context": "Settings — group header for appearance and notifications.",
+      "targets": [
+        "kmp",
+        "windows"
+      ],
+      "translations": {
+        "en": "Appearance and alerts",
+        "fr": "Apparence et alertes",
+        "es": "Apariencia y alertas",
+        "it": "Aspetto e avvisi",
+        "de": "Darstellung und Hinweise",
+        "pt": "Aparência e alertas",
+        "pl": "Wygląd i alerty",
+        "nl": "Weergave en meldingen",
+        "ru": "Оформление и оповещения"
+      }
+    },
+    "settings_general": {
+      "context": "macOS Settings window — General tab.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "General",
+        "fr": "Général",
+        "es": "General",
+        "it": "Generali",
+        "de": "Allgemein",
+        "pt": "Geral",
+        "pl": "Ogólne",
+        "nl": "Algemeen",
+        "ru": "Основные"
+      }
+    },
+    "settings_display_name_description": {
+      "context": "Settings — description under the display name.",
+      "translations": {
+        "en": "Shown to devices you send to",
+        "fr": "Visible par les appareils auxquels vous envoyez",
+        "es": "Se muestra a los dispositivos a los que envías",
+        "it": "Mostrato ai dispositivi a cui invii",
+        "de": "Wird Geräten angezeigt, an die Sie senden",
+        "pt": "Mostrado aos dispositivos para os quais envia",
+        "pl": "Widoczna dla urządzeń, do których wysyłasz",
+        "nl": "Zichtbaar voor apparaten waarnaar je verstuurt",
+        "ru": "Видно устройствам, которым Вы отправляете"
+      }
+    },
+    "settings_app_theme": {
+      "context": "Windows settings — theme row title.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "App theme",
+        "fr": "Thème de l’application",
+        "es": "Tema de la aplicación",
+        "it": "Tema dell’app",
+        "de": "App-Design",
+        "pt": "Tema da aplicação",
+        "pl": "Motyw aplikacji",
+        "nl": "App-thema",
+        "ru": "Тема приложения"
+      }
+    },
+    "windows_use_system_setting": {
+      "context": "Windows settings — theme option that follows Windows.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Use system setting",
+        "fr": "Utiliser le paramètre système",
+        "es": "Usar la configuración del sistema",
+        "it": "Usa impostazione di sistema",
+        "de": "Systemeinstellung verwenden",
+        "pt": "Usar definição do sistema",
+        "pl": "Użyj ustawienia systemowego",
+        "nl": "Systeeminstelling gebruiken",
+        "ru": "Как в системе"
+      }
+    },
+    "linux_style": {
+      "context": "Linux preferences — label of the System/Light/Dark style toggle.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Style",
+        "fr": "Style",
+        "es": "Estilo",
+        "it": "Stile",
+        "de": "Stil",
+        "pt": "Estilo",
+        "pl": "Styl",
+        "nl": "Stijl",
+        "ru": "Стиль"
+      }
+    },
+    "notifications_topics_title": {
+      "context": "Android notification settings — heading of what notifications cover.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "You will be told about",
+        "fr": "Vous serez informé de",
+        "es": "Se te avisará de",
+        "it": "Riceverai avvisi su",
+        "de": "Sie werden benachrichtigt über",
+        "pt": "Será avisado sobre",
+        "pl": "Otrzymasz powiadomienia o",
+        "nl": "Je krijgt meldingen over",
+        "ru": "Вы будете получать уведомления о"
+      }
+    },
+    "notifications_topic_requests": {
+      "context": "Android notification settings — topic.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Receive requests that need your approval",
+        "fr": "Demandes de réception nécessitant votre approbation",
+        "es": "Solicitudes de recepción que necesitan tu aprobación",
+        "it": "Richieste di ricezione che richiedono la tua approvazione",
+        "de": "Empfangsanfragen, die Ihre Bestätigung benötigen",
+        "pt": "Pedidos de receção que precisam da sua aprovação",
+        "pl": "Prośbach o odbiór wymagających Twojego zatwierdzenia",
+        "nl": "Ontvangstverzoeken die je goedkeuring nodig hebben",
+        "ru": "запросах на получение, требующих одобрения"
+      }
+    },
+    "notifications_topic_offers": {
+      "context": "Android notification settings — topic.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Incoming transfers from saved devices",
+        "fr": "Transferts entrants d’appareils enregistrés",
+        "es": "Transferencias entrantes de dispositivos guardados",
+        "it": "Trasferimenti in arrivo da dispositivi salvati",
+        "de": "Eingehende Übertragungen von gespeicherten Geräten",
+        "pt": "Transferências recebidas de dispositivos guardados",
+        "pl": "Przychodzących transferach z zapisanych urządzeń",
+        "nl": "Inkomende overdrachten van bewaarde apparaten",
+        "ru": "входящих передачах с сохранённых устройств"
+      }
+    },
+    "notifications_topic_deliveries": {
+      "context": "Android notification settings — topic.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Completed and failed deliveries",
+        "fr": "Livraisons terminées et échouées",
+        "es": "Entregas completadas y fallidas",
+        "it": "Consegne completate e non riuscite",
+        "de": "Abgeschlossene und fehlgeschlagene Zustellungen",
+        "pt": "Entregas concluídas e falhadas",
+        "pl": "Ukończonych i nieudanych dostarczeniach",
+        "nl": "Voltooide en mislukte leveringen",
+        "ru": "завершённых и неудачных доставках"
+      }
+    },
+    "android_notifications_permission_hint": {
+      "context": "Android notification settings — when the system permission prompt appears.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "On Android 13 and newer, VniDrop asks once, the first time you share or receive.",
+        "fr": "Sur Android 13 et versions ultérieures, VniDrop demande une seule fois, la première fois que vous partagez ou recevez.",
+        "es": "En Android 13 y versiones posteriores, VniDrop lo pide una vez, la primera vez que compartes o recibes.",
+        "it": "Su Android 13 e versioni successive, VniDrop lo chiede una volta, la prima volta che condividi o ricevi.",
+        "de": "Ab Android 13 fragt VniDrop einmal, wenn Sie zum ersten Mal teilen oder empfangen.",
+        "pt": "No Android 13 e posterior, o VniDrop pede uma vez, na primeira vez que partilha ou recebe.",
+        "pl": "Na Androidzie 13 i nowszym VniDrop zapyta raz, gdy pierwszy raz coś udostępnisz lub odbierzesz.",
+        "nl": "Op Android 13 en nieuwer vraagt VniDrop het één keer, de eerste keer dat je deelt of ontvangt.",
+        "ru": "На Android 13 и новее VniDrop спросит один раз — при первой отправке или получении."
+      }
+    },
+    "linux_notifications_scope": {
+      "context": "Linux preferences — subtitle of the notifications switch.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Requests and completed transfers",
+        "fr": "Demandes et transferts terminés",
+        "es": "Solicitudes y transferencias completadas",
+        "it": "Richieste e trasferimenti completati",
+        "de": "Anfragen und abgeschlossene Übertragungen",
+        "pt": "Pedidos e transferências concluídas",
+        "pl": "Prośby i ukończone transfery",
+        "nl": "Verzoeken en voltooide overdrachten",
+        "ru": "Запросы и завершённые передачи"
+      }
+    },
+    "linux_notifications_service": {
+      "context": "Linux preferences — note about how notifications are delivered.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Uses your desktop’s notification service",
+        "fr": "Utilise le service de notification de votre bureau",
+        "es": "Usa el servicio de notificaciones de tu escritorio",
+        "it": "Usa il servizio di notifiche del desktop",
+        "de": "Verwendet den Benachrichtigungsdienst Ihrer Arbeitsumgebung",
+        "pt": "Usa o serviço de notificações do seu ambiente de trabalho",
+        "pl": "Korzysta z usługi powiadomień Twojego środowiska",
+        "nl": "Gebruikt de meldingsdienst van je bureaublad",
+        "ru": "Использует службу уведомлений Вашего рабочего стола"
+      }
+    },
+    "notifications_allowed": {
+      "context": "Notification settings — status when the system permission is granted.",
+      "translations": {
+        "en": "Allowed",
+        "fr": "Autorisées",
+        "es": "Permitidas",
+        "it": "Consentite",
+        "de": "Erlaubt",
+        "pt": "Permitidas",
+        "pl": "Dozwolone",
+        "nl": "Toegestaan",
+        "ru": "Разрешены"
+      }
+    },
+    "macos_menu_bar_toggle": {
+      "context": "macOS settings — toggle for the menu bar item.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Show VniDrop in the menu bar",
+        "fr": "Afficher VniDrop dans la barre des menus",
+        "es": "Mostrar VniDrop en la barra de menús",
+        "it": "Mostra VniDrop nella barra dei menu",
+        "de": "VniDrop in der Menüleiste anzeigen",
+        "pt": "Mostrar o VniDrop na barra de menus",
+        "pl": "Pokaż VniDrop na pasku menu",
+        "nl": "Toon VniDrop in de menubalk",
+        "ru": "Показывать VniDrop в строке меню"
+      }
+    },
+    "macos_menu_bar_description": {
+      "context": "macOS settings — description of the menu bar item toggle.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Progress and requests while the window is closed",
+        "fr": "Progression et demandes lorsque la fenêtre est fermée",
+        "es": "Progreso y solicitudes con la ventana cerrada",
+        "it": "Avanzamento e richieste quando la finestra è chiusa",
+        "de": "Fortschritt und Anfragen bei geschlossenem Fenster",
+        "pt": "Progresso e pedidos com a janela fechada",
+        "pl": "Postęp i prośby przy zamkniętym oknie",
+        "nl": "Voortgang en verzoeken als het venster gesloten is",
+        "ru": "Ход передач и запросы при закрытом окне"
+      }
+    },
+    "macos_keep_available": {
+      "context": "macOS settings — keeps sharing running after the main window closes.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Keep VniDrop available after closing the window",
+        "fr": "Garder VniDrop disponible après la fermeture de la fenêtre",
+        "es": "Mantener VniDrop disponible al cerrar la ventana",
+        "it": "Mantieni VniDrop disponibile dopo la chiusura della finestra",
+        "de": "VniDrop nach dem Schließen des Fensters verfügbar halten",
+        "pt": "Manter o VniDrop disponível depois de fechar a janela",
+        "pl": "Zachowaj VniDrop dostępny po zamknięciu okna",
+        "nl": "VniDrop beschikbaar houden na sluiten van het venster",
+        "ru": "Оставлять VniDrop доступным после закрытия окна"
+      }
+    },
+    "menu_bar_request": {
+      "context": "macOS menu bar item — line under a device that asked to receive the transfer above.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} wants to receive it",
+        "fr": "{device} souhaite le recevoir",
+        "es": "{device} quiere recibirlo",
+        "it": "{device} vuole riceverlo",
+        "de": "{device} möchte es empfangen",
+        "pt": "{device} quer recebê-lo",
+        "pl": "{device} chce to odebrać",
+        "nl": "{device} wil het ontvangen",
+        "ru": "{device} хочет это получить"
+      }
+    },
+    "button_open_app": {
+      "context": "Menu bar item, notification-area menu or notification action that opens the main window.",
+      "targets": [
+        "apple",
+        "windows",
+        "linux"
+      ],
+      "translations": {
+        "en": "Open VniDrop",
+        "fr": "Ouvrir VniDrop",
+        "es": "Abrir VniDrop",
+        "it": "Apri VniDrop",
+        "de": "VniDrop öffnen",
+        "pt": "Abrir o VniDrop",
+        "pl": "Otwórz VniDrop",
+        "nl": "VniDrop openen",
+        "ru": "Открыть VniDrop"
+      }
+    },
+    "tray_quit": {
+      "context": "Menu bar item or notification-area menu — quits the app and stops sharing.",
+      "targets": [
+        "apple",
+        "windows"
+      ],
+      "translations": {
+        "en": "Quit VniDrop",
+        "fr": "Quitter VniDrop",
+        "es": "Salir de VniDrop",
+        "it": "Esci da VniDrop",
+        "de": "VniDrop beenden",
+        "pt": "Sair do VniDrop",
+        "pl": "Zakończ VniDrop",
+        "nl": "VniDrop afsluiten",
+        "ru": "Выйти из VniDrop"
+      }
+    },
+    "windows_keep_running_tray": {
+      "context": "Windows close dialog — option to keep running in the notification area.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Keep running in the notification area instead",
+        "fr": "Continuer plutôt dans la zone de notification",
+        "es": "Seguir ejecutándose en el área de notificación",
+        "it": "Continua invece nell’area di notifica",
+        "de": "Stattdessen im Infobereich weiterlaufen lassen",
+        "pt": "Continuar antes na área de notificação",
+        "pl": "Zamiast tego działaj w obszarze powiadomień",
+        "nl": "In plaats daarvan blijven draaien in het systeemvak",
+        "ru": "Продолжить работу в области уведомлений"
+      }
+    },
+    "linux_background_title": {
+      "context": "Linux preferences — switch that asks the Background portal to keep VniDrop running.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Run in Background",
+        "fr": "Exécuter en arrière-plan",
+        "es": "Ejecutar en segundo plano",
+        "it": "Esegui in background",
+        "de": "Im Hintergrund ausführen",
+        "pt": "Executar em segundo plano",
+        "pl": "Działaj w tle",
+        "nl": "Op de achtergrond uitvoeren",
+        "ru": "Работать в фоне"
+      }
+    },
+    "linux_background_description": {
+      "context": "Linux preferences — subtitle of the Run in Background switch.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Keep sharing and receiving after the window is closed",
+        "fr": "Continuer à partager et recevoir après la fermeture de la fenêtre",
+        "es": "Seguir compartiendo y recibiendo con la ventana cerrada",
+        "it": "Continua a condividere e ricevere dopo la chiusura della finestra",
+        "de": "Nach dem Schließen des Fensters weiter teilen und empfangen",
+        "pt": "Continuar a partilhar e receber depois de fechar a janela",
+        "pl": "Udostępniaj i odbieraj dalej po zamknięciu okna",
+        "nl": "Blijf delen en ontvangen nadat het venster is gesloten",
+        "ru": "Продолжать отправку и получение после закрытия окна"
+      }
+    },
+    "linux_background_portal_reason": {
+      "context": "Linux — reason sent to the Background portal; the desktop shows it in its permission prompt.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "VniDrop keeps sharing and receiving transfers after you close its window.",
+        "fr": "VniDrop continue de partager et de recevoir des transferts après la fermeture de sa fenêtre.",
+        "es": "VniDrop sigue compartiendo y recibiendo transferencias después de cerrar su ventana.",
+        "it": "VniDrop continua a condividere e ricevere trasferimenti dopo la chiusura della finestra.",
+        "de": "VniDrop teilt und empfängt Übertragungen weiter, nachdem Sie das Fenster geschlossen haben.",
+        "pt": "O VniDrop continua a partilhar e receber transferências depois de fechar a janela.",
+        "pl": "VniDrop nadal udostępnia i odbiera transfery po zamknięciu okna.",
+        "nl": "VniDrop blijft overdrachten delen en ontvangen nadat je het venster hebt gesloten.",
+        "ru": "VniDrop продолжает отправлять и получать передачи после закрытия окна."
+      }
+    },
+    "linux_background_denied": {
+      "context": "Linux preferences — shown when the Background portal refused the request.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Running in the background was not allowed. Sharing stops when the window closes.",
+        "fr": "L’exécution en arrière-plan n’a pas été autorisée. Le partage s’arrête à la fermeture de la fenêtre.",
+        "es": "No se permitió la ejecución en segundo plano. El uso compartido se detiene al cerrar la ventana.",
+        "it": "L’esecuzione in background non è stata consentita. La condivisione si interrompe alla chiusura della finestra.",
+        "de": "Die Ausführung im Hintergrund wurde nicht erlaubt. Das Teilen endet, wenn das Fenster geschlossen wird.",
+        "pt": "A execução em segundo plano não foi permitida. A partilha para quando a janela fecha.",
+        "pl": "Działanie w tle nie zostało dozwolone. Udostępnianie zatrzyma się po zamknięciu okna.",
+        "nl": "Uitvoeren op de achtergrond is niet toegestaan. Het delen stopt als het venster sluit.",
+        "ru": "Работа в фоне не разрешена. Общий доступ прекратится при закрытии окна."
+      }
+    },
+    "relay_policy_title": {
+      "context": "Network settings — header of the relay mode choice.",
+      "translations": {
+        "en": "Relay policy",
+        "fr": "Politique de relais",
+        "es": "Política de retransmisión",
+        "it": "Criterio di relay",
+        "de": "Relay-Richtlinie",
+        "pt": "Política de retransmissão",
+        "pl": "Zasady przekaźników",
+        "nl": "Relaybeleid",
+        "ru": "Политика ретрансляции"
+      }
+    },
+    "relay_apply_blocked_count": {
+      "context": "Linux network preferences — why Apply is disabled. {count} = active transfers.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "Blocked while {count} transfer is active",
+          "other": "Blocked while {count} transfers are active"
+        },
+        "fr": {
+          "one": "Bloqué tant que {count} transfert est actif",
+          "other": "Bloqué tant que {count} transferts sont actifs"
+        },
+        "es": {
+          "one": "Bloqueado mientras haya {count} transferencia activa",
+          "other": "Bloqueado mientras haya {count} transferencias activas"
+        },
+        "it": {
+          "one": "Bloccato finché è attivo {count} trasferimento",
+          "other": "Bloccato finché sono attivi {count} trasferimenti"
+        },
+        "de": {
+          "one": "Gesperrt, solange {count} Übertragung aktiv ist",
+          "other": "Gesperrt, solange {count} Übertragungen aktiv sind"
+        },
+        "pt": {
+          "one": "Bloqueado enquanto {count} transferência estiver ativa",
+          "other": "Bloqueado enquanto {count} transferências estiverem ativas"
+        },
+        "pl": {
+          "one": "Zablokowane, dopóki trwa {count} transfer",
+          "few": "Zablokowane, dopóki trwają {count} transfery",
+          "many": "Zablokowane, dopóki trwa {count} transferów",
+          "other": "Zablokowane, dopóki trwa {count} transferu"
+        },
+        "nl": {
+          "one": "Geblokkeerd zolang {count} overdracht actief is",
+          "other": "Geblokkeerd zolang {count} overdrachten actief zijn"
+        },
+        "ru": {
+          "one": "Недоступно, пока активна {count} передача",
+          "few": "Недоступно, пока активны {count} передачи",
+          "many": "Недоступно, пока активны {count} передач",
+          "other": "Недоступно, пока активны {count} передачи"
+        }
+      }
+    },
+    "transfers_active_sentence": {
+      "context": "Windows network settings — warning before applying. {count} = active transfers.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} transfer is active.",
+          "other": "{count} transfers are active."
+        },
+        "fr": {
+          "one": "{count} transfert est actif.",
+          "other": "{count} transferts sont actifs."
+        },
+        "es": {
+          "one": "Hay {count} transferencia activa.",
+          "other": "Hay {count} transferencias activas."
+        },
+        "it": {
+          "one": "È attivo {count} trasferimento.",
+          "other": "Sono attivi {count} trasferimenti."
+        },
+        "de": {
+          "one": "{count} Übertragung ist aktiv.",
+          "other": "{count} Übertragungen sind aktiv."
+        },
+        "pt": {
+          "one": "Está ativa {count} transferência.",
+          "other": "Estão ativas {count} transferências."
+        },
+        "pl": {
+          "one": "Trwa {count} transfer.",
+          "few": "Trwają {count} transfery.",
+          "many": "Trwa {count} transferów.",
+          "other": "Trwa {count} transferu."
+        },
+        "nl": {
+          "one": "{count} overdracht is actief.",
+          "other": "{count} overdrachten zijn actief."
+        },
+        "ru": {
+          "one": "Активна {count} передача.",
+          "few": "Активны {count} передачи.",
+          "many": "Активны {count} передач.",
+          "other": "Активны {count} передачи."
+        }
+      }
+    },
+    "button_apply": {
+      "context": "macOS network settings — applies relay changes.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Apply",
+        "fr": "Appliquer",
+        "es": "Aplicar",
+        "it": "Applica",
+        "de": "Anwenden",
+        "pt": "Aplicar",
+        "pl": "Zastosuj",
+        "nl": "Toepassen",
+        "ru": "Применить"
+      }
+    },
+    "storage_total_on_device": {
+      "context": "Settings storage row — total app usage. {size} = formatted size.",
+      "targets": [
+        "kmp",
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "size",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{size} on this device",
+        "fr": "{size} sur cet appareil",
+        "es": "{size} en este dispositivo",
+        "it": "{size} su questo dispositivo",
+        "de": "{size} auf diesem Gerät",
+        "pt": "{size} neste dispositivo",
+        "pl": "{size} na tym urządzeniu",
+        "nl": "{size} op dit apparaat",
+        "ru": "{size} на этом устройстве"
+      }
+    },
+    "storage_usage_accessibility": {
+      "context": "Accessibility label of the storage usage bar. Values are formatted sizes.",
+      "args": [
+        {
+          "name": "received",
+          "type": "string"
+        },
+        {
+          "name": "transferData",
+          "type": "string"
+        },
+        {
+          "name": "temporary",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Received files {received}, transfer data {transferData}, temporary files {temporary}",
+        "fr": "Fichiers reçus {received}, données de transfert {transferData}, fichiers temporaires {temporary}",
+        "es": "Archivos recibidos {received}, datos de transferencia {transferData}, archivos temporales {temporary}",
+        "it": "File ricevuti {received}, dati di trasferimento {transferData}, file temporanei {temporary}",
+        "de": "Empfangene Dateien {received}, Übertragungsdaten {transferData}, temporäre Dateien {temporary}",
+        "pt": "Ficheiros recebidos {received}, dados de transferência {transferData}, ficheiros temporários {temporary}",
+        "pl": "Odebrane pliki {received}, dane transferów {transferData}, pliki tymczasowe {temporary}",
+        "nl": "Ontvangen bestanden {received}, overdrachtsgegevens {transferData}, tijdelijke bestanden {temporary}",
+        "ru": "Полученные файлы {received}, данные передач {transferData}, временные файлы {temporary}"
+      }
+    },
+    "storage_received_files_description": {
+      "context": "Storage settings — description of the Received files row.",
+      "targets": [
+        "windows",
+        "linux"
+      ],
+      "translations": {
+        "en": "Kept when you clear history",
+        "fr": "Conservés lorsque vous effacez l’historique",
+        "es": "Se conservan al borrar el historial",
+        "it": "Conservati quando cancelli la cronologia",
+        "de": "Bleiben beim Löschen des Verlaufs erhalten",
+        "pt": "Mantidos quando limpa o histórico",
+        "pl": "Zachowywane po wyczyszczeniu historii",
+        "nl": "Blijven bewaard als je de geschiedenis wist",
+        "ru": "Сохраняются при очистке истории"
+      }
+    },
+    "storage_transfer_data_description": {
+      "context": "Storage settings — description of the Transfer data row.",
+      "targets": [
+        "windows",
+        "linux"
+      ],
+      "translations": {
+        "en": "History and cached content for active shares",
+        "fr": "Historique et contenu en cache des partages actifs",
+        "es": "Historial y contenido en caché de los elementos compartidos activos",
+        "it": "Cronologia e contenuti in cache delle condivisioni attive",
+        "de": "Verlauf und zwischengespeicherte Inhalte aktiver Freigaben",
+        "pt": "Histórico e conteúdo em cache das partilhas ativas",
+        "pl": "Historia i dane w pamięci podręcznej aktywnych udostępnień",
+        "nl": "Geschiedenis en gecachte inhoud van actieve deelacties",
+        "ru": "История и кэш активных раздач"
+      }
+    },
+    "storage_temporary_description": {
+      "context": "Windows storage settings — description of the Temporary files row.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Leftovers from earlier transfers",
+        "fr": "Restes de transferts précédents",
+        "es": "Restos de transferencias anteriores",
+        "it": "Residui di trasferimenti precedenti",
+        "de": "Reste früherer Übertragungen",
+        "pt": "Restos de transferências anteriores",
+        "pl": "Pozostałości po wcześniejszych transferach",
+        "nl": "Restanten van eerdere overdrachten",
+        "ru": "Остатки прошлых передач"
+      }
+    },
+    "storage_free_up_action": {
+      "context": "Android storage settings — short button that frees up space.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Free up",
+        "fr": "Libérer",
+        "es": "Liberar",
+        "it": "Libera",
+        "de": "Freigeben",
+        "pt": "Libertar",
+        "pl": "Zwolnij",
+        "nl": "Vrijmaken",
+        "ru": "Освободить"
+      }
+    },
+    "button_delete": {
+      "context": "Android storage settings — short destructive button that deletes all transfers.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Delete",
+        "fr": "Supprimer",
+        "es": "Eliminar",
+        "it": "Elimina",
+        "de": "Löschen",
+        "pt": "Eliminar",
+        "pl": "Usuń",
+        "nl": "Verwijderen",
+        "ru": "Удалить"
+      }
+    },
+    "linux_clean_up": {
+      "context": "Linux storage preferences — removes old partial files.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Clean Up",
+        "fr": "Nettoyer",
+        "es": "Limpiar",
+        "it": "Pulisci",
+        "de": "Bereinigen",
+        "pt": "Limpar",
+        "pl": "Wyczyść",
+        "nl": "Opruimen",
+        "ru": "Очистить"
+      }
+    },
+    "bug_report_row_description": {
+      "context": "Android settings — subtitle of the Report a bug row.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Logs are redacted before sending",
+        "fr": "Les journaux sont expurgés avant l’envoi",
+        "es": "Los registros se anonimizan antes de enviarse",
+        "it": "I log vengono anonimizzati prima dell’invio",
+        "de": "Protokolle werden vor dem Senden bereinigt",
+        "pt": "Os registos são anonimizados antes do envio",
+        "pl": "Logi są anonimizowane przed wysłaniem",
+        "nl": "Logboeken worden vóór verzending geschoond",
+        "ru": "Журналы очищаются перед отправкой"
+      }
+    },
+    "windows_bug_report_row_description": {
+      "context": "Windows settings — subtitle of the Report a bug row.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Opens the Windows share sheet with your report",
+        "fr": "Ouvre la feuille de partage Windows avec votre signalement",
+        "es": "Abre el panel de uso compartido de Windows con tu informe",
+        "it": "Apre il pannello di condivisione di Windows con la tua segnalazione",
+        "de": "Öffnet das Windows-Teilen-Fenster mit Ihrem Bericht",
+        "pt": "Abre a folha de partilha do Windows com o seu relatório",
+        "pl": "Otwiera okno udostępniania Windows z Twoim zgłoszeniem",
+        "nl": "Opent het Windows-deelvenster met je melding",
+        "ru": "Открывает окно «Поделиться» Windows с Вашим отчётом"
+      }
+    },
+    "linux_report_include_activity": {
+      "context": "Linux bug report — switch that attaches recent activity.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Include recent activity",
+        "fr": "Inclure l’activité récente",
+        "es": "Incluir la actividad reciente",
+        "it": "Includi attività recente",
+        "de": "Letzte Aktivität einbeziehen",
+        "pt": "Incluir atividade recente",
+        "pl": "Dołącz ostatnią aktywność",
+        "nl": "Recente activiteit meesturen",
+        "ru": "Добавить недавнюю активность"
+      }
+    },
+    "linux_send_report": {
+      "context": "Linux bug report — submit button.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Send report",
+        "fr": "Envoyer le signalement",
+        "es": "Enviar informe",
+        "it": "Invia segnalazione",
+        "de": "Bericht senden",
+        "pt": "Enviar relatório",
+        "pl": "Wyślij zgłoszenie",
+        "nl": "Melding versturen",
+        "ru": "Отправить отчёт"
+      }
+    },
+    "linux_report_destination": {
+      "context": "Linux bug report — note under the submit button.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Sent directly to the VniDrop reporting service",
+        "fr": "Envoyé directement au service de signalement de VniDrop",
+        "es": "Se envía directamente al servicio de informes de VniDrop",
+        "it": "Inviata direttamente al servizio di segnalazione di VniDrop",
+        "de": "Wird direkt an den VniDrop-Meldedienst gesendet",
+        "pt": "Enviado diretamente para o serviço de relatórios do VniDrop",
+        "pl": "Wysyłane bezpośrednio do usługi zgłoszeń VniDrop",
+        "nl": "Rechtstreeks verstuurd naar de meldingsdienst van VniDrop",
+        "ru": "Отправляется напрямую в службу отчётов VniDrop"
+      }
+    },
+    "about_version_license": {
+      "context": "Settings About row subtitle. {version} = app version, {license} = license name.",
+      "targets": [
+        "kmp",
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "version",
+          "type": "string"
+        },
+        {
+          "name": "license",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Version {version} · {license}",
+        "fr": "Version {version} · {license}",
+        "es": "Versión {version} · {license}",
+        "it": "Versione {version} · {license}",
+        "de": "Version {version} · {license}",
+        "pt": "Versão {version} · {license}",
+        "pl": "Wersja {version} · {license}",
+        "nl": "Versie {version} · {license}",
+        "ru": "Версия {version} · {license}"
+      }
+    },
+    "pairing_allow_context": {
+      "context": "“Let this device send to you?” dialog — why it is being asked.",
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} finished receiving “{transferName}” and offered to remember this device.",
+        "fr": "{device} a fini de recevoir « {transferName} » et propose de mémoriser cet appareil.",
+        "es": "{device} terminó de recibir «{transferName}» y ofreció recordar este dispositivo.",
+        "it": "{device} ha finito di ricevere «{transferName}» e ha proposto di ricordare questo dispositivo.",
+        "de": "{device} hat „{transferName}“ vollständig empfangen und bietet an, sich dieses Gerät zu merken.",
+        "pt": "{device} terminou de receber «{transferName}» e ofereceu-se para memorizar este dispositivo.",
+        "pl": "{device} zakończyło odbieranie „{transferName}” i proponuje zapamiętanie tego urządzenia.",
+        "nl": "{device} heeft ‘{transferName}’ ontvangen en biedt aan dit apparaat te onthouden.",
+        "ru": "{device} завершило получение «{transferName}» и предлагает запомнить это устройство."
+      }
+    },
+    "approval_scope_note": {
+      "context": "Approval dialog — what approving grants.",
+      "translations": {
+        "en": "Approving gives this device access to this transfer only.",
+        "fr": "L’approbation donne à cet appareil accès à ce transfert uniquement.",
+        "es": "Al aprobar, este dispositivo solo tendrá acceso a esta transferencia.",
+        "it": "L’approvazione dà a questo dispositivo accesso solo a questo trasferimento.",
+        "de": "Die Bestätigung gewährt diesem Gerät nur Zugriff auf diese Übertragung.",
+        "pt": "A aprovação dá a este dispositivo acesso apenas a esta transferência.",
+        "pl": "Zatwierdzenie daje temu urządzeniu dostęp tylko do tego transferu.",
+        "nl": "Goedkeuren geeft dit apparaat alleen toegang tot deze overdracht.",
+        "ru": "Одобрение даёт этому устройству доступ только к этой передаче."
+      }
+    },
+    "approval_request_position": {
+      "context": "Approval dialog — position in the queue of waiting requests.",
+      "targets": [
+        "windows",
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "position",
+          "type": "int"
+        },
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "translations": {
+        "en": "Request {position} of {count}",
+        "fr": "Demande {position} sur {count}",
+        "es": "Solicitud {position} de {count}",
+        "it": "Richiesta {position} di {count}",
+        "de": "Anfrage {position} von {count}",
+        "pt": "Pedido {position} de {count}",
+        "pl": "Prośba {position} z {count}",
+        "nl": "Verzoek {position} van {count}",
+        "ru": "Запрос {position} из {count}"
+      }
+    },
+    "linux_approve_device_title": {
+      "context": "Linux approval dialog title.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Approve {device}?",
+        "fr": "Approuver {device} ?",
+        "es": "¿Aprobar {device}?",
+        "it": "Approvare {device}?",
+        "de": "{device} bestätigen?",
+        "pt": "Aprovar {device}?",
+        "pl": "Zatwierdzić {device}?",
+        "nl": "{device} goedkeuren?",
+        "ru": "Одобрить {device}?"
+      }
+    },
+    "linux_approval_body": {
+      "context": "Linux approval dialog body under the device name.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "It wants to receive “{transferName}”.",
+        "fr": "Il souhaite recevoir « {transferName} ».",
+        "es": "Quiere recibir «{transferName}».",
+        "it": "Vuole ricevere «{transferName}».",
+        "de": "Es möchte „{transferName}“ empfangen.",
+        "pt": "Quer receber «{transferName}».",
+        "pl": "Chce odebrać „{transferName}”.",
+        "nl": "Het wil ‘{transferName}’ ontvangen.",
+        "ru": "Оно хочет получить «{transferName}»."
+      }
+    },
+    "linux_block_device_title": {
+      "context": "Linux block device dialog title.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Block {device}?",
+        "fr": "Bloquer {device} ?",
+        "es": "¿Bloquear {device}?",
+        "it": "Bloccare {device}?",
+        "de": "{device} blockieren?",
+        "pt": "Bloquear {device}?",
+        "pl": "Zablokować {device}?",
+        "nl": "{device} blokkeren?",
+        "ru": "Заблокировать {device}?"
+      }
+    },
+    "notifications_progress_receiving_title": {
+      "context": "Ongoing progress notification, Live Update or Live Activity title while receiving.",
+      "args": [
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Receiving “{transferName}”",
+        "fr": "Réception de « {transferName} »",
+        "es": "Recibiendo «{transferName}»",
+        "it": "Ricezione di «{transferName}»",
+        "de": "„{transferName}“ wird empfangen",
+        "pt": "A receber «{transferName}»",
+        "pl": "Odbieranie „{transferName}”",
+        "nl": "‘{transferName}’ ontvangen",
+        "ru": "Получение «{transferName}»"
+      }
+    },
+    "notifications_progress_sending_title": {
+      "context": "Ongoing progress notification, Live Update or Live Activity title while sending.",
+      "args": [
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Sending “{transferName}”",
+        "fr": "Envoi de « {transferName} »",
+        "es": "Enviando «{transferName}»",
+        "it": "Invio di «{transferName}»",
+        "de": "„{transferName}“ wird gesendet",
+        "pt": "A enviar «{transferName}»",
+        "pl": "Wysyłanie „{transferName}”",
+        "nl": "‘{transferName}’ versturen",
+        "ru": "Отправка «{transferName}»"
+      }
+    },
+    "live_activity_receiving_from": {
+      "context": "Live Activity, Live Update or progress notification line naming the sender.",
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Receiving from {device}",
+        "fr": "Réception depuis {device}",
+        "es": "Recibiendo de {device}",
+        "it": "Ricezione da {device}",
+        "de": "Empfang von {device}",
+        "pt": "A receber de {device}",
+        "pl": "Odbieranie z {device}",
+        "nl": "Ontvangen van {device}",
+        "ru": "Получение с {device}"
+      }
+    },
+    "notifications_request_title": {
+      "context": "Receive request notification title; Approve/Refuse actions follow.",
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} wants to receive",
+        "fr": "{device} souhaite recevoir",
+        "es": "{device} quiere recibir",
+        "it": "{device} vuole ricevere",
+        "de": "{device} möchte empfangen",
+        "pt": "{device} quer receber",
+        "pl": "{device} chce odebrać",
+        "nl": "{device} wil ontvangen",
+        "ru": "{device} хочет получить"
+      }
+    },
+    "notifications_request_body": {
+      "context": "Receive request notification body.",
+      "args": [
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "“{transferName}” is waiting for your approval.",
+        "fr": "« {transferName} » attend votre approbation.",
+        "es": "«{transferName}» espera tu aprobación.",
+        "it": "«{transferName}» è in attesa della tua approvazione.",
+        "de": "„{transferName}“ wartet auf Ihre Bestätigung.",
+        "pt": "«{transferName}» aguarda a sua aprovação.",
+        "pl": "„{transferName}” czeka na Twoje zatwierdzenie.",
+        "nl": "‘{transferName}’ wacht op je goedkeuring.",
+        "ru": "«{transferName}» ожидает Вашего одобрения."
+      }
+    },
+    "android_notification_channel_progress": {
+      "context": "Android notification channel name for ongoing transfer progress and Live Updates.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Transfer progress",
+        "fr": "Progression des transferts",
+        "es": "Progreso de transferencias",
+        "it": "Avanzamento trasferimenti",
+        "de": "Übertragungsfortschritt",
+        "pt": "Progresso das transferências",
+        "pl": "Postęp transferów",
+        "nl": "Overdrachtsvoortgang",
+        "ru": "Ход передач"
+      }
+    },
+    "share_target_label": {
+      "context": "Share sheet entry (Android share target, iOS Share Extension) that sends shared items with VniDrop.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
+      "translations": {
+        "en": "Send with VniDrop",
+        "fr": "Envoyer avec VniDrop",
+        "es": "Enviar con VniDrop",
+        "it": "Invia con VniDrop",
+        "de": "Mit VniDrop senden",
+        "pt": "Enviar com o VniDrop",
+        "pl": "Wyślij przez VniDrop",
+        "nl": "Versturen met VniDrop",
+        "ru": "Отправить через VniDrop"
       }
     }
   }

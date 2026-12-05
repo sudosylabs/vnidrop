@@ -240,8 +240,8 @@ open-apple: ## Build and launch a signed native macOS app.
 build-apple-ios: apple-project ## Build the native iOS simulator app (unsigned by default).
 	@destination="$(APPLE_DESTINATION)"; \
 	if [[ -z "$$destination" ]]; then \
-		device_id="$$(xcrun simctl list devices available | sed -nE '/iPhone/ s/.*\(([0-9A-F-]{36})\) \((Booted|Shutdown)\).*/\1/p' | head -1 || true)"; \
-		[[ -n "$$device_id" ]] || { printf 'No available iPhone simulator found. Set APPLE_DESTINATION explicitly.\n' >&2; exit 1; }; \
+		device_id="$$(xcrun simctl list devices available | awk '/^-- iOS [0-9]/ { split($$3, v, "."); ok = v[1] >= $(APPLE_MIN_IOS); next } /^--/ { ok = 0; next } ok' | sed -nE '/iPhone/ s/.*\(([0-9A-F-]{36})\) \((Booted|Shutdown)\).*/\1/p' | head -1 || true)"; \
+		[[ -n "$$device_id" ]] || { printf 'No available iPhone simulator on iOS $(APPLE_MIN_IOS) or newer found. Set APPLE_DESTINATION explicitly.\n' >&2; exit 1; }; \
 		destination="platform=iOS Simulator,id=$$device_id"; \
 	fi; \
 	cd $(ROOT)/apple && $(XCODEBUILD) -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination "$$destination" CODE_SIGNING_ALLOWED=$(APPLE_CODE_SIGNING) CODE_SIGNING_REQUIRED=$(APPLE_CODE_SIGNING) build
@@ -249,8 +249,8 @@ build-apple-ios: apple-project ## Build the native iOS simulator app (unsigned b
 check-apple: apple-project ## Build the Apple core and run iOS simulator tests.
 	@destination="$(APPLE_DESTINATION)"; \
 	if [[ -z "$$destination" ]]; then \
-		device_id="$$(xcrun simctl list devices available | sed -nE '/iPhone/ s/.*\(([0-9A-F-]{36})\) \((Booted|Shutdown)\).*/\1/p' | head -1 || true)"; \
-		[[ -n "$$device_id" ]] || { printf 'No available iPhone simulator found. Set APPLE_DESTINATION explicitly.\n' >&2; exit 1; }; \
+		device_id="$$(xcrun simctl list devices available | awk '/^-- iOS [0-9]/ { split($$3, v, "."); ok = v[1] >= $(APPLE_MIN_IOS); next } /^--/ { ok = 0; next } ok' | sed -nE '/iPhone/ s/.*\(([0-9A-F-]{36})\) \((Booted|Shutdown)\).*/\1/p' | head -1 || true)"; \
+		[[ -n "$$device_id" ]] || { printf 'No available iPhone simulator on iOS $(APPLE_MIN_IOS) or newer found. Set APPLE_DESTINATION explicitly.\n' >&2; exit 1; }; \
 		destination="platform=iOS Simulator,id=$$device_id"; \
 	fi; \
 	printf 'Testing on: %s\n' "$$destination"; \

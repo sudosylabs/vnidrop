@@ -44,14 +44,19 @@ struct AppearanceSettings: View {
 					Text(themeModeLabel(mode)).tag(mode)
 				}
 			}
+			#if os(macOS)
+			.pickerStyle(.segmented)
+			#else
 			.pickerStyle(.inline)
 			.labelsHidden()
+			#endif
 		}
 	}
 }
 
 struct NotificationSettings: View {
 	@ObservedObject var model: SettingsModel
+	var showsTitle = false
 
 	var body: some View {
 		Section {
@@ -69,6 +74,8 @@ struct NotificationSettings: View {
 			case .unsupported:
 				Text(String(localized: L10n.Notifications.unsupported)).foregroundStyle(.secondary)
 			}
+		} header: {
+			if showsTitle { Text(String(localized: L10n.Notifications.title)) }
 		}
 		.onAppear { model.refreshNotificationPermission() }
 	}
@@ -418,7 +425,8 @@ struct AboutSettings: View {
 	}
 }
 
-/// Bug report presented as a sheet from About. Can be dismissed by swipe only
+#if os(iOS)
+/// Bug report presented as a sheet from the iOS settings list. Can be dismissed by swipe only
 /// when empty; otherwise the Cancel button is required.
 struct BugReportSheet: View {
 	@ObservedObject var model: SettingsModel
@@ -449,9 +457,11 @@ struct BugReportSheet: View {
 			}
 		}
 		.interactiveDismissDisabled(!isEmpty)
+		.onAppear(perform: model.prepareBugReport)
 		.onDisappear { model.cancelBugReport() }
 	}
 }
+#endif
 
 /// A bullet-style informational row with an SF Symbol and wrapping localized text.
 private struct AboutPoint: View {

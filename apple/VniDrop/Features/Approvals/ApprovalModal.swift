@@ -41,37 +41,48 @@ private struct ApprovalSheet: View {
 	let onAccept: (String) -> Void
 	let onRefuse: (String) -> Void
 
+	private var footnote: String {
+		let scope = String(localized: L10n.Approval.scopeNote)
+		guard state.pending.count > 1 else { return scope }
+		return L10n.Format.separatedPair(first: L10n.Approval.pendingCount(count: state.pending.count), second: scope)
+	}
+
 	var body: some View {
 		let busy = state.respondingIds.contains(request.id)
 		let receiver = request.receiverName ?? request.receiverDeviceName ?? String(localized: L10n.Approval.nearbyDevice)
-		VStack(spacing: 16) {
-			Image(systemSymbol: .checkmarkShieldFill)
-				.font(.system(size: 44))
-				.foregroundStyle(.tint)
-				.padding(.top, 12)
+		VStack(spacing: 14) {
+			StatusTile(symbol: .personBadgeShieldCheckmarkFill, tone: .brand, size: 56)
+				.padding(.top, 8)
 			Text(String(localized: L10n.Approval.connectionRequest))
-				.font(.title2).fontWeight(.semibold)
+				.font(.title3.weight(.semibold))
 			Text(L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName))
 				.multilineTextAlignment(.center)
+				.fixedSize(horizontal: false, vertical: true)
 			Text(L10n.Approval.endpointId(deviceId: request.remoteEndpointId))
-				.font(.caption).foregroundStyle(.secondary)
+				.font(.caption.monospaced())
+				.foregroundStyle(.secondary)
 				.multilineTextAlignment(.center)
-			if state.pending.count > 1 {
-				Text(L10n.Approval.pendingCount(count: state.pending.count))
-					.font(.caption).foregroundStyle(.secondary)
-			}
+				.textSelection(.enabled)
+			Text(footnote)
+				.font(.caption)
+				.foregroundStyle(.secondary)
+				.multilineTextAlignment(.center)
+				.fixedSize(horizontal: false, vertical: true)
 			Spacer(minLength: 0)
 			if busy { ProgressView() }
-			VStack(spacing: 10) {
-				Button(action: { onAccept(request.id) }) {
-					Text(String(localized: L10n.Button.approve)).frame(maxWidth: .infinity)
-				}
-				.prominentButtonStyle().controlSize(.large).disabled(busy)
+			HStack(spacing: 10) {
 				Button(role: .destructive, action: { onRefuse(request.id) }) {
 					Text(String(localized: L10n.Button.refuse)).frame(maxWidth: .infinity)
 				}
-				.buttonStyle(.bordered).controlSize(.large).disabled(busy)
+				.buttonStyle(.bordered)
+				Button(action: { onAccept(request.id) }) {
+					Text(String(localized: L10n.Button.approve)).frame(maxWidth: .infinity)
+				}
+				.prominentButtonStyle()
+				.keyboardShortcut(.defaultAction)
 			}
+			.controlSize(.large)
+			.disabled(busy)
 		}
 		.padding(24)
 	}

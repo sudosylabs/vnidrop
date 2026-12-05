@@ -1,19 +1,101 @@
 import SwiftUI
 import SFSafeSymbols
 
-/// Settings screen, rebuilt on a native `Form` with `NavigationStack` push
-/// navigation. The model stays the source of truth via a derived path binding.
+/// Settings: toolbar tabs in the macOS Settings window, a pushed grouped list
+/// elsewhere. The model's `selectedSection` stays the source of truth.
 struct SettingsScreen: View {
 	@ObservedObject var model: SettingsModel
 	let windowClass: WindowClass
+
+	var body: some View {
+		#if os(macOS)
+		SettingsTabs(model: model)
+		#else
+		SettingsList(model: model)
+		#endif
+	}
+}
+
+#if os(macOS)
+private enum SettingsTab: Hashable {
+	case general, network, storage, bugReport, about
+
+	init(_ section: SettingsSection) {
+		switch section {
+		case .overview, .preferences, .appearance, .notifications: self = .general
+		case .network: self = .network
+		case .storage: self = .storage
+		case .bugReport: self = .bugReport
+		case .about: self = .about
+		}
+	}
+
+	var section: SettingsSection {
+		switch self {
+		case .general: return .preferences
+		case .network: return .network
+		case .storage: return .storage
+		case .bugReport: return .bugReport
+		case .about: return .about
+		}
+	}
+}
+
+private struct SettingsTabs: View {
+	@ObservedObject var model: SettingsModel
+
+	private var selection: Binding<SettingsTab> {
+		Binding(
+			get: { SettingsTab(model.state.selectedSection) },
+			set: { model.selectSection($0.section) }
+		)
+	}
+
+	var body: some View {
+		TabView(selection: selection) {
+			Tab(value: SettingsTab.general) {
+				Form {
+					PreferencesSettings(model: model)
+					AppearanceSettings(model: model)
+					NotificationSettings(model: model, showsTitle: true)
+				}
+				.formStyle(.grouped)
+			} label: {
+				Label(String(localized: L10n.Settings.general), systemSymbol: .gearshape)
+			}
+			Tab(value: SettingsTab.network) {
+				Form { NetworkSettings(model: model) }.formStyle(.grouped)
+			} label: {
+				Label(String(localized: L10n.Settings.networkTitle), systemSymbol: .network)
+			}
+			Tab(value: SettingsTab.storage) {
+				Form { StorageSettings(model: model) }.formStyle(.grouped)
+			} label: {
+				Label(String(localized: L10n.Storage.title), systemSymbol: .internaldrive)
+			}
+			Tab(value: SettingsTab.bugReport) {
+				Form { BugReportSettings(model: model) }.formStyle(.grouped)
+			} label: {
+				Label(String(localized: L10n.About.bugReport), systemSymbol: .ladybug)
+			}
+			Tab(value: SettingsTab.about) {
+				Form { AboutSettings(model: model) }.formStyle(.grouped)
+			} label: {
+				Label(String(localized: L10n.About.title), systemSymbol: .infoCircle)
+			}
+		}
+	}
+}
+#else
+private struct SettingsList: View {
+	@ObservedObject var model: SettingsModel
 	@State private var showBugReport = false
 
 	private var path: Binding<[SettingsSection]> {
 		Binding(
 			get: {
 				switch model.state.selectedSection {
-				case .overview: return []
-				case .bugReport: return [.about, .bugReport]
+				case .overview, .bugReport: return []
 				case let section: return [section]
 				}
 			},
@@ -21,98 +103,73 @@ struct SettingsScreen: View {
 		)
 	}
 
+	private var notificationsValue: String? {
+		model.state.notificationPermission == .granted ? String(localized: L10n.Notifications.allowed) : nil
+	}
+
 	var body: some View {
 		NavigationStack(path: path) {
 			Form {
-				#if os(iOS)
 				// iOS suspends the app in the background, so serving/receiving
 				// can't run indefinitely there (unlike macOS). Tell users up
 				// front so the platform limit doesn't read as a bug.
 				Section {
-					VStack(alignment: .leading, spacing: 6) {
-						Label(String(localized: L10n.Settings.iosBackgroundNoticeTitle), systemSymbol: .moonZzz)
-							.font(.subheadline.weight(.semibold))
-						Text(String(localized: L10n.Settings.iosBackgroundNoticeBody))
-							.font(.footnote)
-							.foregroundStyle(.secondary)
+					Label {
+						VStack(alignment: .leading, spacing: 4) {
+							Text(String(localized: L10n.Settings.iosBackgroundNoticeTitle))
+								.font(.subheadline.weight(.semibold))
+							Text(String(localized: L10n.Settings.iosBackgroundNoticeBody))
+								.font(.footnote)
+								.foregroundStyle(.secondary)
+						}
+					} icon: {
+						Image(systemSymbol: .moonZzzFill).foregroundStyle(.indigo)
 					}
 					.padding(.vertical, 2)
 				}
-				#endif
 				Section {
 					NavigationLink(value: SettingsSection.preferences) {
-						SettingsRow(icon: .personCropCircle, title: String(localized: L10n.Preferences.title), value: model.state.username)
-					}
-					NavigationLink(value: SettingsSection.appearance) {
-						SettingsRow(icon: .sunMax, title: String(localized: L10n.Appearance.title), value: themeModeLabel(model.state.themeMode))
+						SettingsRow(icon: .personFill, tint: .blue, title: String(localized: L10n.Preferences.title), value: model.state.username)
 					}
 				}
 				Section {
-					NavigationLink(value: SettingsSection.notifications) {
-						SettingsRow(icon: .bell, title: String(localized: L10n.Notifications.title), value: nil)
+					NavigationLink(value: SettingsSection.appearance) {
+						SettingsRow(icon: .sunMaxFill, tint: .indigo, title: String(localized: L10n.Appearance.title), value: themeModeLabel(model.state.themeMode))
 					}
-					NavigationLink(value: SettingsSection.storage) {
-						SettingsRow(icon: .internaldrive, title: String(localized: L10n.Storage.title), value: nil)
+					NavigationLink(value: SettingsSection.notifications) {
+						SettingsRow(icon: .bellBadgeFill, tint: .red, title: String(localized: L10n.Notifications.title), value: notificationsValue)
 					}
 				}
 				Section(String(localized: L10n.Settings.advancedTitle)) {
 					NavigationLink(value: SettingsSection.network) {
-						SettingsRow(
-							icon: .network,
-							title: String(localized: L10n.Settings.networkTitle),
-							value: relayModeLabel(model.state.relayMode)
-						)
+						SettingsRow(icon: .network, tint: .green, title: String(localized: L10n.Settings.networkTitle), value: relayModeLabel(model.state.relayMode))
+					}
+					NavigationLink(value: SettingsSection.storage) {
+						SettingsRow(icon: .internaldrive, tint: .gray, title: String(localized: L10n.Storage.title), value: nil)
+					}
+					Button { showBugReport = true } label: {
+						SettingsRow(icon: .ladybugFill, tint: .orange, title: String(localized: L10n.About.bugReport), value: nil)
 					}
 				}
 				Section {
 					NavigationLink(value: SettingsSection.about) {
-						SettingsRow(icon: .infoCircle, title: String(localized: L10n.About.title), value: nil)
+						SettingsRow(icon: .infoCircleFill, tint: .gray, title: String(localized: L10n.About.title), value: nil)
 					}
 				}
 			}
 			.formStyle(.grouped)
 			.navigationTitle(Text(String(localized: L10n.Settings.title)))
 			.navigationDestination(for: SettingsSection.self) { section in
-				sectionForm(section)
+				Form {
+					SettingsSectionContent(model: model, section: section)
+				}
+				.formStyle(.grouped)
+				.navigationTitle(Text(String(localized: section.titleKey)))
+				.navigationBarTitleDisplayMode(.inline)
 			}
-		}
-	}
-
-	@ViewBuilder
-	private func sectionForm(_ section: SettingsSection) -> some View {
-		settingsSectionForm(section)
-	}
-
-	@ViewBuilder
-	private func settingsSectionForm(_ section: SettingsSection) -> some View {
-		let content = Form {
-			SettingsSectionContent(model: model, section: section)
-		}
-		.formStyle(.grouped)
-		.navigationTitle(Text(String(localized: section.titleKey)))
-
-		if section == .about {
-			content
-				#if os(iOS)
-				.navigationBarTitleDisplayMode(.inline)
-				#endif
-				.toolbar {
-					ToolbarItem(placement: .primaryAction) {
-						Button {
-							showBugReport = true
-						} label: {
-							Label(String(localized: L10n.About.bugReport), systemSymbol: .ladybug)
-						}
-					}
-				}
-				.sheet(isPresented: $showBugReport) {
-					BugReportSheet(model: model)
-				}
-		} else {
-			content
-				#if os(iOS)
-				.navigationBarTitleDisplayMode(.inline)
-				#endif
+			.sheet(isPresented: $showBugReport) {
+				BugReportSheet(model: model)
+			}
 		}
 	}
 }
@@ -123,7 +180,7 @@ private struct SettingsSectionContent: View {
 
 	var body: some View {
 		switch section {
-		case .overview:
+		case .overview, .bugReport:
 			EmptyView()
 		case .preferences:
 			PreferencesSettings(model: model)
@@ -137,11 +194,34 @@ private struct SettingsSectionContent: View {
 			StorageSettings(model: model)
 		case .about:
 			AboutSettings(model: model)
-		case .bugReport:
-			BugReportSettings(model: model)
 		}
 	}
 }
+
+/// A settings row with a coloured icon tile, as in the system Settings app.
+private struct SettingsRow: View {
+	let icon: SFSymbol
+	let tint: Color
+	let title: String
+	let value: String?
+
+	var body: some View {
+		HStack(spacing: 12) {
+			Image(systemSymbol: icon)
+				.font(.system(size: 15, weight: .semibold))
+				.foregroundStyle(.white)
+				.frame(width: 29, height: 29)
+				.background(tint.gradient, in: .rect(cornerRadius: 7))
+				.accessibilityHidden(true)
+			Text(title).foregroundStyle(.primary)
+			Spacer()
+			if let value {
+				Text(value).foregroundStyle(.secondary).lineLimit(1)
+			}
+		}
+	}
+}
+#endif
 
 func relayModeLabel(_ mode: RelayPreferenceMode) -> String {
 	switch mode {
@@ -158,25 +238,6 @@ func relayModeDescription(_ mode: RelayPreferenceMode) -> String.LocalizationVal
 	case .strictCustom: return L10n.Relay.modeCustomDescription
 	case .customWithDirectFallback: return L10n.Relay.modeCustomDirectFallbackDescription
 	case .localOnly: return L10n.Relay.modeLocalOnlyDescription
-	}
-}
-
-struct SettingsRow: View {
-	let icon: SFSymbol
-	let title: String
-	let value: String?
-
-	var body: some View {
-		HStack(spacing: 12) {
-			Image(systemSymbol: icon)
-				.foregroundStyle(.tint)
-				.frame(width: 26)
-			Text(title).foregroundStyle(.primary)
-			Spacer()
-			if let value {
-				Text(value).foregroundStyle(.secondary).lineLimit(1)
-			}
-		}
 	}
 }
 

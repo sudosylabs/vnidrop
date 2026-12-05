@@ -183,10 +183,15 @@ final class SettingsModel: ObservableObject {
 	func selectSection(_ section: SettingsSection) {
 		if state.selectedSection == .bugReport && section != .bugReport { cancelBugReport() }
 		state.selectedSection = section
-		if section == .about || section == .bugReport {
-			loadDeviceInfo()
-			if section == .bugReport && state.bugIncludeLogs { refreshBugLogPreview() }
-		}
+		if section == .about { loadDeviceInfo() }
+		if section == .bugReport { prepareBugReport() }
+	}
+
+	/// Loads what a report attaches. The iOS report sheet opens from the settings
+	/// list without selecting a section, so it calls this directly.
+	func prepareBugReport() {
+		loadDeviceInfo()
+		if state.bugIncludeLogs { refreshBugLogPreview() }
 	}
 
 	func setUsername(_ value: String) {

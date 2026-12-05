@@ -29,6 +29,9 @@ struct RootView: View {
 			let windowClass = windowClassFor(width: proxy.size.width)
 			ZStack {
 				navigation(windowClass: windowClass)
+					// Not on the root: that view already carries the Settings
+					// `.fileImporter`, and two on one view shadow each other.
+					.newTransferPicker(model: sendModel)
 					// Hosted at the root so a pairing request or targeted offer is
 					// answerable from any tab, and suppressed while a transfer approval
 					// is up so two blocking decisions never stack.
@@ -189,7 +192,7 @@ struct RootView: View {
 				sendModel: sendModel,
 				receiveModel: receiveModel,
 				windowClass: windowClass,
-				onSend: session.startSending,
+				onSend: { session.startSending($0) },
 				onReceive: session.startReceiving
 			)
 		case .savedDevices:
@@ -251,7 +254,7 @@ private struct ApprovalLayer: View {
 				approvalAwaitingSheetDismiss = false
 				return
 			}
-			let wasShowingSheet = sendModel.state.detailPanel != nil
+			let wasShowingSheet = sendModel.state.isInviteOpen
 				|| sendModel.state.shareTargetId != nil
 			sendModel.dismissShareSheets()
 			#if os(macOS)

@@ -64,8 +64,10 @@ private struct TransferCommands: Commands {
 
 	var body: some Commands {
 		CommandGroup(replacing: .newItem) {
-			Button(String(localized: L10n.Button.sendFiles), action: session.startSending)
+			Button(String(localized: L10n.Button.sendFiles)) { session.startSending(.files) }
 				.keyboardShortcut("n")
+			Button(String(localized: L10n.Button.sendFolder)) { session.startSending(.folder) }
+				.keyboardShortcut("n", modifiers: [.command, .shift])
 			Button(String(localized: L10n.Button.openInvitation), action: session.startReceiving)
 				.keyboardShortcut("o")
 		}

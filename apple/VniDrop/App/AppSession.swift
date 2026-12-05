@@ -71,18 +71,18 @@ final class AppSession: ObservableObject {
 		)
 	}
 
-	/// Both flows are sheets on the Transfers screen, which presents one at a time.
-	/// A menu command can fire while either is up: reopening the composer would
-	/// discard the files already picked, and a second sheet would not present.
+	/// Both flows are sheets on the Transfers screen, which presents one at a time:
+	/// a menu command must not start one while the other is up.
 	var isComposingOrReceiving: Bool {
 		sendModel.state.isComposerOpen || receiveModel.state.isAcquisitionOpen
 	}
 
-	/// Shows the composer from anywhere (menu command, toolbar, empty state).
-	func startSending() {
+	/// Asks for files or a folder, then opens the review sheet (Send menu, toolbar,
+	/// File menu, empty state).
+	func startSending(_ kind: ShareSourceKind) {
 		guard !isComposingOrReceiving else { return }
 		appModel.selectDestination(.transfers)
-		sendModel.openComposer()
+		sendModel.startNewTransfer(kind)
 	}
 
 	/// Shows the invitation chooser from anywhere (menu command, toolbar, empty state).

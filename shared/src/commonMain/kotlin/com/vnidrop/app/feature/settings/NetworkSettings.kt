@@ -20,7 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.core.RelayMode
+import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.core.usesCustomRelayUrls
 import com.vnidrop.app.ui.components.PrimaryButton
 import com.vnidrop.app.ui.icons.AppIcon
@@ -70,6 +72,10 @@ internal fun NetworkSettings(
 	val colors = LocalVniDropColors.current
 	Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
 		SettingsTopBar(stringResource(Res.string.settings_network_title), onBack, showBack)
+		if (LocalUiPlatform.current == UiPlatform.Android) {
+			AndroidNetworkSettings(state, onModeChanged, onUrlChanged, onAddUrl, onRemoveUrl, onApply)
+			return@Column
+		}
 		SettingsGroup {
 			RelayModeRow(
 				icon = AppIcon.Globe,
@@ -246,7 +252,7 @@ private fun RelayUrlRow(
 			enabled = enabled,
 			singleLine = true,
 			isError = error != null,
-			placeholder = { Text("https://relay.example.com") },
+			placeholder = { Text(RelayUrlPlaceholder) },
 			supportingText = error?.let {
 				{
 					Text(it, color = colors.destructiveDefault)
@@ -265,7 +271,7 @@ private fun RelayUrlRow(
 }
 
 @Composable
-private fun relayUrlErrorText(error: RelaySettingsInputError?, index: Int): String? = when (error) {
+internal fun relayUrlErrorText(error: RelaySettingsInputError?, index: Int): String? = when (error) {
 	is RelaySettingsInputError.HttpsRequired -> if (error.line == index + 1) {
 		stringResource(Res.string.relay_validation_https_required, error.line)
 	} else {
@@ -288,7 +294,7 @@ private fun relayUrlErrorText(error: RelaySettingsInputError?, index: Int): Stri
 }
 
 @Composable
-private fun relayGlobalErrorText(state: SettingsState): String? {
+internal fun relayGlobalErrorText(state: SettingsState): String? {
 	if (state.hasActiveNetworkWork || state.relayApplyError == RelaySettingsApplyError.ActiveTransfers) {
 		return stringResource(Res.string.relay_apply_active_transfers)
 	}
@@ -313,3 +319,5 @@ private fun relayGlobalErrorText(state: SettingsState): String? {
 		-> null
 	}
 }
+
+internal const val RelayUrlPlaceholder = "https://relay.example.com"

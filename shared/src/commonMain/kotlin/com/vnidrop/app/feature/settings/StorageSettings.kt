@@ -21,7 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.ui.components.AdaptiveDrawer
+import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.components.DestructiveButton
 import com.vnidrop.app.ui.components.DestructiveQuietButton
 import com.vnidrop.app.ui.components.SecondaryButton
@@ -71,6 +73,16 @@ internal fun StorageSettings(
 	var showClearCacheConfirmation by rememberSaveable { mutableStateOf(false) }
 	Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 		SettingsTopBar(stringResource(Res.string.storage_title), onBack, showBack)
+		if (LocalUiPlatform.current == UiPlatform.Android) {
+			AndroidStorageSettings(
+				state = state,
+				onFreeUpSpace = onFreeUpSpace,
+				onRequestClearTransferCache = { showClearCacheConfirmation = true },
+				onRequestDeleteAllTransfers = { showDeleteConfirmation = true },
+				onRefreshStorage = onRefreshStorage,
+			)
+			return@Column
+		}
 		Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
 			Text(
 				stringResource(Res.string.storage_usage_header),

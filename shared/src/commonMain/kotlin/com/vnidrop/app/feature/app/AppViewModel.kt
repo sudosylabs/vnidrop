@@ -9,6 +9,8 @@ import com.vnidrop.app.core.CoreGateway
 import com.vnidrop.app.logging.AppLogger
 import com.vnidrop.app.preferences.PreferencesRepository
 import com.vnidrop.app.ui.feedback.UiMessageController
+import com.vnidrop.app.ui.feedback.UiText
+import com.vnidrop.app.ui.feedback.toUiText
 import com.vnidrop.app.ui.navigation.AppDestination
 import com.vnidrop.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +26,8 @@ data class AppState(
 	val useDynamicColors: Boolean = true,
 	/** True after the first core initialize attempt finishes (success or failure). */
 	val startupSettled: Boolean = false,
+	/** Why the last core initialize attempt failed, until the user retries or moves on. */
+	val startupError: UiText? = null,
 )
 
 class AppGraphViewModel(dependencies: AppDependencies) : ViewModel() {
@@ -38,7 +42,7 @@ class AppGraphViewModel(dependencies: AppDependencies) : ViewModel() {
 class AppViewModel(
 	private val environment: PlatformEnvironment,
 	private val repository: CoreGateway,
-	preferencesRepository: PreferencesRepository,
+	private val preferencesRepository: PreferencesRepository,
 	private val messages: UiMessageController,
 ) : ViewModel() {
 	private val _state = MutableStateFlow(AppState())
@@ -46,15 +50,31 @@ class AppViewModel(
 
 	init {
 		AppLogger.info("lifecycle", "app started", mapOf("platform" to environment.name))
-		viewModelScope.launch {
-			val relaySettings = preferencesRepository.preferences.first().relaySettings
-			repository.initialize(environment.defaultCoreDataDir, relaySettings).onFailure(messages::error)
-			_state.update { it.copy(startupSettled = true) }
-		}
+		startCore()
 		viewModelScope.launch {
 			preferencesRepository.preferences.collect { preferences ->
 				_state.update { it.copy(useDynamicColors = preferences.useDynamicColors, themeMode = preferences.themeMode) }
 			}
+		}
+	}
+
+	fun retryStartup() {
+		val current = _state.value
+		if (!current.startupSettled || current.startupError == null) return
+		_state.update { it.copy(startupSettled = false, startupError = null) }
+		startCore()
+	}
+
+	fun dismissStartupError() {
+		_state.update { it.copy(startupError = null) }
+	}
+
+	private fun startCore() {
+		viewModelScope.launch {
+			val relaySettings = preferencesRepository.preferences.first().relaySettings
+			val failure = repository.initialize(environment.defaultCoreDataDir, relaySettings).exceptionOrNull()
+			failure?.let(messages::error)
+			_state.update { it.copy(startupSettled = true, startupError = failure?.toUiText()) }
 		}
 	}
 

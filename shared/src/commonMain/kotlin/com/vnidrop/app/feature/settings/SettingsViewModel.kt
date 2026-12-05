@@ -110,6 +110,8 @@ data class SettingsState(
 	val bugContact: String = "",
 	val bugIncludeLogs: Boolean = true,
 	val isSubmittingBugReport: Boolean = false,
+	/** Set after a submit attempt found a required bug report field empty. */
+	val bugValidationShown: Boolean = false,
 	val bugLogPreviewBytes: Int = 0,
 	val storage: StorageBreakdown? = null,
 	val isCalculatingStorage: Boolean = false,
@@ -556,6 +558,7 @@ class SettingsViewModel(
 			val snapshot = _state.value
 			val what = snapshot.bugWhatHappened.trim()
 			val expected = snapshot.bugExpected.trim()
+			if (what.isEmpty() || expected.isEmpty()) _state.update { it.copy(bugValidationShown = true) }
 			if (what.isEmpty()) {
 				messages.show(UiMessage(UiText.Resource(Res.string.bug_report_missing_what), UiMessageTone.Warning))
 				return@launch
@@ -586,6 +589,7 @@ class SettingsViewModel(
 								bugSteps = "",
 								bugContact = "",
 								bugIncludeLogs = true,
+								bugValidationShown = false,
 							)
 						}
 						messages.show(

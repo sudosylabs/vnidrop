@@ -89,6 +89,25 @@ class ViewModelsTest {
 	}
 
 	@Test
+	fun appViewModelKeepsStartupFailureUntilRetrySucceeds() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply { initializeHandler = { Result.failure(IllegalStateException("socket")) } }
+		val viewModel = AppViewModel(environment(), core, preferences(), UiMessageController())
+		advanceUntilIdle()
+		assertTrue(viewModel.state.value.startupSettled)
+		assertNotNull(viewModel.state.value.startupError)
+
+		core.initializeHandler = { Result.success(Unit) }
+		viewModel.retryStartup()
+		assertFalse(viewModel.state.value.startupSettled)
+		advanceUntilIdle()
+
+		assertEquals(null, viewModel.state.value.startupError)
+		assertTrue(core.state.value.isInitialized)
+		assertEquals(2, core.initializedRelaySettings.size)
+	}
+
+	@Test
 	fun appViewModelInitializesCoreWithSavedRelaySettings() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val custom = RelaySettings(RelayMode.StrictCustom, listOf("https://relay.example.com"))
@@ -477,6 +496,22 @@ class ViewModelsTest {
 		advanceUntilIdle()
 		assertEquals("", viewModel.state.value.bugWhatHappened)
 		assertEquals("", viewModel.state.value.bugExpected)
+	}
+
+	@Test
+	fun settingsFlagsMissingBugReportFieldsUntilASubmitSucceeds() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val viewModel = settingsViewModel()
+		advanceUntilIdle()
+		viewModel.setBugWhatHappened("Transfer stuck")
+		viewModel.submitBugReport()
+		advanceUntilIdle()
+		assertTrue(viewModel.state.value.bugValidationShown)
+
+		viewModel.setBugExpected("It should finish")
+		viewModel.submitBugReport()
+		advanceUntilIdle()
+		assertFalse(viewModel.state.value.bugValidationShown)
 	}
 
 	@Test

@@ -76,7 +76,7 @@ defaults:
 jobs:
   core:
     name: Rust core
-    runs-on: ${{ inputs.release_tag != '' && !inputs.build_core && 'ubuntu-24.04' || 'macos-latest' }}
+    runs-on: ${{ inputs.release_tag != '' && !inputs.build_core && 'ubuntu-24.04' || 'macos-26' }}
     timeout-minutes: 60
     env:
       CARGO_TERM_COLOR: always
@@ -128,7 +128,12 @@ jobs:
 
       - name: Select Xcode
         if: steps.plan.outputs.release_tag == '' || inputs.build_core
-        run: sudo xcode-select -s /Applications/Xcode.app
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          # iOS and macOS 26 deployment targets need the Xcode 26 SDKs or newer.
+          major="$(xcodebuild -version | sed -nE "s/^Xcode ([0-9]+).*/\1/p")"
+          xcodebuild -version
+          [ "$major" -ge 26 ] || { echo "Xcode 26 or newer is required, found $major" >&2; exit 1; }
 
       - name: Download core from this release run
         if: inputs.core_artifact != ''
@@ -198,7 +203,7 @@ jobs:
   appstore:
     name: ${{ matrix.platform }}
     needs: core
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 60
     # Gates the signing certificates behind a required reviewer, so a run started
     # by anyone else stops before it can touch them.
@@ -215,7 +220,12 @@ jobs:
           persist-credentials: false
 
       - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode.app
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          # iOS and macOS 26 deployment targets need the Xcode 26 SDKs or newer.
+          major="$(xcodebuild -version | sed -nE "s/^Xcode ([0-9]+).*/\1/p")"
+          xcodebuild -version
+          [ "$major" -ge 26 ] || { echo "Xcode 26 or newer is required, found $major" >&2; exit 1; }
 
       - name: Install tooling
         run: brew install xcodegen swiftlint

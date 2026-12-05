@@ -73,7 +73,8 @@ final class BugReportTransportTests: XCTestCase {
 		let (transport, request) = fixture(.stall)
 		let task = Task { try await transport.send(request) }
 		let url = try XCTUnwrap(request.url)
-		await waitUntil { BugReportURLProtocol.registry.hasStarted(url) }
+		// CI simulators can take several seconds to start a URLProtocol load.
+		await waitUntil(timeout: 15) { BugReportURLProtocol.registry.hasStarted(url) }
 		XCTAssertTrue(BugReportURLProtocol.registry.hasStarted(url))
 		task.cancel()
 		do {
@@ -82,7 +83,7 @@ final class BugReportTransportTests: XCTestCase {
 		} catch {
 			XCTAssertTrue(error is CancellationError || (error as? URLError)?.code == .cancelled)
 		}
-		await waitUntil { BugReportURLProtocol.registry.hasStopped(url) }
+		await waitUntil(timeout: 15) { BugReportURLProtocol.registry.hasStopped(url) }
 		XCTAssertTrue(BugReportURLProtocol.registry.hasStopped(url))
 	}
 

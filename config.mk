@@ -28,6 +28,8 @@ override VERSION := $(shell $(ROOT)/packaging/version/resolve-version.sh product
 APPLE_PROFILE ?= debug
 APPLE_CONFIGURATION ?= Debug
 APPLE_DESTINATION ?=
+# Matches the iOS deployment target in apple/project.yml; older simulators cannot run the app.
+APPLE_MIN_IOS ?= 26
 APPLE_CODE_SIGNING ?= NO
 # Simulator tests need entitlements applied — the core stores its endpoint
 # identity in the protected keychain, which an unsigned app cannot reach. An

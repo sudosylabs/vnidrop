@@ -36,8 +36,8 @@ BUILD_DIR="$APPLE_DIR/.build-core"
 
 # Match the SwiftUI app's deployment targets (apple/project.yml) so the static
 # libs are never built for a newer OS than the app links against.
-export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-18.2}"
-export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-15.0}"
+export IPHONEOS_DEPLOYMENT_TARGET="${IPHONEOS_DEPLOYMENT_TARGET:-26.0}"
+export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-26.0}"
 
 # The workspace `[profile.dev] strip = "debuginfo"` corrupts host proc-macro
 # dylibs on the current Apple toolchain ("mis-aligned LINKEDIT string pool"),

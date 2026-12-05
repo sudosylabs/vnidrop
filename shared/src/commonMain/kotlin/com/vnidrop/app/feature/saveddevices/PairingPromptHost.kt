@@ -16,6 +16,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.vnidrop.app.ui.platform.LocalUiPlatform
+import com.vnidrop.app.UiPlatform
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.platform.testTag
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +58,10 @@ fun PairingPromptHost(
 	val colors = LocalVniDropColors.current
 	val deviceLabel = prompt.remoteDisplayName()?.takeIf(String::isNotBlank)
 		?: shortDeviceLabel(prompt.peerEndpointId())
+	if (LocalUiPlatform.current == UiPlatform.Android) {
+		AndroidPairingSheet(prompt, deviceLabel, state.busy, onAccept, onDecline, onDismiss)
+		return
+	}
 	Dialog(
 		onDismissRequest = onDismiss,
 		properties = DialogProperties(
@@ -142,6 +156,45 @@ private fun PromptActions(
 				SecondaryButton(secondary, onSecondary, enabled = !busy)
 				Spacer(Modifier.width(10.dp))
 				PrimaryButton(primary, onPrimary, enabled = !busy)
+			}
+		}
+	}
+}
+
+/** Dismissible sheet: remembering is offered after a transfer, never in the way of one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AndroidPairingSheet(
+	prompt: PairingPrompt,
+	deviceLabel: String,
+	busy: Boolean,
+	onAccept: () -> Unit,
+	onDecline: () -> Unit,
+	onDismiss: () -> Unit,
+) {
+	val incoming = prompt is PairingPrompt.IncomingRequest
+	ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+		Column(
+			Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 16.dp).testTag("pairing-sheet"),
+			verticalArrangement = Arrangement.spacedBy(12.dp),
+		) {
+			Text(
+				stringResource(if (incoming) Res.string.pairing_request_title else Res.string.pairing_allow_title),
+				Modifier.semantics { heading() },
+				style = MaterialTheme.typography.titleLarge,
+			)
+			Text(
+				if (incoming) "${stringResource(Res.string.pairing_request_body, deviceLabel)} ${stringResource(Res.string.pairing_allow_body)}"
+				else "$deviceLabel · ${stringResource(Res.string.pairing_allow_body)}",
+				style = MaterialTheme.typography.bodyMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+			Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+				if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+				TextButton(onClick = onDecline, enabled = !busy) { Text(stringResource(Res.string.pairing_decline)) }
+				Button(onClick = onAccept, enabled = !busy) {
+					Text(stringResource(if (incoming) Res.string.pairing_accept else Res.string.pairing_allow_confirm))
+				}
 			}
 		}
 	}

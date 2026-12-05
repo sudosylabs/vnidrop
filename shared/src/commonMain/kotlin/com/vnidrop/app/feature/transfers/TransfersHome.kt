@@ -27,6 +27,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import vnidrop.shared.generated.resources.transfer_interrupted_title
+import vnidrop.shared.generated.resources.transfer_interrupted_body
+import vnidrop.shared.generated.resources.button_details
+import com.vnidrop.app.ui.state.formatBytes
+import com.vnidrop.app.ui.components.tonalColors
+import com.vnidrop.app.ui.components.PillTone
+import com.vnidrop.app.feature.saveddevices.SavedDeviceTransferItem
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,6 +94,8 @@ internal fun TransfersHome(
 	modifier: Modifier = Modifier,
 	activeReceiveTransferId: ULong? = null,
 	onOpenReceive: () -> Unit = {},
+	interruptedTransfers: List<SavedDeviceTransferItem> = emptyList(),
+	onInterruptedDetails: (peerEndpointId: String) -> Unit = {},
 ) {
 	val (live, earlier) = transfers.partition { it.status.isLiveStatus() }
 	val row: LazyListScope.(List<Transfer>) -> Unit = { section ->
@@ -113,6 +126,9 @@ internal fun TransfersHome(
 		contentPadding = PaddingValues(bottom = 24.dp),
 	) {
 		item(key = "actions") { SendReceiveButtons(onSend, onReceive) }
+		items(interruptedTransfers, key = { "interrupted-${it.id}" }) { transfer ->
+			ConnectionLostCard(transfer) { onInterruptedDetails(transfer.peerEndpointId) }
+		}
 		if (transfers.isEmpty()) {
 			item(key = "empty") { TransfersEmptyState(Modifier.fillParentMaxHeight(0.8f)) }
 		} else {
@@ -157,7 +173,34 @@ private fun SendReceiveButtons(onSend: () -> Unit, onReceive: () -> Unit) {
 }
 
 @Composable
-private fun SectionHeader(label: StringResource) {
+private fun ConnectionLostCard(transfer: SavedDeviceTransferItem, onDetails: () -> Unit) {
+	val (background, accent) = PillTone.Warning.tonalColors()
+	Surface(
+		Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("connection-lost"),
+		shape = RoundedCornerShape(16.dp),
+		color = background,
+		contentColor = MaterialTheme.colorScheme.onSurface,
+	) {
+		Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+			PlatformIcon(AppIcon.CloudOff, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+			Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+				Text(stringResource(Res.string.transfer_interrupted_title), style = MaterialTheme.typography.titleSmall)
+				Text(
+					stringResource(Res.string.transfer_interrupted_body, transfer.transferName, formatBytes(transfer.verifiedBytes), formatBytes(transfer.totalSize)),
+					style = MaterialTheme.typography.bodyMedium,
+				)
+				TextButton(
+					onClick = onDetails,
+					modifier = Modifier.align(Alignment.End),
+					colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+				) { Text(stringResource(Res.string.button_details)) }
+			}
+		}
+	}
+}
+
+@Composable
+internal fun SectionHeader(label: StringResource) {
 	Text(
 		stringResource(label),
 		modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },

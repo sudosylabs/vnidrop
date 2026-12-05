@@ -50,6 +50,8 @@ data class SavedDevicesState(
 	val labelingPeerId: String? = null,
 	val labelDraft: String = "",
 	val isSavingLabel: Boolean = false,
+	/** A device another screen asked to open, such as the home card's Details; cleared once shown. */
+	val requestedPeerId: String? = null,
 )
 
 /**
@@ -93,6 +95,10 @@ class SavedDevicesViewModel(
 				}
 		}
 	}
+
+	fun showDevice(peerEndpointId: String) = _state.update { it.copy(requestedPeerId = peerEndpointId) }
+
+	fun onDeviceShown() = _state.update { it.copy(requestedPeerId = null) }
 
 	fun retry() {
 		if (!repository.state.value.isInitialized || _state.value.isLoading) return

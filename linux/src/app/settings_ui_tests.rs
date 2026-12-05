@@ -302,7 +302,7 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
     });
     let id = *app.previews.borrow().keys().next().unwrap();
     app.selected.replace(Some((id, "send".into())));
-    app.rows.borrow_mut().clear();
+    app.sidebar_layout.borrow_mut().clear();
     app.render();
     fn has_texture(widget: &gtk::Widget) -> bool {
         if widget
@@ -329,7 +329,11 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
         false
     }
     assert!(
-        has_texture(app.list.upcast_ref()),
+        app.rows.borrow().iter().any(|row| row.key.0 == id
+            && row
+                .item
+                .icon_paintable()
+                .is_some_and(|p| p.is::<gtk::gdk::Texture>())),
         "rebuilt row retains image preview"
     );
     assert!(

@@ -55,6 +55,9 @@ pub(super) struct App {
     builder: gtk::Builder,
     split: adw::NavigationSplitView,
     sidebar: adw::Sidebar,
+    content_nav: adw::NavigationView,
+    navigation: RefCell<Option<sidebar::Navigation>>,
+    transfer_list: gtk::Box,
     details: gtk::Box,
     toasts: adw::ToastOverlay,
     profile: PathBuf,
@@ -81,7 +84,6 @@ pub(super) struct App {
     pending: RefCell<VecDeque<gio::File>>,
     receive_drafts: RefCell<HashMap<u64, dialogs::ReceiveDraft>>,
     rows: RefCell<Vec<sidebar::TransferRow>>,
-    sidebar_entries: RefCell<Vec<(adw::SidebarItem, sidebar::Entry)>>,
     sidebar_layout: RefCell<String>,
     detail_fingerprint: RefCell<String>,
     preference_queue: RefCell<VecDeque<dialogs::PreferenceWrite>>,
@@ -96,6 +98,8 @@ pub(super) struct App {
     targeted_history: RefCell<Option<Rc<device_transfers::DeviceTransfers>>>,
     device_expiry: RefCell<Option<(i64, glib::SourceId)>>,
     showing_devices: Cell<bool>,
+    dropping: Cell<bool>,
+    navigating: Cell<bool>,
     review_highlight: RefCell<Option<gtk::Widget>>,
     reviewed_request: RefCell<Option<String>>,
     reviewed_offer: RefCell<Option<String>>,
@@ -198,10 +202,27 @@ impl App {
         window.set_application(Some(application));
         let split: adw::NavigationSplitView = builder.object("split").unwrap();
         let sidebar: adw::Sidebar = builder.object("sidebar").unwrap();
+        for (id, key) in [
+            ("receive_content", "linux_receive_ellipsis"),
+            ("send_content", "linux_send_files_ellipsis"),
+        ] {
+            builder
+                .object::<adw::ButtonContent>(id)
+                .unwrap()
+                .set_label(&text(key));
+        }
         let breakpoint =
-            adw::Breakpoint::new(adw::BreakpointCondition::parse("max-width: 700sp").unwrap());
+            adw::Breakpoint::new(adw::BreakpointCondition::parse("max-width: 400sp").unwrap());
         breakpoint.add_setter(&split, "collapsed", Some(&true.to_value()));
         breakpoint.add_setter(&sidebar, "mode", Some(&adw::SidebarMode::Page.to_value()));
+        // Narrow header bars keep the icons; the buttons keep their accessible names.
+        for id in ["receive_content", "send_content"] {
+            breakpoint.add_setter(
+                &builder.object::<adw::ButtonContent>(id).unwrap(),
+                "label",
+                Some(&"".to_value()),
+            );
+        }
         window.add_breakpoint(breakpoint);
         let downloads = glib::user_special_dir(glib::UserDirectory::Downloads)
             .unwrap_or_else(|| glib::home_dir().join("Downloads"));
@@ -210,6 +231,9 @@ impl App {
             window,
             split,
             sidebar,
+            content_nav: builder.object("content_nav").unwrap(),
+            navigation: RefCell::new(None),
+            transfer_list: builder.object("transfer_list").unwrap(),
             details: builder.object("details").unwrap(),
             toasts: builder.object("toasts").unwrap(),
             builder,
@@ -240,7 +264,6 @@ impl App {
             pending: RefCell::new(VecDeque::new()),
             receive_drafts: RefCell::new(HashMap::new()),
             rows: RefCell::new(Vec::new()),
-            sidebar_entries: RefCell::new(Vec::new()),
             sidebar_layout: RefCell::new(String::new()),
             detail_fingerprint: RefCell::new(String::new()),
             preference_queue: RefCell::new(VecDeque::new()),
@@ -255,6 +278,8 @@ impl App {
             targeted_history: RefCell::new(None),
             device_expiry: RefCell::new(None),
             showing_devices: Cell::new(false),
+            dropping: Cell::new(false),
+            navigating: Cell::new(false),
             review_highlight: RefCell::new(None),
             reviewed_request: RefCell::new(None),
             reviewed_offer: RefCell::new(None),
@@ -266,23 +291,39 @@ impl App {
         });
         app.object::<adw::NavigationPage>("detail_page")
             .set_title(&text("transfer_details_title"));
+        app.object::<adw::NavigationPage>("content_page")
+            .set_title(&text("linux_transfers"));
+        app.object::<adw::NavigationPage>("home_page")
+            .set_title(&text("linux_transfers"));
         app.object::<adw::StatusPage>("empty")
-            .set_title(&text("linux_empty_title"));
+            .set_title(&text("linux_no_transfers"));
         app.object::<adw::StatusPage>("empty")
-            .set_description(Some(&text("linux_empty_body")));
+            .set_description(Some(&text("linux_empty_drop_body")));
+        let drop_page = app.object::<adw::StatusPage>("drop_zone");
+        drop_page.set_title(&text("linux_drop_to_share"));
+        drop_page.set_description(Some(&text("linux_drop_next")));
         for (id, key) in [
-            ("empty_send", "linux_send_files"),
-            ("empty_open", "linux_open_invitation"),
+            ("empty_send", "linux_send_files_ellipsis"),
+            ("empty_open", "linux_open_invitation_ellipsis"),
             ("retry", "linux_try_again"),
             ("report_error", "linux_report_problem"),
-            ("review_requests", "linux_review_requests"),
         ] {
             app.object::<gtk::Button>(id).set_label(&text(key));
         }
-        app.object::<gtk::Button>("send")
-            .set_tooltip_text(Some(&text("linux_send_files")));
+        for (id, key) in [
+            ("receive", "linux_open_invitation"),
+            ("send", "linux_send_files"),
+        ] {
+            let button = app.object::<gtk::Button>(id);
+            button.set_tooltip_text(Some(&text(key)));
+            button.update_property(&[gtk::accessible::Property::Label(&text(key))]);
+        }
+        app.object::<adw::Banner>("requests")
+            .set_button_label(Some(&text("linux_review_requests")));
         app.object::<gtk::Button>("manage_device")
             .set_tooltip_text(Some(&text("linux_manage_device")));
+        app.object::<gtk::MenuButton>("detail_menu")
+            .set_tooltip_text(Some(&text("linux_transfer_menu")));
         app.object::<gtk::MenuButton>("menu")
             .set_tooltip_text(Some(&text("linux_main_menu")));
         let banner = app.object::<adw::Banner>("failure_banner");
@@ -299,6 +340,7 @@ impl App {
         app.actions();
         app.setup_notifications();
         app.connect_sidebar();
+        app.connect_navigation();
         let weak = Rc::downgrade(&app);
         app.window.connect_close_request(move |_| {
             if let Some(app) = weak.upgrade() {
@@ -310,31 +352,26 @@ impl App {
             gtk::gdk::FileList::static_type(),
             gtk::gdk::DragAction::COPY,
         );
-        let zone = app.object::<gtk::Box>("drop_zone");
-        app.object::<gtk::Label>("drop_title")
-            .set_label(&text("linux_drop_title"));
-        app.object::<gtk::Label>("drop_body")
-            .set_label(&text("linux_drop_body"));
-        let (weak, shown) = (Rc::downgrade(&app), zone.clone());
+        let weak = Rc::downgrade(&app);
         drop_target.connect_enter(move |_, _, _| {
-            let ready = weak
-                .upgrade()
-                .is_some_and(|app| app.session.borrow().is_some());
-            shown.set_visible(ready);
-            if ready {
-                gtk::gdk::DragAction::COPY
-            } else {
-                gtk::gdk::DragAction::empty()
+            let Some(app) = weak.upgrade().filter(|app| app.session.borrow().is_some()) else {
+                return gtk::gdk::DragAction::empty();
+            };
+            app.set_dropping(true);
+            gtk::gdk::DragAction::COPY
+        });
+        let weak = Rc::downgrade(&app);
+        drop_target.connect_leave(move |_| {
+            if let Some(app) = weak.upgrade() {
+                app.set_dropping(false);
             }
         });
-        let hidden = zone.clone();
-        drop_target.connect_leave(move |_| hidden.set_visible(false));
         let weak = Rc::downgrade(&app);
         drop_target.connect_drop(move |_, value, _, _| {
-            zone.set_visible(false);
             let (Some(app), Ok(files)) = (weak.upgrade(), value.get::<gtk::gdk::FileList>()) else {
                 return false;
             };
+            app.set_dropping(false);
             if app.session.borrow().is_none() {
                 return false;
             }
@@ -391,26 +428,29 @@ impl App {
         self.action("bug-report", |app| app.show_bug_report());
         self.action("about", |app| app.show_about());
         self.action("keyboard-shortcuts", |app| app.show_shortcuts());
+        self.action("transfer-activity", |app| {
+            let selected = app.selected.borrow().clone();
+            if let Some((id, direction)) = selected {
+                app.show_activity(id, direction);
+            }
+        });
+        // The primary menu holds only app-wide items; Report a Problem lives in About.
         let menu = gio::Menu::new();
-        let files = gio::Menu::new();
-        files.append(Some(&text("linux_send_files")), Some("app.send"));
-        files.append(Some(&text("linux_send_folder")), Some("app.send-folder"));
-        files.append(Some(&text("linux_open_invitation")), Some("app.open"));
-        menu.append_section(None, &files);
-        let settings = gio::Menu::new();
-        settings.append(Some(&text("preferences_title")), Some("app.preferences"));
-        settings.append(Some(&text("about_bug_report")), Some("app.bug-report"));
-        settings.append(
+        menu.append(Some(&text("preferences_title")), Some("app.preferences"));
+        menu.append(
             Some(&text("linux_keyboard_shortcuts")),
             Some("app.keyboard-shortcuts"),
         );
-        settings.append(Some(&text("linux_about")), Some("app.about"));
-        menu.append_section(None, &settings);
-        let quit = gio::Menu::new();
-        quit.append(Some(&text("linux_quit")), Some("app.quit"));
-        menu.append_section(None, &quit);
+        menu.append(Some(&text("linux_about")), Some("app.about"));
         self.object::<gtk::MenuButton>("menu")
             .set_menu_model(Some(&menu));
+        let transfer = gio::Menu::new();
+        transfer.append(
+            Some(&text("transfer_activity_title")),
+            Some("app.transfer-activity"),
+        );
+        self.object::<gtk::MenuButton>("detail_menu")
+            .set_menu_model(Some(&transfer));
         for (action, accels) in SHORTCUTS {
             self.application
                 .set_accels_for_action(&std::format!("app.{action}"), accels);

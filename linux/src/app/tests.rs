@@ -60,6 +60,46 @@ fn activate_button(widget: &impl IsA<gtk::Widget>, key: &str) {
     .emit_clicked();
 }
 
+fn activate_row(widget: &impl IsA<gtk::Widget>, key: &str) {
+    fn find(widget: &gtk::Widget, title: &str) -> Option<adw::ButtonRow> {
+        if let Some(row) = widget.downcast_ref::<adw::ButtonRow>() {
+            if row.title() == title {
+                return Some(row.clone());
+            }
+        }
+        let mut child = widget.first_child();
+        while let Some(widget) = child {
+            if let Some(row) = find(&widget, title) {
+                return Some(row);
+            }
+            child = widget.next_sibling();
+        }
+        None
+    }
+    find(widget.as_ref(), &text(key))
+        .expect("native action row")
+        .emit_by_name::<()>("activated", &[]);
+}
+
+fn descendant<T: IsA<gtk::Widget>>(
+    widget: &impl IsA<gtk::Widget>,
+    matches: &impl Fn(&T) -> bool,
+) -> Option<T> {
+    if let Some(found) = widget.as_ref().downcast_ref::<T>() {
+        if matches(found) {
+            return Some(found.clone());
+        }
+    }
+    let mut child = widget.as_ref().first_child();
+    while let Some(widget) = child {
+        if let Some(found) = descendant(&widget, matches) {
+            return Some(found);
+        }
+        child = widget.next_sibling();
+    }
+    None
+}
+
 fn action_row(widget: &impl IsA<gtk::Widget>, title: &str) -> Option<adw::ActionRow> {
     if let Some(row) = widget.as_ref().downcast_ref::<adw::ActionRow>() {
         if row.title() == title {
@@ -431,7 +471,7 @@ fn native_draft_approval_receive_and_shutdown() {
     })
     .is_some());
     let submit = button(&draft, &|button| {
-        button.label().as_deref() == Some(&text("linux_create_invitation"))
+        button.label().as_deref() == Some(&text("linux_create"))
     })
     .unwrap();
     assert!(!submit.is_sensitive(), "empty draft cannot be submitted");
@@ -513,7 +553,7 @@ fn native_draft_approval_receive_and_shutdown() {
     let waiting = Instant::now();
     let reported = Cell::new(false);
     button(&draft, &|button| {
-        button.label().as_deref() == Some(&text("linux_create_invitation"))
+        button.label().as_deref() == Some(&text("linux_create"))
     })
     .unwrap()
     .emit_clicked();
@@ -666,7 +706,7 @@ fn native_draft_approval_receive_and_shutdown() {
     app.selected.replace(None);
     app.render_details();
     until("global approval banner", || {
-        app.object::<gtk::Revealer>("requests").reveals_child()
+        app.object::<adw::Banner>("requests").is_revealed()
     });
     app.show_devices();
     application.activate_action("review-requests", None);
@@ -685,12 +725,9 @@ fn native_draft_approval_receive_and_shutdown() {
         .expect("Review asks about the oldest request");
     assert_eq!(
         alert.heading().as_deref(),
-        Some(
-            text("linux_approve_device_title")
-                .replace("{device}", "Receiver")
-                .as_str()
-        )
+        Some(text("linux_receive_request").as_str())
     );
+    assert!(alert.body().starts_with("Receiver "), "{}", alert.body());
     assert_eq!(alert.default_response().as_deref(), Some("approve"));
     assert_eq!(alert.close_response(), "close");
     capture(&app.window, "approval-alert");
@@ -734,7 +771,7 @@ fn native_draft_approval_receive_and_shutdown() {
         b"GTK approval verified bytes"
     );
     until("approval banner dismissed", || {
-        !app.object::<gtk::Revealer>("requests").reveals_child()
+        !app.object::<adw::Banner>("requests").is_revealed()
     });
     let receipt_started = Instant::now();
     let receipt_reported = Cell::new(false);
@@ -856,6 +893,7 @@ fn native_draft_approval_receive_and_shutdown() {
     });
     app.show_transfers();
     app.show_devices();
+    device_view.show_device(&app, saved_device.clone());
     device_view.show_management(&app);
     render_window(&app.window);
     let device_details = app.window.visible_dialog().unwrap();
@@ -970,10 +1008,21 @@ fn native_draft_approval_receive_and_shutdown() {
     preview.snapshot.replace(Some(fixture.clone()));
     preview.render();
     let progress_root = preview.receiver_progress.borrow()[0].1.root.clone();
-    let bar = std::iter::successors(progress_root.first_child(), |widget| widget.next_sibling())
-        .find_map(|widget| widget.downcast::<gtk::ProgressBar>().ok())
+    let row = progress_root
+        .ancestor(adw::ActionRow::static_type())
+        .and_downcast::<adw::ActionRow>()
         .unwrap();
-    assert_eq!(bar.fraction(), 13.0 / transfer.total_size as f64);
+    let percent = |bytes: u64| {
+        text("format_percent").replace(
+            "{percent}",
+            &(bytes * 100 / transfer.total_size).to_string(),
+        )
+    };
+    assert!(
+        row.subtitle().unwrap().ends_with(&percent(13)),
+        "{:?}",
+        row.subtitle()
+    );
     fixture.events.insert(0, event(3, "progress", 20));
     preview.snapshot.replace(Some(fixture));
     preview.render();
@@ -982,7 +1031,25 @@ fn native_draft_approval_receive_and_shutdown() {
         progress_root,
         "byte updates preserve detail controls"
     );
-    assert_eq!(bar.fraction(), 20.0 / transfer.total_size as f64);
+    assert!(row.subtitle().unwrap().ends_with(&percent(20)));
+    let headline = preview
+        .detail_progress
+        .borrow()
+        .as_ref()
+        .unwrap()
+        .root
+        .clone();
+    let sending = i18n::format("linux_sending_to_devices", &[("count", "1")]);
+    assert!(
+        descendant::<gtk::Label>(&headline, &|label| label.label() == sending).is_some(),
+        "the status block sums sending receivers"
+    );
+    assert!(descendant::<gtk::Label>(&headline, &|label| label.label() == percent(20)).is_some());
+    assert!(
+        descendant::<gtk::ProgressBar>(&headline, &|bar| bar.is_visible()
+            && (bar.fraction() - 20.0 / transfer.total_size as f64).abs() < 1e-9)
+        .is_some()
+    );
     let scroll = preview
         .details
         .ancestor(gtk::ScrolledWindow::static_type())

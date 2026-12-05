@@ -99,41 +99,9 @@ impl App {
             rows.remove(&spinner);
             match result {
                 Ok(Ok(code)) => {
-                    let drawing = gtk::DrawingArea::builder()
-                        .hexpand(true)
-                        .content_height(280)
-                        .build();
-                    drawing.update_property(&[gtk::accessible::Property::Label(&text(
-                        "transfer_qr_accessibility",
-                    ))]);
-                    drawing.set_draw_func(move |_, context, width, height| {
-                        let scale = (f64::from(width.min(height)) / code.width as f64)
-                            .floor()
-                            .max(1.0);
-                        let x0 = ((f64::from(width) - code.width as f64 * scale) / 2.0).floor();
-                        let y0 = ((f64::from(height) - code.width as f64 * scale) / 2.0).floor();
-                        context.set_antialias(gtk::cairo::Antialias::None);
-                        context.set_source_rgb(1.0, 1.0, 1.0);
-                        context.rectangle(
-                            x0,
-                            y0,
-                            code.width as f64 * scale,
-                            code.width as f64 * scale,
-                        );
-                        let _ = context.fill();
-                        context.set_source_rgb(0.0, 0.0, 0.0);
-                        for (index, pixel) in code.pixels.iter().enumerate() {
-                            if *pixel == 0 {
-                                context.rectangle(
-                                    x0 + (index % code.width) as f64 * scale,
-                                    y0 + (index / code.width) as f64 * scale,
-                                    scale,
-                                    scale,
-                                );
-                            }
-                        }
-                        let _ = context.fill();
-                    });
+                    let drawing = drawing(code);
+                    drawing.set_hexpand(true);
+                    drawing.set_content_height(280);
                     rows.prepend(&drawing);
                 }
                 Ok(Err(_)) | Err(_) => caption.set_label(&text("linux_qr_unavailable")),
@@ -141,6 +109,78 @@ impl App {
             state.ready.set(true);
         });
     }
+}
+
+fn drawing(code: InvitationQr) -> gtk::DrawingArea {
+    let drawing = gtk::DrawingArea::new();
+    drawing.update_property(&[gtk::accessible::Property::Label(&text(
+        "transfer_qr_accessibility",
+    ))]);
+    drawing.set_draw_func(move |_, context, width, height| {
+        let scale = (f64::from(width.min(height)) / code.width as f64)
+            .floor()
+            .max(1.0);
+        let x0 = ((f64::from(width) - code.width as f64 * scale) / 2.0).floor();
+        let y0 = ((f64::from(height) - code.width as f64 * scale) / 2.0).floor();
+        context.set_antialias(gtk::cairo::Antialias::None);
+        context.set_source_rgb(1.0, 1.0, 1.0);
+        context.rectangle(x0, y0, code.width as f64 * scale, code.width as f64 * scale);
+        let _ = context.fill();
+        context.set_source_rgb(0.0, 0.0, 0.0);
+        for (index, pixel) in code.pixels.iter().enumerate() {
+            if *pixel == 0 {
+                context.rectangle(
+                    x0 + (index % code.width) as f64 * scale,
+                    y0 + (index / code.width) as f64 * scale,
+                    scale,
+                    scale,
+                );
+            }
+        }
+        let _ = context.fill();
+    });
+    drawing
+}
+
+/// The transfer page's QR: whole pixels per module on a white tile; a click opens the large one.
+pub(super) fn inline(app: &Rc<App>, transfer_id: u64, ticket: &str) -> gtk::Button {
+    let tile = gtk::Button::builder()
+        .valign(gtk::Align::Center)
+        .tooltip_text(text("linux_show_qr"))
+        .build();
+    tile.add_css_class("qr-tile");
+    let spinner = adw::Spinner::builder()
+        .width_request(32)
+        .height_request(32)
+        .build();
+    tile.set_child(Some(&spinner));
+    let weak = Rc::downgrade(app);
+    tile.connect_clicked(move |_| {
+        if let Some(app) = weak.upgrade() {
+            app.show_qr(transfer_id);
+        }
+    });
+    let (ticket, target) = (ticket.to_owned(), tile.downgrade());
+    glib::spawn_future_local(async move {
+        let result = gio::spawn_blocking(move || InvitationQr::encode(&ticket)).await;
+        let Some(tile) = target.upgrade() else {
+            return;
+        };
+        match result {
+            Ok(Ok(code)) => {
+                let side = code.width as i32 * (120 / code.width as i32).max(1);
+                let drawing = drawing(code);
+                drawing.set_content_width(side);
+                drawing.set_content_height(side);
+                tile.set_child(Some(&drawing));
+            }
+            Ok(Err(_)) | Err(_) => {
+                tile.set_child(Some(&gtk::Image::from_icon_name("image-missing-symbolic")));
+                tile.set_tooltip_text(Some(&text("linux_qr_unavailable")));
+            }
+        }
+    });
+    tile
 }
 
 impl QrDialog {

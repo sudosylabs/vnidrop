@@ -214,6 +214,36 @@ pub fn for_receiver(
     })
 }
 
+/// Sums every receiver still moving bytes for one share; the count is how many are sending.
+pub fn for_receivers(
+    events: &[CoreEvent],
+    requests: &[InvitationReceiver],
+    transfer: &InvitationTransfer,
+) -> Option<(usize, Progress)> {
+    let sending: Vec<_> = requests
+        .iter()
+        .filter(|request| request.transfer_id == transfer.transfer_id)
+        .filter_map(|request| for_receiver(events, request, transfer.total_size))
+        .filter(|progress| progress.label != "progress_interrupted")
+        .collect();
+    let sum = |field: fn(&Progress) -> Option<u64>| {
+        sending
+            .iter()
+            .map(field)
+            .try_fold(0u64, |sum, value| Some(sum.saturating_add(value?)))
+    };
+    (!sending.is_empty()).then(|| {
+        (
+            sending.len(),
+            Progress {
+                label: "progress_sending",
+                bytes: sum(|progress| progress.bytes),
+                total: sum(|progress| progress.total),
+            },
+        )
+    })
+}
+
 fn number(data: &Value, keys: &[&str]) -> Option<u64> {
     keys.iter().find_map(|key| {
         data[key]

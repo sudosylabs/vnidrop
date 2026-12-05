@@ -299,7 +299,7 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
     app.application.activate_action("send", None);
     let draft = app.window.visible_dialog().unwrap();
     let submit = button(&draft, &|b| {
-        b.label().as_deref() == Some(&text("linux_create_invitation"))
+        b.label().as_deref() == Some(&text("linux_create"))
     })
     .unwrap();
     app.composer.borrow().as_ref().unwrap().load_files(
@@ -340,16 +340,11 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
         false
     }
     assert!(
-        app.rows.borrow().iter().any(|row| row.key.0 == id
-            && row
-                .item
-                .icon_paintable()
-                .is_some_and(|p| p.is::<gtk::gdk::Texture>())),
+        app.rows
+            .borrow()
+            .iter()
+            .any(|row| row.key.0 == id && has_texture(row.row.upcast_ref())),
         "rebuilt row retains image preview"
-    );
-    assert!(
-        has_texture(app.details.upcast_ref()),
-        "transfer details displays the image"
     );
     capture(&app.window, "image-transfer-preview");
     app.session

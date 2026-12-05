@@ -171,7 +171,7 @@ pub fn grouped_id(peer: &str) -> String {
         .chunks(4)
         .map(|chunk| chunk.iter().collect::<String>())
         .collect::<Vec<_>>()
-        .join(" ")
+        .join(" · ")
 }
 
 /// Re-read consent state before applying a decision from a possibly stale dialog.

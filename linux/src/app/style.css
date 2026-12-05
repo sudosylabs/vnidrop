@@ -1,77 +1,67 @@
+:root {
+  --accent-bg-color: #8B2FE0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent-bg-color: #9333EA;
+  }
+}
+
+.transfer-row {
+  min-height: 34px;
+  padding: 8px 12px;
+}
+.transfer-thumbnail {
+  border-radius: 6px;
+}
+.transfer-caption {
+  font-size: smaller;
+}
+progressbar.transfer-bar > trough,
+progressbar.transfer-bar > trough > progress {
+  min-height: 4px;
+}
+progressbar.status-bar > trough,
+progressbar.status-bar > trough > progress {
+  min-height: 8px;
+}
+.caption-text {
+  font-size: smaller;
+}
+
+button.qr-tile {
+  padding: 8px;
+  border-radius: 9px;
+  background: white;
+  box-shadow: inset 0 0 0 1px rgb(0 0 6 / 10%);
+}
+
 .review-target {
   border-radius: 12px;
 }
 .review-highlight {
-  outline: 2px solid @accent_color;
+  outline: 2px solid var(--accent-color);
   outline-offset: -2px;
 }
 .device-decision.review-highlight {
   padding: 12px;
-  background: alpha(@accent_bg_color, 0.08);
+  background: color-mix(in srgb, var(--accent-bg-color) 8%, transparent);
 }
 
 .device-transfer-header {
   background: transparent;
 }
 
-.requests-card {
-  padding: 8px 8px 8px 12px;
-}
-.count-badge {
-  min-width: 12px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: @accent_bg_color;
-  color: @accent_fg_color;
-  font-size: smaller;
-  font-weight: bold;
-}
-
-.transfer-tile {
-  border-radius: 14px;
-  background: alpha(@accent_bg_color, 0.15);
-  color: @accent_color;
-}
-.transfer-tile.success {
-  background: alpha(@success_bg_color, 0.15);
-  color: @success_color;
-}
-.transfer-tile.error {
-  background: alpha(@error_bg_color, 0.15);
-  color: @error_color;
-}
-.transfer-tile.dim-label {
-  background: alpha(currentColor, 0.08);
-}
-.progress-card {
-  padding: 12px;
-}
-banner.failure-banner > revealer > widget {
-  background-color: @error_bg_color;
-  color: @error_fg_color;
-}
-.status-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: alpha(currentColor, 0.1);
-  font-size: smaller;
-  font-weight: bold;
-}
-.pending-request {
-  background: alpha(@accent_bg_color, 0.06);
-}
 .drop-zone {
   margin: 12px;
   border-radius: 12px;
-  border: 2px dashed @accent_bg_color;
-  background: alpha(@accent_bg_color, 0.08);
+  box-shadow: inset 0 0 0 2px var(--accent-bg-color);
+  background: color-mix(in srgb, var(--accent-bg-color) 6%, transparent);
+}
+.drop-zone image {
+  color: var(--accent-color);
 }
 .device-avatar {
   border-radius: 999px;
-  background: alpha(currentColor, 0.1);
-}
-.approval-identity {
-  padding: 8px;
-  border-radius: 8px;
-  background: alpha(currentColor, 0.06);
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }

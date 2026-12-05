@@ -219,3 +219,70 @@ fn rate_tracks_elapsed_time_and_resets_on_phase_change_or_byte_rewind() {
     assert_eq!(rate.update(3000, Some(&p)), None);
     assert_eq!(rate.update(4000, None), None);
 }
+
+#[test]
+fn receivers_progress_sums_only_receivers_that_are_sending() {
+    let events = vec![
+        event(
+            4,
+            "transfer",
+            "progress",
+            json!({"endpoint_id":"receiver-b","connection_id":2,"request_id":1,"end_offset":20}),
+        ),
+        event(
+            3,
+            "transfer",
+            "progress",
+            json!({"endpoint_id":"receiver-a","connection_id":1,"request_id":1,"end_offset":60}),
+        ),
+        event(
+            2,
+            "transfer",
+            "started",
+            json!({"endpoint_id":"receiver-b","connection_id":2,"request_id":1,"size":100}),
+        ),
+        event(
+            1,
+            "transfer",
+            "started",
+            json!({"endpoint_id":"receiver-a","connection_id":1,"request_id":1,"size":100}),
+        ),
+    ];
+    let mut pending = request("receiver-c");
+    pending.status = "pending".into();
+    let mut other = request("receiver-a");
+    other.transfer_id = 8;
+    let requests: Vec<InvitationReceiver> =
+        [request("receiver-a"), request("receiver-b"), pending, other]
+            .into_iter()
+            .map(Into::into)
+            .collect();
+    let transfer: InvitationTransfer = StoredTransfer {
+        local_id: "send:7".into(),
+        transfer_id: 7,
+        peer_id: None,
+        direction: "send".into(),
+        status: "sharing".into(),
+        transfer_name: None,
+        content_hash: None,
+        ticket: None,
+        file_count: 1,
+        total_size: 100,
+        access_mode: TransferAccessMode::ApprovalRequired,
+        created_at: 0,
+        updated_at: 0,
+    }
+    .into();
+    assert_eq!(
+        for_receivers(&events, &requests, &transfer),
+        Some((
+            2,
+            Progress {
+                label: "progress_sending",
+                bytes: Some(80),
+                total: Some(200)
+            }
+        ))
+    );
+    assert_eq!(for_receivers(&[], &requests, &transfer), None);
+}

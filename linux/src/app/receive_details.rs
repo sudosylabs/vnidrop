@@ -4,27 +4,26 @@ use adw::prelude::*;
 use gtk::{gio, glib};
 use vnidrop_gnome::{
     presentation::{InvitationStatus, InvitationTransfer},
-    progress,
-    receiving::{self, Step},
+    progress, receiving,
     session::Snapshot,
 };
 
 use super::{
     i18n::{format, text},
-    widgets::ProgressView,
+    widgets::{Idle, ProgressView},
     App,
 };
 
-fn receive_status(status: InvitationStatus) -> (&'static str, &'static str, &'static str) {
+fn receive_status(status: InvitationStatus) -> &'static str {
     match status {
-        InvitationStatus::Done => ("✓", "status_received", "success"),
-        InvitationStatus::Failed => ("✕", "status_failed", "error"),
-        InvitationStatus::Cancelled => ("■", "status_cancelled", "dim-label"),
-        InvitationStatus::Stopped => ("■", "status_stopped", "dim-label"),
+        InvitationStatus::Done => "status_received",
+        InvitationStatus::Failed => "status_failed",
+        InvitationStatus::Cancelled => "status_cancelled",
+        InvitationStatus::Stopped => "status_stopped",
         InvitationStatus::Importing
         | InvitationStatus::Sharing
         | InvitationStatus::Receiving
-        | InvitationStatus::Unknown => ("↓", "status_receiving", "accent"),
+        | InvitationStatus::Unknown => "status_receiving",
     }
 }
 
@@ -124,125 +123,65 @@ impl App {
                 ("second", &glib::format_size(transfer.total_size)),
             ],
         );
-        let status = receive_status(transfer.lifecycle);
-        let icon = match transfer.lifecycle {
-            InvitationStatus::Done => "emblem-ok-symbolic",
-            InvitationStatus::Failed => "dialog-error-symbolic",
-            InvitationStatus::Cancelled | InvitationStatus::Stopped => {
-                "media-playback-stop-symbolic"
-            }
-            _ => "go-down-symbolic",
-        };
-        self.append_header(transfer, icon, &summary, status);
-
         let live = progress::for_transfer(&snapshot.events, transfer);
-        let card = gtk::Box::new(gtk::Orientation::Vertical, 0);
-        card.add_css_class("card");
-        card.add_css_class("progress-card");
-        let view = ProgressView::new();
-        view.update(live.as_ref());
-        card.append(&view.root);
-        if transfer.lifecycle == InvitationStatus::Done {
-            let finished = gtk::Label::builder()
-                .label(format(
-                    "transfer_finished_in",
-                    &[(
-                        "duration",
-                        &receiving::duration(transfer.updated_at - transfer.created_at),
-                    )],
-                ))
-                .xalign(0.0)
-                .build();
-            finished.add_css_class("dim-label");
-            card.append(&finished);
-        }
-        if transfer.lifecycle != InvitationStatus::Done {
-            view.root
-                .bind_property("visible", &card, "visible")
-                .sync_create()
-                .build();
-        }
-        self.details.append(&card);
-        self.detail_progress.replace(Some(view));
-
-        let steps = adw::PreferencesGroup::builder()
-            .title(text("linux_progress"))
-            .build();
         let fraction = live.as_ref().and_then(progress::Progress::fraction);
-        let label = live.as_ref().map(|p| p.label);
-        for (key, step) in receiving::STEPS
-            .iter()
-            .zip(receiving::steps(transfer.lifecycle, label))
-        {
-            let percent = fraction.map(|f| ((f * 100.0).floor() as u32).to_string());
-            let (icon, style, value) = match step {
-                Step::Done => ("emblem-ok-symbolic", "success", text("common_done")),
-                Step::Current => (
-                    "media-record-symbolic",
-                    "accent",
-                    percent
-                        .filter(|_| *key == "progress_downloading")
-                        .map(|percent| format("format_percent", &[("percent", &percent)]))
-                        .unwrap_or_default(),
-                ),
-                Step::Failed => (
-                    "dialog-error-symbolic",
-                    "error",
-                    percent
-                        .map(|percent| format("transfer_stopped_at", &[("percent", &percent)]))
-                        .unwrap_or_else(|| text(receive_status(transfer.lifecycle).1)),
-                ),
-                Step::Pending => ("radio-symbolic", "dim-label", String::new()),
-            };
-            let row = adw::ActionRow::builder().title(text(key)).build();
-            let image = gtk::Image::from_icon_name(icon);
-            image.add_css_class(style);
-            row.add_prefix(&image);
-            if !value.is_empty() {
-                let value = gtk::Label::new(Some(&value));
-                value.add_css_class("dim-label");
-                if step == Step::Failed {
-                    value.add_css_class("error");
+        let hint = match transfer.lifecycle {
+            InvitationStatus::Done => format(
+                "transfer_finished_in",
+                &[(
+                    "duration",
+                    &receiving::duration(transfer.updated_at - transfer.created_at),
+                )],
+            ),
+            InvitationStatus::Failed | InvitationStatus::Cancelled => {
+                match fraction.map(|f| ((f * 100.0).floor() as u32).to_string()) {
+                    Some(percent) => format(
+                        "format_separated_pair",
+                        &[
+                            (
+                                "first",
+                                &format("transfer_stopped_at", &[("percent", &percent)]),
+                            ),
+                            ("second", &text("linux_files_kept")),
+                        ],
+                    ),
+                    None => text("linux_files_kept"),
                 }
-                row.add_suffix(&value);
             }
-            steps.add(&row);
-        }
-        self.details.append(&steps);
-
-        if let Some(folder) = self.receive_folder(transfer, snapshot) {
-            let destination = adw::PreferencesGroup::builder()
-                .title(text("linux_destination"))
-                .build();
+            _ => String::new(),
+        };
+        let view = ProgressView::headline(Idle {
+            heading: text(receive_status(transfer.lifecycle)),
+            detail: summary,
+            hint,
+        });
+        view.update(live.as_ref());
+        let folder = self.receive_folder(transfer, snapshot);
+        if let (Some(line), Some(folder), InvitationStatus::Done) =
+            (view.line(), folder.clone(), transfer.lifecycle)
+        {
             let open = gtk::Button::builder()
                 .label(text("linux_open_folder"))
                 .valign(gtk::Align::Center)
-                .sensitive(transfer.lifecycle == InvitationStatus::Done)
                 .build();
-            let row = adw::ActionRow::builder()
-                .title(glib::markup_escape_text(&folder.display().to_string()))
-                .subtitle(text("linux_destination_hint"))
-                .build();
-            row.add_prefix(&gtk::Image::from_icon_name("folder-symbolic"));
-            row.add_suffix(&open);
+            open.add_css_class("suggested-action");
             let weak = Rc::downgrade(self);
             open.connect_clicked(move |_| {
                 if let Some(app) = weak.upgrade() {
                     app.open_folder(folder.clone());
                 }
             });
-            destination.add(&row);
-            self.details.append(&destination);
+            line.append(&open);
         }
+        self.details.append(&view.root);
+        self.detail_progress.replace(Some(view));
         let artifacts = snapshot
             .artifacts
             .iter()
             .filter(|artifact| artifact.transfer_local_id == transfer.local_id)
             .collect::<Vec<_>>();
         if !artifacts.is_empty() {
-            let files = adw::PreferencesGroup::builder()
-                .title(text("storage_received_files"))
-                .build();
+            let files = super::send_details::boxed_list();
             for artifact in artifacts {
                 let row = adw::ActionRow::builder()
                     .title(glib::markup_escape_text(&artifact.relative_path))
@@ -293,11 +232,33 @@ impl App {
                         }
                     });
                 });
-                files.add(&row);
+                files.append(&row);
             }
-            self.details.append(&files);
+            self.details
+                .append(&super::send_details::group(Some("metadata_files"), &files));
         }
-        self.append_activity(transfer);
+        if let Some(folder) = folder {
+            let row = adw::ActionRow::builder()
+                .title(text("linux_save_to"))
+                .subtitle(glib::markup_escape_text(&folder.display().to_string()))
+                .build();
+            let open = gtk::Button::builder()
+                .icon_name("folder-open-symbolic")
+                .tooltip_text(text("linux_open_folder"))
+                .valign(gtk::Align::Center)
+                .build();
+            open.add_css_class("flat");
+            let weak = Rc::downgrade(self);
+            open.connect_clicked(move |_| {
+                if let Some(app) = weak.upgrade() {
+                    app.open_folder(folder.clone());
+                }
+            });
+            row.add_suffix(&open);
+            let list = super::send_details::boxed_list();
+            list.append(&row);
+            self.details.append(&list);
+        }
         self.append_transfer_action(transfer);
     }
 }

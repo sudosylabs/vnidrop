@@ -41,12 +41,10 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
         card.has_css_class("review-highlight"),
         "Review must ring the receiver container"
     );
-    let next = card.prev_sibling().expect("second receiver card");
-    let bounds = card.compute_bounds(&next.parent().unwrap()).unwrap();
-    let next_bounds = next.compute_bounds(&next.parent().unwrap()).unwrap();
     assert!(
-        (next_bounds.y() - bounds.y()).abs() >= bounds.height() + 8.0,
-        "Receiver cards must have visible separation"
+        card.parent()
+            .is_some_and(|list| list.has_css_class("boxed-list")),
+        "Receivers share one boxed list"
     );
     let scroll = card.ancestor(gtk::ScrolledWindow::static_type()).unwrap();
     let bounds = card.compute_bounds(&scroll).unwrap();
@@ -108,12 +106,24 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     assert_review_visible(app, &allow);
     capture(&app.window, "devices-page-wide");
     assert!(
-        action_row(&view.details, &vnidrop_gnome::devices::grouped_id(peer)).is_some(),
+        action_row(
+            &view.device_details,
+            &vnidrop_gnome::devices::grouped_id(peer)
+        )
+        .is_some(),
         "the device page shows its grouped identity"
     );
-    assert!(button(&view.details, &|b| b.label().as_deref()
+    assert!(button(&view.device_details, &|b| b.label().as_deref()
         == Some(&text("button_copy")))
     .is_some());
+    assert_eq!(
+        app.content_nav
+            .visible_page()
+            .and_then(|page| page.tag())
+            .as_deref(),
+        Some("detail"),
+        "a device opens on the pushed page"
+    );
     assert_eq!(
         app.object::<adw::WindowTitle>("detail_title").title(),
         text("saved_devices_unnamed")
@@ -121,16 +131,23 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     view.show_overview(app, false);
     render_window(&app.window);
     assert!(view.selected.borrow().is_none());
-    let review = app
-        .sidebar_entries
-        .borrow()
-        .iter()
-        .find(|(_, entry)| matches!(entry, super::super::sidebar::Entry::ReviewDevices))
-        .map(|(item, _)| item.index())
-        .expect("Devices to review in the sidebar");
-    assert_eq!(app.sidebar.selected(), review);
+    assert_eq!(app.sidebar.selected(), super::super::sidebar::DEVICES);
+    assert_eq!(
+        app.content_nav
+            .visible_page()
+            .and_then(|page| page.tag())
+            .as_deref(),
+        Some("home"),
+        "the overview pops the device page"
+    );
+    assert_eq!(
+        app.object::<gtk::Stack>("home_stack")
+            .visible_child_name()
+            .as_deref(),
+        Some("devices")
+    );
     let allow = button(&view.details, &|b| {
-        b.label().as_deref() == Some(&text("pairing_allow_confirm"))
+        b.label().as_deref() == Some(&text("pairing_accept"))
     })
     .expect("overview offers inline decisions");
     assert!(allow.has_css_class("suggested-action"));
@@ -226,41 +243,35 @@ pub(super) fn empty_shell_and_shortcuts(app: &Rc<App>) {
             .as_deref(),
         Some("main")
     );
-    assert_eq!(app.sidebar.items().n_items(), 0);
+    assert_eq!(app.sidebar.items().n_items(), 2);
+    assert_eq!(app.sidebar.selected(), super::super::sidebar::TRANSFERS);
+    let home = app.object::<gtk::Stack>("home_stack");
+    assert_eq!(home.visible_child_name().as_deref(), Some("empty"));
     assert!(app.object::<adw::StatusPage>("empty").is_mapped());
-    let placeholder = app
-        .details
-        .first_child()
-        .and_downcast::<adw::StatusPage>()
-        .unwrap();
-    assert_eq!(placeholder.title(), text("linux_drop_title"));
-    assert!(!app.object::<gtk::Revealer>("requests").reveals_child());
+    assert!(!app.object::<adw::Banner>("requests").is_revealed());
+    capture(&app.window, "transfers-empty");
+    // The drop page replaces the list; it is never drawn over it.
+    app.set_dropping(true);
+    render_window(&app.window);
+    assert_eq!(home.visible_child_name().as_deref(), Some("drop"));
+    assert!(app.object::<adw::StatusPage>("drop_zone").is_mapped());
+    assert!(!app.object::<adw::StatusPage>("empty").is_mapped());
+    capture(&app.window, "transfers-drop");
+    app.set_dropping(false);
+    render_window(&app.window);
+    assert_eq!(home.visible_child_name().as_deref(), Some("empty"));
+    assert!(!app.object::<adw::StatusPage>("drop_zone").is_mapped());
     let menu = app.object::<gtk::MenuButton>("menu").menu_model().unwrap();
     let actions: Vec<_> = (0..menu.n_items())
-        .flat_map(|section| {
-            let items = menu.item_link(section, gio::MENU_LINK_SECTION).unwrap();
-            (0..items.n_items())
-                .map(|i| {
-                    items
-                        .item_attribute_value(i, gio::MENU_ATTRIBUTE_ACTION, None)
-                        .and_then(|v| v.get::<String>())
-                        .unwrap()
-                })
-                .collect::<Vec<_>>()
+        .map(|i| {
+            menu.item_attribute_value(i, gio::MENU_ATTRIBUTE_ACTION, None)
+                .and_then(|v| v.get::<String>())
+                .unwrap()
         })
         .collect();
     assert_eq!(
         actions,
-        [
-            "app.send",
-            "app.send-folder",
-            "app.open",
-            "app.preferences",
-            "app.bug-report",
-            "app.keyboard-shortcuts",
-            "app.about",
-            "app.quit"
-        ]
+        ["app.preferences", "app.keyboard-shortcuts", "app.about"]
     );
     assert_eq!(
         app.application
@@ -283,37 +294,42 @@ pub(super) fn empty_shell_and_shortcuts(app: &Rc<App>) {
 
 pub(super) fn sidebar_lists_active_transfer(app: &Rc<App>, transfer_id: u64) {
     let key = (transfer_id, "send".to_string());
-    let section = app.sidebar.section(0).unwrap();
-    assert_eq!(
-        section.title().as_deref(),
-        Some(text("transfers_section_active").as_str())
-    );
-    let item = app
+    let heading = app
+        .transfer_list
+        .first_child()
+        .and_downcast::<gtk::Label>()
+        .unwrap();
+    assert_eq!(heading.label(), text("linux_section_in_progress"));
+    let row = app
         .rows
         .borrow()
         .iter()
         .find(|row| row.key == key)
-        .map(|row| row.item.clone())
+        .map(|row| (row.row.clone(), row.title.label()))
         .unwrap();
-    assert_eq!(item.section().as_ref(), Some(&section));
-    assert_eq!(item.title().as_deref(), Some("Research notes"));
-    assert!(!item.is_drag_motion_activate());
+    assert_eq!(row.1, "Research notes");
+    assert!(row
+        .0
+        .parent()
+        .is_some_and(|list| list.has_css_class("boxed-list")));
     app.render();
-    assert_eq!(app.sidebar.selected_item().as_ref(), Some(&item));
-    app.selected.replace(None);
-    app.render_details();
-    app.sync_sidebar_selection();
-    assert_eq!(app.sidebar.selected(), gtk::INVALID_LIST_POSITION);
-    app.sidebar
-        .emit_by_name::<()>("activated", &[&item.index()]);
-    assert_eq!(app.selected.borrow().as_ref(), Some(&key));
-    assert_ne!(
-        app.details
-            .first_child()
-            .and_downcast::<adw::StatusPage>()
-            .map(|page| page.title()),
-        Some(text("linux_select_transfer").into())
+    assert_eq!(app.sidebar.selected(), super::super::sidebar::TRANSFERS);
+    let page = || {
+        app.content_nav
+            .visible_page()
+            .and_then(|page| page.tag())
+            .map(String::from)
+    };
+    assert_eq!(page().as_deref(), Some("detail"));
+    app.content_nav.pop();
+    assert_eq!(
+        app.selected.borrow().as_ref(),
+        None,
+        "Back clears the selection"
     );
-    app.sync_sidebar_selection();
-    assert_eq!(app.sidebar.selected_item().as_ref(), Some(&item));
+    assert_eq!(page().as_deref(), Some("home"));
+    capture(&app.window, "transfers-list-wide");
+    row.0.activate();
+    assert_eq!(app.selected.borrow().as_ref(), Some(&key));
+    assert_eq!(page().as_deref(), Some("detail"));
 }

@@ -26,11 +26,9 @@ public static class Strings
         while (size >= 1024 && unit < SizeUnitKeys.Length - 1) { size /= 1024; unit++; }
         return $"{size.ToString(unit == 0 ? "N0" : "N1", CultureInfo.CurrentCulture)} {Get(SizeUnitKeys[unit])}";
     }
-    public static string FileSummary(ulong count, ulong bytes)
-    {
-        var category = Core.FileCountPlural.Category(count, CultureInfo.CurrentUICulture.Name);
-        return Format("transfer_file_count_" + category, ("count", count)) + " · " + Size(bytes);
-    }
+    public static string Plural(string key, ulong count) =>
+        Format(key + "_" + Core.FileCountPlural.Category(count, CultureInfo.CurrentUICulture.Name), ("count", count));
+    public static string FileSummary(ulong count, ulong bytes) => Plural("transfer_file_count", count) + " · " + Size(bytes);
     public static string Error(Exception error) => Get(error switch
     {
         VnidropException.DestinationExists => "error_destination_exists",

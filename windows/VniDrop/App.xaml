@@ -44,6 +44,16 @@
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
+      <!-- Brand ramp for the Fluent accent roles. Light fills use Dark1 and dark fills use Light2,
+           both of which keep 4.5:1 text contrast; High Contrast ignores these and uses system colours. -->
+      <Color x:Key="SystemAccentColorDark3">#FF4A1590</Color>
+      <Color x:Key="SystemAccentColorDark2">#FF6623BE</Color>
+      <Color x:Key="SystemAccentColorDark1">#FF7A33D6</Color>
+      <Color x:Key="SystemAccentColor">#FF8B45E8</Color>
+      <Color x:Key="SystemAccentColorLight1">#FFA970F0</Color>
+      <Color x:Key="SystemAccentColorLight2">#FFC9A6FF</Color>
+      <Color x:Key="SystemAccentColorLight3">#FFDFC9FF</Color>
+
       <SolidColorBrush x:Key="TitleBarBackButtonBackgroundDisabled" Color="Transparent" />
 
       <!-- WinUI 1.8's pane-toggle disabled template targets a nonexistent AnimatedIcon.Background. -->
@@ -59,12 +69,12 @@
         <Setter Property="Margin" Value="2" />
       </Style>
 
-      <Thickness x:Key="VniDropPagePadding">32,24,32,32</Thickness>
+      <Thickness x:Key="VniDropPagePadding">36,28,36,24</Thickness>
       <Thickness x:Key="VniDropPagePaddingMedium">24,20,24,24</Thickness>
       <Thickness x:Key="VniDropPagePaddingCompact">16,16,16,20</Thickness>
       <Thickness x:Key="VniDropRowPadding">16,12</Thickness>
-      <CornerRadius x:Key="VniDropControlCornerRadius">8</CornerRadius>
-      <CornerRadius x:Key="VniDropCardCornerRadius">10</CornerRadius>
+      <CornerRadius x:Key="VniDropControlCornerRadius">4</CornerRadius>
+      <CornerRadius x:Key="VniDropCardCornerRadius">8</CornerRadius>
       <CornerRadius x:Key="VniDropBadgeCornerRadius">6</CornerRadius>
       <x:Double x:Key="VniDropPageMaxWidth">1120</x:Double>
       <x:Double x:Key="VniDropReadingMaxWidth">760</x:Double>
@@ -73,8 +83,8 @@
       <Style x:Key="VniDropPageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
         <Setter Property="TextWrapping" Value="Wrap" />
       </Style>
-      <Style x:Key="VniDropSectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
-        <Setter Property="Margin" Value="0,12,0,2" />
+      <Style x:Key="VniDropSectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+        <Setter Property="Margin" Value="0,16,0,4" />
         <Setter Property="TextWrapping" Value="Wrap" />
       </Style>
       <Style x:Key="VniDropSecondaryTextStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
@@ -93,17 +103,17 @@
         <Setter Property="CornerRadius" Value="{StaticResource VniDropCardCornerRadius}" />
       </Style>
       <Style x:Key="VniDropPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
-        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="MinHeight" Value="32" />
         <Setter Property="MinWidth" Value="96" />
-        <Setter Property="Padding" Value="16,7" />
+        <Setter Property="Padding" Value="12,5,12,6" />
         <Setter Property="CornerRadius" Value="{StaticResource VniDropControlCornerRadius}" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
       </Style>
       <Style x:Key="VniDropSecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="MinHeight" Value="32" />
         <Setter Property="MinWidth" Value="88" />
-        <Setter Property="Padding" Value="16,7" />
+        <Setter Property="Padding" Value="12,5,12,6" />
         <Setter Property="CornerRadius" Value="{StaticResource VniDropControlCornerRadius}" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -173,9 +183,9 @@
         <Setter Property="Background" Value="{ThemeResource VniDropCriticalFillBrush}" />
         <Setter Property="BorderBrush" Value="{ThemeResource VniDropCriticalFillBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="MinHeight" Value="32" />
         <Setter Property="MinWidth" Value="96" />
-        <Setter Property="Padding" Value="16,7" />
+        <Setter Property="Padding" Value="12,5,12,6" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />

@@ -15,7 +15,7 @@ public sealed partial class TransfersPage : Page
 {
     public AppViewModel Model => App.Window.Model;
     public ObservableCollection<TransferItem> Items => receive ? Model.Incoming : Model.Outgoing;
-    public string Heading => Strings.Get(receive ? "receive_title" : "send_title");
+    public string Heading => Strings.Get(receive ? "receive_title" : "linux_transfers");
     public string ListHeading => Strings.Get(receive ? "receive_history_title" : "send_transfers_title");
     public string PrimaryLabel => Strings.Get(receive ? "button_receive_files" : "button_create_new_transfer");
     public string EmptyTitle => Strings.Get(receive ? "receive_empty_title" : "send_empty_title");

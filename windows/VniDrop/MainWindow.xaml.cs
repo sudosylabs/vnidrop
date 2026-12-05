@@ -173,6 +173,9 @@ public sealed partial class MainWindow : Window
         else NavigateRoot(typeof(TransfersPage), receive);
     }
 
+    private void ShowActiveTransfers(object sender, RoutedEventArgs e) =>
+        ShowTransfers(!Model.Outgoing.Any(item => item.CanStop) && Model.Incoming.Any(item => item.CanStop));
+
     public void ShowTransferDetails(TransferItem item) => NavigateTo(typeof(TransferDetailsPage), item);
 
     public void ShowDevices()

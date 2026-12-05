@@ -117,7 +117,7 @@ function Assert-HeaderAlignment {
         throw "Page title and description must share a left edge without overlap: title=$title subtitle=$subtitle"
     }
 }
-function Assert-ShellLayout([bool]$Expanded) {
+function Assert-ShellLayout([ValidateSet('Expanded', 'Compact', 'Minimal')][string]$Mode) {
     $titleBar = (Control 'AppTitleBar').Current.BoundingRectangle
     $back = (Control 'PART_BackButton').Current.BoundingRectangle
     $heading = (Control 'TitleText').Current.BoundingRectangle
@@ -137,8 +137,9 @@ function Assert-ShellLayout([bool]$Expanded) {
     $toggleVisible = $toggle -and !$toggle.Current.IsOffscreen -and !$toggle.Current.BoundingRectangle.IsEmpty
     $device = Control 'NavDevices'
     $deviceVisible = $device -and !$device.Current.IsOffscreen -and !$device.Current.BoundingRectangle.IsEmpty
-    if ($toggleVisible -eq $Expanded -or $deviceVisible -ne $Expanded) {
-        throw "Expected expanded sidebar=$Expanded, got toggle=$toggleVisible and devices=$deviceVisible"
+    # Compact keeps the icon rail visible; Minimal hides it behind the title-bar toggle.
+    if ($toggleVisible -eq ($Mode -eq 'Expanded') -or $deviceVisible -ne ($Mode -ne 'Minimal')) {
+        throw "Expected $Mode sidebar, got toggle=$toggleVisible and devices=$deviceVisible"
     }
     if ($toggleVisible) {
         $bounds = $toggle.Current.BoundingRectangle
@@ -159,7 +160,7 @@ try {
     Wait-Until { $navigation = Control 'Navigation'; $navigation -and $navigation.Current.IsEnabled } 'Core startup failed: navigation never became available.'
     $scale = [VniDropSmokeInput]::GetDpiForWindow($appProcess.MainWindowHandle) / 96.0
     [VniDropSmokeInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int](1200 * $scale), [int](760 * $scale), 0x0040) | Out-Null
-    Wait-Until { try { Assert-ShellLayout $true; return $true } catch { return $false } } 'Expanded shell layout failed.'
+    Wait-Until { try { Assert-ShellLayout 'Expanded'; return $true } catch { return $false } } 'Expanded shell layout failed.'
     if ((Control 'PART_BackButton').Current.IsEnabled) { throw 'Back must be disabled at a navigation root.' }
     foreach ($id in @('NavSend', 'NavReceive', 'NavDevices')) {
         $control = Control $id
@@ -179,7 +180,8 @@ try {
         [VniDropSmokeInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int]($width * $scale), [int](760 * $scale), 0x0040) | Out-Null
         Wait-Until { $bounds = $script:root.Current.BoundingRectangle; [Math]::Abs($bounds.Width - $width * $scale) -lt 20 } 'Window did not resize.'
         Wait-Until { try { Assert-ShortValueInline 'PreferencesRow'; return $true } catch { return $false } } "Short value wrapped below its label at $width effective pixels."
-        Wait-Until { try { Assert-ShellLayout ($width -ge 1000); return $true } catch { return $false } } "Shell did not adapt at $width effective pixels."
+        $mode = if ($width -ge 1008) { 'Expanded' } elseif ($width -ge 641) { 'Compact' } else { 'Minimal' }
+        Wait-Until { try { Assert-ShellLayout $mode; return $true } catch { return $false } } "Shell did not adapt to $mode at $width effective pixels."
     }
     Invoke-Control 'PART_PaneToggleButton'
     Wait-Until { $device = Control 'NavDevices'; $device -and !$device.Current.IsOffscreen } 'The title-bar toggle did not open the overlay sidebar.'

@@ -14,6 +14,15 @@ public static class TransferPresentation
         totalSize > 0 && state is TargetedTransferState.Connecting
             or TargetedTransferState.Transferring or TargetedTransferState.Interrupted;
 
+    public static int ActiveCount(IEnumerable<InvitationTransfer> transfers, IEnumerable<TargetedTransfer> targeted) =>
+        transfers.Count(transfer => transfer.Status is InvitationStatus.Importing or InvitationStatus.Sharing or InvitationStatus.Receiving)
+        + targeted.Count(transfer => transfer.state is TargetedTransferState.Preparing
+            or TargetedTransferState.Offering
+            or TargetedTransferState.AwaitingApproval
+            or TargetedTransferState.Approved
+            or TargetedTransferState.Connecting
+            or TargetedTransferState.Transferring);
+
     public static ulong[] DeletableHistoryIds(IEnumerable<InvitationTransfer> transfers) => transfers
         .Where(transfer => transfer.Status is InvitationStatus.Done or InvitationStatus.Cancelled or InvitationStatus.Stopped or InvitationStatus.Failed)
         .Select(transfer => transfer.Value.transferId)

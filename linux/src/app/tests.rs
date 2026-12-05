@@ -252,13 +252,12 @@ fn blocked_relay_apply_keeps_the_preferences_draft_open() {
     app.busy.set(1);
     app.show_preferences();
     let dialog = app.window.visible_dialog().unwrap();
-    let mode =
-        settings_ui_tests::combo(dialog.upcast_ref(), &text("linux_network_policy")).unwrap();
-    mode.set_selected(1);
+    let mode = settings_ui_tests::relay(&dialog, "relay_mode_local_only");
+    mode.set_active(true);
 
     activate_button(&dialog, "relay_apply");
     assert_eq!(app.window.visible_dialog(), Some(dialog.clone()));
-    assert_eq!(mode.selected(), 1);
+    assert!(mode.is_active());
     assert!(!app.reconfiguring.get());
     assert_eq!(
         app.preferences.borrow().network.mode,
@@ -679,6 +678,26 @@ fn native_draft_approval_receive_and_shutdown() {
         button.tooltip_text().as_deref() == Some(&text("button_approve"))
     })
     .unwrap();
+    let alert = app
+        .window
+        .visible_dialog()
+        .and_downcast::<adw::AlertDialog>()
+        .expect("Review asks about the oldest request");
+    assert_eq!(
+        alert.heading().as_deref(),
+        Some(
+            text("linux_approve_device_title")
+                .replace("{device}", "Receiver")
+                .as_str()
+        )
+    );
+    assert_eq!(alert.default_response().as_deref(), Some("approve"));
+    assert_eq!(alert.close_response(), "close");
+    capture(&app.window, "approval-alert");
+    alert.close();
+    until("dismissal leaves the request pending", || {
+        app.window.visible_dialog().is_none() && approve.has_focus()
+    });
     render_window(&app.window);
     let scroll = approve
         .ancestor(gtk::ScrolledWindow::static_type())
@@ -699,7 +718,9 @@ fn native_draft_approval_receive_and_shutdown() {
         container = widget.parent();
     }
     assert!(highlighted, "Review must ring the receiver container");
-    approve.emit_clicked();
+    app.present_approval();
+    let alert = app.window.visible_dialog().unwrap();
+    activate_button(&alert, "button_approve");
     let received = RefCell::new(None);
     until("receiver completion", || {
         if let Ok(result) = completion.try_recv() {

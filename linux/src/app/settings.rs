@@ -1,6 +1,6 @@
 use super::{
     dialogs::{self, fact},
-    i18n::text,
+    i18n::{format, text},
     widgets::icon_button,
     App,
 };
@@ -9,7 +9,7 @@ use gtk::{gio, glib};
 use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 use vnidrop::{CoreRelayMode as Mode, CoreStorageUsage};
 use vnidrop_gnome::reconfiguration::Maintenance;
-use vnidrop_gnome::{preferences::Preferences, session::Session};
+use vnidrop_gnome::{preferences::Preferences, presentation, session::Session};
 
 impl App {
     pub(super) fn attach_session(self: &Rc<Self>, session: Arc<Session>) {
@@ -159,22 +159,61 @@ impl App {
         let dialog = adw::PreferencesDialog::builder()
             .title(text("preferences_title"))
             .build();
-        let page = adw::PreferencesPage::new();
-        let group = adw::PreferencesGroup::new();
-        let preferences = self.preferences.borrow().clone();
-        let username = adw::EntryRow::builder()
-            .title(text("field_username"))
-            .text(&preferences.username)
+        let page = adw::PreferencesPage::builder()
+            .name("general")
+            .title(text("settings_general"))
+            .icon_name("preferences-system-symbolic")
             .build();
-        group.add(&username);
+        let preferences = self.preferences.borrow().clone();
+        let appearance = adw::PreferencesGroup::builder()
+            .title(text("appearance_title"))
+            .build();
+        let theme = adw::ToggleGroup::builder()
+            .valign(gtk::Align::Center)
+            .build();
+        for (name, key) in [
+            ("System", "linux_system"),
+            ("Light", "linux_light"),
+            ("Dark", "linux_dark"),
+        ] {
+            theme.add(adw::Toggle::builder().name(name).label(text(key)).build());
+        }
+        theme.set_active_name(Some(match preferences.theme.as_str() {
+            "Light" => "Light",
+            "Dark" => "Dark",
+            _ => "System",
+        }));
+        let style = adw::ActionRow::builder().title(text("linux_style")).build();
+        style.add_suffix(&theme);
+        appearance.add(&style);
+        let weak = Rc::downgrade(self);
+        theme.connect_active_name_notify(move |group| {
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
+            let theme = match group.active_name().as_deref() {
+                Some("Light") => "Light",
+                Some("Dark") => "Dark",
+                _ => "System",
+            };
+            app.application
+                .style_manager()
+                .set_color_scheme(match theme {
+                    "Light" => adw::ColorScheme::ForceLight,
+                    "Dark" => adw::ColorScheme::ForceDark,
+                    _ => adw::ColorScheme::Default,
+                });
+            app.save_preferences(move |prefs| prefs.theme = theme.into());
+        });
+        page.add(&appearance);
+        let group = adw::PreferencesGroup::new();
         let folder_path = Rc::new(RefCell::new(preferences.receive_directory.clone()));
         let folder = fact(
             "preferences_receive_folder_title",
             &preferences.receive_directory.display().to_string(),
         );
         let choose = gtk::Button::builder()
-            .icon_name("folder-open-symbolic")
-            .tooltip_text(text("linux_choose_destination"))
+            .label(text("button_choose_ellipsis"))
             .valign(gtk::Align::Center)
             .build();
         let reset = gtk::Button::builder()
@@ -182,6 +221,7 @@ impl App {
             .tooltip_text(text("linux_reset_receive_folder"))
             .valign(gtk::Align::Center)
             .build();
+        reset.add_css_class("flat");
         folder.add_suffix(&reset);
         folder.add_suffix(&choose);
         group.add(&folder);
@@ -204,48 +244,30 @@ impl App {
             row.set_subtitle(&glib::markup_escape_text(&folder.display().to_string()));
             path.replace(folder);
         });
-        let themes = gtk::StringList::new(&[
-            &text("linux_system"),
-            &text("linux_light"),
-            &text("linux_dark"),
-        ]);
-        let theme = adw::ComboRow::builder()
-            .title(text("appearance_title"))
-            .use_subtitle(true)
-            .model(&themes)
-            .selected(match preferences.theme.as_str() {
-                "Light" => 1,
-                "Dark" => 2,
-                _ => 0,
-            })
+        let username = adw::EntryRow::builder()
+            .title(text("field_username"))
+            .text(&preferences.username)
             .build();
-        wrap_choices(&theme);
-        let weak = Rc::downgrade(self);
-        theme.connect_selected_notify(move |row| {
-            let Some(app) = weak.upgrade() else {
-                return;
-            };
-            let theme = ["System", "Light", "Dark"][row.selected() as usize];
-            app.application
-                .style_manager()
-                .set_color_scheme(match row.selected() {
-                    1 => adw::ColorScheme::ForceLight,
-                    2 => adw::ColorScheme::ForceDark,
-                    _ => adw::ColorScheme::Default,
-                });
-            app.save_preferences(move |prefs| prefs.theme = theme.into());
-        });
-        group.add(&theme);
+        username.set_tooltip_text(Some(&text("settings_display_name_description")));
+        group.add(&username);
+        page.add(&group);
+        let alerts = adw::PreferencesGroup::builder()
+            .title(text("notifications_title"))
+            .build();
         let notifications = adw::SwitchRow::builder()
-            .title(text("notifications_local_title"))
-            .subtitle(text("notifications_description"))
+            .title(text("linux_notifications_scope"))
+            .subtitle(text("linux_notifications_service"))
             .active(preferences.notifications)
             .build();
-        group.add(&notifications);
+        alerts.add(&notifications);
+        page.add(&alerts);
         let save = icon_button("linux_save_preferences", "document-save-symbolic");
         save.add_css_class("suggested-action");
-        save.set_margin_top(12);
-        group.add(&save);
+        save.add_css_class("pill");
+        save.set_halign(gtk::Align::Center);
+        let actions = adw::PreferencesGroup::new();
+        actions.add(&save);
+        page.add(&actions);
         let (weak, close) = (Rc::downgrade(self), dialog.clone());
         save.connect_clicked(move |button| {
             let Some(app) = weak.upgrade() else {
@@ -285,30 +307,42 @@ impl App {
                 button.set_sensitive(true);
             });
         });
-        page.add(&group);
+        dialog.add(&page);
+
+        let page = adw::PreferencesPage::builder()
+            .name("network")
+            .title(text("network_title"))
+            .icon_name("network-workgroup-symbolic")
+            .build();
         let network = adw::PreferencesGroup::builder()
-            .title(text("linux_network_policy"))
+            .title(text("relay_policy_title"))
             .description(text("relay_apply_restart_description"))
             .build();
-        let modes = gtk::StringList::new(&[
-            &text("relay_mode_automatic"),
-            &text("relay_mode_local_only"),
-            &text("relay_mode_custom"),
-            &text("relay_mode_custom_direct_fallback"),
-        ]);
-        let mode = adw::ComboRow::builder()
-            .title(text("linux_network_policy"))
-            .use_subtitle(true)
-            .model(&modes)
-            .selected(match preferences.network.mode {
-                Mode::Automatic => 0,
-                Mode::LocalOnly => 1,
-                Mode::StrictCustom => 2,
-                Mode::CustomWithDirectFallback => 3,
-            })
+        let mut modes = Vec::new();
+        let mut first: Option<gtk::CheckButton> = None;
+        for (mode, key, description) in RELAY_MODES {
+            let check = gtk::CheckButton::builder()
+                .valign(gtk::Align::Center)
+                .active(preferences.network.mode == mode)
+                .build();
+            match &first {
+                Some(first) => check.set_group(Some(first)),
+                None => first = Some(check.clone()),
+            }
+            let row = adw::ActionRow::builder()
+                .title(text(key))
+                .subtitle(text(description))
+                .activatable_widget(&check)
+                .build();
+            row.add_prefix(&check);
+            network.add(&row);
+            modes.push((mode, check));
+        }
+        page.add(&network);
+        let relays = adw::PreferencesGroup::builder()
+            .title(text("relay_custom_urls_label"))
+            .description(text("relay_custom_urls_help"))
             .build();
-        wrap_choices(&mode);
-        network.add(&mode);
         let urls = gtk::TextView::builder()
             .wrap_mode(gtk::WrapMode::WordChar)
             .top_margin(12)
@@ -331,44 +365,65 @@ impl App {
             .build();
         scroll.add_css_class("card");
         scroll.set_overflow(gtk::Overflow::Hidden);
-        scroll.set_margin_top(12);
-        scroll.set_margin_bottom(8);
         urls.set_accepts_tab(false);
-        network.add(&scroll);
-        let help = gtk::Label::builder()
-            .label(text("relay_custom_urls_help"))
-            .wrap(true)
-            .xalign(0.0)
-            .build();
-        help.add_css_class("dim-label");
-        network.add(&help);
-        let description = gtk::Label::builder().wrap(true).xalign(0.0).build();
+        relays.add(&scroll);
+        page.add(&relays);
+        let modes = Rc::new(modes);
+        let selected = {
+            let modes = modes.clone();
+            move || {
+                modes
+                    .iter()
+                    .find(|(_, check)| check.is_active())
+                    .map(|(mode, _)| *mode)
+                    .unwrap_or(Mode::Automatic)
+            }
+        };
         let update_mode = {
-            let urls = urls.clone();
-            let scroll = scroll.clone();
-            let help = help.clone();
-            let description = description.clone();
-            move |mode: &adw::ComboRow| {
-                urls.set_sensitive(mode.selected() >= 2);
-                scroll.set_visible(mode.selected() >= 2);
-                help.set_visible(mode.selected() >= 2);
-                description.set_label(&text(
-                    [
-                        "relay_mode_automatic_description",
-                        "relay_mode_local_only_description",
-                        "relay_strict_warning",
-                        "relay_mode_custom_direct_fallback_description",
-                    ][mode.selected() as usize],
+            let (relays, selected) = (relays.clone(), selected.clone());
+            move || {
+                relays.set_visible(matches!(
+                    selected(),
+                    Mode::StrictCustom | Mode::CustomWithDirectFallback
                 ));
             }
         };
-        update_mode(&mode);
-        mode.connect_selected_notify(update_mode);
-        description.set_margin_top(12);
-        network.add(&description);
+        update_mode();
+        for (_, check) in modes.iter() {
+            let update_mode = update_mode.clone();
+            check.connect_active_notify(move |_| update_mode());
+        }
         let apply = icon_button("relay_apply", "network-transmit-receive-symbolic");
-        apply.set_margin_top(12);
-        network.add(&apply);
+        apply.add_css_class("suggested-action");
+        apply.add_css_class("pill");
+        apply.set_halign(gtk::Align::Center);
+        let blocked = gtk::Label::builder()
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .margin_top(8)
+            .build();
+        blocked.add_css_class("caption");
+        blocked.add_css_class("dim-label");
+        let active = self
+            .snapshot
+            .borrow()
+            .as_ref()
+            .map(|s| {
+                s.transfers
+                    .iter()
+                    .filter(|t| presentation::is_active(t))
+                    .count()
+            })
+            .unwrap_or(0);
+        blocked.set_label(&format(
+            "relay_apply_blocked_count",
+            &[("count", &active.to_string())],
+        ));
+        blocked.set_visible(active != 0);
+        let apply_group = adw::PreferencesGroup::new();
+        apply_group.add(&apply);
+        apply_group.add(&blocked);
+        page.add(&apply_group);
         let (weak, close) = (Rc::downgrade(self), dialog.clone());
         apply.connect_clicked(move |_| {
             let Some(app) = weak.upgrade() else {
@@ -377,16 +432,7 @@ impl App {
             let mut next = app.preferences.borrow().clone();
             let buffer = urls.buffer();
             let input = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
-            match vnidrop_gnome::settings::network(
-                [
-                    Mode::Automatic,
-                    Mode::LocalOnly,
-                    Mode::StrictCustom,
-                    Mode::CustomWithDirectFallback,
-                ][mode.selected() as usize],
-                &input,
-                &next.network.relay_urls,
-            ) {
+            match vnidrop_gnome::settings::network(selected(), &input, &next.network.relay_urls) {
                 Ok(config) => {
                     next.network = config;
                     app.reconfigure(next, Maintenance::None, Some(close.clone()));
@@ -394,16 +440,30 @@ impl App {
                 Err(key) => close.add_toast(adw::Toast::new(&text(key))),
             }
         });
-        page.add(&network);
+        dialog.add(&page);
+
+        let page = adw::PreferencesPage::builder()
+            .name("storage")
+            .title(text("storage_title"))
+            .icon_name("drive-harddisk-symbolic")
+            .build();
         let storage = adw::PreferencesGroup::builder()
             .title(text("storage_title"))
             .description(text("storage_footer"))
             .build();
         let usage = gtk::Box::new(gtk::Orientation::Vertical, 0);
         storage.add(&usage);
-        let refresh = icon_button("storage_refresh", "view-refresh-symbolic");
-        refresh.set_margin_top(12);
-        storage.add(&refresh);
+        let refresh = gtk::Button::builder()
+            .icon_name("view-refresh-symbolic")
+            .tooltip_text(text("storage_refresh"))
+            .valign(gtk::Align::Center)
+            .build();
+        refresh.add_css_class("flat");
+        storage.set_header_suffix(Some(&refresh));
+        page.add(&storage);
+        let cleanup_group = adw::PreferencesGroup::builder()
+            .title(text("linux_clean_up"))
+            .build();
         let (weak, rows) = (Rc::downgrade(self), usage.clone());
         refresh.connect_clicked(move |_| {
             if let Some(app) = weak.upgrade() {
@@ -411,9 +471,28 @@ impl App {
             }
         });
         self.storage_usage(&usage);
-        let clear = icon_button("storage_clear_transfer_cache", "edit-clear-all-symbolic");
-        clear.set_margin_top(12);
-        storage.add(&clear);
+        let cleanup = gtk::Button::builder()
+            .label(text("linux_clean_up"))
+            .valign(gtk::Align::Center)
+            .build();
+        let row = adw::ActionRow::builder()
+            .title(text("storage_temporary"))
+            .subtitle(text("linux_temporary_cleanup_body"))
+            .build();
+        row.add_suffix(&cleanup);
+        cleanup_group.add(&row);
+        let clear = gtk::Button::builder()
+            .icon_name("user-trash-symbolic")
+            .tooltip_text(text("storage_clear_transfer_cache"))
+            .valign(gtk::Align::Center)
+            .build();
+        clear.add_css_class("destructive-action");
+        let row = adw::ActionRow::builder()
+            .title(text("storage_clear_transfer_cache"))
+            .subtitle(text("storage_transfer_data_description"))
+            .build();
+        row.add_suffix(&clear);
+        cleanup_group.add(&row);
         let (weak, close) = (Rc::downgrade(self), dialog.clone());
         clear.connect_clicked(move |_| {
             let Some(app) = weak.upgrade() else {
@@ -434,9 +513,6 @@ impl App {
                 }
             });
         });
-        let cleanup = icon_button("storage_free_up_space", "edit-clear-symbolic");
-        cleanup.set_margin_top(12);
-        storage.add(&cleanup);
         let (weak, close) = (Rc::downgrade(self), dialog.clone());
         cleanup.connect_clicked(move |_| {
             let Some(app) = weak.upgrade() else {
@@ -457,7 +533,7 @@ impl App {
                 }
             });
         });
-        page.add(&storage);
+        page.add(&cleanup_group);
         dialog.add(&page);
         dialog.present(Some(&self.window));
     }
@@ -501,8 +577,8 @@ impl App {
                     )) => {
                         let group = adw::PreferencesGroup::new();
                         for (key, bytes) in [
-                            ("storage_transfer_data", blob_store_bytes),
                             ("storage_received_files", received),
+                            ("storage_transfer_data", blob_store_bytes),
                             (
                                 "storage_app_data",
                                 database_bytes + logs_bytes + previews_bytes + other_core_bytes,
@@ -518,7 +594,23 @@ impl App {
                                     + temporary.unwrap_or(0),
                             ),
                         ] {
-                            group.add(&fact(key, &glib::format_size(bytes)));
+                            let row = adw::ActionRow::builder().title(text(key)).build();
+                            if let Some(description) = match key {
+                                "storage_received_files" => {
+                                    Some("storage_received_files_description")
+                                }
+                                "storage_transfer_data" => {
+                                    Some("storage_transfer_data_description")
+                                }
+                                _ => None,
+                            } {
+                                row.set_subtitle(&text(description));
+                            }
+                            let size = gtk::Label::new(Some(&glib::format_size(bytes)));
+                            size.add_css_class("dim-label");
+                            size.set_selectable(true);
+                            row.add_suffix(&size);
+                            group.add(&row);
                         }
                         group.add(&fact(
                             "storage_temporary",
@@ -535,28 +627,26 @@ impl App {
     }
 }
 
-fn wrap_choices(row: &adw::ComboRow) {
-    row.set_subtitle_lines(0);
-    let factory = gtk::SignalListItemFactory::new();
-    factory.connect_setup(|_, object| {
-        let item = object.downcast_ref::<gtk::ListItem>().unwrap();
-        let label = gtk::Label::builder()
-            .xalign(0.0)
-            .wrap(true)
-            .wrap_mode(gtk::pango::WrapMode::WordChar)
-            .max_width_chars(28)
-            .margin_top(8)
-            .margin_bottom(8)
-            .build();
-        item.set_child(Some(&label));
-    });
-    factory.connect_bind(|_, object| {
-        let item = object.downcast_ref::<gtk::ListItem>().unwrap();
-        let value = item.item().and_downcast::<gtk::StringObject>().unwrap();
-        item.child()
-            .and_downcast::<gtk::Label>()
-            .unwrap()
-            .set_label(&value.string());
-    });
-    row.set_list_factory(Some(&factory));
-}
+/// Canvas order: the recommended mode first, local-only last.
+const RELAY_MODES: [(Mode, &str, &str); 4] = [
+    (
+        Mode::Automatic,
+        "relay_mode_automatic",
+        "relay_mode_automatic_description",
+    ),
+    (
+        Mode::CustomWithDirectFallback,
+        "relay_mode_custom_direct_fallback",
+        "relay_mode_custom_direct_fallback_description",
+    ),
+    (
+        Mode::StrictCustom,
+        "relay_mode_custom",
+        "relay_strict_warning",
+    ),
+    (
+        Mode::LocalOnly,
+        "relay_mode_local_only",
+        "relay_mode_local_only_description",
+    ),
+];

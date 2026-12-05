@@ -5,7 +5,10 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::glib;
 
-use super::App;
+use super::{
+    i18n::{format, text},
+    App,
+};
 
 impl App {
     pub(super) fn show_transfers(self: &Rc<Self>) {
@@ -98,6 +101,103 @@ impl App {
                 self.focus_review(&button);
             }
         }
+    }
+
+    /// Asks about the reviewed request; dismissing leaves it pending and its inline buttons focused.
+    pub(super) fn present_approval(self: &Rc<Self>) {
+        if self.window.visible_dialog().is_some() {
+            return;
+        }
+        let Some(id) = self.reviewed_request.borrow().clone() else {
+            return;
+        };
+        let Some(approve) = self.review_actions.borrow().get(&id).cloned() else {
+            return;
+        };
+        let Some(refuse) = approve.prev_sibling().and_downcast::<gtk::Button>() else {
+            return;
+        };
+        let (request, position, count) = {
+            let snapshot = self.snapshot.borrow();
+            let Some(snapshot) = snapshot.as_ref() else {
+                return;
+            };
+            let mut pending: Vec<_> = snapshot
+                .requests
+                .iter()
+                .filter(|r| r.delivery == ReceiverStatus::Requested)
+                .collect();
+            pending.sort_by_key(|r| (r.requested_at, &r.id));
+            let Some(position) = pending.iter().position(|r| r.id == id) else {
+                return;
+            };
+            ((*pending[position]).clone(), position + 1, pending.len())
+        };
+        let device = vnidrop_gnome::impact::receiver_name(&request);
+        let alert = adw::AlertDialog::builder()
+            .heading(format("linux_approve_device_title", &[("device", &device)]))
+            .body(format(
+                "linux_approval_body",
+                &[("transferName", &request.transfer_name)],
+            ))
+            .build();
+        let extra = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        let identity = gtk::Label::builder()
+            .label(vnidrop_gnome::devices::grouped_id(
+                &request.remote_endpoint_id,
+            ))
+            .wrap(true)
+            .wrap_mode(gtk::pango::WrapMode::Char)
+            .selectable(true)
+            .build();
+        identity.add_css_class("monospace");
+        identity.add_css_class("dim-label");
+        identity.add_css_class("approval-identity");
+        extra.append(&identity);
+        let scope = if count > 1 {
+            format(
+                "format_separated_pair",
+                &[
+                    (
+                        "first",
+                        &format(
+                            "approval_request_position",
+                            &[
+                                ("position", &position.to_string()),
+                                ("count", &count.to_string()),
+                            ],
+                        ),
+                    ),
+                    ("second", &text("approval_scope_note")),
+                ],
+            )
+        } else {
+            text("approval_scope_note")
+        };
+        let caption = gtk::Label::builder().label(scope).wrap(true).build();
+        caption.add_css_class("caption");
+        caption.add_css_class("dim-label");
+        extra.append(&caption);
+        alert.set_extra_child(Some(&extra));
+        alert.add_responses(&[
+            ("refuse", &text("button_refuse")),
+            ("approve", &text("button_approve")),
+        ]);
+        alert.set_response_appearance("approve", adw::ResponseAppearance::Suggested);
+        alert.set_default_response(Some("approve"));
+        alert.set_close_response("close");
+        let weak = Rc::downgrade(self);
+        alert.connect_response(None, move |_, response| match response {
+            "approve" => approve.emit_clicked(),
+            "refuse" => refuse.emit_clicked(),
+            _ => {
+                if let Some(app) = weak.upgrade() {
+                    app.focus_review(&approve);
+                }
+            }
+        });
+        // Presented synchronously so the Review action leaves the alert visible on return.
+        alert.present(Some(&self.window));
     }
 
     pub(super) fn clear_review_highlight(&self) {

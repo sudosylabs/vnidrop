@@ -32,9 +32,19 @@ pub async fn confirm(
     body: &str,
     action: &str,
 ) -> bool {
+    confirm_text(parent, &text(heading), &text(body), action).await
+}
+
+/// A destructive confirmation whose heading and body are already localized.
+pub async fn confirm_text(
+    parent: &impl IsA<gtk::Widget>,
+    heading: &str,
+    body: &str,
+    action: &str,
+) -> bool {
     let dialog = adw::AlertDialog::builder()
-        .heading(text(heading))
-        .body(text(body))
+        .heading(heading)
+        .body(body)
         .build();
     dialog.add_responses(&[
         ("cancel", &text("button_cancel")),

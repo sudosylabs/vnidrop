@@ -15,6 +15,27 @@ pub(super) fn combo(widget: &gtk::Widget, title: &str) -> Option<adw::ComboRow> 
     }
     None
 }
+pub(super) fn theme(widget: &gtk::Widget) -> Option<adw::ToggleGroup> {
+    if let Some(group) = widget.downcast_ref::<adw::ToggleGroup>() {
+        return Some(group.clone());
+    }
+    let mut child = widget.first_child();
+    while let Some(widget) = child {
+        if let Some(group) = theme(&widget) {
+            return Some(group);
+        }
+        child = widget.next_sibling();
+    }
+    None
+}
+
+pub(super) fn relay(dialog: &adw::Dialog, key: &str) -> gtk::CheckButton {
+    action_row(dialog, &text(key))
+        .and_then(|row| row.activatable_widget())
+        .and_downcast::<gtk::CheckButton>()
+        .unwrap_or_else(|| panic!("relay choice {key}"))
+}
+
 pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
     super::super::previews::verify_preview_cache();
     let application = adw::Application::builder()
@@ -43,18 +64,14 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
     app.show_preferences();
     let dialog = app.window.visible_dialog().unwrap();
     render_window(&app.window);
-    super::widget_tests::assert_visible_choice(
-        &combo(dialog.upcast_ref(), &text("appearance_title")).unwrap(),
-    );
-    super::widget_tests::assert_visible_choice(
-        &combo(dialog.upcast_ref(), &text("linux_network_policy")).unwrap(),
-    );
+    let style = theme(dialog.upcast_ref()).unwrap();
+    assert_eq!(style.n_toggles(), 3);
+    assert_eq!(style.active_name().as_deref(), Some("System"));
+    assert!(relay(&dialog, "relay_mode_local_only").is_active());
     entry(&dialog, &text("field_username"))
         .unwrap()
         .set_text("Native preferences");
-    combo(dialog.upcast_ref(), &text("appearance_title"))
-        .unwrap()
-        .set_selected(2);
+    style.set_active_name(Some("Dark"));
     until("theme persists without Save", || {
         !app.saving_preferences.get() && app.preferences.borrow().theme == "Dark"
     });
@@ -63,9 +80,6 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
         adw::ColorScheme::ForceDark
     );
     render_window(&app.window);
-    super::widget_tests::assert_visible_choice(
-        &combo(dialog.upcast_ref(), &text("appearance_title")).unwrap(),
-    );
     dialog.close();
     until("theme dialog closed", || {
         app.window.visible_dialog().is_none()
@@ -73,10 +87,8 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
     app.show_preferences();
     let dialog = app.window.visible_dialog().unwrap();
     assert_eq!(
-        combo(dialog.upcast_ref(), &text("appearance_title"))
-            .unwrap()
-            .selected(),
-        2
+        theme(dialog.upcast_ref()).unwrap().active_name().as_deref(),
+        Some("Dark")
     );
     entry(&dialog, &text("field_username"))
         .unwrap()
@@ -100,18 +112,12 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
     assert!(downloads.is_dir());
     app.show_preferences();
     let dialog = app.window.visible_dialog().unwrap();
-    let mode = combo(dialog.upcast_ref(), &text("linux_network_policy")).unwrap();
-    for selection in 0..4 {
-        mode.set_selected(selection);
-        render_window(&app.window);
-        super::widget_tests::assert_visible_choice(&mode);
-        assert!(mode.uses_subtitle());
-        assert_eq!(mode.subtitle_lines(), 0);
-        assert!(mode.list_factory().is_some());
-    }
-    capture(&app.window, "preferences-long-selection");
-    mode.emit_by_name::<()>("activate", &[]);
-    capture(&app.window, "preferences-options");
+    dialog
+        .downcast_ref::<adw::PreferencesDialog>()
+        .unwrap()
+        .set_visible_page_name("network");
+    render_window(&app.window);
+    capture(&app.window, "preferences-network");
     fn check_labels(widget: &gtk::Widget, visible: &mut Vec<String>) {
         if let Some(label) = widget.downcast_ref::<gtk::Label>() {
             if label.is_mapped() {
@@ -141,25 +147,18 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
         "relay_mode_local_only",
         "relay_mode_custom",
         "relay_mode_custom_direct_fallback",
+        "relay_mode_custom_direct_fallback_description",
     ] {
         assert!(
             visible.contains(&text(key)),
-            "dropdown option visible: {key}"
+            "network option visible: {key}"
         );
     }
-    fn close_popovers(widget: &gtk::Widget) {
-        if let Some(popover) = widget.downcast_ref::<gtk::Popover>() {
-            popover.popdown();
-        }
-        let mut child = widget.first_child();
-        while let Some(widget) = child {
-            close_popovers(&widget);
-            child = widget.next_sibling();
-        }
-    }
-    close_popovers(mode.upcast_ref());
+    relay(&dialog, "relay_mode_custom").set_active(true);
     render_window(&app.window);
-    mode.set_selected(1);
+    assert!(action_row(&dialog, &text("relay_mode_custom")).is_some());
+    relay(&dialog, "relay_mode_local_only").set_active(true);
+    assert!(!relay(&dialog, "relay_mode_custom").is_active());
     let old_session = app.session.borrow().as_ref().unwrap().clone();
     render_window(&app.window);
     activate_button(&dialog, "relay_apply");
@@ -185,10 +184,11 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
     let old_session = app.session.borrow().as_ref().unwrap().clone();
     app.show_preferences();
     render_window(&app.window);
-    activate_button(
-        &app.window.visible_dialog().unwrap(),
-        "storage_clear_transfer_cache",
-    );
+    button(&app.window.visible_dialog().unwrap(), &|b| {
+        b.tooltip_text().as_deref() == Some(&text("storage_clear_transfer_cache"))
+    })
+    .expect("Clean Up offers clearing the transfer cache")
+    .emit_clicked();
     until("cache confirmation", || {
         app.window
             .visible_dialog()

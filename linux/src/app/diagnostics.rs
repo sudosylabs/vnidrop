@@ -135,7 +135,15 @@ impl App {
         content.append(&error);
         let submit = icon_button("bug_report_submit", "mail-send-symbolic");
         submit.add_css_class("suggested-action");
-        content.append(&submit);
+        submit.set_valign(gtk::Align::Center);
+        let send = adw::ActionRow::builder()
+            .title(text("linux_send_report"))
+            .subtitle(text("linux_report_destination"))
+            .build();
+        send.add_suffix(&submit);
+        let destination = adw::PreferencesGroup::new();
+        destination.add(&send);
+        content.append(&destination);
         if configuration.is_err() {
             error.set_label(&text("linux_diagnostics_unconfigured"));
             error.set_visible(true);

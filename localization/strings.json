@@ -10004,9 +10004,10 @@
       }
     },
     "button_choose_ellipsis": {
-      "context": "macOS settings — button that opens a folder picker.",
+      "context": "Settings — button that opens a folder picker (macOS Settings, Linux Preferences).",
       "targets": [
-        "apple"
+        "apple",
+        "linux"
       ],
       "translations": {
         "en": "Choose…",
@@ -11234,9 +11235,10 @@
       }
     },
     "settings_general": {
-      "context": "macOS Settings window — General tab.",
+      "context": "Settings — General tab (macOS Settings window, Linux Preferences page).",
       "targets": [
-        "apple"
+        "apple",
+        "linux"
       ],
       "translations": {
         "en": "General",

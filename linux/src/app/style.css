@@ -70,3 +70,8 @@ banner.failure-banner > revealer > widget {
   border-radius: 999px;
   background: alpha(currentColor, 0.1);
 }
+.approval-identity {
+  padding: 8px;
+  border-radius: 8px;
+  background: alpha(currentColor, 0.06);
+}

@@ -12,6 +12,7 @@ mod navigation;
 mod notifications;
 mod previews;
 mod qr;
+mod receive_details;
 mod receivers;
 mod send_details;
 mod settings;
@@ -102,6 +103,8 @@ pub(super) struct App {
     review_actions: RefCell<HashMap<String, gtk::Button>>,
     detail_progress: RefCell<Option<widgets::ProgressView>>,
     receiver_progress: RefCell<Vec<(String, widgets::ProgressView)>>,
+    banner_ticket: RefCell<Option<String>>,
+    completions: RefCell<vnidrop_gnome::receiving::Completions>,
 }
 
 pub fn run() -> glib::ExitCode {
@@ -259,6 +262,8 @@ impl App {
             review_actions: RefCell::new(HashMap::new()),
             detail_progress: RefCell::new(None),
             receiver_progress: RefCell::new(Vec::new()),
+            banner_ticket: RefCell::new(None),
+            completions: RefCell::new(Default::default()),
         });
         app.object::<adw::NavigationPage>("detail_page")
             .set_title(&text("transfer_details_title"));
@@ -279,6 +284,17 @@ impl App {
             .set_tooltip_text(Some(&text("linux_send_files")));
         app.object::<gtk::MenuButton>("menu")
             .set_tooltip_text(Some(&text("linux_main_menu")));
+        let banner = app.object::<adw::Banner>("failure_banner");
+        banner.set_button_label(Some(&text("linux_try_again")));
+        let weak = Rc::downgrade(&app);
+        banner.connect_button_clicked(move |_| {
+            if let Some(app) = weak.upgrade() {
+                let ticket = app.banner_ticket.borrow().clone();
+                if let Some(ticket) = ticket {
+                    app.review_saved_invitation(ticket);
+                }
+            }
+        });
         app.actions();
         app.setup_notifications();
         app.connect_sidebar();
@@ -566,8 +582,10 @@ impl App {
                 app.refreshing.set(false);
                 match result {
                     Ok(snapshot) => {
+                        let finished = app.completions.borrow_mut().update(&snapshot.transfers);
                         app.snapshot.replace(Some(snapshot));
                         app.render();
+                        app.announce_received(&finished);
                         app.load_previews();
                         app.update_notifications();
                         app.open_notification_target();

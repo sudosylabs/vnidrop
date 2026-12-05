@@ -67,6 +67,7 @@ ICONS = (
 	IconSource("system_theme", "devices", "Desktop", "desktop", "monitor-cog"),
 	IconSource("temporary", "schedule", "Clock", "clock", "timer-reset"),
 	IconSource("total_storage", "data_usage", "Data Pie", "data_pie", "chart-pie"),
+	IconSource("transfers", "swap_vert", "Arrow Swap", "arrow_swap", "arrow-up-down"),
 	IconSource("transfer_data", "inventory_2", "Archive", "archive", "package"),
 	IconSource("user", "account_circle", "Person Circle", "person_circle", "circle-user-round"),
 	IconSource("user_off", "person_off", "Person Prohibited", "person_prohibited", "user-round-x"),

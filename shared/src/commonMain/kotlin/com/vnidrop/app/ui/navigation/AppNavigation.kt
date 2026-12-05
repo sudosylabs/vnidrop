@@ -3,6 +3,7 @@ package com.vnidrop.app.ui.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -58,9 +59,10 @@ fun AppSidebarNavigation(
 	onDestinationSelected: (AppDestination) -> Unit,
 	modifier: Modifier = Modifier,
 	useNativeWindowBackdrop: Boolean = false,
+	railHeader: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
 	when (style) {
-		NavigationStyle.AndroidRail -> AndroidNavigationRail(selected, onDestinationSelected, modifier)
+		NavigationStyle.AndroidRail -> AndroidNavigationRail(selected, onDestinationSelected, modifier, railHeader)
 		NavigationStyle.DesktopSidebar -> DesktopSidebarNavigation(
 			selected = selected,
 			onDestinationSelected = onDestinationSelected,
@@ -76,33 +78,27 @@ private fun AndroidNavigationRail(
 	selected: AppDestination,
 	onDestinationSelected: (AppDestination) -> Unit,
 	modifier: Modifier = Modifier,
+	header: (@Composable ColumnScope.() -> Unit)?,
 ) {
-	val colors = LocalVniDropColors.current
 	NavigationRail(
 		modifier = modifier.fillMaxHeight(),
-		containerColor = MaterialTheme.colorScheme.surfaceContainer,
+		containerColor = MaterialTheme.colorScheme.surface,
+		header = header?.let { content -> { content(); Spacer(Modifier.height(16.dp)) } },
 	) {
-		Spacer(Modifier.height(8.dp))
+		Spacer(Modifier.height(4.dp))
 		primaryNavigationItems.forEach { item ->
 			val label = stringResource(item.label)
 			NavigationRailItem(
 				selected = item.destination == selected,
 				onClick = { onDestinationSelected(item.destination) },
-				icon = { PlatformIcon(item.icon, contentDescription = label) },
-				label = {
-					Text(
-						label,
-						color = colors.foregroundLight,
-						maxLines = 1,
-						overflow = TextOverflow.Ellipsis,
-					)
-				},
+				icon = { PlatformIcon(item.icon, contentDescription = null) },
+				label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
 				colors = NavigationRailItemDefaults.colors(
-					selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-					selectedTextColor = colors.foregroundLight,
-					indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-					unselectedIconColor = colors.foregroundLight,
-					unselectedTextColor = colors.foregroundLight,
+					selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+					selectedTextColor = MaterialTheme.colorScheme.onSurface,
+					indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+					unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+					unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
 				),
 			)
 		}
@@ -179,27 +175,25 @@ fun AppBottomNavigation(
 	onDestinationSelected: (AppDestination) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
-	val colors = LocalVniDropColors.current
 	NavigationBar(
 		modifier = modifier.fillMaxWidth(),
 		containerColor = MaterialTheme.colorScheme.surfaceContainer,
 	) {
 		primaryNavigationItems.forEach { item ->
 			val label = stringResource(item.label)
-			val isSelected = item.destination == selected
 			NavigationBarItem(
-				selected = isSelected,
+				selected = item.destination == selected,
 				onClick = { onDestinationSelected(item.destination) },
 				icon = {
 					PlatformIcon(item.icon, contentDescription = null, modifier = Modifier.size(24.dp))
 				},
 				label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
 				colors = NavigationBarItemDefaults.colors(
-					selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-					selectedTextColor = colors.foregroundLight,
-					indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-					unselectedIconColor = colors.foregroundLight,
-					unselectedTextColor = colors.foregroundLight,
+					selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+					selectedTextColor = MaterialTheme.colorScheme.onSurface,
+					indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+					unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+					unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
 				),
 			)
 		}

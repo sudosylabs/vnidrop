@@ -15,7 +15,7 @@ enum AppStartupRecovery: Equatable {
 /// core on launch and tracks the selected destination + theme.
 @MainActor
 final class AppModel: ObservableObject {
-	@Published private(set) var destination: AppDestination = .send
+	@Published private(set) var destination: AppDestination = .transfers
 	@Published private(set) var themeMode: ThemeMode = .system
 	/// Why startup failed, or nil while it is still in progress or has succeeded.
 	/// The startup overlay covers the snackbar, so without this a failed
@@ -29,6 +29,9 @@ final class AppModel: ObservableObject {
 	@Published private(set) var startupErrorDetail: String?
 	@Published private(set) var startupRecovery: AppStartupRecovery?
 	@Published private(set) var isResettingIdentity = false
+	/// macOS: the Settings window is the key window. Messages then show there
+	/// instead of in the main window, so a toast is never shown twice or behind.
+	@Published var isSettingsWindowKey = false
 
 	private let environment: PlatformEnvironment
 	private let repository: CoreGateway

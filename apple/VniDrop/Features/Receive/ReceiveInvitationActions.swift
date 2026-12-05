@@ -16,14 +16,13 @@ protocol ReceiveInvitationActions: AnyObject {
 
 /// Method chooser panel, ported from `ReceiveMethodPanel` in `ReceiveScreen.kt`.
 struct ReceiveMethodPanel: View {
-	@Environment(\.vniColors) private var colors
 	@ObservedObject var model: ReceiveModel
 	@State private var actions: ReceiveInvitationActions = makeReceiveInvitationActions()
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 12) {
 			Text(String(localized: L10n.Receive.chooseMethodTitle)).font(VniType.titleLarge)
-			Text(String(localized: L10n.Receive.chooseMethodBody)).foregroundStyle(colors.foregroundLighter)
+			Text(String(localized: L10n.Receive.chooseMethodBody)).foregroundStyle(Color.secondary)
 
 			MethodRow(
 				icon: .doc, titleKey: L10n.Receive.methodFile, descKey: L10n.Receive.methodFileDescription,
@@ -55,20 +54,20 @@ private struct MethodRow: View {
 		Button(action: onTap) {
 			HStack(spacing: 14) {
 				Image(systemSymbol: icon).font(.system(size: 22))
-					.foregroundStyle(enabled ? colors.brandLink : colors.foregroundLighter)
+					.foregroundStyle(enabled ? colors.accent : Color.secondary)
 					.frame(width: 24)
 				VStack(alignment: .leading, spacing: 3) {
 					Text(String(localized: titleKey)).font(VniType.bodyLarge)
-					Text(String(localized: descKey)).font(VniType.bodySmall).foregroundStyle(colors.foregroundLighter)
+					Text(String(localized: descKey)).font(VniType.bodySmall).foregroundStyle(Color.secondary)
 				}
 				Spacer()
 				if availability == .unavailable {
-					Text(String(localized: L10n.Value.unavailable)).font(VniType.labelSmall).foregroundStyle(colors.foregroundLighter)
+					Text(String(localized: L10n.Value.unavailable)).font(VniType.labelSmall).foregroundStyle(Color.secondary)
 				}
 			}
 			.padding(16)
 			.frame(maxWidth: .infinity)
-			.background(colors.backgroundSurface200, in: RoundedRectangle(cornerRadius: 14))
+			.background(colors.neutralFill, in: RoundedRectangle(cornerRadius: 14))
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(.plain)
@@ -97,17 +96,17 @@ struct InvitationReviewPanel: View {
 						first: "\(metadata.fileCount)",
 						second: String(localized: L10n.Metadata.files).lowercased(),
 						third: formatBytes(metadata.totalSize)))
-						.foregroundStyle(colors.foregroundLighter)
+						.foregroundStyle(Color.secondary)
 				}
 				.padding(16)
 				.frame(maxWidth: .infinity, alignment: .leading)
-				.background(colors.backgroundSurface200, in: RoundedRectangle(cornerRadius: 14))
+				.background(colors.neutralFill, in: RoundedRectangle(cornerRadius: 14))
 
 				Field(label: String(localized: L10n.Field.receiverName),
 					  value: Binding(get: { state.receiverName }, set: { model.setReceiverName($0) }))
 				Text(state.receiveFolder?.displayName ?? String(localized: L10n.Value.unavailable))
 					.font(VniType.bodySmall)
-					.foregroundStyle(state.folderAccessStatus == .writable ? colors.foregroundLight : colors.destructiveDefault)
+					.foregroundStyle(state.folderAccessStatus == .writable ? Color.secondary : colors.danger)
 
 				if state.isReceiving {
 					let progressId = state.activeReceiveTransferId
@@ -122,7 +121,7 @@ struct InvitationReviewPanel: View {
 					)
 				}
 				if let error = state.lastReceiveError {
-					Text(error.resolved()).font(VniType.bodySmall).foregroundStyle(colors.destructiveDefault)
+					Text(error.resolved()).font(VniType.bodySmall).foregroundStyle(colors.danger)
 				}
 			}
 		}

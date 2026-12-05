@@ -37,7 +37,7 @@ final class AppModelTests: XCTestCase {
 
 	func testSelectDestination() {
 		let model = makeModel(FakeCoreGateway(), preferences: Fixtures.preferences())
-		XCTAssertEqual(model.destination, .send)
+		XCTAssertEqual(model.destination, .transfers)
 		model.selectDestination(.settings)
 		XCTAssertEqual(model.destination, .settings)
 		model.selectDestination(.settings) // no-op guard

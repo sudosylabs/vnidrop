@@ -1,80 +1,32 @@
 import SFSafeSymbols
 import SwiftUI
 
-/// App root, ported from `App.kt`. Owns the object graph and feature models, wires
-/// the adaptive shell, floating actions, snackbar host, and approval modal.
+/// Main-window root. Wires the adaptive shell, snackbar host and approval modal
+/// to the models owned by `AppSession`.
 struct RootView: View {
-	@StateObject private var graph: AppGraph
-	@StateObject private var appModel: AppModel
-	@StateObject private var sendModel: SendModel
-	@StateObject private var receiveModel: ReceiveModel
-	@StateObject private var settingsModel: SettingsModel
-	@StateObject private var savedDevicesModel: SavedDevicesModel
-	/// Held so it stays alive for the app's lifetime; it has no view of its own.
-	@StateObject private var savedDeviceNotifications: SavedDeviceNotificationCoordinator
+	let session: AppSession
+	@ObservedObject private var appModel: AppModel
+	@ObservedObject private var sendModel: SendModel
+	@ObservedObject private var receiveModel: ReceiveModel
+	@ObservedObject private var settingsModel: SettingsModel
+	@ObservedObject private var savedDevicesModel: SavedDevicesModel
 
 	@Environment(\.scenePhase) private var scenePhase
 
-	init(dependencies: AppDependencies) {
-		let graph = AppGraph(dependencies: dependencies)
-		_graph = StateObject(wrappedValue: graph)
-		_appModel = StateObject(wrappedValue: AppModel(
-			environment: dependencies.environment,
-			repository: graph.coreRepository,
-			preferences: graph.preferencesRepository,
-			messages: graph.messages
-		))
-		_sendModel = StateObject(wrappedValue: SendModel(
-			repository: graph.coreRepository,
-			fileSystemService: dependencies.fileSystemService,
-			preferences: graph.preferencesRepository,
-			filePreviewRepository: graph.filePreviewRepository,
-			messages: graph.messages
-		))
-		_receiveModel = StateObject(wrappedValue: ReceiveModel(
-			repository: graph.coreRepository,
-			fileSystemService: dependencies.fileSystemService,
-			preferences: graph.preferencesRepository,
-			messages: graph.messages
-		))
-		_settingsModel = StateObject(wrappedValue: SettingsModel(
-			environment: dependencies.environment,
-			deviceInfoProvider: dependencies.deviceInfoProvider,
-			fileSystemService: dependencies.fileSystemService,
-			repository: graph.coreRepository,
-			preferences: graph.preferencesRepository,
-			notifications: dependencies.notificationService,
-			messages: graph.messages,
-			bugReports: DiagnosticsBugReportService(
-				configuration: try? BugReportConfiguration(
-					endpoint: AppConfig.diagnosticsEndpoint, ingestKey: AppConfig.diagnosticsIngestKey
-				),
-				environment: dependencies.environment,
-				preferences: graph.preferencesRepository,
-				logs: CoreBugReportLogs(dataDirectory: dependencies.environment.defaultCoreDataDir)
-			)
-		))
-		let savedDevices = SavedDevicesModel(
-			repository: graph.coreRepository,
-			fileSystemService: dependencies.fileSystemService,
-			preferences: graph.preferencesRepository,
-			messages: graph.messages
-		)
-		_savedDevicesModel = StateObject(wrappedValue: savedDevices)
-		// Reads the model's snapshot rather than the core directly, so it observes
-		// exactly the state the UI is showing.
-		_savedDeviceNotifications = StateObject(wrappedValue: SavedDeviceNotificationCoordinator(
-			model: savedDevices,
-			notifications: dependencies.notificationService,
-			visibility: graph.visibility,
-			messages: graph.messages
-		))
+	init(session: AppSession) {
+		self.session = session
+		appModel = session.appModel
+		sendModel = session.sendModel
+		receiveModel = session.receiveModel
+		settingsModel = session.settingsModel
+		savedDevicesModel = session.savedDevicesModel
 	}
+
+	private var graph: AppGraph { session.graph }
 
 	var body: some View {
 		GeometryReader { proxy in
 			let windowClass = windowClassFor(width: proxy.size.width)
-			let isDark = resolveDarkTheme(appModel.themeMode, systemDark: systemDark)
 			ZStack {
 				navigation(windowClass: windowClass)
 					// Hosted at the root so a pairing request or targeted offer is
@@ -94,7 +46,9 @@ struct RootView: View {
 				)
 				// Top-most so the toast is never covered by the approval overlay's
 				// full-bleed clear layer. Observes the live `graph.messages` directly.
-				SnackbarHost(controller: graph.messages)
+				if !appModel.isSettingsWindowKey {
+					SnackbarHost(controller: graph.messages)
+				}
 			}
 			.overlay {
 				// A small, unobtrusive indicator while the core finishes its async
@@ -113,11 +67,13 @@ struct RootView: View {
 				}
 			}
 			.animation(.easeInOut(duration: 0.25), value: sendModel.coreState.isInitialized)
-			.vniDropTheme(isDark: isDark)
-			.preferredColorScheme(appModel.themeMode.preferredColorScheme)
-			.environment(\.vniColors, isDark ? .dark : .light)
+			.appTheme(appModel.themeMode)
 		}
+		#if os(iOS)
+		// macOS asks for the folder from the Settings window instead (see
+		// `SettingsWindow`), so the picker presents where it was requested.
 		.platformPickers(settingsModel: settingsModel)
+		#endif
 		.task { await consumeExternalInvitations() }
 		// Launch pass; `.onChange(of: scenePhase)` doesn't fire for the initial value.
 		.task {
@@ -167,31 +123,40 @@ struct RootView: View {
 		#endif
 	}
 
-	/// iOS uses a bottom tab bar; macOS uses a native source-list sidebar so each
-	/// screen's toolbar lives in the detail column instead of the shared title bar.
+	/// iOS: a tab bar that becomes a sidebar on iPad. macOS: a source-list sidebar,
+	/// so each screen's toolbar lives in the detail column; Settings is its own scene.
 	@ViewBuilder
 	private func navigation(windowClass: WindowClass) -> some View {
 		#if os(macOS)
 		NavigationSplitView {
-			List(AppDestination.allCases, selection: sidebarBinding) { destination in
-				Label(String(localized: destination.labelKey), systemSymbol: destination.systemSymbol)
-					.tag(destination)
+			List(selection: sidebarBinding) {
+				ForEach(AppDestination.navigationCases) { destination in
+					Label(String(localized: destination.labelKey), systemSymbol: destination.systemSymbol)
+						.badge(destination == .transfers ? activeTransferCount : 0)
+						.tag(destination)
+				}
 			}
-			.navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
+			.navigationSplitViewColumnWidth(min: 200, ideal: 228, max: 300)
 		} detail: {
 			screen(for: appModel.destination, windowClass: windowClass)
 		}
 		#else
 		TabView(selection: destinationBinding) {
-			ForEach(AppDestination.allCases) { destination in
-				screen(for: destination, windowClass: windowClass)
-					.tabItem {
-						Label(String(localized: destination.labelKey), systemSymbol: destination.systemSymbol)
-					}
-					.tag(destination)
+			ForEach(AppDestination.navigationCases) { destination in
+				Tab(value: destination) {
+					screen(for: destination, windowClass: windowClass)
+				} label: {
+					Label(String(localized: destination.labelKey), systemSymbol: destination.systemSymbol)
+				}
 			}
 		}
+		.tabViewStyle(.sidebarAdaptable)
 		#endif
+	}
+
+	#if os(macOS)
+	private var activeTransferCount: Int {
+		sendModel.coreState.transfers.filter { $0.status.isActive }.count
 	}
 
 	private var sidebarBinding: Binding<AppDestination?> {
@@ -204,35 +169,34 @@ struct RootView: View {
 			}
 		)
 	}
-
+	#else
 	private var destinationBinding: Binding<AppDestination> {
 		// Defer the write out of the current view-update cycle: TabView reconciles
-		// its selection synchronously during body evaluation on macOS, and mutating
-		// the published `destination` there triggers a "publishing within view
+		// its selection synchronously during body evaluation, and mutating the
+		// published `destination` there triggers a "publishing within view
 		// updates" warning.
 		Binding(get: { appModel.destination }, set: { newValue in
 			Task { @MainActor in appModel.selectDestination(newValue) }
 		})
 	}
+	#endif
 
 	@ViewBuilder
 	private func screen(for destination: AppDestination, windowClass: WindowClass) -> some View {
 		switch destination {
-		case .send: SendScreen(model: sendModel, windowClass: windowClass)
-		case .receive: ReceiveScreen(model: receiveModel, windowClass: windowClass)
+		case .transfers:
+			TransfersScreen(
+				sendModel: sendModel,
+				receiveModel: receiveModel,
+				windowClass: windowClass,
+				onSend: session.startSending,
+				onReceive: session.startReceiving
+			)
 		case .savedDevices:
 			SavedDevicesScreen(model: savedDevicesModel, windowClass: windowClass)
 		case .settings:
 			SettingsScreen(model: settingsModel, windowClass: windowClass)
 		}
-	}
-
-	private var systemDark: Bool {
-		#if os(iOS)
-		return UITraitCollection.current.userInterfaceStyle == .dark
-		#else
-		return NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-		#endif
 	}
 
 	private func consumeExternalInvitations() async {
@@ -241,7 +205,7 @@ struct RootView: View {
 		defer { controller.stopObserving(observer) }
 		for await _ in changes {
 			while let invitation = controller.nextInvitation {
-				appModel.selectDestination(.receive)
+				appModel.selectDestination(.transfers)
 				if case .success = invitation.result {
 					guard await receiveModel.waitUntilReadyForExternalInvitation() else { return }
 				}

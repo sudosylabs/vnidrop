@@ -36,7 +36,7 @@ pub(super) struct Composer {
     clear: gtk::Button,
     submit: gtk::Button,
     cancel: gtk::Button,
-    progress: gtk::Spinner,
+    progress: adw::Spinner,
     error: gtk::Label,
     syncing: Cell<bool>,
     preparation: RefCell<Option<std::sync::Arc<Preparation>>>,
@@ -91,50 +91,32 @@ impl Composer {
     }
 
     fn new(app: &Rc<App>, target: Option<vnidrop_gnome::devices::Device>) -> Rc<Self> {
-        let (dialog, rows, header) = content("send_new_transfer_title");
+        let (dialog, rows, header) = content("linux_new_transfer");
         header.set_show_start_title_buttons(false);
         header.set_show_end_title_buttons(false);
         dialog.set_content_width(540);
         dialog.set_content_height(600);
-        let name = adw::EntryRow::builder()
-            .title(text("field_transfer_name"))
-            .build();
-        let sender = adw::EntryRow::builder()
-            .title(text("field_sender_name"))
-            .build();
-        let naming = adw::PreferencesGroup::new();
-        naming.add(&name);
-        if target.is_none() {
-            naming.add(&sender);
-        }
-        if let Some(target) = &target {
-            naming.add(&super::dialogs::fact(
-                "linux_targeted_recipient",
-                target
-                    .name
-                    .as_deref()
-                    .unwrap_or(&text("saved_devices_unnamed")),
-            ));
-        }
-        rows.append(&naming);
 
         let selection = adw::PreferencesGroup::builder()
             .title(text("metadata_files"))
             .build();
-        let controls = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        let add = gtk::Button::builder()
-            .icon_name("list-add-symbolic")
-            .tooltip_text(text("linux_add_files"))
-            .build();
         let clear = gtk::Button::builder().label(text("button_clear")).build();
-        controls.append(&add);
-        controls.append(&clear);
-        selection.set_header_suffix(Some(&controls));
+        clear.add_css_class("flat");
+        selection.set_header_suffix(Some(&clear));
         let sources = gtk::ListBox::builder()
             .selection_mode(gtk::SelectionMode::None)
             .build();
         sources.add_css_class("boxed-list");
         selection.add(&sources);
+        let add = gtk::Button::builder()
+            .label(text("linux_add_files"))
+            .tooltip_text(text("linux_add_files"))
+            .halign(gtk::Align::Center)
+            .margin_top(6)
+            .build();
+        add.add_css_class("flat");
+        add.add_css_class("accent");
+        selection.add(&add);
         rows.append(&selection);
         let pickers = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         pickers.set_homogeneous(true);
@@ -144,19 +126,38 @@ impl Composer {
         pickers.append(&folder);
         rows.append(&pickers);
 
-        let choices =
-            gtk::StringList::new(&[&text("send_access_approval"), &text("send_access_anyone")]);
+        let name = adw::EntryRow::builder()
+            .title(text("field_transfer_name"))
+            .build();
+        let sender = adw::EntryRow::builder()
+            .title(text("field_sender_name"))
+            .build();
+        let details = adw::PreferencesGroup::new();
+        details.add(&name);
+        if target.is_none() {
+            details.add(&sender);
+        }
+        if let Some(target) = &target {
+            details.add(&super::dialogs::fact(
+                "linux_targeted_recipient",
+                target
+                    .name
+                    .as_deref()
+                    .unwrap_or(&text("saved_devices_unnamed")),
+            ));
+        }
+        let choices = gtk::StringList::new(&[
+            &text("linux_access_approval_short"),
+            &text("linux_access_anyone_short"),
+        ]);
         let policy = adw::ComboRow::builder()
             .title(text("send_access_title"))
-            // libadwaita 1.7 sets the subtitle when the model first selects an item.
-            .use_subtitle(true)
             .model(&choices)
             .build();
-        let access = adw::PreferencesGroup::new();
-        access.add(&policy);
         if target.is_none() {
-            rows.append(&access);
+            details.add(&policy);
         }
+        rows.append(&details);
         let warning = gtk::Label::builder()
             .label(text("send_access_anyone_warning"))
             .wrap(true)
@@ -171,12 +172,16 @@ impl Composer {
             .build();
         error.add_css_class("error");
         rows.append(&error);
-        let submit = gtk::Button::with_label(&text("linux_create_invitation"));
+        let submit = gtk::Button::builder()
+            .label(text("linux_create_invitation"))
+            .halign(gtk::Align::Center)
+            .build();
         submit.add_css_class("suggested-action");
-        header.pack_end(&submit);
+        submit.add_css_class("pill");
+        rows.append(&submit);
         let cancel = gtk::Button::with_label(&text("button_cancel"));
         header.pack_start(&cancel);
-        let progress = gtk::Spinner::new();
+        let progress = adw::Spinner::new();
         header.pack_end(&progress);
         let composer = Rc::new(Self {
             app: Rc::downgrade(app),
@@ -300,9 +305,13 @@ impl Composer {
             } else {
                 0
             });
-        self.warning.set_visible(
-            self.target.is_none() && state.access_mode() == TransferAccessMode::Public,
-        );
+        let public = state.access_mode() == TransferAccessMode::Public;
+        self.policy.set_subtitle(&if public {
+            String::new()
+        } else {
+            text("linux_access_approval_hint")
+        });
+        self.warning.set_visible(self.target.is_none() && public);
         self.name.set_sensitive(state.editable());
         self.sender.set_sensitive(state.editable());
         self.policy.set_sensitive(state.editable());
@@ -332,7 +341,6 @@ impl Composer {
         }));
         self.dialog.set_can_close(!state.is_submitting());
         self.progress.set_visible(!state.editable());
-        self.progress.set_spinning(!state.editable());
         if rebuild_sources {
             // Selection edits remove focused buttons; move focus to a stable control first.
             self.files.grab_focus();

@@ -147,7 +147,7 @@ impl Deref for InvitationReceiver {
 pub fn status_key(status: InvitationStatus) -> &'static str {
     match status {
         InvitationStatus::Importing => "status_preparing",
-        InvitationStatus::Sharing => "status_available",
+        InvitationStatus::Sharing => "status_sharing",
         InvitationStatus::Receiving => "status_receiving",
         InvitationStatus::Done => "status_completed",
         InvitationStatus::Cancelled => "status_cancelled",

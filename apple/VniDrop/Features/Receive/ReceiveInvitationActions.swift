@@ -10,122 +10,330 @@ protocol ReceiveInvitationActions: AnyObject {
 	var qrAvailability: ReceiveMethodAvailability { get }
 
 	func pickInvitation(onResult: @escaping (Result<String, Error>) -> Void)
-	func scanQrCode(onResult: @escaping (Result<String, Error>) -> Void)
+	/// `onOpenFile` runs when the person leaves the scanner for the file picker.
+	func scanQrCode(onOpenFile: @escaping () -> Void, onResult: @escaping (Result<String, Error>) -> Void)
 	func cancel()
 }
 
-/// Method chooser panel, ported from `ReceiveMethodPanel` in `ReceiveScreen.kt`.
-struct ReceiveMethodPanel: View {
+/// The receive sheet: the method chooser, then the invitation review, or what
+/// went wrong and what to try.
+struct ReceiveSheet: View {
 	@ObservedObject var model: ReceiveModel
-	@State private var actions: ReceiveInvitationActions = makeReceiveInvitationActions()
+	let actions: ReceiveInvitationActions
+	/// Opens the file picker; on macOS it is the only way in.
+	let pickInvitation: () -> Void
+
+	private var state: ReceiveState { model.state }
+	private var isReviewing: Bool { state.failure == nil && !state.ticket.isEmpty }
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 12) {
-			Text(String(localized: L10n.Receive.chooseMethodTitle)).font(VniType.titleLarge)
-			Text(String(localized: L10n.Receive.chooseMethodBody)).foregroundStyle(Color.secondary)
-
-			MethodRow(
-				icon: .doc, titleKey: L10n.Receive.methodFile, descKey: L10n.Receive.methodFileDescription,
-				availability: actions.fileAvailability
-			) { actions.pickInvitation { model.onInvitationResult(.invitationFile, $0) } }
-
-			if actions.qrAvailability != .hidden {
-				MethodRow(
-					icon: .qrcodeViewfinder, titleKey: L10n.Receive.methodScan, descKey: L10n.Receive.methodScanDescription,
-					availability: actions.qrAvailability
-				) { actions.scanQrCode { model.onInvitationResult(.qrCode, $0) } }
+		#if os(iOS)
+		NavigationStack {
+			content
+				.navigationTitle(Text(String(localized: title)))
+				.navigationBarTitleDisplayMode(.inline)
+				.toolbar {
+					ToolbarItem(placement: .cancellationAction) {
+						Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
+					}
+					if isReviewing {
+						ToolbarItem(placement: .confirmationAction) {
+							Button(String(localized: L10n.Button.receiveFiles), action: model.receive)
+								.disabled(!state.canReceive(coreInitialized: model.coreState.isInitialized))
+						}
+					}
+				}
+		}
+		.presentationDetents(state.ticket.isEmpty && state.failure == nil ? [.medium] : [.large])
+		#else
+		VStack(alignment: .leading, spacing: 0) {
+			if state.failure == nil {
+				Text(String(localized: title))
+					.font(VniType.titleLarge)
+					.padding([.horizontal, .top], 20)
+			}
+			content
+			if isReviewing {
+				Divider()
+				HStack(spacing: 8) {
+					Spacer()
+					Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
+						.keyboardShortcut(.cancelAction)
+					Button(String(localized: L10n.Button.receiveFiles), action: model.receive)
+						.prominentButtonStyle()
+						.keyboardShortcut(.defaultAction)
+						.disabled(!state.canReceive(coreInitialized: model.coreState.isInitialized))
+				}
+				.padding(16)
 			}
 		}
-		.padding(.horizontal, 20).padding(.vertical, 14)
-		.frame(maxWidth: .infinity, alignment: .leading)
+		.frame(width: 460)
+		#endif
+	}
+
+	private var title: String.LocalizationValue {
+		state.ticket.isEmpty ? L10n.Nav.receive : L10n.Receive.reviewTitle
+	}
+
+	@ViewBuilder
+	private var content: some View {
+		if let failure = state.failure {
+			ReceiveFailureView(
+				failure: failure,
+				onRetry: model.retryFailedReceive,
+				onScanAgain: {
+					model.chooseAnotherInvitation()
+					actions.scanQrCode(onOpenFile: pickInvitation) { model.onInvitationResult(.qrCode, $0) }
+				},
+				onOpenAnother: {
+					model.chooseAnotherInvitation()
+					#if os(macOS)
+					pickInvitation()
+					#endif
+				},
+				onClose: model.dismissAcquisition
+			)
+		} else if state.ticket.isEmpty {
+			methods
+		} else {
+			InvitationReview(model: model)
+		}
+	}
+
+	private var methods: some View {
+		Form {
+			Section {
+				if actions.qrAvailability != .hidden {
+					MethodRow(
+						icon: .qrcodeViewfinder, titleKey: L10n.Receive.methodScan,
+						descKey: L10n.Receive.methodScanDescription, availability: actions.qrAvailability
+					) { actions.scanQrCode(onOpenFile: pickInvitation) { model.onInvitationResult(.qrCode, $0) } }
+				}
+				MethodRow(
+					icon: .doc, titleKey: L10n.Receive.methodFile,
+					descKey: L10n.Receive.methodFileDescription, availability: actions.fileAvailability,
+					action: pickInvitation
+				)
+			} header: {
+				Text(String(localized: L10n.Receive.chooseMethodBody))
+					.textCase(nil)
+			}
+		}
+		.formStyle(.grouped)
 	}
 }
 
 private struct MethodRow: View {
-	@Environment(\.vniColors) private var colors
 	let icon: SFSymbol
 	let titleKey: String.LocalizationValue
 	let descKey: String.LocalizationValue
 	let availability: ReceiveMethodAvailability
-	let onTap: () -> Void
+	let action: () -> Void
 
 	var body: some View {
-		let enabled = availability == .available
-		Button(action: onTap) {
-			HStack(spacing: 14) {
-				Image(systemSymbol: icon).font(.system(size: 22))
-					.foregroundStyle(enabled ? colors.accent : Color.secondary)
-					.frame(width: 24)
-				VStack(alignment: .leading, spacing: 3) {
-					Text(String(localized: titleKey)).font(VniType.bodyLarge)
-					Text(String(localized: descKey)).font(VniType.bodySmall).foregroundStyle(Color.secondary)
+		Button(action: action) {
+			HStack(spacing: 12) {
+				StatusTile(symbol: icon, tone: availability == .available ? .brand : .neutral)
+				VStack(alignment: .leading, spacing: 2) {
+					Text(String(localized: titleKey)).font(VniType.rowTitle)
+					Text(String(localized: descKey)).font(VniType.rowDetail).foregroundStyle(.secondary)
 				}
-				Spacer()
+				.frame(maxWidth: .infinity, alignment: .leading)
 				if availability == .unavailable {
-					Text(String(localized: L10n.Value.unavailable)).font(VniType.labelSmall).foregroundStyle(Color.secondary)
+					Text(String(localized: L10n.Value.unavailable))
+						.font(VniType.labelSmall).foregroundStyle(.secondary)
+				} else {
+					Image(systemSymbol: .chevronForward)
+						.font(.footnote.weight(.semibold))
+						.foregroundStyle(.tertiary)
 				}
 			}
-			.padding(16)
-			.frame(maxWidth: .infinity)
-			.background(colors.neutralFill, in: RoundedRectangle(cornerRadius: 14))
 			.contentShape(Rectangle())
 		}
 		.buttonStyle(.plain)
-		.disabled(!enabled)
+		.disabled(availability != .available)
 	}
 }
 
-/// Invitation review panel, ported from `InvitationReviewPanel` in `ReceiveScreen.kt`.
-struct InvitationReviewPanel: View {
-	@Environment(\.vniColors) private var colors
+/// What the invitation holds, where it will be saved, and the name the sender sees.
+private struct InvitationReview: View {
 	@ObservedObject var model: ReceiveModel
 
 	private var state: ReceiveState { model.state }
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 14) {
-			Text(String(localized: L10n.Receive.reviewTitle)).font(VniType.titleLarge)
-			if state.isInspecting {
-				ProgressView().frame(maxWidth: .infinity).padding(40)
-			}
-			if let inspection = state.inspection {
-				let metadata = inspection.metadata
-				VStack(alignment: .leading, spacing: 8) {
-					Text(metadata.transferName).font(VniType.bodyLarge).lineLimit(2)
-					Text(L10n.Format.separatedTriple(
-						first: "\(metadata.fileCount)",
-						second: String(localized: L10n.Metadata.files).lowercased(),
-						third: formatBytes(metadata.totalSize)))
-						.foregroundStyle(Color.secondary)
-				}
-				.padding(16)
-				.frame(maxWidth: .infinity, alignment: .leading)
-				.background(colors.neutralFill, in: RoundedRectangle(cornerRadius: 14))
-
-				Field(label: String(localized: L10n.Field.receiverName),
-					  value: Binding(get: { state.receiverName }, set: { model.setReceiverName($0) }))
-				Text(state.receiveFolder?.displayName ?? String(localized: L10n.Value.unavailable))
-					.font(VniType.bodySmall)
-					.foregroundStyle(state.folderAccessStatus == .writable ? Color.secondary : colors.danger)
-
-				if state.isReceiving {
-					let progressId = state.activeReceiveTransferId
-						?? model.coreState.events.first { $0.eventDirection == .receive && $0.transferId != nil }?.transferId
-					let progress = progressId.flatMap { progressForTransfer(events: model.coreState.events, transferId: $0) }
-					ProgressRow(labelKey: progress?.labelKey ?? L10n.Progress.receiving, progress: progress?.progress, detail: progress?.detail)
-					SecondaryButton(title: String(localized: L10n.Button.cancelReceive), action: model.cancelActiveReceive)
+		Form {
+			Section {
+				if let metadata = state.inspection?.metadata {
+					VStack(alignment: .leading, spacing: 2) {
+						if let sender = metadata.senderName, !sender.isEmpty {
+							Text(L10n.Saved.devicesTransferDirectionIncoming(device: sender))
+								.font(VniType.rowDetail).foregroundStyle(.secondary)
+						}
+						Text(metadata.transferName)
+							.font(VniType.titleLarge)
+							.lineLimit(2)
+						Text(L10n.Format.separatedPair(
+							first: L10n.Transfer.fileCount(count: Int(metadata.fileCount)),
+							second: formatBytes(metadata.totalSize)))
+							.font(VniType.rowDetail).foregroundStyle(.secondary)
+					}
+					.padding(.vertical, 4)
 				} else {
-					PrimaryButton(
-						title: String(localized: L10n.Button.receive), action: model.receive,
-						enabled: state.canReceive(coreInitialized: model.coreState.isInitialized)
-					)
+					ProgressView().frame(maxWidth: .infinity)
 				}
-				if let error = state.lastReceiveError {
-					Text(error.resolved()).font(VniType.bodySmall).foregroundStyle(colors.danger)
+			}
+			Section {
+				LabeledContent(String(localized: L10n.Field.saveTo)) {
+					HStack(spacing: 8) {
+						Text(state.receiveFolder?.displayName ?? String(localized: L10n.Value.unavailable))
+							.lineLimit(1).truncationMode(.middle)
+						StatusPill(label: String(localized: folderStatusKey), tone: folderTone)
+					}
+				}
+				#if os(macOS)
+				LabeledContent(String(localized: L10n.Receive.existingFilesLabel),
+							   value: String(localized: L10n.Receive.existingFilesValue))
+				#endif
+				nameField
+			} footer: {
+				VStack(alignment: .leading, spacing: 4) {
+					if state.folderAccessStatus == .permissionRequired {
+						#if os(macOS)
+						Text(String(localized: L10n.Macos.folderAccessHint))
+						#endif
+					}
+					Text(String(localized: L10n.Receive.nameHint))
+					#if os(iOS)
+					Text(String(localized: L10n.Apple.localNetworkHint))
+					#endif
 				}
 			}
 		}
-		.padding(.horizontal, 20).padding(.vertical, 14)
-		.frame(maxWidth: .infinity, alignment: .leading)
+		.formStyle(.grouped)
+		.disabled(state.isInspecting)
+	}
+
+	@ViewBuilder
+	private var nameField: some View {
+		let text = Binding(get: { state.receiverName }, set: { model.setReceiverName($0) })
+		#if os(iOS)
+		LabeledContent {
+			TextField(String(localized: L10n.Field.receiverName), text: text)
+				.multilineTextAlignment(.trailing)
+		} label: {
+			Text(String(localized: L10n.Field.receiverName))
+		}
+		#else
+		TextField(String(localized: L10n.Field.receiverName), text: text)
+		#endif
+	}
+
+	private var folderStatusKey: String.LocalizationValue {
+		switch state.folderAccessStatus {
+		case .writable: return L10n.Folder.statusWritable
+		case .permissionRequired: return L10n.Folder.statusPermissionRequired
+		case .unavailable: return L10n.Folder.statusUnavailable
+		}
+	}
+
+	private var folderTone: PillTone {
+		switch state.folderAccessStatus {
+		case .writable: return .success
+		case .permissionRequired: return .warning
+		case .unavailable: return .destructive
+		}
+	}
+}
+
+/// A failed download or an unusable invitation: what happened, what to try, and
+/// the one action most likely to fix it.
+private struct ReceiveFailureView: View {
+	@Environment(\.vniColors) private var colors
+	let failure: ReceiveFailure
+	let onRetry: () -> Void
+	let onScanAgain: () -> Void
+	let onOpenAnother: () -> Void
+	let onClose: () -> Void
+
+	private var isInvitation: Bool {
+		if case .invitation = failure.kind { return true }
+		return false
+	}
+
+	var body: some View {
+		VStack(spacing: 14) {
+			Image(systemSymbol: isInvitation ? .exclamationmarkTriangle : .xmarkCircle)
+				.font(.system(size: 40, weight: .regular))
+				.foregroundStyle(colors.danger)
+			Text(String(localized: isInvitation ? L10n.Receive.invitationUnusableTitle : L10n.Notifications.receiveFailedTitle))
+				.font(VniType.titleLarge)
+			Text(failure.message.resolved())
+				.multilineTextAlignment(.center)
+			VStack(alignment: .leading, spacing: 6) {
+				Text(String(localized: L10n.Receive.failureTipsTitle)).font(VniType.rowTitle)
+				ForEach(Array(tips.enumerated()), id: \.offset) { _, tip in
+					Label(String(localized: tip), systemSymbol: .circleFill)
+						.labelStyle(TipLabelStyle())
+				}
+			}
+			.font(VniType.rowDetail)
+			.foregroundStyle(.secondary)
+			.frame(maxWidth: .infinity, alignment: .leading)
+			.padding(14)
+			.background(colors.neutralFill, in: RoundedRectangle(cornerRadius: 12))
+			VStack(spacing: 8) {
+				primaryAction
+				Button(String(localized: L10n.Button.close), action: onClose)
+					.buttonStyle(.bordered)
+					.keyboardShortcut(.cancelAction)
+			}
+			.controlSize(.large)
+		}
+		.padding(24)
+		.frame(maxWidth: .infinity)
+	}
+
+	@ViewBuilder
+	private var primaryAction: some View {
+		switch failure.kind {
+		case .invitation(.qrCode):
+			Button(String(localized: L10n.Button.scanAgain), action: onScanAgain)
+				.prominentButtonStyle()
+				.keyboardShortcut(.defaultAction)
+		case .invitation:
+			Button(String(localized: L10n.Button.openAnotherInvitation), action: onOpenAnother)
+				.prominentButtonStyle()
+				.keyboardShortcut(.defaultAction)
+		case .download:
+			if failure.canRetry {
+				Button(String(localized: L10n.Button.tryAgain), action: onRetry)
+					.prominentButtonStyle()
+					.keyboardShortcut(.defaultAction)
+			}
+		}
+	}
+
+	private var tips: [String.LocalizationValue] {
+		switch failure.kind {
+		case .invitation:
+			return [L10n.Receive.tipSenderStopped, L10n.Receive.tipNetworkChanged, L10n.Receive.tipChatApp]
+		case .download:
+			#if os(iOS)
+			return [L10n.Receive.tipKeepOpen, L10n.Receive.tipMatchingNetwork, L10n.Apple.tipLocalNetwork,
+					L10n.Receive.tipNothingOverwritten]
+			#else
+			return [L10n.Receive.tipKeepOpen, L10n.Receive.tipMatchingNetwork, L10n.Receive.tipNothingOverwritten]
+			#endif
+		}
+	}
+}
+
+private struct TipLabelStyle: LabelStyle {
+	func makeBody(configuration: Configuration) -> some View {
+		HStack(alignment: .firstTextBaseline, spacing: 8) {
+			configuration.icon.font(.system(size: 5)).accessibilityHidden(true)
+			configuration.title
+		}
 	}
 }

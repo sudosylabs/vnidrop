@@ -131,8 +131,20 @@
                 </object></property>
                 <property name="content"><object class="AdwNavigationPage" id="detail_page">
                   <property name="child"><object class="AdwToolbarView">
-                    <child type="top"><object class="AdwHeaderBar"/></child>
+                    <child type="top"><object class="AdwHeaderBar">
+                      <property name="title-widget"><object class="AdwWindowTitle" id="detail_title"/></property>
+                      <child type="end"><object class="GtkButton" id="manage_device">
+                        <property name="visible">false</property>
+                        <property name="icon-name">emblem-system-symbolic</property>
+                      </object></child>
+                    </object></child>
+                    <child type="top"><object class="AdwBanner" id="failure_banner">
+                      <style><class name="failure-banner"/></style>
+                    </object></child>
                     <property name="content"><object class="GtkOverlay">
+                      <property name="child"><object class="GtkStack" id="content_stack">
+                      <child><object class="GtkStackPage">
+                      <property name="name">transfer</property>
                       <property name="child"><object class="GtkScrolledWindow">
                         <property name="hscrollbar-policy">never</property>
                         <property name="child"><object class="AdwClamp">
@@ -144,6 +156,8 @@
                             <property name="margin-top">12</property><property name="margin-bottom">24</property>
                           </object></property>
                         </object></property>
+                      </object></property>
+                      </object></child>
                       </object></property>
                       <child type="overlay"><object class="GtkBox" id="drop_zone">
                         <property name="visible">false</property>

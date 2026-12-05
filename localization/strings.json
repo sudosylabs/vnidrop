@@ -7125,39 +7125,18 @@
       }
     },
     "linux_block_device_body": {
-      "context": "Identity-wide blocking confirmation; cancels direct transfers and rejects invitations too.",
+      "context": "Body under the Block {device}? alert heading: identity-wide blocking cancels direct transfers and rejects invitations too.",
       "targets": ["linux"],
       "translations": {
-        "en": "Block {device}? Active direct transfers will stop, and future invitations and pairing requests from this device will be rejected.",
-        "fr": "Bloquer {device} ? Les transferts directs actifs seront arrêtés et les prochaines invitations et demandes d’association de cet appareil seront refusées.",
-        "es": "¿Bloquear {device}? Se detendrán las transferencias directas activas y se rechazarán las futuras invitaciones y solicitudes de vinculación de este dispositivo.",
-        "it": "Bloccare {device}? I trasferimenti diretti attivi verranno interrotti e gli inviti e le richieste di abbinamento futuri del dispositivo verranno rifiutati.",
-        "de": "{device} blockieren? Aktive direkte Übertragungen werden gestoppt. Künftige Einladungen und Kopplungsanfragen dieses Geräts werden abgelehnt.",
-        "pt": "Bloquear {device}? As transferências diretas ativas serão interrompidas e os futuros convites e pedidos de emparelhamento deste dispositivo serão rejeitados.",
-        "pl": "Zablokować {device}? Aktywne transfery bezpośrednie zostaną zatrzymane, a przyszłe zaproszenia i prośby o sparowanie z tego urządzenia będą odrzucane.",
-        "nl": "{device} blokkeren? Actieve directe overdrachten stoppen en toekomstige uitnodigingen en koppelverzoeken van dit apparaat worden geweigerd.",
-        "ru": "Заблокировать {device}? Активные прямые передачи будут остановлены, а новые приглашения и запросы сопряжения от этого устройства будут отклонены."
-      },
-      "args": [
-        {
-          "name": "device",
-          "type": "string"
-        }
-      ]
-    },
-    "linux_select_device": {
-      "context": "Native Linux device list-detail empty selection.",
-      "targets": ["linux"],
-      "translations": {
-        "en": "Select a device",
-        "fr": "Sélectionnez un appareil",
-        "es": "Selecciona un dispositivo",
-        "it": "Seleziona un dispositivo",
-        "de": "Wähle ein Gerät",
-        "pt": "Selecione um dispositivo",
-        "pl": "Wybierz urządzenie",
-        "nl": "Selecteer een apparaat",
-        "ru": "Выберите устройство"
+        "en": "Active direct transfers will stop, and future invitations and pairing requests from this device will be rejected.",
+        "fr": "Les transferts directs actifs seront arrêtés et les prochaines invitations et demandes d’association de cet appareil seront refusées.",
+        "es": "Se detendrán las transferencias directas activas y se rechazarán las futuras invitaciones y solicitudes de vinculación de este dispositivo.",
+        "it": "I trasferimenti diretti attivi verranno interrotti e gli inviti e le richieste di abbinamento futuri del dispositivo verranno rifiutati.",
+        "de": "Aktive direkte Übertragungen werden gestoppt. Künftige Einladungen und Kopplungsanfragen dieses Geräts werden abgelehnt.",
+        "pt": "As transferências diretas ativas serão interrompidas e os futuros convites e pedidos de emparelhamento deste dispositivo serão rejeitados.",
+        "pl": "Aktywne transfery bezpośrednie zostaną zatrzymane, a przyszłe zaproszenia i prośby o sparowanie z tego urządzenia będą odrzucane.",
+        "nl": "Actieve directe overdrachten stoppen en toekomstige uitnodigingen en koppelverzoeken van dit apparaat worden geweigerd.",
+        "ru": "Активные прямые передачи будут остановлены, а новые приглашения и запросы сопряжения от этого устройства будут отклонены."
       }
     },
     "linux_manage_device": {

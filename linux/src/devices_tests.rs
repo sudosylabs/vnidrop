@@ -51,3 +51,9 @@ fn consent_state_overrides_eligibility_and_names_never_fall_back_to_identity() {
     data.relationships[0].state = DeviceRelationshipState::Revoked;
     assert!(data.list(2).is_empty());
 }
+
+#[test]
+fn grouped_id_splits_into_fours() {
+    assert_eq!(grouped_id("7f3a91c2e04d5"), "7f3a 91c2 e04d 5");
+    assert_eq!(grouped_id(""), "");
+}

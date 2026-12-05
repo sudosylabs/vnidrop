@@ -200,8 +200,7 @@ impl App {
         });
         let (path, row) = (folder_path.clone(), folder.clone());
         reset.connect_clicked(move |_| {
-            let folder = glib::user_special_dir(glib::UserDirectory::Downloads)
-                .unwrap_or_else(|| glib::home_dir().join("Downloads"));
+            let folder = super::dialogs::downloads_folder();
             row.set_subtitle(&glib::markup_escape_text(&folder.display().to_string()));
             path.replace(folder);
         });

@@ -60,6 +60,22 @@ fn activate_button(widget: &impl IsA<gtk::Widget>, key: &str) {
     .emit_clicked();
 }
 
+fn action_row(widget: &impl IsA<gtk::Widget>, title: &str) -> Option<adw::ActionRow> {
+    if let Some(row) = widget.as_ref().downcast_ref::<adw::ActionRow>() {
+        if row.title() == title {
+            return Some(row.clone());
+        }
+    }
+    let mut child = widget.as_ref().first_child();
+    while let Some(widget) = child {
+        if let Some(row) = action_row(&widget, title) {
+            return Some(row);
+        }
+        child = widget.next_sibling();
+    }
+    None
+}
+
 fn entry(widget: &impl IsA<gtk::Widget>, title: &str) -> Option<adw::EntryRow> {
     if let Some(entry) = widget.as_ref().downcast_ref::<adw::EntryRow>() {
         if entry.title() == title {
@@ -519,12 +535,30 @@ fn native_draft_approval_receive_and_shutdown() {
             .borrow()
             .as_ref()
             .is_some_and(|s| s.transfers.iter().any(|t| t.status == "sharing"))
-            && app.window.visible_dialog().is_none()
+            && app.composer.borrow().is_none()
+    });
+    until("unreadable queued invitation explained", || {
+        app.window
+            .visible_dialog()
+            .and_downcast::<adw::AlertDialog>()
+            .is_some_and(|d| {
+                d.heading().as_deref() == Some(&text("linux_invitation_unreadable_title"))
+            })
+    });
+    assert!(app.pending.borrow().is_empty());
+    assert!(app.reviewing.get(), "the queue must wait for the alert");
+    let alert = app
+        .window
+        .visible_dialog()
+        .and_downcast::<adw::AlertDialog>()
+        .unwrap();
+    assert_eq!(alert.body(), text("error_invalid_ticket"));
+    capture(&app.window, "invitation-unreadable");
+    activate_button(&alert, "button_close");
+    until("queued invitation processed after draft closes", || {
+        app.window.visible_dialog().is_none() && !app.reviewing.get()
     });
     widget_tests::stop_confirmation(&app);
-    until("queued invitation processed after draft closes", || {
-        app.pending.borrow().is_empty() && !app.reviewing.get()
-    });
     let transfer = app
         .snapshot
         .borrow()
@@ -713,6 +747,7 @@ fn native_draft_approval_receive_and_shutdown() {
                     && event.kind == "receiver-completed"
             })
     });
+    transfer_details_tests::receive_details_layout(&app);
     until("pairing eligibility", || {
         app.snapshot
             .borrow()

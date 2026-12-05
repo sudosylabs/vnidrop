@@ -13,16 +13,21 @@ public sealed partial class ShareTransferDialog : ContentDialog, IAttentionYield
 {
     private readonly string ticket;
     private readonly string transferName;
+    private readonly string summary;
+    private readonly string access;
+    private bool HasAccess => access.Length > 0;
     private bool qrLoadingStarted;
     private bool actionRunning;
     private bool closed;
     private bool yieldRequested;
     private CancellationTokenSource? nativeShareCancellation;
 
-    public ShareTransferDialog(string ticket, string transferName)
+    public ShareTransferDialog(string ticket, string transferName, string summary, string access)
     {
         this.ticket = ticket;
         this.transferName = transferName;
+        this.summary = summary;
+        this.access = access;
         InitializeComponent();
     }
 

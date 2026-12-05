@@ -2,7 +2,10 @@ package com.vnidrop.app.feature.receive
 
 import java.util.concurrent.atomic.AtomicBoolean
 
-internal class QrScanSession(private val onResult: (Result<String>) -> Unit) {
+internal class QrScanSession(
+	val onOpenFileInstead: (() -> Unit)? = null,
+	private val onResult: (Result<String>) -> Unit,
+) {
 	private val closed = AtomicBoolean(false)
 
 	fun complete(result: Result<String>) {

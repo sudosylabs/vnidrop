@@ -1,5 +1,5 @@
 FROM rust:1.94-bookworm AS rust
-FROM ubuntu:24.04
+FROM ubuntu:26.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential ca-certificates pkg-config libgtk-4-dev libadwaita-1-dev \

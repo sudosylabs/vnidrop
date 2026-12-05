@@ -16,8 +16,8 @@ the original audit, implementation evidence, and remaining release acceptance ga
 
 ## Run on Linux
 
-Use GTK **4.10+**, libadwaita **1.5+**, and Rust stable (verified with 1.94).
-Ubuntu 24.04 provides suitable development libraries:
+Use GTK **4.22+**, libadwaita **1.9+** (GNOME 50), and Rust stable (verified with
+1.94). Ubuntu 26.04 and Fedora 44 provide suitable development libraries:
 
 ```sh
 sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev librsvg2-common
@@ -111,15 +111,15 @@ thread.
 
 The mixed Transfers page is intentionally retained at the user's request; separate
 Outgoing/Incoming navigation and additional history-management actions are excluded.
-Closing the app stops sharing. Background-after-close and Flatpak remain optional
-extensions, not requirements of the published KMP Linux baseline.
+Closing the app stops sharing. Background-after-close remains an optional
+extension, not a requirement of the published KMP Linux baseline.
 
 Local Linux testing was reported successful on 8 September 2026, and the GTK
 frontend was selected for official packages. `make package-deb` and
 `make package-rpm` build release binaries and validate package identity, diagnostics
 configuration, and MIME integration. The longer `package-linux-native-*` names
-remain aliases to the same builds. DEB requires Ubuntu 24.04+
-(GTK 4.10+/libadwaita 1.5+); RPM builds use Fedora 43. Package recipes never edit
+remain aliases to the same builds. DEB requires Ubuntu 26.04+
+(GTK 4.22+/libadwaita 1.9+); RPM builds use Fedora 44. Package recipes never edit
 the user's profile. Release checks cover upgrades, cross-platform transfers,
 and notification activation on the supported systems.
 
@@ -163,9 +163,33 @@ summaries omit event payloads; no report is sent without pressing Submit.
 
 The UI uses genuine Adwaita widgets with small focus and layout styles. Automated Xvfb
 coverage and visual checks exercise GTK; a full GNOME Wayland session, desktop
-portals, fractional scaling, and Orca still need acceptance testing. Flatpak will
-also require deliberate Secret Service and profile migration work; the existing
-Secret Service item store is not automatically replaced by the Secret portal.
+portals, fractional scaling, and Orca still need acceptance testing.
+
+## Flatpak
+
+`packaging/flatpak/com.vnidrop.VniDrop.yml` builds the same binary, desktop file,
+icon, MIME type and metainfo on the `org.gnome.Platform` 50 runtime with the Rust
+SDK extension. Cargo dependencies are vendored offline from `Cargo.lock` with a
+pinned `flatpak-cargo-generator`; the generated `cargo-sources.json` is not
+committed. With `flatpak-builder` and Python 3 (`aiohttp`, `tomlkit`) installed;
+the script adds the Flathub user remote if it is missing:
+
+```sh
+linux/packaging/flatpak/build.sh
+flatpak install --user build/flatpak/vnidrop.flatpak
+```
+
+The sandbox has network access, Wayland with X11 fallback, and only
+`~/Downloads/VniDrop` from the host. Notifications and file choosers use portals.
+The default profile `~/.vnidrop` is persisted inside `~/.var/app/com.vnidrop.VniDrop`,
+so a Flatpak install starts with a new profile and identity; it does not read an
+existing deb/rpm profile. The core still stores the identity through the Secret
+Service D-Bus API, so the manifest allows `org.freedesktop.secrets`; moving to the
+Secret portal needs a separate identity migration. The default receive folder is
+`~/Downloads`, which the sandbox cannot write: choose `~/Downloads/VniDrop` in
+Preferences. Folders granted through the document portal are untested with the
+core's no-overwrite publish. Flatpak builds embed no bug-reporting
+configuration.
 
 ## Development checks
 

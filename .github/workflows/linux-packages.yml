@@ -40,7 +40,7 @@ defaults:
 jobs:
   build-deb:
     name: Build GTK Debian package (x64)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 90
     env:
       CARGO_TERM_COLOR: always
@@ -67,7 +67,7 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
         with:
-          shared-key: linux-gtk-ubuntu
+          shared-key: linux-gtk-ubuntu-26.04
 
       - name: Resolve canonical version
         id: version
@@ -107,13 +107,13 @@ jobs:
           echo "### GTK Debian package" >> "$GITHUB_STEP_SUMMARY"
           echo "- Version: ${{ steps.version.outputs.app }}-1" >> "$GITHUB_STEP_SUMMARY"
           echo "- Architecture: amd64" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Build baseline: Ubuntu 24.04 (GTK 4.10+, libadwaita 1.5+)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build baseline: Ubuntu 26.04 (GTK 4.22+, libadwaita 1.9+)" >> "$GITHUB_STEP_SUMMARY"
 
   build-rpm:
     name: Build GTK RPM package (x64)
     runs-on: ubuntu-24.04
     container:
-      image: registry.fedoraproject.org/fedora:43
+      image: registry.fedoraproject.org/fedora:44
     timeout-minutes: 90
     env:
       CARGO_TERM_COLOR: always
@@ -140,7 +140,7 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
         with:
-          shared-key: linux-gtk-fedora-43
+          shared-key: linux-gtk-fedora-44
 
       - name: Resolve canonical version
         id: version
@@ -173,4 +173,51 @@ jobs:
           echo "### GTK RPM package" >> "$GITHUB_STEP_SUMMARY"
           echo "- Version: ${{ steps.version.outputs.app }}-1" >> "$GITHUB_STEP_SUMMARY"
           echo "- Architecture: x86_64" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Build environment: Fedora 43" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Build environment: Fedora 44" >> "$GITHUB_STEP_SUMMARY"
+
+  build-flatpak:
+    name: Build GTK Flatpak (x64)
+    runs-on: ubuntu-26.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
+      options: --privileged
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ inputs.source_ref || github.sha }}
+          persist-credentials: false
+
+      - name: Resolve canonical version
+        id: version
+        run: |
+          version=$(packaging/linux/resolve-version.sh)
+          echo "app=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Generate offline Cargo sources
+        env:
+          GENERATOR_COMMIT: 41c20aa10819cdb2a4f3ca171758a96d1955c018
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cargo-generator"
+          "$RUNNER_TEMP/cargo-generator/bin/pip" install --quiet 'aiohttp>=3.9.5,<4' 'tomlkit>=0.13.3,<1'
+          curl -fsSL -o "$RUNNER_TEMP/flatpak-cargo-generator.py" \
+            "https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/$GENERATOR_COMMIT/cargo/flatpak-cargo-generator.py"
+          "$RUNNER_TEMP/cargo-generator/bin/python" "$RUNNER_TEMP/flatpak-cargo-generator.py" \
+            Cargo.lock -o linux/packaging/flatpak/cargo-sources.json
+
+      - name: Build Flatpak bundle
+        uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6.8
+        with:
+          manifest-path: linux/packaging/flatpak/com.vnidrop.VniDrop.yml
+          bundle: vnidrop-${{ steps.version.outputs.app }}-x86_64.flatpak
+          cache-key: flatpak-builder-${{ hashFiles('Cargo.lock', 'linux/packaging/flatpak/com.vnidrop.VniDrop.yml') }}
+          upload-artifact: ${{ github.event_name != 'pull_request' }}
+
+      - name: Summarize Flatpak
+        run: |
+          echo "### GTK Flatpak" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Version: ${{ steps.version.outputs.app }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Architecture: x86_64" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Runtime: org.gnome.Platform 50" >> "$GITHUB_STEP_SUMMARY"

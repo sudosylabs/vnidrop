@@ -171,7 +171,7 @@ verify-android-libs: ## Verify the Rust libraries packaged in the Android debug 
 build-android: ## Build the Android debug APK.
 	cd $(ROOT) && $(GRADLE) :androidApp:assembleDebug $(GRADLE_FLAGS)
 
-build-linux: ## Build the native GNOME application (Linux, GTK 4.10+, libadwaita 1.5+).
+build-linux: ## Build the native GNOME application (Linux, GTK 4.22+, libadwaita 1.9+).
 	cd $(ROOT) && $(CARGO) build --locked -p vnidrop-gnome --features gui
 
 run-linux: ## Run the native GNOME application (optional LINUX_ARGS='--profile /absolute/path').
@@ -294,7 +294,7 @@ deploy-diagnostics: setup-diagnostics ## Check and deploy the diagnostics Worker
 
 .PHONY: package-linux-native-deb package-linux-native-rpm
 VNIDROP_DIAGNOSTICS_REQUIRED ?= 1
-package-linux-native-deb: ## Build and validate the native GTK DEB (Ubuntu 24.04+).
+package-linux-native-deb: ## Build and validate the native GTK DEB (Ubuntu 26.04+).
 	@test "$(HOST_OS)" = linux || { printf 'Debian packaging requires Linux.\n' >&2; exit 1; }
 	cd $(ROOT) && VNIDROP_DIAGNOSTICS_REQUIRED=$(VNIDROP_DIAGNOSTICS_REQUIRED) $(CARGO) build --locked --release -p vnidrop-gnome --features gui
 	cd $(ROOT) && linux/packaging/package.sh deb

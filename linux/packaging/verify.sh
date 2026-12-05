@@ -11,7 +11,7 @@ case $format in
     [[ $(dpkg-deb -f "$package" Package) == vnidrop ]]
     [[ $(dpkg-deb -f "$package" Version) == "$version-1" ]]
     [[ $(dpkg-deb -f "$package" Architecture) == amd64 ]]
-    dpkg-deb -f "$package" Depends | grep -q 'libadwaita-1-0 (>= 1.5)'
+    dpkg-deb -f "$package" Depends | grep -q 'libadwaita-1-0 (>= 1.9)'
     [[ $(dpkg-deb -f "$package" Recommends) == gnome-keyring ]]
     dpkg-deb -x "$package" "$stage"
     ;;

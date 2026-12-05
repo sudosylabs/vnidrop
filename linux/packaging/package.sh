@@ -31,7 +31,7 @@ Architecture: amd64
 Maintainer: Sudosy Labs <support@sudosy.fr>
 Section: net
 Priority: optional
-Depends: libc6 (>= 2.39), libgtk-4-1 (>= 4.10), libadwaita-1-0 (>= 1.5), libglib2.0-0t64 (>= 2.80), libgdk-pixbuf-2.0-0, libsecret-1-0, shared-mime-info, desktop-file-utils, xdg-utils
+Depends: libc6 (>= 2.43), libgtk-4-1 (>= 4.22), libadwaita-1-0 (>= 1.9), libglib2.0-0t64 (>= 2.88), libgdk-pixbuf-2.0-0, libsecret-1-0, shared-mime-info, desktop-file-utils, xdg-utils
 Recommends: gnome-keyring
 Description: Native GNOME peer-to-peer file transfer
  Send files and folders directly between devices with explicit approval.
@@ -52,7 +52,7 @@ Summary: Native GNOME peer-to-peer file transfer
 License: Apache-2.0
 URL: https://github.com/vnidrop/vnidrop
 Source0: payload.tar.gz
-Requires: gtk4 >= 4.10, libadwaita >= 1.5, libsecret, shared-mime-info, desktop-file-utils, xdg-utils
+Requires: gtk4 >= 4.22, libadwaita >= 1.9, libsecret, shared-mime-info, desktop-file-utils, xdg-utils
 Recommends: gnome-keyring
 %global debug_package %{nil}
 %description

@@ -1,5 +1,7 @@
 package com.vnidrop.app.core
 
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +66,8 @@ class CoreRepository internal constructor(
 	private var currentAppDataDir: String? = null
 	private var currentRelaySettings = RelaySettings()
 	private val lifecycleGate = CoreLifecycleGate()
+	private val coreHandoff = SynchronizedObject()
+	private var isShutDown = false
 
 	private val sink = object : CoreEventSink {
 		override fun onEvent(event: CoreEvent) {
@@ -90,9 +94,8 @@ class CoreRepository internal constructor(
 				}
 			}
 			_state.update { it.copy(isInitialized = false, status = null) }
-			core = null
-			disposeCore(previousCore)
-			core = createCore(appDataDir, relaySettings)
+			disposeCore(takeCore())
+			publishCore(createCore(appDataDir, relaySettings))
 			currentAppDataDir = appDataDir
 			currentRelaySettings = relaySettings
 			refreshSnapshot(requireCore())
@@ -100,8 +103,10 @@ class CoreRepository internal constructor(
 		}
 
 	override fun shutdown() {
-		val activeCore = core
-		core = null
+		val activeCore = synchronized(coreHandoff) {
+			isShutDown = true
+			core.also { core = null }
+		}
 		disposeCore(activeCore)
 		currentAppDataDir = null
 		_state.value = CoreState()
@@ -196,17 +201,32 @@ class CoreRepository internal constructor(
 		val appDataDir = requireNotNull(currentAppDataDir) { "Core data directory is unavailable" }
 		val relaySettings = currentRelaySettings
 		_state.update { it.copy(isInitialized = false, status = null) }
-		core = null
-		disposeCore(activeCore)
+		disposeCore(takeCore())
 		var reclaimed = 0UL
 		try {
 			reclaimed = clearInactiveTransferCache(appDataDir)
 		} finally {
-			core = createCore(appDataDir, relaySettings)
+			publishCore(createCore(appDataDir, relaySettings))
 			refreshSnapshot(requireCore())
 			_state.update { it.copy(isInitialized = true) }
 		}
 		reclaimed
+	}
+
+	private fun takeCore(): VnidropCore? = synchronized(coreHandoff) { core.also { core = null } }
+
+	// Startup blocks for seconds, so shutdown can run while a core is still being created.
+	// A core published after shutdown would never be disposed and would keep the
+	// process-wide profile lock, so every later core in this process fails to start.
+	private fun publishCore(created: VnidropCore) {
+		val published = synchronized(coreHandoff) {
+			if (!isShutDown) core = created
+			!isShutDown
+		}
+		if (!published) {
+			disposeCore(created)
+			error("Core repository was shut down while the core was starting")
+		}
 	}
 
 	private fun disposeCore(activeCore: VnidropCore?) {

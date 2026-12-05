@@ -2,10 +2,7 @@ package com.vnidrop.app.core
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Point
 import android.net.Uri
-import android.os.Build
-import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -138,11 +135,7 @@ private fun Context.pickedShareFile(uri: Uri, fallbackName: String): PickedShare
 		displayName = displayName ?: uri.lastPathSegment ?: fallbackName,
 		sizeBytes = sizeBytes,
 		thumbnailBytes = runCatching {
-			val bitmap = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-				contentResolver.loadThumbnail(uri, android.util.Size(192, 192), null)
-			} else {
-				DocumentsContract.getDocumentThumbnail(contentResolver, uri, Point(192, 192), null)
-			}) ?: error("The document provider did not return a thumbnail")
+			val bitmap = contentResolver.loadThumbnail(uri, android.util.Size(192, 192), null)
 			java.io.ByteArrayOutputStream().use { output ->
 				bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
 				output.toByteArray()

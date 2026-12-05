@@ -1,9 +1,7 @@
 package com.vnidrop.app.core
 
-import android.Manifest
 import android.content.ContentValues
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,17 +13,11 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.webkit.MimeTypeMap
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
@@ -45,85 +37,26 @@ import java.util.UUID
 actual fun rememberFileSystemService(): FileSystemService {
 	val context = LocalContext.current.applicationContext
 	val downloadsName = stringResource(Res.string.storage_downloads_name)
-	val permission = viewModel { LegacyDownloadsPermissionRequest(downloadsName) }
-	val launcher = rememberLauncherForActivityResult(
-		ActivityResultContracts.RequestPermission(),
-		permission::complete,
-	)
-	SideEffect {
-		permission.launch = { launcher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) }
-		permission.downloadsName = downloadsName
-	}
-	return remember(context, permission) {
-		AndroidFileSystemService(context, permission::request, { permission.downloadsName })
-	}
-}
-
-private class LegacyDownloadsPermissionRequest(var downloadsName: String) : ViewModel() {
-	var launch: (() -> Unit)? = null
-	private var pending: CompletableDeferred<Boolean>? = null
-
-	suspend fun request(): Boolean {
-		pending?.let { return it.await() }
-		val launchPermission = launch ?: return false
-		val result = CompletableDeferred<Boolean>()
-		pending = result
-		try {
-			launchPermission()
-		} catch (_: IllegalStateException) {
-			complete(false)
-		}
-		return result.await()
-	}
-
-	fun complete(granted: Boolean) {
-		val result = pending
-		pending = null
-		result?.complete(granted)
-	}
-
-	override fun onCleared() {
-		pending?.cancel()
-		pending = null
-		launch = null
-	}
+	val service = remember(context) { AndroidFileSystemService(context, downloadsName) }
+	SideEffect { service.downloadsName = downloadsName }
+	return service
 }
 
 private class AndroidFileSystemService(
 	private val context: Context,
-	private val requestLegacyDownloadsPermission: suspend () -> Boolean,
-	private val downloadsName: () -> String,
+	var downloadsName: String,
 ) : FileSystemService {
 	private val receiveFolderGrants = AndroidReceiveFolderGrants(context.contentResolver)
 
 	override fun defaultReceiveFolder(): ReceiveFolder {
-		// Match desktop: shared system Downloads. On Android 10+ this is MediaStore,
-		// not a raw filesystem path (scoped storage). Older APIs fall back to the
-		// public Downloads directory when legacy storage writes are allowed.
-		return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-			ReceiveFolder(
-				kind = ReceiveFolderKind.AndroidPublicDownloads,
-				value = AndroidPublicDownloadsToken,
-				displayName = downloadsName(),
-			)
-		} else {
-			val publicDownloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-			ReceiveFolder(
-				kind = ReceiveFolderKind.FileSystemPath,
-				value = publicDownloads.absolutePath,
-				displayName = downloadsName(),
-			)
-		}
+		// Match desktop: shared system Downloads, which is MediaStore under scoped
+		// storage rather than a raw filesystem path.
+		return ReceiveFolder(
+			kind = ReceiveFolderKind.AndroidPublicDownloads,
+			value = AndroidPublicDownloadsToken,
+			displayName = downloadsName,
+		)
 	}
-
-	override fun needsReceiveFolderPermission(folder: ReceiveFolder): Boolean =
-		Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-			folder.kind == ReceiveFolderKind.FileSystemPath &&
-			folder.value == defaultReceiveFolder().value &&
-			ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
-
-	override suspend fun requestReceiveFolderPermission(folder: ReceiveFolder): Boolean =
-		!needsReceiveFolderPermission(folder) || requestLegacyDownloadsPermission()
 
 	override suspend fun reconcileReceiveFolderAccess(folder: ReceiveFolder) {
 		withContext(Dispatchers.IO) { context.recoverReceiveStages() }
@@ -332,9 +265,6 @@ internal class AndroidMediaStoreDownloadsSink(
 
 	override fun startFile(relativePath: String) {
 		receiveSinkCall {
-			check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-				"MediaStore Downloads requires Android 10 or newer"
-			}
 			check(relativePath !in pending) { "Output stream is already open for $relativePath" }
 			val parts = requireSafeRelativePathParts(relativePath)
 			val finalName = parts.last()

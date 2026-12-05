@@ -10,6 +10,21 @@ enum ReceiveMethod {
 	case offer
 }
 
+/// Why a receive could not go ahead, shown in the receive sheet with what to try.
+struct ReceiveFailure: Equatable {
+	enum Kind: Equatable {
+		/// The invitation could not be read or used; the user needs another one.
+		case invitation(ReceiveMethod?)
+		/// The download started (or tried to) and failed; the invitation is kept.
+		case download
+	}
+
+	let kind: Kind
+	let message: UiText
+	/// The same invitation can be tried again without changing anything.
+	let canRetry: Bool
+}
+
 enum ReceiveHistoryDeleteTarget: Equatable {
 	case transfer(transferId: UInt64)
 	case all
@@ -27,7 +42,10 @@ struct ReceiveState: Equatable {
 	var isInspecting = false
 	var isReceiving = false
 	var activeReceiveTransferId: UInt64?
-	var lastReceiveError: UiText?
+	var failure: ReceiveFailure?
+	/// Incoming transfer whose details are open (pushed on phones, beside the
+	/// list on wider windows).
+	var selectedTransferId: UInt64?
 	var historyDeleteTarget: ReceiveHistoryDeleteTarget?
 	var isDeletingHistory = false
 
@@ -42,7 +60,7 @@ struct ReceiveState: Equatable {
 			&& lhs.receiveFolder == rhs.receiveFolder && lhs.folderAccessStatus == rhs.folderAccessStatus
 			&& lhs.isInspecting == rhs.isInspecting && lhs.isReceiving == rhs.isReceiving
 			&& lhs.activeReceiveTransferId == rhs.activeReceiveTransferId
-			&& lhs.lastReceiveError == rhs.lastReceiveError
+			&& lhs.failure == rhs.failure && lhs.selectedTransferId == rhs.selectedTransferId
 			&& lhs.historyDeleteTarget == rhs.historyDeleteTarget && lhs.isDeletingHistory == rhs.isDeletingHistory
 	}
 }
@@ -114,7 +132,40 @@ final class ReceiveModel: ObservableObject {
 		return false
 	}
 
-	func openAcquisition() { state.isAcquisitionOpen = true }
+	/// Opens the receive sheet, or the running receive's details: one receive
+	/// runs at a time, and its sheet closes once the download starts.
+	func openAcquisition() {
+		if state.isReceiving, let id = state.activeReceiveTransferId {
+			state.selectedTransferId = id
+			return
+		}
+		state.isAcquisitionOpen = true
+	}
+
+	func openTransfer(_ transferId: UInt64) { state.selectedTransferId = transferId }
+	func closeTransferDetails() { state.selectedTransferId = nil }
+
+	/// Tries the same invitation again after a download failure.
+	func retryFailedReceive() {
+		guard state.failure?.canRetry == true else { return }
+		state.failure = nil
+		receive()
+	}
+
+	/// Leaves the failure for the method chooser, to try another invitation.
+	func chooseAnotherInvitation() {
+		resetAcquisition()
+		state.isAcquisitionOpen = true
+	}
+
+	func showReceivedFiles() {
+		if let folder = state.receiveFolder { revealReceiveFolder(folder) }
+	}
+
+	var canShowReceivedFiles: Bool {
+		state.receiveFolder.map(fileSystemService.canRevealReceiveFolder) ?? false
+	}
+
 	func dismissAcquisition() {
 		if !state.isReceiving && !state.isInspecting { resetAcquisition() }
 	}
@@ -214,8 +265,12 @@ final class ReceiveModel: ObservableObject {
 		receiveRegistered = false
 		cancelPending = false
 		state.isReceiving = true
-		state.lastReceiveError = nil
+		state.failure = nil
 		state.activeReceiveTransferId = transferId
+		// The download continues on the transfer's own page; the sheet would
+		// otherwise block the list until it finishes.
+		state.isAcquisitionOpen = false
+		state.selectedTransferId = transferId
 		Task {
 			let result = await fileSystemService.withReceiveFolderAccess(folder) { destination in
 				if destination.kind == .iosSecurityScopedUrl {
@@ -239,21 +294,15 @@ final class ReceiveModel: ObservableObject {
 				))
 			case .failure(let error):
 				if error.isUserCancellation {
-					state.isReceiving = false
-					state.activeReceiveTransferId = nil
-					state.lastReceiveError = nil
+					resetAcquisition()
 					return
 				}
-				let uiText = error.toUiText()
 				state.isReceiving = false
 				state.activeReceiveTransferId = nil
-				state.lastReceiveError = uiText
-				messages.tryShow(UiMessage(
-					text: uiText,
-					tone: .error,
-					actionLabel: error.canRetryWithoutChangingInput ? .resource(L10n.Button.retry) : nil,
-					onAction: error.canRetryWithoutChangingInput ? { self.receive() } : nil
-				))
+				state.failure = ReceiveFailure(
+					kind: .download, message: error.toUiText(), canRetry: error.canRetryWithoutChangingInput
+				)
+				state.isAcquisitionOpen = true
 			}
 		}
 	}
@@ -311,7 +360,7 @@ final class ReceiveModel: ObservableObject {
 				state.method = nil
 				state.inspection = nil
 				state.isInspecting = false
-				messages.error(error)
+				state.failure = ReceiveFailure(kind: .invitation(method), message: error.toUiText(), canRetry: false)
 			}
 		}
 	}
@@ -325,6 +374,6 @@ final class ReceiveModel: ObservableObject {
 		state.isInspecting = false
 		state.isReceiving = false
 		state.activeReceiveTransferId = nil
-		state.lastReceiveError = nil
+		state.failure = nil
 	}
 }

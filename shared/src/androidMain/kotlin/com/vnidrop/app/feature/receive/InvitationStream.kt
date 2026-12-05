@@ -5,7 +5,7 @@ import java.io.InputStream
 
 /**
  * Reads one byte past the invitation limit so oversize files are rejected by [decodeInvitationBytes].
- * `InputStream.readNBytes` would do this but needs API 33; minSdk is 24.
+ * `InputStream.readNBytes` would do this but needs API 33; minSdk is 29.
  */
 fun InputStream.readInvitationBytes(): ByteArray {
 	val limit = MaxVniDropInvitationBytes + 1

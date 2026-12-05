@@ -59,11 +59,9 @@ class VniDropBackgroundRuntimeService : Service() {
 
 	override fun onCreate() {
 		super.onCreate()
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			getSystemService(NotificationManager::class.java).createNotificationChannel(
-				NotificationChannel(ChannelId, applicationInfo.loadLabel(packageManager), NotificationManager.IMPORTANCE_LOW),
-			)
-		}
+		getSystemService(NotificationManager::class.java).createNotificationChannel(
+			NotificationChannel(ChannelId, applicationInfo.loadLabel(packageManager), NotificationManager.IMPORTANCE_LOW),
+		)
 		acquireLocks()
 	}
 
@@ -77,24 +75,14 @@ class VniDropBackgroundRuntimeService : Service() {
 				PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
 			)
 		}
-		val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-			Notification.Builder(this, ChannelId)
-		} else {
-			@Suppress("DEPRECATION")
-			Notification.Builder(this)
-		}
-		val notification = builder
+		val notification = Notification.Builder(this, ChannelId)
 			.setSmallIcon(android.R.drawable.stat_sys_upload)
 			.setContentTitle(applicationInfo.loadLabel(packageManager))
 			.setOngoing(true)
 			.setContentIntent(contentIntent)
 			.build()
 		try {
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-				startForeground(NotificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-			} else {
-				startForeground(NotificationId, notification)
-			}
+			startForeground(NotificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
 		} catch (_: RuntimeException) {
 			stopSelf()
 			return START_NOT_STICKY
@@ -125,13 +113,7 @@ class VniDropBackgroundRuntimeService : Service() {
 		}
 		if (wifiLock?.isHeld != true) {
 			val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-			val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-				WifiManager.WIFI_MODE_FULL_LOW_LATENCY
-			} else {
-				@Suppress("DEPRECATION")
-				WifiManager.WIFI_MODE_FULL_HIGH_PERF
-			}
-			val lock = wifi?.createWifiLock(mode, WifiLockTag)?.apply { setReferenceCounted(false) }
+			val lock = wifi?.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, WifiLockTag)?.apply { setReferenceCounted(false) }
 			runCatching { lock?.acquire() }
 			if (lock?.isHeld == true) wifiLock = lock
 		}

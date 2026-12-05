@@ -11,7 +11,7 @@ paths; transfer payloads never pass through the UI heap.
 
 ## Build and run
 
-Requirements: Windows 10 2004 or later, x64, .NET 10 SDK, Visual Studio Build Tools
+Requirements: Windows 11 (build 22000) or later, x64, .NET 10 SDK, Visual Studio Build Tools
 with Desktop development with C++, Windows SDK 10.0.26100, Rust stable with the
 `x86_64-pc-windows-msvc` target, Bun, and PowerShell. Visual Studio with WinUI support
 can open `VniDrop.slnx`; the command line build also works.
@@ -227,7 +227,7 @@ checks cover running-instance and cold-start notification activation through the
 Windows notification COM contract, alongside packaged startup. GitHub-hosted
 runners skip only cold-start activation and report that limitation explicitly;
 local and self-hosted runs retain the check. Real notification
-delivery/clicks, Windows share-sheet integration, and the full Windows 10/11
+delivery/clicks, Windows share-sheet integration, and the full Windows 11
 accessibility and cross-device acceptance matrix still require interactive testing.
 Local cold activation and a real notification click passed on 7 September 2026;
 see the [package acceptance guidance](../packaging/windows/README.md) for evidence

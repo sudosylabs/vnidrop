@@ -8,7 +8,9 @@ struct TransfersScreen: View {
 	@ObservedObject var sendModel: SendModel
 	@ObservedObject var receiveModel: ReceiveModel
 	let windowClass: WindowClass
+	@ObservedObject var savedDevicesModel: SavedDevicesModel
 	let onSend: (ShareSourceKind) -> Void
+	let onSendToDevice: (String) -> Void
 	let onReceive: () -> Void
 
 	/// Outgoing transfer pending a list-level delete confirmation.
@@ -207,6 +209,16 @@ struct TransfersScreen: View {
 			onSend(.folder)
 		} label: {
 			Label(String(localized: L10n.Button.chooseFolder), systemSymbol: .folder)
+		}
+		if !savedDevicesModel.state.savedDevices.isEmpty {
+			Divider()
+			Menu {
+				ForEach(savedDevicesModel.state.savedDevices) { device in
+					Button(device.displayName) { onSendToDevice(device.endpointId) }
+				}
+			} label: {
+				Label(String(localized: L10n.Send.menuSavedDevice), systemSymbol: .macbookAndIphone)
+			}
 		}
 	}
 

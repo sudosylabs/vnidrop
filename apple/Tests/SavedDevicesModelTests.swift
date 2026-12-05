@@ -101,6 +101,28 @@ final class SavedDevicesModelTests: XCTestCase {
 
 	// MARK: - Snapshot composition
 
+	func testAttentionCountsDecisionsWaitingOnThisDeviceOnce() async {
+		gateway.deviceRelationships = [
+			relationship(state: .pendingIncoming),
+			relationship("outgoing-peer", state: .pendingOutgoing),
+		]
+		// The first eligibility duplicates the incoming request's peer.
+		gateway.pairingEligibilities = [eligibility(), eligibility("other-peer")]
+		let model = await makeModel()
+
+		XCTAssertEqual(model.state.pendingEligibilities.map(\.peerEndpointId), ["other-peer"])
+		XCTAssertEqual(model.state.attentionCount, 2)
+	}
+
+	func testOpenDeviceSelectsItAndCloseClearsIt() async {
+		let model = await makeModel()
+		model.openDevice(Self.peer)
+		XCTAssertEqual(model.state.selectedPeerId, Self.peer)
+		model.closeDevice()
+		XCTAssertNil(model.state.selectedPeerId)
+	}
+
+
 	func testLoadsSnapshotAndKeepsTransfersOutOfTheDeviceList() async {
 		gateway.savedDevices = [savedDevice()]
 		gateway.deviceRelationships = [relationship(state: .saved)]

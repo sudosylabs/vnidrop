@@ -111,10 +111,13 @@ private struct TargetedOfferPromptHost: ViewModifier {
 				model.declineTargetedOffer(offer.transferId)
 			}
 		} message: { offer in
-			Text(L10n.Targeted.offerBody(
-				device: senderName,
-				transferName: offer.transferName
-			))
+			// One Text: an alert shows only the first view of its message.
+			Text([
+				L10n.Targeted.offerBody(device: senderName, transferName: offer.transferName),
+				L10n.Format.separatedPair(
+					first: L10n.Transfer.fileCount(count: Int(offer.fileCount)),
+					second: formatBytes(offer.totalSize)),
+			].joined(separator: "\n"))
 		}
 	}
 

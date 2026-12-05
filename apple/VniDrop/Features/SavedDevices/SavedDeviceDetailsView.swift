@@ -1,10 +1,23 @@
 import SwiftUI
 import SFSafeSymbols
 
-/// Per-device details: Send, label/forget/block, and this device's targeted
-/// transfers with their lifecycle actions. Presented as a sheet on compact
-/// layouts and as a native inspector on macOS.
-struct SavedDeviceDetailsView: View {
+/// The selected saved device's details, pushed on phones and shown beside the
+/// list on wider windows.
+struct SavedDeviceDetail: View {
+	@ObservedObject var model: SavedDevicesModel
+	let windowClass: WindowClass
+
+	var body: some View {
+		if let peerId = model.state.selectedPeerId {
+			SavedDeviceDetailsView(model: model, peerEndpointId: peerId, windowClass: windowClass,
+								   onClose: model.closeDevice)
+		}
+	}
+}
+
+/// Per-device details: Send files, this device's direct transfers with their
+/// lifecycle actions, and Label, Forget and Block in the toolbar menu.
+private struct SavedDeviceDetailsView: View {
 	@ObservedObject var model: SavedDevicesModel
 	let peerEndpointId: String
 	let windowClass: WindowClass
@@ -82,41 +95,24 @@ struct SavedDeviceDetailsView: View {
 
 	@ViewBuilder
 	private func content(_ device: SavedDeviceModel) -> some View {
-		List {
-			Section { DeviceHeader(device: device) }
-
+		Form {
 			Section {
+				DeviceHeader(device: device)
 				Button {
 					model.beginSend(to: peerEndpointId)
 				} label: {
-					ActionRow(
-						symbol: .paperplaneFill,
-						title: String(localized: L10n.Saved.devicesSendAction),
-						tint: .accentColor
-					)
+					Label(String(localized: L10n.Saved.devicesSendAction), systemSymbol: .arrowUp)
+						.frame(maxWidth: .infinity)
 				}
-				.disabled(busy)
-
-				Button {
-					model.openLabelEditor(peerEndpointId)
-				} label: {
-					ActionRow(
-						symbol: .pencil,
-						title: String(localized: L10n.Saved.devicesLabelAction),
-						// Showing the current label makes it clear this renames
-						// locally rather than changing what the peer calls itself.
-						detail: device.localLabel?.isEmpty == false ? device.localLabel : nil
-					)
-				}
+				.prominentButtonStyle()
+				.controlSize(.large)
 				.disabled(busy)
 			}
 
 			Section {
 				if transfers.isEmpty {
 					Text(String(localized: L10n.Saved.devicesTransferEmpty))
-						.font(.subheadline)
 						.foregroundStyle(.secondary)
-						.padding(.vertical, 2)
 				} else {
 					ForEach(transfers) { transfer in
 						TargetedTransferRow(
@@ -132,40 +128,43 @@ struct SavedDeviceDetailsView: View {
 				}
 			} header: {
 				Text(String(localized: L10n.Saved.devicesTransfersTitle))
-			}
-
-			Section {
-				Button(role: .destructive) {
-					confirming = .forget
-				} label: {
-					ActionRow(
-						symbol: .trash,
-						title: String(localized: L10n.Saved.devicesForgetAction),
-						tint: .red
-					)
+			} footer: {
+				VStack(alignment: .leading, spacing: 4) {
+					Text(String(localized: L10n.Saved.devicesNoAutoReceipt))
+					Text(String(localized: L10n.Saved.devicesApprovalNote))
 				}
-				.disabled(busy)
-
-				Button(role: .destructive) {
-					confirming = .block
-				} label: {
-					ActionRow(
-						symbol: .nosign,
-						title: String(localized: L10n.Saved.devicesBlockAction),
-						tint: .red
-					)
-				}
-				.disabled(busy)
-			} header: {
-				Text(L10n.Saved.devicesMoreActions(device: device.displayName))
 			}
 		}
-		#if os(macOS)
-		.listStyle(.inset)
-		#else
-		.listStyle(.insetGrouped)
+		.formStyle(.grouped)
+		.navigationTitle(Text(device.displayName))
+		#if os(iOS)
+		.navigationBarTitleDisplayMode(.inline)
 		#endif
-		.buttonStyle(.plain)
+		.toolbar {
+			ToolbarItem(placement: .primaryAction) {
+				Menu {
+					Button {
+						model.openLabelEditor(peerEndpointId)
+					} label: {
+						Label(String(localized: L10n.Saved.devicesLabelAction), systemSymbol: .pencil)
+					}
+					Divider()
+					Button(role: .destructive) {
+						confirming = .forget
+					} label: {
+						Label(String(localized: L10n.Saved.devicesForgetAction), systemSymbol: .trash)
+					}
+					Button(role: .destructive) {
+						confirming = .block
+					} label: {
+						Label(String(localized: L10n.Saved.devicesBlockAction), systemSymbol: .nosign)
+					}
+				} label: {
+					Label(L10n.Saved.devicesMoreActions(device: device.displayName), systemSymbol: .ellipsisCircle)
+				}
+				.disabled(busy)
+			}
+		}
 		.overlay(alignment: .top) {
 			if busy { ProgressView().controlSize(.small).padding(.top, 6) }
 		}
@@ -178,56 +177,30 @@ private struct DeviceHeader: View {
 	let device: SavedDeviceModel
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 10) {
-			HStack(spacing: 14) {
-				DeviceAvatar(size: 52)
-				VStack(alignment: .leading, spacing: 3) {
-					Text(device.displayName)
-						.font(.title3)
-						.fontWeight(.semibold)
-						.lineLimit(2)
-					// The authenticated peer-supplied name, shown only when a local
-					// label overrides it, so the user can tell the two apart.
-					if device.localLabel?.isEmpty == false, let remote = device.remoteDisplayName {
-						Text(L10n.Saved.devicesAuthenticatedName(name: remote))
-							.font(.caption)
-							.foregroundStyle(.secondary)
-							.lineLimit(1)
-					}
+		HStack(spacing: 14) {
+			StatusTile(symbol: .macbookAndIphone, tone: .brand, size: 48)
+			VStack(alignment: .leading, spacing: 3) {
+				Text(device.displayName)
+					.font(VniType.titleLarge)
+					.lineLimit(2)
+				// The authenticated peer-supplied name, shown only when a local
+				// label overrides it, so the user can tell the two apart.
+				if device.localLabel?.isEmpty == false, let remote = device.remoteDisplayName {
+					Text(L10n.Saved.devicesAuthenticatedName(name: remote))
+						.font(VniType.rowDetail)
+						.foregroundStyle(.secondary)
+						.lineLimit(1)
 				}
-				Spacer(minLength: 0)
-			}
-			EndpointIdLabel(endpointId: device.endpointId)
-		}
-		.padding(.vertical, 6)
-	}
-}
-
-/// A tappable row that reads as a native list action rather than bare tinted text.
-private struct ActionRow: View {
-	let symbol: SFSymbol
-	let title: String
-	var detail: String? = nil
-	var tint: Color = .primary
-
-	var body: some View {
-		HStack(spacing: 12) {
-			Image(systemSymbol: symbol)
-				.font(.system(size: 15))
-				.foregroundStyle(tint == .primary ? AnyShapeStyle(.secondary) : AnyShapeStyle(tint))
-				.frame(width: 22)
-			Text(title).foregroundStyle(tint)
-			Spacer(minLength: 8)
-			if let detail {
-				Text(detail)
-					.font(.callout)
+				Text(L10n.Device.idShort(deviceId: device.endpointId))
+					.font(VniType.rowDetail.monospaced())
 					.foregroundStyle(.secondary)
 					.lineLimit(1)
-					.truncationMode(.tail)
+					.truncationMode(.middle)
+					.textSelection(.enabled)
 			}
+			.frame(maxWidth: .infinity, alignment: .leading)
 		}
-		.contentShape(Rectangle())
-		.padding(.vertical, 2)
+		.padding(.vertical, 4)
 	}
 }
 
@@ -245,15 +218,21 @@ private struct TargetedTransferRow: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 6) {
-			HStack(spacing: 8) {
-				Image(systemSymbol: transfer.direction == .outgoing ? .arrowUpCircle : .arrowDownCircle)
-					.font(.callout)
+			HStack(spacing: 12) {
+				StatusTile(symbol: transfer.direction == .outgoing ? .arrowUp : .arrowDown, tone: transfer.state.tone)
+				VStack(alignment: .leading, spacing: 2) {
+					Text(name)
+						.font(VniType.rowTitle)
+						.lineLimit(1)
+						.truncationMode(.middle)
+					Text(L10n.Saved.devicesTransferFiles(
+						count: "\(transfer.fileCount)",
+						size: formatBytes(transfer.totalSize)
+					))
+					.font(VniType.rowDetail)
 					.foregroundStyle(.secondary)
-				Text(name)
-					.font(.body)
-					.lineLimit(1)
-					.truncationMode(.middle)
-				Spacer(minLength: 8)
+				}
+				.frame(maxWidth: .infinity, alignment: .leading)
 				if busy {
 					ProgressView().controlSize(.small)
 				} else {
@@ -262,13 +241,6 @@ private struct TargetedTransferRow: View {
 			}
 
 			HStack(spacing: 8) {
-				Text(L10n.Saved.devicesTransferFiles(
-					count: "\(transfer.fileCount)",
-					size: formatBytes(transfer.totalSize)
-				))
-				.font(.caption)
-				.foregroundStyle(.secondary)
-
 				Spacer(minLength: 0)
 
 				if let primary = primaryAction {
@@ -298,11 +270,11 @@ private struct TargetedTransferRow: View {
 					verified: formatBytes(transfer.verifiedBytes),
 					total: formatBytes(transfer.totalSize)
 				))
-				.font(.caption2)
+				.font(VniType.rowDetail)
 				.foregroundStyle(.secondary)
 			}
 		}
-		.padding(.vertical, 4)
+		.padding(.vertical, 2)
 	}
 
 	private var name: String {
@@ -503,77 +475,6 @@ private extension View {
 				.presentationDragIndicator(.visible)
 		} else {
 			frame(minWidth: minWidth, minHeight: minHeight)
-		}
-	}
-}
-
-// MARK: - Adaptive presentation
-
-extension View {
-	/// Presents the details surface the way each platform expects: a sheet with
-	/// detents on compact layouts, a native inspector on macOS.
-	func savedDeviceDetails(
-		model: SavedDevicesModel,
-		windowClass: WindowClass,
-		selectedPeerId: Binding<String?>
-	) -> some View {
-		modifier(SavedDeviceDetailsPresentation(
-			model: model, windowClass: windowClass, selectedPeerId: selectedPeerId
-		))
-	}
-}
-
-private struct SavedDeviceDetailsPresentation: ViewModifier {
-	@ObservedObject var model: SavedDevicesModel
-	let windowClass: WindowClass
-	@Binding var selectedPeerId: String?
-
-	func body(content: Content) -> some View {
-		#if os(macOS)
-		content.inspector(isPresented: Binding(
-			get: { selectedPeerId != nil },
-			set: { if !$0 { selectedPeerId = nil } }
-		)) {
-			detail
-				.inspectorColumnWidth(min: 300, ideal: 360, max: 480)
-				.toolbar {
-					ToolbarItem(placement: .primaryAction) {
-						Button {
-							selectedPeerId = nil
-						} label: {
-							Label(String(localized: L10n.Button.close), systemSymbol: .sidebarRight)
-						}
-					}
-				}
-		}
-		#else
-		content.sheet(isPresented: Binding(
-			get: { selectedPeerId != nil },
-			set: { if !$0 { selectedPeerId = nil } }
-		)) {
-			NavigationStack {
-				detail
-					.navigationBarTitleDisplayMode(.inline)
-					.toolbar {
-						ToolbarItem(placement: .cancellationAction) {
-							Button(String(localized: L10n.Button.close)) { selectedPeerId = nil }
-						}
-					}
-			}
-			.sheetSize(windowClass: windowClass, minWidth: 460, minHeight: 520)
-		}
-		#endif
-	}
-
-	@ViewBuilder
-	private var detail: some View {
-		if let peerId = selectedPeerId {
-			SavedDeviceDetailsView(
-				model: model,
-				peerEndpointId: peerId,
-				windowClass: windowClass,
-				onClose: { selectedPeerId = nil }
-			)
 		}
 	}
 }

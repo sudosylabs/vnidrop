@@ -13,7 +13,9 @@ mod notifications;
 mod previews;
 mod qr;
 mod receivers;
+mod send_details;
 mod settings;
+mod sidebar;
 mod widgets;
 
 #[cfg(test)]
@@ -38,12 +40,21 @@ use vnidrop_gnome::{
 
 use i18n::text;
 
+const SHORTCUTS: &[(&str, &[&str])] = &[
+    ("send", &["<Primary>n"]),
+    ("send-folder", &["<Primary><Shift>n"]),
+    ("open", &["<Primary>o"]),
+    ("preferences", &["<Primary>comma"]),
+    ("keyboard-shortcuts", &["<Primary>question"]),
+    ("quit", &["<Primary>q"]),
+];
+
 pub(super) struct App {
     application: adw::Application,
     window: adw::ApplicationWindow,
     builder: gtk::Builder,
     split: adw::NavigationSplitView,
-    list: gtk::ListBox,
+    sidebar: adw::Sidebar,
     details: gtk::Box,
     toasts: adw::ToastOverlay,
     profile: PathBuf,
@@ -69,7 +80,9 @@ pub(super) struct App {
     reviewing: Cell<bool>,
     pending: RefCell<VecDeque<gio::File>>,
     receive_drafts: RefCell<HashMap<u64, dialogs::ReceiveDraft>>,
-    rows: RefCell<Vec<details::TransferRow>>,
+    rows: RefCell<Vec<sidebar::TransferRow>>,
+    sidebar_entries: RefCell<Vec<(adw::SidebarItem, sidebar::Entry)>>,
+    sidebar_layout: RefCell<String>,
     detail_fingerprint: RefCell<String>,
     preference_queue: RefCell<VecDeque<dialogs::PreferenceWrite>>,
     saving_preferences: Cell<bool>,
@@ -182,9 +195,11 @@ impl App {
         let window: adw::ApplicationWindow = builder.object("window").unwrap();
         window.set_application(Some(application));
         let split: adw::NavigationSplitView = builder.object("split").unwrap();
+        let sidebar: adw::Sidebar = builder.object("sidebar").unwrap();
         let breakpoint =
             adw::Breakpoint::new(adw::BreakpointCondition::parse("max-width: 700sp").unwrap());
         breakpoint.add_setter(&split, "collapsed", Some(&true.to_value()));
+        breakpoint.add_setter(&sidebar, "mode", Some(&adw::SidebarMode::Page.to_value()));
         window.add_breakpoint(breakpoint);
         let downloads = glib::user_special_dir(glib::UserDirectory::Downloads)
             .unwrap_or_else(|| glib::home_dir().join("Downloads"));
@@ -192,7 +207,7 @@ impl App {
             application: application.clone(),
             window,
             split,
-            list: builder.object("transfers").unwrap(),
+            sidebar,
             details: builder.object("details").unwrap(),
             toasts: builder.object("toasts").unwrap(),
             builder,
@@ -223,6 +238,8 @@ impl App {
             pending: RefCell::new(VecDeque::new()),
             receive_drafts: RefCell::new(HashMap::new()),
             rows: RefCell::new(Vec::new()),
+            sidebar_entries: RefCell::new(Vec::new()),
+            sidebar_layout: RefCell::new(String::new()),
             detail_fingerprint: RefCell::new(String::new()),
             preference_queue: RefCell::new(VecDeque::new()),
             saving_preferences: Cell::new(false),
@@ -243,101 +260,28 @@ impl App {
             detail_progress: RefCell::new(None),
             receiver_progress: RefCell::new(Vec::new()),
         });
-        app.object::<adw::NavigationPage>("sidebar_page")
-            .set_title(&text("linux_transfers"));
         app.object::<adw::NavigationPage>("detail_page")
             .set_title(&text("transfer_details_title"));
         app.object::<adw::StatusPage>("empty")
             .set_title(&text("linux_empty_title"));
         app.object::<adw::StatusPage>("empty")
             .set_description(Some(&text("linux_empty_body")));
-        app.object::<gtk::Button>("empty_send")
-            .set_label(&text("linux_send_files"));
+        for (id, key) in [
+            ("empty_send", "linux_send_files"),
+            ("empty_open", "linux_open_invitation"),
+            ("retry", "linux_try_again"),
+            ("report_error", "linux_report_problem"),
+            ("review_requests", "linux_review_requests"),
+        ] {
+            app.object::<gtk::Button>(id).set_label(&text(key));
+        }
         app.object::<gtk::Button>("send")
             .set_tooltip_text(Some(&text("linux_send_files")));
-        app.object::<gtk::Button>("retry")
-            .set_label(&text("button_retry"));
         app.object::<gtk::MenuButton>("menu")
-            .set_tooltip_text(Some(&text("button_more_actions")));
-        app.object::<gtk::Button>("report_error")
-            .set_label(&text("about_bug_report"));
+            .set_tooltip_text(Some(&text("linux_main_menu")));
         app.actions();
         app.setup_notifications();
-        for (id, icon, action) in [
-            ("requests", "document-send-symbolic", "app.review-requests"),
-            ("device_requests", "computer-symbolic", "app.review-devices"),
-        ] {
-            let row = gtk::Box::builder()
-                .spacing(12)
-                .margin_start(12)
-                .margin_end(12)
-                .margin_top(8)
-                .margin_bottom(8)
-                .build();
-            row.append(&gtk::Image::from_icon_name(icon));
-            let title = gtk::Label::builder()
-                .xalign(0.0)
-                .wrap(true)
-                .hexpand(true)
-                .build();
-            title.add_css_class("heading");
-            row.append(&title);
-            let review = widgets::icon_button("linux_review_requests", "go-next-symbolic");
-            review.set_action_name(Some(action));
-            review.set_valign(gtk::Align::Center);
-            row.append(&review);
-            app.builder
-                .expose_object(&std::format!("{id}_title"), &title);
-            app.object::<gtk::Revealer>(id).set_child(Some(&row));
-        }
-        app.object::<gtk::Button>("devices")
-            .set_tooltip_text(Some(&text("nav_saved_devices")));
-        let welcome_header = adw::HeaderBar::new();
-        let welcome_menu = gtk::MenuButton::builder()
-            .icon_name("open-menu-symbolic")
-            .tooltip_text(text("button_more_actions"))
-            .menu_model(&app.object::<gtk::MenuButton>("menu").menu_model().unwrap())
-            .build();
-        welcome_header.pack_end(&welcome_menu);
-        let welcome_actions = gtk::Box::builder()
-            .orientation(gtk::Orientation::Vertical)
-            .spacing(12)
-            .halign(gtk::Align::Center)
-            .build();
-        let send = widgets::icon_button("linux_send_files", "document-send-symbolic");
-        send.set_action_name(Some("app.send"));
-        send.add_css_class("suggested-action");
-        send.add_css_class("pill");
-        let open = widgets::icon_button("linux_open_invitation", "document-open-symbolic");
-        open.set_action_name(Some("app.open"));
-        open.add_css_class("pill");
-        welcome_actions.append(&send);
-        welcome_actions.append(&open);
-        let welcome = adw::StatusPage::builder()
-            .title(text("linux_empty_title"))
-            .description(text("linux_empty_body"))
-            .icon_name("folder-download-symbolic")
-            .child(&welcome_actions)
-            .build();
-        let welcome_view = adw::ToolbarView::builder().content(&welcome).build();
-        welcome_view.add_top_bar(&welcome_header);
-        app.object::<gtk::Stack>("root")
-            .add_named(&welcome_view, Some("welcome"));
-        let weak = Rc::downgrade(&app);
-        app.list.connect_row_activated(move |_, row| {
-            if let Some(app) = weak.upgrade() {
-                let key = app
-                    .snapshot
-                    .borrow()
-                    .as_ref()
-                    .and_then(|snapshot| snapshot.transfers.get(row.index() as usize))
-                    .map(|t| (t.transfer_id, t.direction.clone()));
-                app.clear_review_highlight();
-                app.selected.replace(key);
-                app.render_details();
-                app.split.set_show_content(true);
-            }
-        });
+        app.connect_sidebar();
         let weak = Rc::downgrade(&app);
         app.window.connect_close_request(move |_| {
             if let Some(app) = weak.upgrade() {
@@ -349,8 +293,28 @@ impl App {
             gtk::gdk::FileList::static_type(),
             gtk::gdk::DragAction::COPY,
         );
+        let zone = app.object::<gtk::Box>("drop_zone");
+        app.object::<gtk::Label>("drop_title")
+            .set_label(&text("linux_drop_title"));
+        app.object::<gtk::Label>("drop_body")
+            .set_label(&text("linux_drop_body"));
+        let (weak, shown) = (Rc::downgrade(&app), zone.clone());
+        drop_target.connect_enter(move |_, _, _| {
+            let ready = weak
+                .upgrade()
+                .is_some_and(|app| app.session.borrow().is_some());
+            shown.set_visible(ready);
+            if ready {
+                gtk::gdk::DragAction::COPY
+            } else {
+                gtk::gdk::DragAction::empty()
+            }
+        });
+        let hidden = zone.clone();
+        drop_target.connect_leave(move |_| hidden.set_visible(false));
         let weak = Rc::downgrade(&app);
         drop_target.connect_drop(move |_, value, _, _| {
+            zone.set_visible(false);
             let (Some(app), Ok(files)) = (weak.upgrade(), value.get::<gtk::gdk::FileList>()) else {
                 return false;
             };
@@ -407,29 +371,56 @@ impl App {
         self.action("retry", |app| app.initialize());
         self.action("bug-report", |app| app.show_bug_report());
         self.action("about", |app| app.show_about());
+        self.action("keyboard-shortcuts", |app| app.show_shortcuts());
         let menu = gio::Menu::new();
         let files = gio::Menu::new();
+        files.append(Some(&text("linux_send_files")), Some("app.send"));
         files.append(Some(&text("linux_send_folder")), Some("app.send-folder"));
         files.append(Some(&text("linux_open_invitation")), Some("app.open"));
         menu.append_section(None, &files);
         let settings = gio::Menu::new();
-        settings.append(Some(&text("nav_saved_devices")), Some("app.devices"));
         settings.append(Some(&text("preferences_title")), Some("app.preferences"));
-        settings.append(Some(&text("linux_about")), Some("app.about"));
         settings.append(Some(&text("about_bug_report")), Some("app.bug-report"));
+        settings.append(
+            Some(&text("linux_keyboard_shortcuts")),
+            Some("app.keyboard-shortcuts"),
+        );
+        settings.append(Some(&text("linux_about")), Some("app.about"));
         menu.append_section(None, &settings);
-        menu.append(Some(&text("linux_quit")), Some("app.quit"));
+        let quit = gio::Menu::new();
+        quit.append(Some(&text("linux_quit")), Some("app.quit"));
+        menu.append_section(None, &quit);
         self.object::<gtk::MenuButton>("menu")
             .set_menu_model(Some(&menu));
-        self.application
-            .set_accels_for_action("app.send", &["<Primary>n"]);
-        self.application
-            .set_accels_for_action("app.open", &["<Primary>o"]);
-        self.application
-            .set_accels_for_action("app.preferences", &["<Primary>comma"]);
-        self.application
-            .set_accels_for_action("app.quit", &["<Primary>q"]);
+        for (action, accels) in SHORTCUTS {
+            self.application
+                .set_accels_for_action(&std::format!("app.{action}"), accels);
+        }
         self.set_ready(false);
+    }
+
+    fn show_shortcuts(&self) {
+        if self.window.visible_dialog().is_some() {
+            return;
+        }
+        let section = adw::ShortcutsSection::new(None);
+        for (action, _) in SHORTCUTS {
+            let title = match *action {
+                "send" => "linux_send_files",
+                "send-folder" => "linux_send_folder",
+                "open" => "linux_open_invitation",
+                "preferences" => "preferences_title",
+                "keyboard-shortcuts" => "linux_keyboard_shortcuts",
+                _ => "linux_quit",
+            };
+            section.add(adw::ShortcutsItem::from_action(
+                &text(title),
+                &std::format!("app.{action}"),
+            ));
+        }
+        let dialog = adw::ShortcutsDialog::new();
+        dialog.add(section);
+        dialog.present(Some(&self.window));
     }
 
     fn set_ready(&self, ready: bool) {
@@ -446,14 +437,7 @@ impl App {
         if self.busy.get() != 0 || self.session.borrow().is_some() || self.closing.get() {
             return;
         }
-        self.object::<adw::StatusPage>("startup")
-            .set_title("VniDrop");
-        self.object::<adw::StatusPage>("startup")
-            .set_description(Some(&text("app_starting")));
-        self.object::<gtk::Spinner>("spinner").set_visible(true);
-        self.object::<gtk::Button>("retry").set_visible(false);
-        self.object::<gtk::Button>("report_error")
-            .set_visible(false);
+        self.show_progress("VniDrop");
         self.busy.set(1);
         let profile = self.profile.clone();
         let defaults = self.preferences.borrow().clone();
@@ -482,16 +466,35 @@ impl App {
         });
     }
 
+    fn show_progress(&self, title: &str) {
+        let page = self.object::<adw::StatusPage>("startup");
+        page.set_title(title);
+        page.set_description(Some(&text("app_starting")));
+        page.set_icon_name(Some("folder-download-symbolic"));
+        self.object::<adw::Spinner>("spinner").set_visible(true);
+        self.object::<gtk::Label>("startup_caption")
+            .set_visible(false);
+        self.object::<gtk::Box>("startup_actions")
+            .set_visible(false);
+    }
+
     fn startup_error(&self, key: &str) {
         self.object::<gtk::Stack>("root")
             .set_visible_child_name("startup");
-        self.object::<adw::StatusPage>("startup")
-            .set_title(&text("linux_startup_error"));
-        self.object::<adw::StatusPage>("startup")
-            .set_description(Some(&text(key)));
-        self.object::<gtk::Spinner>("spinner").set_visible(false);
-        self.object::<gtk::Button>("retry").set_visible(true);
-        self.object::<gtk::Button>("report_error").set_visible(true);
+        let page = self.object::<adw::StatusPage>("startup");
+        page.set_title(&text("linux_startup_error"));
+        page.set_description(Some(&text(key)));
+        let keyring = matches!(key, "linux_keyring_locked" | "linux_keyring_unavailable");
+        page.set_icon_name(Some(if keyring {
+            "dialog-password-symbolic"
+        } else {
+            "dialog-error-symbolic"
+        }));
+        let caption = self.object::<gtk::Label>("startup_caption");
+        caption.set_label(&text("linux_keyring_explanation"));
+        caption.set_visible(keyring);
+        self.object::<adw::Spinner>("spinner").set_visible(false);
+        self.object::<gtk::Box>("startup_actions").set_visible(true);
     }
 
     fn dispatch<T: Send + 'static>(

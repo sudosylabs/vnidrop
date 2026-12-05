@@ -5,6 +5,7 @@ import SFSafeSymbols
 /// `ui/feedback/VniDropSnackbarHost.kt`. Tone drives the accent color; errors get
 /// a longer display duration.
 struct SnackbarHost: View {
+	@Environment(\.vniColors) private var colors
 	@ObservedObject var controller: UiMessageController
 	@State private var dismissTask: Task<Void, Never>?
 
@@ -31,10 +32,10 @@ struct SnackbarHost: View {
 	private func content(for message: UiMessage) -> some View {
 		let accent: Color = {
 			switch message.tone {
-			case .info: return VniDropColors.brandPurple
-			case .success: return .green
-			case .warning: return .orange
-			case .error: return .red
+			case .info: return colors.accent
+			case .success: return colors.success
+			case .warning: return colors.warning
+			case .error: return colors.danger
 			}
 		}()
 		HStack(alignment: .center, spacing: 8) {

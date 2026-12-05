@@ -1,9 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Root-level pickers that are NOT triggered from inside a sheet. Currently just
-/// the receive-folder picker (Settings is presented in the tab's navigation
-/// stack, not a sheet, so presenting from the root works).
+/// Scene-root pickers that are NOT triggered from inside a sheet. Currently just
+/// the receive-folder picker, attached to whichever scene shows Settings: the
+/// main window on iOS, the Settings window on macOS.
 struct PlatformPickers: ViewModifier {
 	@ObservedObject var settingsModel: SettingsModel
 
@@ -29,54 +29,89 @@ struct PlatformPickers: ViewModifier {
 	}
 }
 
-/// Send file/folder pickers. Must be attached to the composer view so the picker
-/// presents from the composer's sheet, not the already-presenting root controller.
-struct SendPickers: ViewModifier {
-	@ObservedObject var model: SendModel
+/// One `.fileImporter` for share sources, switched between files and a folder.
+/// Stacking two `.fileImporter` modifiers on one view silently breaks on
+/// iOS/macOS < 27: the second shadows the first.
+private struct ShareSourcePicker: ViewModifier {
+	let request: Binding<ShareSourceKind?>
+	/// Takes the staged files; false means they arrived too late and are discarded.
+	let accept: ([PickedShareFile]) -> Bool
+	let onFailure: (String) -> Void
 	@State private var selectionTask: Task<Void, Never>?
 
 	func body(content: Content) -> some View {
-		// A single .fileImporter, switched between files and folders. Stacking two
-		// .fileImporter modifiers on one view silently breaks on iOS/macOS < 27:
-		// the second shadows the first, so "Choose files" never presents.
+		let isDirectory = request.wrappedValue == .folder
 		content
 			.fileImporter(
 				isPresented: Binding(
-					get: { model.pendingFilePick || model.pendingFolderPick },
-					set: { presented in
-						if !presented {
-							model.pendingFilePick = false
-							model.pendingFolderPick = false
-						}
-					}
+					get: { request.wrappedValue != nil },
+					set: { if !$0 { request.wrappedValue = nil } }
 				),
-				allowedContentTypes: model.pendingFolderPick ? [.folder] : [.item],
-				allowsMultipleSelection: !model.pendingFolderPick
+				allowedContentTypes: isDirectory ? [.folder] : [.item],
+				allowsMultipleSelection: !isDirectory
 			) { result in
-				let isDirectory = model.pendingFolderPick
-				model.pendingFilePick = false
-				model.pendingFolderPick = false
-				handleShareSelection(result, isDirectory: isDirectory)
+				request.wrappedValue = nil
+				handle(result, isDirectory: isDirectory)
 			}
 			.onDisappear { selectionTask?.cancel() }
 	}
 
-	private func handleShareSelection(_ result: Result<[URL], Error>, isDirectory: Bool) {
+	private func handle(_ result: Result<[URL], Error>, isDirectory: Bool) {
 		switch result {
 		case .success(let urls):
 			selectionTask?.cancel()
 			selectionTask = PickerSupport.loadShareSelection(urls, isDirectory: isDirectory) { files in
-				guard model.state.isComposerOpen, !model.state.isSharing else { return false }
 				if files.isEmpty {
-					model.onFilePickFailed("The selected document could not be opened")
-				} else {
-					model.onFilesPicked(files)
+					onFailure("The selected document could not be opened")
+					return false
 				}
-				return true
+				return accept(files)
 			}
 		case .failure(let error):
-			if !error.isUserCancellation { model.onFilePickFailed(error.technicalDetail) }
+			if !error.isUserCancellation { onFailure(error.technicalDetail) }
 		}
+	}
+}
+
+/// "Change files" inside the review sheet. Must be attached to the composer view
+/// so the picker presents from the composer's sheet, not the presenting window.
+private struct SendPickers: ViewModifier {
+	@ObservedObject var model: SendModel
+
+	func body(content: Content) -> some View {
+		content.modifier(ShareSourcePicker(
+			request: Binding(
+				get: { model.pendingFolderPick ? .folder : (model.pendingFilePick ? .files : nil) },
+				set: { kind in
+					model.pendingFilePick = kind == .files
+					model.pendingFolderPick = kind == .folder
+				}
+			),
+			accept: { files in
+				guard model.state.isComposerOpen, !model.state.isSharing else { return false }
+				model.onFilesPicked(files)
+				return true
+			},
+			onFailure: model.onFilePickFailed
+		))
+	}
+}
+
+/// The first pick of a new transfer, attached to the window root (no sheet is up
+/// yet). Picked files open the review sheet.
+private struct NewTransferPicker: ViewModifier {
+	@ObservedObject var model: SendModel
+
+	func body(content: Content) -> some View {
+		content.modifier(ShareSourcePicker(
+			request: $model.pendingNewTransferPick,
+			accept: { files in
+				guard model.canAcceptNewTransferFiles else { return false }
+				model.onFilesPicked(files)
+				return true
+			},
+			onFailure: model.onFilePickFailed
+		))
 	}
 }
 
@@ -215,6 +250,10 @@ extension View {
 
 	func sendPickers(model: SendModel) -> some View {
 		modifier(SendPickers(model: model))
+	}
+
+	func newTransferPicker(model: SendModel) -> some View {
+		modifier(NewTransferPicker(model: model))
 	}
 
 }

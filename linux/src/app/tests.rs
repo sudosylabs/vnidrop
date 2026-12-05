@@ -392,12 +392,7 @@ fn native_draft_approval_receive_and_shutdown() {
     app.initialize();
     until("initial snapshot", || app.snapshot.borrow().is_some());
     widget_tests::early_close(&app);
-    assert_eq!(
-        app.object::<gtk::Stack>("root")
-            .visible_child_name()
-            .as_deref(),
-        Some("welcome")
-    );
+    navigation_tests::empty_shell_and_shortcuts(&app);
 
     let source = root.path().join("résumé.txt");
     std::fs::write(&source, b"GTK approval verified bytes").unwrap();
@@ -556,12 +551,15 @@ fn native_draft_approval_receive_and_shutdown() {
         app.selected.borrow().as_ref(),
         Some(&(transfer.transfer_id, "send".into()))
     );
+    navigation_tests::sidebar_lists_active_transfer(&app, transfer.transfer_id);
+    transfer_details_tests::send_details_layout(&app);
 
     app.show_qr(transfer.transfer_id);
     until("QR ready", || {
         app.qr.borrow().as_ref().is_some_and(|qr| qr.ready.get())
     });
     assert_scannable(&app.window, transfer.ticket.as_ref().unwrap());
+    transfer_details_tests::qr_dialog_layout(&app);
     capture(&app.window, "invitation-qr-wide");
     app.window.set_default_size(390, 700);
     until("narrow QR", || app.window.width() < 500);
@@ -1007,6 +1005,7 @@ fn native_draft_approval_receive_and_shutdown() {
 
     app.window.set_default_size(390, 700);
     until("narrow navigation", || app.split.is_collapsed());
+    assert_eq!(app.sidebar.mode(), adw::SidebarMode::Page);
     application
         .style_manager()
         .set_color_scheme(adw::ColorScheme::ForceDark);

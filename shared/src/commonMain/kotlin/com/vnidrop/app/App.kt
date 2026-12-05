@@ -42,21 +42,16 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.vnidrop.app.core.TransferDirection
 import com.vnidrop.app.core.rememberPickedShareSourceAdapter
 import com.vnidrop.app.feature.app.AppGraphViewModel
 import com.vnidrop.app.feature.app.AppViewModel
 import com.vnidrop.app.feature.approvals.ApprovalModalHost
-import com.vnidrop.app.feature.receive.ReceiveFloatingAction
 import com.vnidrop.app.feature.receive.ReceiveMethod
-import com.vnidrop.app.feature.receive.ReceiveRoute
 import com.vnidrop.app.feature.receive.ReceiveViewModel
 import com.vnidrop.app.feature.saveddevices.PairingPromptHost
 import com.vnidrop.app.feature.saveddevices.SavedDevicesRoute
 import com.vnidrop.app.feature.saveddevices.SavedDevicesViewModel
 import com.vnidrop.app.feature.saveddevices.TargetedOfferModalHost
-import com.vnidrop.app.feature.send.SendFloatingAction
-import com.vnidrop.app.feature.send.SendRoute
 import com.vnidrop.app.feature.send.SendViewModel
 import com.vnidrop.app.feature.send.TransferDraftHost
 import com.vnidrop.app.feature.send.TransferDraftViewModel
@@ -64,6 +59,9 @@ import com.vnidrop.app.feature.settings.SettingsRoute
 import com.vnidrop.app.feature.settings.SettingsSection
 import com.vnidrop.app.feature.settings.SettingsViewModel
 import com.vnidrop.app.feature.settings.title
+import com.vnidrop.app.feature.transfers.TransfersRailAction
+import com.vnidrop.app.feature.transfers.TransfersRoute
+import com.vnidrop.app.feature.transfers.TransfersTopBarActions
 import com.vnidrop.app.platform.PlatformSystemAppearance
 import com.vnidrop.app.ui.feedback.VniDropSnackbarHost
 import com.vnidrop.app.ui.icons.AppIcon
@@ -73,7 +71,6 @@ import com.vnidrop.app.ui.navigation.AppDestination
 import com.vnidrop.app.ui.navigation.primaryNavigationItems
 import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.platform.contentWindowClassFor
-import com.vnidrop.app.ui.platform.usesMobilePresentation
 import com.vnidrop.app.ui.shell.AppShell
 import com.vnidrop.app.ui.shell.ScreenScrollContainer
 import com.vnidrop.app.ui.theme.LocalVniDropColors
@@ -87,6 +84,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.app_starting
+import vnidrop.shared.generated.resources.saved_devices_unnamed
 
 @Composable
 fun App(
@@ -167,7 +165,6 @@ fun App(
 	val targetedDraftState by targetedDraftViewModel.state.collectAsStateWithLifecycle()
 	val sendCoreState by sendViewModel.coreState.collectAsStateWithLifecycle()
 	val receiveState by receiveViewModel.state.collectAsStateWithLifecycle()
-	val receiveCoreState by receiveViewModel.coreState.collectAsStateWithLifecycle()
 	val approvalState by graph.approvalCoordinator.state.collectAsStateWithLifecycle()
 	val savedDevicesState by savedDevicesViewModel.state.collectAsStateWithLifecycle()
 	val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
@@ -180,7 +177,7 @@ fun App(
 	}
 	LaunchedEffect(dependencies.externalInvitations, appViewModel, receiveViewModel) {
 		dependencies.externalInvitations.invitations.collect { invitation ->
-			appViewModel.selectDestination(AppDestination.Receive)
+			appViewModel.selectDestination(AppDestination.Transfers)
 			if (invitation.isSuccess) {
 				// Cold-open can race app startup. Wait for core before inspecting so
 				// the ticket is not dropped as "not initialized", but do not block
@@ -243,30 +240,22 @@ fun App(
 						.padding(top = windowChromeTopInset),
 				) {
 					val windowClass = contentWindowClassFor(dependencies.environment.uiPlatform, maxWidth.value)
-					val usesFloatingActions = usesMobilePresentation(dependencies.environment.uiPlatform, windowClass)
-					val showSendAction = appState.destination == AppDestination.Send &&
-						usesFloatingActions &&
-						sendState.selectedTransferId?.let { selectedId ->
-							sendCoreState.transfers.any { it.transferId == selectedId }
-						} != true &&
-						sendCoreState.transfers.any { it.direction == TransferDirection.Send }
-					val showReceiveAction = appState.destination == AppDestination.Receive &&
-						usesFloatingActions &&
-						!receiveState.isAcquisitionOpen &&
-						receiveCoreState.transfers.any { it.direction == TransferDirection.Receive }
+					val unnamedDeviceName = stringResource(Res.string.saved_devices_unnamed)
 					val page: @Composable (AppDestination) -> Unit = { destination ->
 						when (destination) {
-							AppDestination.Send -> SendRoute(
+							AppDestination.Transfers -> TransfersRoute(
 								sendViewModel,
 								invitationDraftViewModel,
+								receiveViewModel,
 								username,
 								windowClass,
 								messages = graph.messages,
+								savedDevices = savedDevicesState.savedDevices,
+								onSendToDevice = { device -> targetedDraftViewModel.openTargeted(device, unnamedDeviceName) },
 								onTransferCreated = { creation ->
 									if (creation.awaitsRemoteApproval) settingsViewModel.promptForBackgroundNotifications()
 								},
 							)
-							AppDestination.Receive -> ReceiveRoute(receiveViewModel, windowClass, graph.messages)
 							AppDestination.SavedDevices -> SavedDevicesRoute(
 								savedDevicesViewModel,
 								targetedDraftViewModel,
@@ -278,7 +267,7 @@ fun App(
 						}
 					}
 					if (dependencies.environment.uiPlatform == UiPlatform.Android) {
-						val details = appState.destination == AppDestination.Send && sendCoreState.transfers.any { it.transferId == sendState.selectedTransferId }
+						val details = appState.destination == AppDestination.Transfers && sendCoreState.transfers.any { it.transferId == sendState.selectedTransferId }
 						val settingsDetail = appState.destination == AppDestination.Settings && settingsState.selectedSection != SettingsSection.Overview
 						val draftOpen = invitationDraftState.isOpen || targetedDraftState.isOpen
 						AndroidMainNavigation(
@@ -289,9 +278,16 @@ fun App(
 							swipeEnabled = !details && !settingsDetail && !draftOpen && !receiveState.isAcquisitionOpen,
 							onBack = if (settingsDetail) ({ settingsViewModel.selectSection(if (settingsState.selectedSection == SettingsSection.BugReport) SettingsSection.About else SettingsSection.Overview) }) else null,
 							onSelected = appViewModel::selectDestination,
-							floatingAction = {
-								if (!details && appState.destination == AppDestination.Send) SendFloatingAction(onClick = { invitationDraftViewModel.openInvitation(username) })
-								if (appState.destination == AppDestination.Receive && !receiveState.isAcquisitionOpen) ReceiveFloatingAction(receiveViewModel::openAcquisition)
+							topBarActions = {
+								if (appState.destination == AppDestination.Transfers) {
+									TransfersTopBarActions(sendCoreState.transfers, receiveViewModel::requestClearHistory)
+								}
+							},
+							railHeader = {
+								TransfersRailAction(onSend = {
+									appViewModel.selectDestination(AppDestination.Transfers)
+									sendViewModel.openSendMenu()
+								})
 							},
 							snackbarHost = { if (!draftOpen && !receiveState.isAcquisitionOpen) VniDropSnackbarHost(graph.messages) },
 							content = page,
@@ -303,30 +299,13 @@ fun App(
 						windowClass = windowClass,
 						uiPlatform = dependencies.environment.uiPlatform,
 						mainContentTopStartRadius = windowContentTopStartRadius,
-						showNavigation = !(appState.destination == AppDestination.Send && sendCoreState.transfers.any { it.transferId == sendState.selectedTransferId }),
+						showNavigation = !(appState.destination == AppDestination.Transfers && sendCoreState.transfers.any { it.transferId == sendState.selectedTransferId }),
 						useNativeWindowBackdrop = useNativeWindowBackdrop,
 						onDestinationSelected = appViewModel::selectDestination,
 						overlay = {
 							if (dependencies.environment.uiPlatform != UiPlatform.Android || (!invitationDraftState.isOpen && !targetedDraftState.isOpen)) {
 								VniDropSnackbarHost(graph.messages, Modifier.align(Alignment.BottomCenter))
 							}
-						},
-						floatingAction = if (showSendAction) {
-							{
-								SendFloatingAction(
-									onClick = { invitationDraftViewModel.openInvitation(username) },
-									modifier = Modifier.align(Alignment.BottomEnd),
-								)
-							}
-						} else if (showReceiveAction) {
-							{
-								ReceiveFloatingAction(
-									onClick = receiveViewModel::openAcquisition,
-									modifier = Modifier.align(Alignment.BottomEnd),
-								)
-							}
-						} else {
-							null
 						},
 					) {
 						page(appState.destination)

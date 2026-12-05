@@ -587,7 +587,7 @@ class ViewModelsTest {
 	}
 
 	@Test
-	fun sendViewModelStopsSharingFromCatalogAction() = runTest {
+	fun sendViewModelStopsSharingOnlyAfterConfirmation() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val core = FakeCoreGateway().apply {
 			mutableState.value = CoreState(isInitialized = true, transfers = listOf(sentTransfer(7UL)))
@@ -599,10 +599,33 @@ class ViewModelsTest {
 		)
 		advanceUntilIdle()
 
-		viewModel.stopSharing(7UL)
+		viewModel.requestStopSharing(7UL)
+		advanceUntilIdle()
+		assertEquals(7UL, viewModel.state.value.stopTargetTransferId)
+		assertEquals(emptyList<ULong>(), core.cancelledTransfers)
+
+		viewModel.dismissStopSharing()
+		viewModel.confirmStopSharing()
+		advanceUntilIdle()
+		assertEquals(emptyList<ULong>(), core.cancelledTransfers)
+
+		viewModel.requestStopSharing(7UL)
+		viewModel.confirmStopSharing()
 		advanceUntilIdle()
 
+		assertEquals(null, viewModel.state.value.stopTargetTransferId)
 		assertEquals(listOf(7UL), core.cancelledTransfers)
+	}
+
+	@Test
+	fun sendMenuOpensAndCloses() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val viewModel = SendViewModel(FakeCoreGateway(), FakeFilePreviewRepository(), UiMessageController())
+
+		viewModel.openSendMenu()
+		assertTrue(viewModel.state.value.isSendMenuOpen)
+		viewModel.closeSendMenu()
+		assertFalse(viewModel.state.value.isSendMenuOpen)
 	}
 
 	@Test

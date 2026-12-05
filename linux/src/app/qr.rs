@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
-use vnidrop_gnome::{presentation, qr::InvitationQr, session::Snapshot};
+use vnidrop_gnome::{invitation, presentation, qr::InvitationQr, session::Snapshot};
 
 use super::{dialogs::content, i18n::text, App};
 
@@ -20,27 +20,62 @@ impl App {
         if self.window.visible_dialog().is_some() {
             return;
         }
-        let ticket = self.snapshot.borrow().as_ref().and_then(|snapshot| {
+        let found = self.snapshot.borrow().as_ref().and_then(|snapshot| {
             snapshot
                 .transfers
                 .iter()
                 .find(|t| t.transfer_id == transfer_id && t.role == InvitationDirection::Send)
-                .and_then(presentation::invitation)
-                .map(str::to_owned)
+                .and_then(|t| {
+                    presentation::invitation(t).map(|ticket| {
+                        (
+                            ticket.to_owned(),
+                            t.transfer_name
+                                .clone()
+                                .unwrap_or_else(|| text("receive_unknown_transfer")),
+                        )
+                    })
+                })
         });
-        let Some(ticket) = ticket else {
+        let Some((ticket, name)) = found else {
             return;
         };
-        let (dialog, rows, _) = content("linux_show_qr");
-        dialog.set_content_width(600);
-        dialog.set_content_height(620);
-        let spinner = gtk::Spinner::builder().spinning(true).build();
-        rows.append(&spinner);
-        let caption = gtk::Label::builder()
-            .label(text("transfer_scan_qr"))
-            .wrap(true)
+        let (dialog, rows, _) = content("linux_scan_to_receive");
+        dialog.set_content_width(460);
+        dialog.set_content_height(560);
+        rows.set_spacing(14);
+        rows.set_margin_top(8);
+        let spinner = adw::Spinner::builder()
+            .width_request(32)
+            .height_request(32)
             .build();
+        rows.append(&spinner);
+        let title = gtk::Label::builder()
+            .label(name.as_str())
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .build();
+        title.add_css_class("heading");
+        rows.append(&title);
+        let caption = gtk::Label::builder()
+            .label(text("linux_scan_hint"))
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .build();
+        caption.add_css_class("caption");
+        caption.add_css_class("dim-label");
         rows.append(&caption);
+        let save = gtk::Button::builder()
+            .label(text("linux_save_invitation"))
+            .halign(gtk::Align::Center)
+            .build();
+        let weak = Rc::downgrade(self);
+        let (saved_ticket, file_name) = (ticket.clone(), invitation::file_name(&name));
+        save.connect_clicked(move |_| {
+            if let Some(app) = weak.upgrade() {
+                app.save_invitation(saved_ticket.clone(), file_name.clone());
+            }
+        });
+        rows.append(&save);
         let state = Rc::new(QrDialog {
             dialog,
             transfer_id,
@@ -61,16 +96,15 @@ impl App {
             let Some(state) = weak.upgrade() else {
                 return;
             };
-            spinner.stop();
             rows.remove(&spinner);
             match result {
                 Ok(Ok(code)) => {
                     let drawing = gtk::DrawingArea::builder()
                         .hexpand(true)
-                        .content_height(400)
+                        .content_height(280)
                         .build();
                     drawing.update_property(&[gtk::accessible::Property::Label(&text(
-                        "transfer_scan_qr",
+                        "transfer_qr_accessibility",
                     ))]);
                     drawing.set_draw_func(move |_, context, width, height| {
                         let scale = (f64::from(width.min(height)) / code.width as f64)

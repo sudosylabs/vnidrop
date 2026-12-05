@@ -13,3 +13,38 @@
 .device-transfer-header {
   background: transparent;
 }
+
+.requests-card {
+  padding: 8px 8px 8px 12px;
+}
+.count-badge {
+  min-width: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: @accent_bg_color;
+  color: @accent_fg_color;
+  font-size: smaller;
+  font-weight: bold;
+}
+
+.transfer-tile {
+  border-radius: 14px;
+  background: alpha(@accent_bg_color, 0.15);
+  color: @accent_color;
+}
+.status-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: alpha(currentColor, 0.1);
+  font-size: smaller;
+  font-weight: bold;
+}
+.pending-request {
+  background: alpha(@accent_bg_color, 0.06);
+}
+.drop-zone {
+  margin: 12px;
+  border-radius: 12px;
+  border: 2px dashed @accent_bg_color;
+  background: alpha(@accent_bg_color, 0.08);
+}

@@ -1,0 +1,132 @@
+package com.vnidrop.app.feature.transfers
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vnidrop.app.core.SavedDeviceModel
+import com.vnidrop.app.feature.receive.ReceiveOverlays
+import com.vnidrop.app.feature.receive.ReceiveViewModel
+import com.vnidrop.app.feature.receive.rememberReceiveInvitationActions
+import com.vnidrop.app.feature.send.SendEffect
+import com.vnidrop.app.feature.send.SendScreen
+import com.vnidrop.app.feature.send.SendViewModel
+import com.vnidrop.app.feature.send.TransferDraftCreation
+import com.vnidrop.app.feature.send.TransferDraftHost
+import com.vnidrop.app.feature.send.TransferDraftViewModel
+import com.vnidrop.app.feature.send.rememberTransferShareActions
+import com.vnidrop.app.ui.feedback.UiMessageController
+import com.vnidrop.app.ui.state.WindowClass
+
+@Composable
+internal fun TransfersRoute(
+	sendViewModel: SendViewModel,
+	draftViewModel: TransferDraftViewModel,
+	receiveViewModel: ReceiveViewModel,
+	defaultSenderName: String,
+	windowClass: WindowClass,
+	messages: UiMessageController,
+	savedDevices: List<SavedDeviceModel>,
+	onSendToDevice: (SavedDeviceModel) -> Unit,
+	onTransferCreated: (TransferDraftCreation) -> Unit,
+) {
+	val sendState by sendViewModel.state.collectAsStateWithLifecycle()
+	val coreState by sendViewModel.coreState.collectAsStateWithLifecycle()
+	val receiveState by receiveViewModel.state.collectAsStateWithLifecycle()
+	val clipboard = LocalClipboardManager.current
+	val shareActions = rememberTransferShareActions()
+	val invitationActions = rememberReceiveInvitationActions()
+	DisposableEffect(invitationActions) { onDispose(invitationActions::cancel) }
+
+	LaunchedEffect(sendViewModel) {
+		sendViewModel.effectFlow.collect { effect ->
+			when (effect) {
+				is SendEffect.CopyTicket -> clipboard.setText(AnnotatedString(effect.ticket))
+			}
+		}
+	}
+
+	SendScreen(
+		coreState = coreState,
+		state = sendState,
+		windowClass = windowClass,
+		shareActions = shareActions,
+		home = { listState ->
+			TransfersHome(
+				transfers = coreState.transfers,
+				events = coreState.events,
+				transferThumbnails = sendState.transferThumbnails,
+				receiversByTransfer = sendState.receiversByTransfer,
+				listState = listState,
+				onSend = sendViewModel::openSendMenu,
+				onReceive = receiveViewModel::openAcquisition,
+				onOpenSentTransfer = sendViewModel::openTransfer,
+				onShareSentTransfer = { transferId ->
+					sendViewModel.openTransfer(transferId)
+					sendViewModel.openShare()
+				},
+				onStopSharing = sendViewModel::requestStopSharing,
+				onDeleteSentTransfer = { sendViewModel.requestDeleteTransfer(it) },
+				onDeleteReceivedTransfer = receiveViewModel::requestDeleteHistoryItem,
+			)
+		},
+		onStopSharing = sendViewModel::requestStopSharing,
+		onDismissStopSharing = sendViewModel::dismissStopSharing,
+		onConfirmStopSharing = sendViewModel::confirmStopSharing,
+		onCloseTransferDetails = sendViewModel::closeTransferDetails,
+		onCopyTicket = sendViewModel::copyTicket,
+		onActivity = sendViewModel::openActivity,
+		onReceivers = sendViewModel::openReceivers,
+		onShare = sendViewModel::openShare,
+		onCloseDetailPanel = sendViewModel::closeDetailPanel,
+		onInvitationResult = sendViewModel::onInvitationResult,
+		onRequestDelete = { sendViewModel.requestDeleteTransfer() },
+		onDismissDelete = sendViewModel::dismissDeleteTransfer,
+		onConfirmDelete = sendViewModel::confirmDeleteTransfer,
+	)
+	if (sendState.isSendMenuOpen) {
+		SendMenuSheet(
+			windowClass = windowClass,
+			savedDevices = savedDevices,
+			onChooseFiles = {
+				sendViewModel.closeSendMenu()
+				draftViewModel.openInvitation(defaultSenderName)
+				draftViewModel.chooseFiles()
+			},
+			onChooseFolder = {
+				sendViewModel.closeSendMenu()
+				draftViewModel.openInvitation(defaultSenderName)
+				draftViewModel.chooseFolder()
+			},
+			onSendToDevice = { device ->
+				sendViewModel.closeSendMenu()
+				onSendToDevice(device)
+			},
+			onDismiss = sendViewModel::closeSendMenu,
+		)
+	}
+	ReceiveOverlays(
+		coreState = coreState,
+		state = receiveState,
+		windowClass = windowClass,
+		actions = invitationActions,
+		messages = messages,
+		onDismissAcquisition = {
+			invitationActions.cancel()
+			receiveViewModel.dismissAcquisition()
+		},
+		onReceiverNameChanged = receiveViewModel::setReceiverName,
+		onInvitationResult = receiveViewModel::onInvitationResult,
+		onReceive = receiveViewModel::receive,
+		onCancelReceive = receiveViewModel::cancelActiveReceive,
+		onDismissHistoryDelete = receiveViewModel::dismissHistoryDelete,
+		onConfirmHistoryDelete = receiveViewModel::confirmHistoryDelete,
+	)
+	TransferDraftHost(draftViewModel, windowClass, messages) { creation ->
+		sendViewModel.onDraftCreated(creation)
+		onTransferCreated(creation)
+	}
+}

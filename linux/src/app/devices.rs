@@ -669,7 +669,7 @@ impl DevicesView {
     }
 }
 
-fn device_name(device: &Device) -> String {
+pub(super) fn device_name(device: &Device) -> String {
     device
         .name
         .clone()

@@ -23,7 +23,7 @@ import kotlin.test.assertEquals
 class RootPagesTest {
 	@Test
 	fun swipeAndTabSelectionStayInSyncAndRestoreScroll() = runComposeUiTest {
-		val selected = mutableStateOf(AppDestination.Send)
+		val selected = mutableStateOf(AppDestination.Transfers)
 		setContent {
 			Box(Modifier.size(393.dp, 640.dp)) {
 				RootPages(selected.value, true, { selected.value = it }) { page ->
@@ -37,21 +37,21 @@ class RootPagesTest {
 				}
 			}
 		}
-		onNodeWithTag("Send").performScrollToIndex(30)
+		onNodeWithTag("Transfers").performScrollToIndex(30)
 		onNodeWithTag("root-pages").performTouchInput { swipeLeft() }
 		waitForIdle()
-		runOnIdle { assertEquals(AppDestination.Receive, selected.value) }
-		onNodeWithText("Active Receive").assertIsDisplayed()
+		runOnIdle { assertEquals(AppDestination.SavedDevices, selected.value) }
+		onNodeWithText("Active SavedDevices").assertIsDisplayed()
 		runOnIdle { selected.value = AppDestination.Settings }
 		onNodeWithTag("Settings").assertIsDisplayed()
-		runOnIdle { selected.value = AppDestination.Send }
-		onNodeWithText("Send 30").assertIsDisplayed()
-		onNodeWithText("Active Send").assertIsDisplayed()
+		runOnIdle { selected.value = AppDestination.Transfers }
+		onNodeWithText("Transfers 30").assertIsDisplayed()
+		onNodeWithText("Active Transfers").assertIsDisplayed()
 	}
 
 	@Test
 	fun detailScreenBlocksPageSwipeAndCanResumeIt() = runComposeUiTest {
-		val selected = mutableStateOf(AppDestination.Receive)
+		val selected = mutableStateOf(AppDestination.SavedDevices)
 		val enabled = mutableStateOf(false)
 		setContent {
 			Box(Modifier.size(393.dp, 640.dp)) {
@@ -60,10 +60,10 @@ class RootPagesTest {
 		}
 		onNodeWithTag("root-pages").performTouchInput { swipeRight() }
 		runOnIdle {
-			assertEquals(AppDestination.Receive, selected.value)
+			assertEquals(AppDestination.SavedDevices, selected.value)
 			enabled.value = true
 		}
 		onNodeWithTag("root-pages").performTouchInput { swipeRight() }
-		runOnIdle { assertEquals(AppDestination.Send, selected.value) }
+		runOnIdle { assertEquals(AppDestination.Transfers, selected.value) }
 	}
 }

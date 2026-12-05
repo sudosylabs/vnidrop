@@ -1,10 +1,10 @@
 import Foundation
 import Combine
 
-enum TransferDetailPanel: Equatable {
-	case activity
-	case receivers
-	case share
+/// What a share starts from: one or many files, or a single folder.
+enum ShareSourceKind: Equatable {
+	case files
+	case folder
 }
 
 /// Which invitation delivery action produced a result (for success copy).
@@ -23,10 +23,11 @@ struct SendState: Equatable {
 	var isSharing = false
 	var selectedTransferId: UInt64?
 	var transferThumbnails: [UInt64: Data] = [:]
-	var detailPanel: TransferDetailPanel?
+	/// The invitation (QR, share, save) is open over the selected transfer's details.
+	var isInviteOpen = false
 	/// Transfer whose share panel is presented inline from the list context menu
-	/// (distinct from `detailPanel == .share`, which shows it from the detail view).
-	/// Held in the model — not `SendScreen` @State — so the approval flow can dismiss
+	/// (distinct from `isInviteOpen`, which shows it from the detail view).
+	/// Held in the model — not view @State — so the approval flow can dismiss
 	/// it centrally before presenting its modal.
 	var shareTargetId: UInt64?
 	var receiverHistory: [ReceiverRequestModel] = []
@@ -47,6 +48,9 @@ final class SendModel: ObservableObject {
 	/// Requests a file/folder pick or clipboard copy, consumed by the view layer.
 	@Published var pendingFilePick = false
 	@Published var pendingFolderPick = false
+	/// Requests the first pick of a new transfer. Picked files open the review
+	/// sheet; cancelling the picker leaves nothing open.
+	@Published var pendingNewTransferPick: ShareSourceKind?
 
 	/// Receiver delivery records per active (sharing) transfer, used to decide
 	/// which transfers still have an in-flight receiver. Delivery status is the
@@ -141,15 +145,15 @@ final class SendModel: ObservableObject {
 
 	// MARK: - Composer
 
-	func openComposer() {
-		if state.isSharing { return }
-		let discarded = state.selectedFiles
-		state.isComposerOpen = true
-		state.selectedFiles = []
-		state.transferName = ""
-		state.accessPolicy = .requireApproval
-		discardPickedFiles(discarded)
+	/// Starts a new transfer by asking for its files or folder. Ignored while a
+	/// transfer is being reviewed, so a menu shortcut never replaces its files.
+	func startNewTransfer(_ kind: ShareSourceKind) {
+		if state.isComposerOpen || state.isSharing { return }
+		pendingNewTransferPick = kind
 	}
+
+	/// Whether files picked for a new transfer can still open the review sheet.
+	var canAcceptNewTransferFiles: Bool { !state.isComposerOpen && !state.isSharing }
 
 	func dismissComposer() {
 		if state.isSharing { return }
@@ -178,13 +182,6 @@ final class SendModel: ObservableObject {
 		messages.error(reason.isEmpty ? InvitationError.selectionFailed : InvitationError.raw(reason))
 	}
 
-	func clearSelectedSource() {
-		let discarded = state.selectedFiles
-		state.selectedFiles = []
-		state.transferName = ""
-		discardPickedFiles(discarded)
-	}
-
 	func removeSelectedFile(_ value: String) {
 		let discarded = state.selectedFiles.filter { $0.value == value }
 		let remaining = state.selectedFiles.filter { $0.value != value }
@@ -202,25 +199,19 @@ final class SendModel: ObservableObject {
 
 	func openTransfer(_ transferId: UInt64) {
 		state.selectedTransferId = transferId
-		state.detailPanel = nil
+		state.isInviteOpen = false
 		refreshReceivers(transferId)
 	}
 
 	func closeTransferDetails() {
 		state.selectedTransferId = nil
-		state.detailPanel = nil
+		state.isInviteOpen = false
 		state.receiverHistory = []
 		state.isDeleteConfirmationOpen = false
 	}
 
-	func openActivity() { state.detailPanel = .activity }
-	func openShare() { state.detailPanel = .share }
-	func openReceivers() {
-		guard let id = state.selectedTransferId else { return }
-		state.detailPanel = .receivers
-		refreshReceivers(id)
-	}
-	func closeDetailPanel() { state.detailPanel = nil }
+	func openInvite() { state.isInviteOpen = true }
+	func closeInvite() { state.isInviteOpen = false }
 
 	func openShareTarget(_ transferId: UInt64) { state.shareTargetId = transferId }
 	func closeShareTarget() { state.shareTargetId = nil }
@@ -229,7 +220,7 @@ final class SendModel: ObservableObject {
 	/// list-level share sheet. Used before presenting the receiver-approval modal, so
 	/// no competing sheet is left open (macOS drops a sheet shown over another).
 	func dismissShareSheets() {
-		state.detailPanel = nil
+		state.isInviteOpen = false
 		state.shareTargetId = nil
 	}
 
@@ -248,7 +239,7 @@ final class SendModel: ObservableObject {
 			case .success:
 				filePreviewRepository.remove(transferId: transferId)
 				state.selectedTransferId = nil
-				state.detailPanel = nil
+				state.isInviteOpen = false
 				state.receiverHistory = []
 				state.isDeleteConfirmationOpen = false
 				state.isDeleting = false
@@ -272,7 +263,7 @@ final class SendModel: ObservableObject {
 				filePreviewRepository.remove(transferId: id)
 				if state.selectedTransferId == id {
 					state.selectedTransferId = nil
-					state.detailPanel = nil
+					state.isInviteOpen = false
 					state.receiverHistory = []
 				}
 				state.isDeleting = false
@@ -372,7 +363,7 @@ final class SendModel: ObservableObject {
 				// so the transfer exists in state before it's selected.
 				_ = await repository.refresh()
 				state.selectedTransferId = share.transferId
-				state.detailPanel = .share
+				state.isInviteOpen = true
 				refreshReceivers(share.transferId)
 				messages.show(UiMessage(text: .resource(L10n.Send.transferCreated), tone: .success))
 			case .failure(let error):

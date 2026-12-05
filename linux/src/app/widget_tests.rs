@@ -103,13 +103,32 @@ pub(super) fn composer_controls(app: &Rc<App>) {
     let dialog = app.window.visible_dialog().unwrap();
     let policy =
         super::settings_ui_tests::combo(dialog.upcast_ref(), &text("send_access_title")).unwrap();
+    assert_eq!(dialog.title(), text("linux_new_transfer"));
     assert_eq!(policy.selected(), 0);
+    assert_eq!(
+        policy.subtitle().as_deref(),
+        Some(text("linux_access_approval_hint").as_str())
+    );
     assert_visible_choice(&policy);
     for selection in [1, 0] {
         policy.set_selected(selection);
         render_window(&app.window);
         assert_visible_choice(&policy);
+        assert_eq!(
+            policy.subtitle().unwrap().is_empty(),
+            selection == 1,
+            "The approval hint describes only the approval choice"
+        );
     }
+    let submit = button(&dialog, &|b| {
+        b.label().as_deref() == Some(&text("linux_create_invitation"))
+    })
+    .unwrap();
+    assert!(submit.has_css_class("pill"));
+    assert!(
+        submit.ancestor(adw::HeaderBar::static_type()).is_none(),
+        "Create Invitation sits under the form, not in the header"
+    );
     let settings = gtk::Settings::default().unwrap();
     let previous = settings.gtk_decoration_layout();
     for layout in ["close:minimize,maximize", ":minimize,maximize,close"] {
@@ -127,7 +146,7 @@ pub(super) fn composer_controls(app: &Rc<App>) {
 }
 
 pub(super) fn stop_confirmation(app: &Rc<App>) {
-    activate_button(&app.details, "send_stop_sharing");
+    activate_button(&app.details, "linux_stop_sharing");
     until("stop confirmation", || {
         app.window.visible_dialog().is_some()
     });

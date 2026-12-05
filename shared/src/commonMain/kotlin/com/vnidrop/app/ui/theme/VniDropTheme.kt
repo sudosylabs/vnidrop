@@ -65,6 +65,8 @@ data class VniDropColors(
 	val brand400: Color,
 	val brand300: Color,
 	val brand200: Color,
+	val successDefault: Color,
+	val success200: Color,
 	val warningDefault: Color,
 	val warning200: Color,
 	val warning300: Color,
@@ -123,6 +125,8 @@ object VniDropThemeTokens {
 		brand400 = hsl(270f, 95f, 75f),
 		brand300 = hsl(269f, 97f, 85f),
 		brand200 = hsl(269f, 100f, 92f),
+		successDefault = Color(0xFF146C2E),
+		success200 = Color(0xFFC6EFCB),
 		warningDefault = hsl(38.9f, 100f, 57.1f),
 		warning600 = hsl(30.3f, 80.3f, 47.8f),
 		warning500 = hsl(36.3f, 85.7f, 67.1f),
@@ -170,6 +174,8 @@ object VniDropThemeTokens {
 		brand400 = hsl(273f, 67f, 39f),
 		brand300 = hsl(274f, 66f, 32f),
 		brand200 = hsl(274f, 87f, 21f),
+		successDefault = Color(0xFF8BD89A),
+		success200 = Color(0xFF0E4F21),
 		warningDefault = hsl(38.9f, 100f, 42.9f),
 		warning600 = hsl(38.9f, 100f, 42.9f),
 		warning500 = hsl(34.8f, 90.9f, 21.6f),
@@ -206,7 +212,11 @@ fun VniDropTheme(
 	} else {
 		base.toMaterialColorScheme(isDarkTheme)
 	}
-	val tokens = if (LocalUiPlatform.current == UiPlatform.Android) base.withMaterialColors(scheme) else base
+	val tokens = if (LocalUiPlatform.current == UiPlatform.Android) {
+		base.withMaterialColors(scheme).withAndroidStatusColors(isDarkTheme)
+	} else {
+		base
+	}
 	androidx.compose.runtime.CompositionLocalProvider(LocalVniDropColors provides tokens) {
 		MaterialTheme(
 			colorScheme = scheme,

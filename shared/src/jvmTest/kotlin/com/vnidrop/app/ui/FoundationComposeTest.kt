@@ -2,10 +2,13 @@ package com.vnidrop.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
@@ -45,14 +48,13 @@ import com.vnidrop.app.feature.approvals.PendingApproval
 import com.vnidrop.app.feature.receive.ReceiveHistoryDeleteTarget
 import com.vnidrop.app.feature.receive.ReceiveInvitationActions
 import com.vnidrop.app.feature.receive.ReceiveMethodAvailability
-import com.vnidrop.app.feature.receive.ReceiveScreen
+import com.vnidrop.app.feature.receive.ReceiveOverlays
 import com.vnidrop.app.feature.receive.ReceiveState
 import com.vnidrop.app.feature.saveddevices.TargetedOfferModalHost
 import com.vnidrop.app.feature.saveddevices.TargetedOfferState
 import com.vnidrop.app.feature.send.DraftSourceId
 import com.vnidrop.app.feature.send.SendScreen
 import com.vnidrop.app.feature.send.SendState
-import com.vnidrop.app.feature.send.TransferCatalog
 import com.vnidrop.app.feature.send.TransferComposer
 import com.vnidrop.app.feature.send.TransferDraftDestination
 import com.vnidrop.app.feature.send.TransferDraftSource
@@ -62,6 +64,8 @@ import com.vnidrop.app.feature.settings.SettingsScreen
 import com.vnidrop.app.feature.settings.SettingsSection
 import com.vnidrop.app.feature.settings.SettingsState
 import com.vnidrop.app.feature.settings.StorageBreakdown
+import com.vnidrop.app.feature.transfers.TransfersHome
+import com.vnidrop.app.feature.transfers.TransfersTopBarActions
 import com.vnidrop.app.notifications.NotificationPermission
 import com.vnidrop.app.ui.feedback.UiMessage
 import com.vnidrop.app.ui.feedback.UiMessageController
@@ -95,10 +99,12 @@ import vnidrop.shared.generated.resources.button_close
 import vnidrop.shared.generated.resources.button_download_invitation
 import vnidrop.shared.generated.resources.button_more_actions
 import vnidrop.shared.generated.resources.button_open_settings
-import vnidrop.shared.generated.resources.button_receive_files
 import vnidrop.shared.generated.resources.nav_receive
+import vnidrop.shared.generated.resources.linux_transfers
 import vnidrop.shared.generated.resources.nav_saved_devices
-import vnidrop.shared.generated.resources.nav_send
+import vnidrop.shared.generated.resources.transfers_empty_title
+import vnidrop.shared.generated.resources.transfers_section_earlier
+import vnidrop.shared.generated.resources.transfers_section_now
 import vnidrop.shared.generated.resources.notifications_description
 import vnidrop.shared.generated.resources.notifications_enable_action
 import vnidrop.shared.generated.resources.notifications_local_title
@@ -111,7 +117,6 @@ import vnidrop.shared.generated.resources.receive_clear_history_description
 import vnidrop.shared.generated.resources.receive_clear_history_title
 import vnidrop.shared.generated.resources.receive_delete_history_description
 import vnidrop.shared.generated.resources.receive_delete_history_item
-import vnidrop.shared.generated.resources.receive_empty_title
 import vnidrop.shared.generated.resources.receive_method_file
 import vnidrop.shared.generated.resources.receive_method_scan
 import vnidrop.shared.generated.resources.receive_new_subtitle
@@ -569,15 +574,12 @@ class FoundationComposeTest {
 		setContent {
 			VniDropTheme(isDarkTheme = false) {
 				AppShell(
-					selectedDestination = AppDestination.Send,
+					selectedDestination = AppDestination.Transfers,
 					windowClass = WindowClass.Phone,
 					uiPlatform = UiPlatform.Android,
 					onDestinationSelected = {},
 					overlay = {
 						Box(Modifier.align(Alignment.BottomCenter).size(20.dp).testTag("snackbar-overlay"))
-					},
-					floatingAction = {
-						Box(Modifier.align(Alignment.BottomEnd).size(56.dp).testTag("floating-action"))
 					},
 				) {
 					Text("Content")
@@ -586,15 +588,13 @@ class FoundationComposeTest {
 		}
 
 		val overlayBottom = onNodeWithTag("snackbar-overlay").getUnclippedBoundsInRoot().bottom
-		val floatingActionTop = onNodeWithTag("floating-action").getUnclippedBoundsInRoot().top
-		val navigationLabelTop = onNodeWithText(Res.string.nav_send.value).getUnclippedBoundsInRoot().top
-		assertTrue(overlayBottom <= floatingActionTop)
+		val navigationLabelTop = onNodeWithText(Res.string.linux_transfers.value).getUnclippedBoundsInRoot().top
 		assertTrue(overlayBottom <= navigationLabelTop)
 	}
 
 	@Test
 	fun androidBottomNavigationPromotesSavedDevicesAsAProductDestination() = runComposeUiTest {
-		var selected = AppDestination.Send
+		var selected = AppDestination.Transfers
 		setContent {
 			VniDropTheme(isDarkTheme = false) {
 				AppShell(
@@ -614,7 +614,7 @@ class FoundationComposeTest {
 
 	@Test
 	fun androidBottomNavigationExposesSelectionAndSwitchesDestinations() = runComposeUiTest {
-		val selected = mutableStateOf(AppDestination.Send)
+		val selected = mutableStateOf(AppDestination.Transfers)
 		setContent {
 			VniDropTheme(isDarkTheme = false) {
 				AppShell(
@@ -625,16 +625,16 @@ class FoundationComposeTest {
 				) { Text("Content") }
 			}
 		}
-		onNodeWithText(Res.string.nav_send.value).assertIsSelected()
-		onNodeWithText(Res.string.nav_receive.value).assertIsNotSelected().performClick()
-		onNodeWithText(Res.string.nav_receive.value).assertIsSelected()
-		onNodeWithText(Res.string.nav_send.value).assertIsNotSelected()
-		runOnIdle { assertEquals(AppDestination.Receive, selected.value) }
+		onNodeWithText(Res.string.linux_transfers.value).assertIsSelected()
+		onNodeWithText(Res.string.nav_saved_devices.value).assertIsNotSelected().performClick()
+		onNodeWithText(Res.string.nav_saved_devices.value).assertIsSelected()
+		onNodeWithText(Res.string.linux_transfers.value).assertIsNotSelected()
+		runOnIdle { assertEquals(AppDestination.SavedDevices, selected.value) }
 	}
 
 	@Test
 	fun narrowDesktopWindowKeepsDesktopSourceListNavigation() = runComposeUiTest {
-		var selected = AppDestination.Send
+		var selected = AppDestination.Transfers
 		setContent {
 			VniDropTheme(isDarkTheme = false) {
 				Box(Modifier.size(width = 560.dp, height = 640.dp)) {
@@ -651,8 +651,8 @@ class FoundationComposeTest {
 		}
 
 		onNodeWithText("VniDrop").assertIsDisplayed()
-		onNodeWithText(Res.string.nav_receive.value).performClick()
-		runOnIdle { assertEquals(AppDestination.Receive, selected) }
+		onNodeWithText(Res.string.nav_saved_devices.value).performClick()
+		runOnIdle { assertEquals(AppDestination.SavedDevices, selected) }
 	}
 
 	@Test
@@ -669,7 +669,7 @@ class FoundationComposeTest {
 						.testTag("native-backdrop-shell"),
 				) {
 					AppShell(
-						selectedDestination = AppDestination.Send,
+						selectedDestination = AppDestination.Transfers,
 						windowClass = WindowClass.Desktop,
 						uiPlatform = UiPlatform.Windows,
 						mainContentTopStartRadius = 20.dp,
@@ -700,7 +700,7 @@ class FoundationComposeTest {
 						.testTag("solid-backdrop-shell"),
 				) {
 					AppShell(
-						selectedDestination = AppDestination.Send,
+						selectedDestination = AppDestination.Transfers,
 						windowClass = WindowClass.Desktop,
 						uiPlatform = UiPlatform.Windows,
 						mainContentTopStartRadius = 20.dp,
@@ -719,44 +719,12 @@ class FoundationComposeTest {
 
 	@Test
 	fun androidPagesUseStaticFeatureIconsWithoutTitleDescriptions() = runComposeUiTest {
-		val actions = object : ReceiveInvitationActions {
-			override val fileAvailability = ReceiveMethodAvailability.Hidden
-			override val qrAvailability = ReceiveMethodAvailability.Hidden
-			override fun pickInvitation(onResult: (Result<String>) -> Unit) = Unit
-			override fun scanQrCode(onResult: (Result<String>) -> Unit) = Unit
-			override fun cancel() = Unit
-		}
 		setContent {
 			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Android) {
 				VniDropTheme(isDarkTheme = false) {
 					Row {
-						Box(Modifier.size(width = 300.dp, height = 500.dp)) {
-							TransferCatalog(
-								transfers = emptyList(),
-								transferThumbnails = emptyMap(),
-								windowClass = WindowClass.Phone,
-								onOpenComposer = {},
-								onTransferSelected = {},
-							)
-						}
-						Box(Modifier.size(width = 300.dp, height = 500.dp)) {
-							ReceiveScreen(
-								coreState = CoreState(isInitialized = true),
-								state = ReceiveState(),
-								windowClass = WindowClass.Phone,
-								actions = actions,
-								onOpenAcquisition = {},
-								onDismissAcquisition = {},
-								onReceiverNameChanged = {},
-								onInvitationResult = { _, _ -> },
-								onReceive = {},
-								onRequestDeleteHistoryItem = {},
-								onRequestClearHistory = {},
-								onDismissHistoryDelete = {},
-								onConfirmHistoryDelete = {},
-							)
-						}
-						Box(Modifier.size(width = 300.dp, height = 500.dp)) {
+						Box(Modifier.size(width = 300.dp, height = 600.dp)) { Home(emptyList()) }
+						Box(Modifier.size(width = 300.dp, height = 600.dp)) {
 							SettingsOverview(SettingsState(), onSectionSelected = {})
 						}
 					}
@@ -764,14 +732,8 @@ class FoundationComposeTest {
 			}
 		}
 
-		onNodeWithTag("send-empty-icon").assertIsDisplayed()
-		onNodeWithTag("receive-empty-icon").assertIsDisplayed()
-		val sendIconBounds = onNodeWithTag("send-empty-icon").getUnclippedBoundsInRoot()
-		val receiveIconBounds = onNodeWithTag("receive-empty-icon").getUnclippedBoundsInRoot()
-		assertEquals(36.dp, sendIconBounds.bottom - sendIconBounds.top)
-		assertEquals(36.dp, receiveIconBounds.bottom - receiveIconBounds.top)
-		onNodeWithTag("send-empty-action-icon", useUnmergedTree = true).assertIsDisplayed()
-		onNodeWithTag("receive-empty-action-icon", useUnmergedTree = true).assertIsDisplayed()
+		onNodeWithTag("transfers-empty-icon").assertIsDisplayed()
+		onNodeWithText(Res.string.transfers_empty_title.value).assertIsDisplayed()
 		onAllNodesWithText(Res.string.send_subtitle.value).assertCountEquals(0)
 		onAllNodesWithText(Res.string.receive_new_subtitle.value).assertCountEquals(0)
 		onAllNodesWithText(Res.string.settings_subtitle.value).assertCountEquals(0)
@@ -835,20 +797,12 @@ class FoundationComposeTest {
 	}
 
 	@Test
-	fun transferCatalogOpensSelectedTransfer() = runComposeUiTest {
+	fun transfersHomeOpensSelectedSentTransfer() = runComposeUiTest {
 		var selectedId: ULong? = null
 		setContent {
 			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Windows) {
 				VniDropTheme(isDarkTheme = false) {
-					SendScreen(
-						coreState = CoreState(isInitialized = true, transfers = listOf(outgoingTransfer())),
-						state = SendState(),
-						windowClass = WindowClass.Desktop,
-						onOpenComposer = {},
-						onTransferSelected = { selectedId = it },
-						onCloseTransferDetails = {},
-						onCopyTicket = {},
-					)
+					Home(listOf(outgoingTransfer()), onOpenSent = { selectedId = it })
 				}
 			}
 		}
@@ -856,7 +810,6 @@ class FoundationComposeTest {
 		val titleBounds = onNodeWithText("Photos").getUnclippedBoundsInRoot()
 		val statusBounds = onNodeWithText(Res.string.status_available.value).getUnclippedBoundsInRoot()
 		assertTrue(statusBounds.left - titleBounds.right <= 12.dp)
-		onNodeWithTag("send-header-action-icon", useUnmergedTree = true).assertIsDisplayed()
 		onNodeWithText("Photos").performClick()
 		runOnIdle { assertEquals(9UL, selectedId) }
 	}
@@ -867,14 +820,7 @@ class FoundationComposeTest {
 		setContent {
 			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Windows) {
 				VniDropTheme(isDarkTheme = true) {
-					TransferCatalog(
-						transfers = listOf(outgoingTransfer()),
-						transferThumbnails = emptyMap(),
-						windowClass = WindowClass.Desktop,
-						onOpenComposer = {},
-						onTransferSelected = {},
-						onShare = { sharedTransfer = true },
-					)
+					Home(listOf(outgoingTransfer()), onShareSent = { sharedTransfer = true })
 				}
 			}
 		}
@@ -904,8 +850,7 @@ class FoundationComposeTest {
 							coreState = CoreState(isInitialized = true, transfers = listOf(outgoingTransfer())),
 							state = SendState(isDeleteConfirmationOpen = true, deleteTargetTransferId = 9UL),
 							windowClass = WindowClass.Desktop,
-							onOpenComposer = {},
-							onTransferSelected = {},
+							home = {},
 							onCloseTransferDetails = {},
 							onCopyTicket = {},
 						)
@@ -938,7 +883,7 @@ class FoundationComposeTest {
 						coreState = CoreState(isInitialized = true, transfers = listOf(outgoingTransfer())),
 						state = state.value,
 						windowClass = WindowClass.Desktop,
-						onOpenComposer = {}, onTransferSelected = {}, onCloseTransferDetails = {}, onCopyTicket = {},
+						home = {}, onCloseTransferDetails = {}, onCopyTicket = {},
 						onShare = { state.value = state.value.copy(detailPanel = com.vnidrop.app.feature.send.TransferDetailPanel.Share) },
 					)
 				}
@@ -973,7 +918,7 @@ class FoundationComposeTest {
 						detailPanel = com.vnidrop.app.feature.send.TransferDetailPanel.Share,
 					),
 					windowClass = WindowClass.Desktop,
-					onOpenComposer = {}, onTransferSelected = {}, onCloseTransferDetails = {}, onCopyTicket = {},
+					home = {}, onCloseTransferDetails = {}, onCopyTicket = {},
 				)
 			}
 		}
@@ -989,26 +934,36 @@ class FoundationComposeTest {
 	@Test
 	fun oversizedInvitationShowsQrUnavailableInsteadOfLoadingForever() = runComposeUiTest {
 		val transfer = outgoingTransfer().copy(ticket = "a".repeat(2_954))
+		val platform = mutableStateOf(UiPlatform.Windows)
 		setContent {
-			VniDropTheme(isDarkTheme = false) {
-				SendScreen(
-					coreState = CoreState(isInitialized = true, transfers = listOf(transfer)),
-					state = SendState(
-						selectedTransferId = transfer.transferId,
-						detailPanel = com.vnidrop.app.feature.send.TransferDetailPanel.Share,
-					),
-					windowClass = WindowClass.Desktop,
-					onOpenComposer = {}, onTransferSelected = {}, onCloseTransferDetails = {}, onCopyTicket = {},
-				)
+			CompositionLocalProvider(LocalUiPlatform provides platform.value) {
+				VniDropTheme(isDarkTheme = false) {
+					SendScreen(
+						coreState = CoreState(isInitialized = true, transfers = listOf(transfer)),
+						state = SendState(
+							selectedTransferId = transfer.transferId,
+							detailPanel = com.vnidrop.app.feature.send.TransferDetailPanel.Share,
+						),
+						windowClass = if (platform.value == UiPlatform.Android) WindowClass.Phone else WindowClass.Desktop,
+						home = {}, onCloseTransferDetails = {}, onCopyTicket = {},
+					)
+				}
 			}
 		}
 
-		onNodeWithText(Res.string.transfer_qr_unavailable.value).assertIsDisplayed()
-		onNodeWithText(Res.string.button_download_invitation.value).assertIsDisplayed()
+		// Desktop drawer, then the Android invite page.
+		for (target in listOf(UiPlatform.Windows, UiPlatform.Android)) {
+			runOnIdle { platform.value = target }
+			waitUntil(timeoutMillis = 5_000) {
+				onAllNodesWithText(Res.string.transfer_qr_unavailable.value).fetchSemanticsNodes().isNotEmpty()
+			}
+			onNodeWithText(Res.string.transfer_qr_unavailable.value).assertIsDisplayed()
+			onNodeWithText(Res.string.button_download_invitation.value).assertIsDisplayed()
+		}
 	}
 
 	@Test
-	fun phoneReceiveEmptyStateOpensAcquisitionMethods() = runComposeUiTest {
+	fun phoneReceiveButtonOpensAcquisitionMethods() = runComposeUiTest {
 		val state = mutableStateOf(ReceiveState())
 		val selected = mutableListOf<com.vnidrop.app.feature.receive.ReceiveMethod>()
 		val actions = object : ReceiveInvitationActions {
@@ -1020,26 +975,16 @@ class FoundationComposeTest {
 		}
 		setContent {
 			VniDropTheme(isDarkTheme = false) {
-				ReceiveScreen(
-					coreState = CoreState(isInitialized = true),
-					state = state.value,
-					windowClass = WindowClass.Phone,
-					actions = actions,
-					onOpenAcquisition = { state.value = state.value.copy(isAcquisitionOpen = true) },
-					onDismissAcquisition = {},
-					onReceiverNameChanged = {},
+				Home(emptyList(), onReceive = { state.value = state.value.copy(isAcquisitionOpen = true) })
+				Overlays(
+					CoreState(isInitialized = true), state.value, actions,
 					onInvitationResult = { method, result -> assertTrue(result.isSuccess); selected += method },
-					onReceive = {},
-					onRequestDeleteHistoryItem = {},
-					onRequestClearHistory = {},
-					onDismissHistoryDelete = {},
-					onConfirmHistoryDelete = {},
 				)
 			}
 		}
 
-		onNodeWithText(Res.string.receive_empty_title.value).assertIsDisplayed()
-		onNodeWithText(Res.string.button_receive_files.value).performClick()
+		onNodeWithText(Res.string.transfers_empty_title.value).assertIsDisplayed()
+		onNodeWithText(Res.string.nav_receive.value).performClick()
 		onNodeWithTag("receive-acquisition").assertIsDisplayed()
 		onNodeWithText(Res.string.receive_method_file.value).performClick()
 		onNodeWithText(Res.string.receive_method_scan.value).performClick()
@@ -1058,27 +1003,20 @@ class FoundationComposeTest {
 			override fun scanQrCode(onResult: (Result<String>) -> Unit) = Unit
 			override fun cancel() = Unit
 		}
+		val core = CoreState(isInitialized = true, transfers = listOf(receivedTransfer()))
 		setContent {
 			VniDropTheme(isDarkTheme = false) {
-				ReceiveScreen(
-					coreState = CoreState(isInitialized = true, transfers = listOf(receivedTransfer())),
-					state = state.value,
-					windowClass = WindowClass.Phone,
-					actions = actions,
-					onOpenAcquisition = {},
-					onDismissAcquisition = {},
-					onReceiverNameChanged = {},
-					onInvitationResult = { _, _ -> },
-					onReceive = {},
-					onRequestDeleteHistoryItem = { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.Transfer(it)) },
-					onRequestClearHistory = { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.All) },
-					onDismissHistoryDelete = { state.value = state.value.copy(historyDeleteTarget = null) },
-					onConfirmHistoryDelete = {},
-				)
+				Column {
+					Row(Modifier.testTag("top-bar")) {
+						TransfersTopBarActions(core.transfers) { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.All) }
+					}
+					Home(core.transfers, onDeleteReceived = { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.Transfer(it)) })
+				}
+				Overlays(core, state.value, actions, onDismissHistoryDelete = { state.value = state.value.copy(historyDeleteTarget = null) })
 			}
 		}
 
-		onNodeWithContentDescription(Res.string.button_more_actions.value).performClick()
+		onAllNodesWithContentDescription(Res.string.button_more_actions.value)[1].performClick()
 		onNodeWithText(Res.string.receive_delete_history_item.value).performClick()
 		val itemDescription = Res.string.receive_delete_history_description.value("Holiday photos")
 		val itemText = onNodeWithText(itemDescription).fetchSemanticsNode().config[SemanticsProperties.Text].single()
@@ -1087,6 +1025,7 @@ class FoundationComposeTest {
 				itemText.substring(range.start, range.end) == "Holiday photos"
 		})
 		onNodeWithText(Res.string.button_cancel.value).performClick()
+		onAllNodesWithContentDescription(Res.string.button_more_actions.value)[0].performClick()
 		onNodeWithText(Res.string.receive_clear_history.value).performClick()
 		onNodeWithText(Res.string.receive_clear_history_title.value).assertIsDisplayed()
 		onNodeWithText(Res.string.receive_clear_history_description.value).assertIsDisplayed()
@@ -1095,33 +1034,41 @@ class FoundationComposeTest {
 	}
 
 	@Test
+	fun transfersOverflowIsHiddenWithoutClearableHistory() = runComposeUiTest {
+		setContent {
+			VniDropTheme(isDarkTheme = false) {
+				Row { TransfersTopBarActions(listOf(outgoingTransfer(), receivedTransfer().copy(status = TransferStatus.Receiving))) {} }
+			}
+		}
+		onAllNodesWithContentDescription(Res.string.button_more_actions.value).assertCountEquals(0)
+	}
+
+	@Test
+	fun transfersHomeGroupsLiveTransfersBeforeEarlierOnes() = runComposeUiTest {
+		val live = outgoingTransfer()
+		val done = receivedTransfer()
+		setContent {
+			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Android) {
+				VniDropTheme(isDarkTheme = false) {
+					Box(Modifier.size(width = 393.dp, height = 800.dp)) { Home(listOf(done, live)) }
+				}
+			}
+		}
+		val now = onNodeWithText(Res.string.transfers_section_now.value).getUnclippedBoundsInRoot().top
+		val liveRow = onNodeWithText("Photos").getUnclippedBoundsInRoot().top
+		val earlier = onNodeWithText(Res.string.transfers_section_earlier.value).getUnclippedBoundsInRoot().top
+		val doneRow = onNodeWithText("Holiday photos").getUnclippedBoundsInRoot().top
+		assertTrue(now < liveRow && liveRow < earlier && earlier < doneRow)
+		onAllNodesWithText(Res.string.transfers_empty_title.value).assertCountEquals(0)
+	}
+
+	@Test
 	fun desktopReceiveRowsUseRightClickActionsWithoutTrailingDeleteButtons() = runComposeUiTest {
 		var deletedTransferId: ULong? = null
-		val actions = object : ReceiveInvitationActions {
-			override val fileAvailability = ReceiveMethodAvailability.Hidden
-			override val qrAvailability = ReceiveMethodAvailability.Hidden
-			override fun pickInvitation(onResult: (Result<String>) -> Unit) = Unit
-			override fun scanQrCode(onResult: (Result<String>) -> Unit) = Unit
-			override fun cancel() = Unit
-		}
 		setContent {
 			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Linux) {
 				VniDropTheme(isDarkTheme = false) {
-					ReceiveScreen(
-						coreState = CoreState(isInitialized = true, transfers = listOf(receivedTransfer())),
-						state = ReceiveState(),
-						windowClass = WindowClass.Desktop,
-						actions = actions,
-						onOpenAcquisition = {},
-						onDismissAcquisition = {},
-						onReceiverNameChanged = {},
-						onInvitationResult = { _, _ -> },
-						onReceive = {},
-						onRequestDeleteHistoryItem = { deletedTransferId = it },
-						onRequestClearHistory = {},
-						onDismissHistoryDelete = {},
-						onConfirmHistoryDelete = {},
-					)
+					Home(listOf(receivedTransfer()), onDeleteReceived = { deletedTransferId = it })
 				}
 			}
 		}
@@ -1151,6 +1098,52 @@ class FoundationComposeTest {
 		onNodeWithText("Dismiss me").assertIsDisplayed()
 		controller.dismissCurrent()
 		onAllNodesWithText("Dismiss me").assertCountEquals(0)
+	}
+
+	@Composable
+	private fun Home(
+		transfers: List<Transfer>,
+		onReceive: () -> Unit = {},
+		onOpenSent: (ULong) -> Unit = {},
+		onShareSent: (ULong) -> Unit = {},
+		onDeleteReceived: (ULong) -> Unit = {},
+	) {
+		TransfersHome(
+			transfers = transfers,
+			events = emptyList(),
+			transferThumbnails = emptyMap(),
+			receiversByTransfer = emptyMap(),
+			listState = rememberLazyListState(),
+			onSend = {},
+			onReceive = onReceive,
+			onOpenSentTransfer = onOpenSent,
+			onShareSentTransfer = onShareSent,
+			onStopSharing = {},
+			onDeleteSentTransfer = {},
+			onDeleteReceivedTransfer = onDeleteReceived,
+		)
+	}
+
+	@Composable
+	private fun Overlays(
+		core: CoreState,
+		state: ReceiveState,
+		actions: ReceiveInvitationActions,
+		onInvitationResult: (com.vnidrop.app.feature.receive.ReceiveMethod, Result<String>) -> Unit = { _, _ -> },
+		onDismissHistoryDelete: () -> Unit = {},
+	) {
+		ReceiveOverlays(
+			coreState = core,
+			state = state,
+			windowClass = WindowClass.Phone,
+			actions = actions,
+			onDismissAcquisition = {},
+			onReceiverNameChanged = {},
+			onInvitationResult = onInvitationResult,
+			onReceive = {},
+			onDismissHistoryDelete = onDismissHistoryDelete,
+			onConfirmHistoryDelete = {},
+		)
 	}
 
 	private fun approval() = PendingApproval(

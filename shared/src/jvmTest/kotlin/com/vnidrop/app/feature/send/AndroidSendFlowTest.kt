@@ -2,6 +2,8 @@ package com.vnidrop.app.feature.send
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,14 +25,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.UiPlatform
-import com.vnidrop.app.feature.receive.ReceiveScreen
-import com.vnidrop.app.feature.receive.ReceiveState
-import com.vnidrop.app.feature.receive.ReceiveInvitationActions
-import com.vnidrop.app.feature.receive.ReceiveMethodAvailability
+import com.vnidrop.app.feature.transfers.TransfersHome
 import com.vnidrop.app.core.CoreState
 import com.vnidrop.app.core.ShareAccessPolicy
 import com.vnidrop.app.core.Transfer
@@ -51,27 +54,14 @@ class AndroidSendFlowTest {
 	fun longFileNamesStayOnOneLineWithMiddleEllipsis() = runComposeUiTest {
 		val name = "CV_Abass_Hammed_McDonalds_Application_September_2026.pdf"
 		val screen = mutableStateOf(0)
-		val invitations = object : ReceiveInvitationActions {
-			override val fileAvailability = ReceiveMethodAvailability.Available
-			override val qrAvailability = ReceiveMethodAvailability.Available
-			override fun pickInvitation(onResult: (Result<String>) -> Unit) = Unit
-			override fun scanQrCode(onResult: (Result<String>) -> Unit) = Unit
-			override fun cancel() = Unit
-		}
 		setContent {
 			Phone {
-				if (screen.value == 1) TransferCatalog(
-					listOf(transfer().copy(transferName = name)), emptyMap(), windowClass = WindowClass.Phone,
-					onOpenComposer = {}, onTransferSelected = {},
-				) else if (screen.value == 2) ReceiveScreen(
-					CoreState(isInitialized = true, transfers = listOf(transfer().copy(transferName = name, direction = TransferDirection.Receive, status = TransferStatus.Done))),
-					ReceiveState(), WindowClass.Phone, invitations,
-					onOpenAcquisition = {}, onDismissAcquisition = {}, onReceiverNameChanged = {}, onInvitationResult = { _, _ -> },
-					onReceive = {}, onRequestDeleteHistoryItem = {}, onRequestClearHistory = {}, onDismissHistoryDelete = {}, onConfirmHistoryDelete = {},
-				) else if (screen.value == 3) SendScreen(
+				if (screen.value == 1) Home(listOf(transfer().copy(transferName = name)))
+				else if (screen.value == 2) Home(listOf(transfer().copy(transferName = name, direction = TransferDirection.Receive, status = TransferStatus.Done)))
+				else if (screen.value == 3) SendScreen(
 					CoreState(isInitialized = true, transfers = listOf(transfer().copy(transferName = name))),
 					SendState(selectedTransferId = 9UL), WindowClass.Phone,
-					onOpenComposer = {}, onTransferSelected = {}, onCloseTransferDetails = {}, onCopyTicket = {},
+					home = {}, onCloseTransferDetails = {}, onCopyTicket = {},
 				) else Composer(draft().copy(sources = draft().sources.map { it.copy(displayName = name) }))
 			}
 		}
@@ -150,8 +140,8 @@ class AndroidSendFlowTest {
 				SendScreen(
 					coreState = CoreState(isInitialized = true, transfers = listOf(transfer())),
 					state = state.value, windowClass = WindowClass.Phone,
-					onOpenComposer = {}, onCopyTicket = {},
-					onTransferSelected = { state.value = state.value.copy(selectedTransferId = it) },
+					home = { Home(listOf(transfer()), it) { id -> state.value = state.value.copy(selectedTransferId = id) } },
+					onCopyTicket = {},
 					onCloseTransferDetails = { state.value = SendState() },
 					onRequestDelete = { state.value = state.value.copy(isDeleteConfirmationOpen = true, deleteTargetTransferId = 9UL) },
 					onDismissDelete = { state.value = state.value.copy(isDeleteConfirmationOpen = false) },
@@ -162,9 +152,10 @@ class AndroidSendFlowTest {
 		onNodeWithText("Photos").performClick()
 		onNodeWithText("1 file · 1.5 KB").assertIsDisplayed()
 		onNodeWithContentDescription(Res.string.button_back.value).performClick()
-		onNodeWithText(Res.string.send_title.value).assertIsDisplayed()
+		onNodeWithText(Res.string.nav_send.value).assertIsDisplayed()
 		onNodeWithText("Photos").performClick()
-		onNodeWithTag("transfer-delete-action").performScrollTo().performClick()
+		onNodeWithContentDescription(Res.string.button_more_actions.value).performClick()
+		onNodeWithTag("transfer-delete-action").performClick()
 		onNodeWithText(Res.string.transfer_delete_title.value).assertIsDisplayed()
 		runOnIdle { assertEquals(0, deleted) }
 		onNodeWithText(Res.string.button_cancel.value).performClick()
@@ -173,37 +164,138 @@ class AndroidSendFlowTest {
 	}
 
 	@Test
-	fun returningFromDetailsPreservesListPositionAndAppBar() = runComposeUiTest {
+	fun returningFromDetailsPreservesListPosition() = runComposeUiTest {
 		val state = mutableStateOf(SendState())
 		val transfers = (1..30).map { transfer().copy(localId = "local-$it", transferId = it.toULong(), transferName = "Transfer $it") }
 		setContent {
 			Phone {
 				SendScreen(
 					CoreState(isInitialized = true, transfers = transfers), state.value, WindowClass.Phone,
-					onOpenComposer = {}, onCopyTicket = {},
-					onTransferSelected = { state.value = state.value.copy(selectedTransferId = it) },
+					home = { Home(transfers, it) { id -> state.value = state.value.copy(selectedTransferId = id) } },
+					onCopyTicket = {},
 					onCloseTransferDetails = { state.value = SendState() },
 				)
 			}
 		}
-		onNodeWithTag("send-transfer-list").performScrollToIndex(29)
-		onNodeWithText(Res.string.send_title.value).assertIsDisplayed()
+		// Items: Send/Receive actions, the "Now" header, then 30 rows.
+		onNodeWithTag("transfers-list").performScrollToIndex(31)
 		onNodeWithText("Transfer 30").performClick()
 		onNodeWithContentDescription(Res.string.button_back.value).performClick()
 		onNodeWithText("Transfer 30").assertIsDisplayed()
-		onNodeWithText(Res.string.send_title.value).assertIsDisplayed()
+		onAllNodesWithText(Res.string.nav_send.value).assertCountEquals(0)
 	}
 
 	@Test
-	fun tabletCatalogStillOffersCreationWhenItHasTransfers() = runComposeUiTest {
-		var created = 0
+	fun homeKeepsSendAndReceiveAvailableWhenItHasTransfers() = runComposeUiTest {
+		var sent = 0
+		var received = 0
+		setContent {
+			Phone { Home(listOf(transfer()), onSend = { sent++ }, onReceive = { received++ }) }
+		}
+		onNodeWithText(Res.string.nav_send.value).assertIsDisplayed().performClick()
+		onNodeWithText(Res.string.nav_receive.value).assertIsDisplayed().performClick()
+		runOnIdle {
+			assertEquals(1, sent)
+			assertEquals(1, received)
+		}
+	}
+
+	@Test
+	fun stoppingFromDetailsAsksForConfirmationFirst() = runComposeUiTest {
+		val state = mutableStateOf(SendState(selectedTransferId = 9UL))
+		var stopped = 0
 		setContent {
 			Phone {
-				TransferCatalog(listOf(transfer()), emptyMap(), windowClass = WindowClass.Tablet, onOpenComposer = { created++ }, onTransferSelected = {})
+				SendScreen(
+					CoreState(isInitialized = true, transfers = listOf(transfer())), state.value, WindowClass.Phone,
+					home = {}, onCopyTicket = {}, onCloseTransferDetails = {},
+					onStopSharing = { state.value = state.value.copy(stopTargetTransferId = it) },
+					onDismissStopSharing = { state.value = state.value.copy(stopTargetTransferId = null) },
+					onConfirmStopSharing = { stopped++; state.value = state.value.copy(stopTargetTransferId = null) },
+				)
 			}
 		}
-		onNodeWithContentDescription(Res.string.button_create_new_transfer.value).assertIsDisplayed().performClick()
-		runOnIdle { assertEquals(1, created) }
+		onNodeWithTag("transfer-stop-sharing-action").performClick()
+		onNodeWithText(Res.string.send_stop_sharing_title.value).assertIsDisplayed()
+		onNodeWithText(Res.string.send_stop_sharing_description.value).assertIsDisplayed()
+		onNodeWithText(Res.string.button_cancel.value).performClick()
+		onAllNodesWithText(Res.string.send_stop_sharing_title.value).assertCountEquals(0)
+		runOnIdle { assertEquals(0, stopped) }
+
+		onNodeWithTag("transfer-stop-sharing-action").performClick()
+		onNodeWithTag("confirm-stop-sharing").performClick()
+		runOnIdle { assertEquals(1, stopped) }
+	}
+
+	@Test
+	fun inviteOpensAsAPageWithBackToHomeAndALinkToDetails() = runComposeUiTest {
+		val state = mutableStateOf(SendState(selectedTransferId = 9UL))
+		setContent {
+			Phone {
+				SendScreen(
+					CoreState(isInitialized = true, transfers = listOf(transfer())), state.value, WindowClass.Phone,
+					home = { Home(listOf(transfer()), it) }, onCopyTicket = {},
+					onCloseTransferDetails = { state.value = SendState() },
+					onShare = { state.value = state.value.copy(detailPanel = TransferDetailPanel.Share) },
+					onCloseDetailPanel = { state.value = state.value.copy(detailPanel = null) },
+				)
+			}
+		}
+		onNodeWithText(Res.string.button_invite.value).performClick()
+		onNodeWithText(Res.string.invite_title.value).assertIsDisplayed()
+		waitUntil(timeoutMillis = 5_000) {
+			onAllNodesWithContentDescription(Res.string.transfer_qr_accessibility.value).fetchSemanticsNodes().isNotEmpty()
+		}
+		onNodeWithText(Res.string.transfer_event_ready.value).assertIsDisplayed()
+		onNodeWithText(Res.string.invite_open_details.value).performScrollTo().performClick()
+		onNodeWithTag("android-transfer-details").assertIsDisplayed()
+		runOnIdle { assertEquals(null, state.value.detailPanel) }
+
+		onNodeWithText(Res.string.button_invite.value).performClick()
+		onNodeWithContentDescription(Res.string.button_back.value).performClick()
+		onNodeWithText(Res.string.nav_send.value).assertIsDisplayed()
+		runOnIdle { assertEquals(null, state.value.selectedTransferId) }
+	}
+
+	@Test
+	fun composerCollapsesLongSelectionsAndWarnsForOpenAccess() = runComposeUiTest {
+		val sources = (1..6).map { TransferDraftSource(DraftSourceId("s$it"), "file-$it.txt", 10UL, null, false) }
+		val state = mutableStateOf(draft().copy(sources = sources))
+		setContent {
+			Phone {
+				TransferComposer(
+					true, state.value, WindowClass.Phone,
+					onSelectFile = {}, onSelectFolder = {}, onClearFile = {}, onRemoveFile = {},
+					onTransferNameChanged = {}, onSenderNameChanged = {},
+					onAccessPolicyChanged = { state.value = state.value.copy(accessPolicy = it) }, onSubmit = {},
+				)
+			}
+		}
+		onNodeWithText("6 files · 60 B").assertIsDisplayed()
+		onAllNodesWithText("file-5.txt").assertCountEquals(0)
+		onNodeWithText(Res.string.send_more_count.value(2)).performClick()
+		onNodeWithText("file-6.txt").performScrollTo().assertIsDisplayed()
+
+		onAllNodesWithText(Res.string.send_access_anyone_warning.value).assertCountEquals(0)
+		onNode(hasScrollToNodeAction()).performScrollToNode(hasText(Res.string.send_access_anyone.value))
+		onNodeWithText(Res.string.send_access_anyone.value).performClick()
+		onNodeWithText(Res.string.send_access_anyone_warning.value).performScrollTo().assertIsDisplayed()
+	}
+
+	@Composable
+	private fun Home(
+		transfers: List<Transfer>,
+		listState: LazyListState? = null,
+		onSend: () -> Unit = {},
+		onReceive: () -> Unit = {},
+		onOpen: (ULong) -> Unit = {},
+	) {
+		TransfersHome(
+			transfers = transfers, events = emptyList(), transferThumbnails = emptyMap(), receiversByTransfer = emptyMap(),
+			listState = listState ?: rememberLazyListState(), onSend = onSend, onReceive = onReceive,
+			onOpenSentTransfer = onOpen, onShareSentTransfer = {}, onStopSharing = {},
+			onDeleteSentTransfer = {}, onDeleteReceivedTransfer = {},
+		)
 	}
 
 	@Composable
@@ -242,3 +334,4 @@ class AndroidSendFlowTest {
 }
 
 private val StringResource.value: String get() = runBlocking { getString(this@value) }
+private fun StringResource.value(vararg args: Any): String = runBlocking { getString(this@value, *args) }

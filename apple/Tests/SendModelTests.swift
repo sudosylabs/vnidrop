@@ -15,6 +15,43 @@ final class SendModelTests: XCTestCase {
 		)
 	}
 
+	func testStartNewTransferRequestsPickerOfThatKind() {
+		let model = makeModel(FakeCoreGateway())
+		model.startNewTransfer(.folder)
+		XCTAssertEqual(model.pendingNewTransferPick, .folder)
+		XCTAssertFalse(model.state.isComposerOpen)
+	}
+
+	func testPickedFilesOpenTheReviewSheet() {
+		let model = makeModel(FakeCoreGateway())
+		model.startNewTransfer(.files)
+		XCTAssertTrue(model.canAcceptNewTransferFiles)
+		model.onFilesPicked([PickedShareFile(value: "/tmp/a.txt", displayName: "a.txt")])
+		XCTAssertTrue(model.state.isComposerOpen)
+		XCTAssertEqual(model.state.transferName, "a.txt")
+		XCTAssertFalse(model.canAcceptNewTransferFiles)
+	}
+
+	func testStartNewTransferIsIgnoredWhileReviewing() {
+		let model = makeModel(FakeCoreGateway())
+		model.onFilesPicked([PickedShareFile(value: "/tmp/a.txt", displayName: "a.txt")])
+		model.startNewTransfer(.files)
+		XCTAssertNil(model.pendingNewTransferPick)
+		XCTAssertEqual(model.state.selectedFiles.map(\.value), ["/tmp/a.txt"])
+	}
+
+	func testInviteOpensAndClosesOverDetails() {
+		let model = makeModel(FakeCoreGateway())
+		model.openTransfer(3)
+		model.openInvite()
+		XCTAssertTrue(model.state.isInviteOpen)
+		model.dismissShareSheets()
+		XCTAssertFalse(model.state.isInviteOpen)
+		model.openInvite()
+		model.closeTransferDetails()
+		XCTAssertFalse(model.state.isInviteOpen)
+	}
+
 	func testOpenAndCloseTransferDetails() {
 		let model = makeModel(FakeCoreGateway())
 		model.openTransfer(3)

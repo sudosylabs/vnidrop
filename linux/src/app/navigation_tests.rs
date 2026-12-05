@@ -172,3 +172,102 @@ pub(super) fn notification_routes_after_modal_closes(app: &Rc<App>) {
     app.snapshot.replace(Some(saved));
     app.render();
 }
+
+pub(super) fn empty_shell_and_shortcuts(app: &Rc<App>) {
+    assert_eq!(
+        app.object::<gtk::Stack>("root")
+            .visible_child_name()
+            .as_deref(),
+        Some("main")
+    );
+    assert_eq!(app.sidebar.items().n_items(), 0);
+    assert!(app.object::<adw::StatusPage>("empty").is_mapped());
+    let placeholder = app
+        .details
+        .first_child()
+        .and_downcast::<adw::StatusPage>()
+        .unwrap();
+    assert_eq!(placeholder.title(), text("linux_drop_title"));
+    assert!(!app.object::<gtk::Revealer>("requests").reveals_child());
+    let menu = app.object::<gtk::MenuButton>("menu").menu_model().unwrap();
+    let actions: Vec<_> = (0..menu.n_items())
+        .flat_map(|section| {
+            let items = menu.item_link(section, gio::MENU_LINK_SECTION).unwrap();
+            (0..items.n_items())
+                .map(|i| {
+                    items
+                        .item_attribute_value(i, gio::MENU_ATTRIBUTE_ACTION, None)
+                        .and_then(|v| v.get::<String>())
+                        .unwrap()
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert_eq!(
+        actions,
+        [
+            "app.send",
+            "app.send-folder",
+            "app.open",
+            "app.preferences",
+            "app.bug-report",
+            "app.keyboard-shortcuts",
+            "app.about",
+            "app.quit"
+        ]
+    );
+    assert_eq!(
+        app.application
+            .accels_for_action("app.send-folder")
+            .iter()
+            .map(gtk::accelerator_parse)
+            .collect::<Vec<_>>(),
+        [gtk::accelerator_parse("<Primary><Shift>n")]
+    );
+    app.application.activate_action("keyboard-shortcuts", None);
+    until("shortcuts dialog", || {
+        app.window
+            .visible_dialog()
+            .is_some_and(|d| d.is::<adw::ShortcutsDialog>())
+    });
+    capture(&app.window, "shortcuts");
+    app.window.visible_dialog().unwrap().close();
+    until("shortcuts closed", || app.window.visible_dialog().is_none());
+}
+
+pub(super) fn sidebar_lists_active_transfer(app: &Rc<App>, transfer_id: u64) {
+    let key = (transfer_id, "send".to_string());
+    let section = app.sidebar.section(0).unwrap();
+    assert_eq!(
+        section.title().as_deref(),
+        Some(text("transfers_section_active").as_str())
+    );
+    let item = app
+        .rows
+        .borrow()
+        .iter()
+        .find(|row| row.key == key)
+        .map(|row| row.item.clone())
+        .unwrap();
+    assert_eq!(item.section().as_ref(), Some(&section));
+    assert_eq!(item.title().as_deref(), Some("Research notes"));
+    assert!(!item.is_drag_motion_activate());
+    app.render();
+    assert_eq!(app.sidebar.selected_item().as_ref(), Some(&item));
+    app.selected.replace(None);
+    app.render_details();
+    app.sync_sidebar_selection();
+    assert_eq!(app.sidebar.selected(), gtk::INVALID_LIST_POSITION);
+    app.sidebar
+        .emit_by_name::<()>("activated", &[&item.index()]);
+    assert_eq!(app.selected.borrow().as_ref(), Some(&key));
+    assert_ne!(
+        app.details
+            .first_child()
+            .and_downcast::<adw::StatusPage>()
+            .map(|page| page.title()),
+        Some(text("linux_select_transfer").into())
+    );
+    app.sync_sidebar_selection();
+    assert_eq!(app.sidebar.selected_item().as_ref(), Some(&item));
+}

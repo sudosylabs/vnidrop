@@ -172,7 +172,7 @@ pub fn run() -> glib::ExitCode {
 impl App {
     fn new(application: &adw::Application, profile: PathBuf) -> Rc<Self> {
         let css = gtk::CssProvider::new();
-        css.load_from_data(include_str!("style.css"));
+        css.load_from_string(include_str!("style.css"));
         gtk::style_context_add_provider_for_display(
             &gtk::gdk::Display::default().expect("GTK display"),
             &css,

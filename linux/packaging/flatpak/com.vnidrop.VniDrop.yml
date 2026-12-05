@@ -1,0 +1,61 @@
+app-id: com.vnidrop.VniDrop
+runtime: org.gnome.Platform
+runtime-version: "50"
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: vnidrop
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=xdg-download/VniDrop:create
+  # The default profile is ~/.vnidrop; keep it inside the app's private data.
+  - --persist=.vnidrop
+  # The core stores the device identity through the Secret Service D-Bus API,
+  # not the Secret portal, so it needs the keyring name until that migration.
+  - --talk-name=org.freedesktop.secrets
+modules:
+  - name: vnidrop
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CARGO_HOME: /run/build/vnidrop/cargo
+        CARGO_NET_OFFLINE: "true"
+        # Flatpak builds embed no reporting configuration; release reporting
+        # needs a separate decision about supplying the ingest key here.
+        VNIDROP_DIAGNOSTICS_REQUIRED: "0"
+        VNIDROP_DIAGNOSTICS_ENDPOINT: ""
+        VNIDROP_DIAGNOSTICS_INGEST_KEY: ""
+    build-commands:
+      - cargo --offline fetch --locked --manifest-path Cargo.toml
+      - cargo --offline build --locked --release -p vnidrop-gnome --features gui
+      - install -Dm755 target/release/vnidrop-gnome ${FLATPAK_DEST}/bin/vnidrop
+      - install -Dm644 LICENSE ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/LICENSE
+      - install -Dm644 linux/packaging/${FLATPAK_ID}.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm644 linux/packaging/${FLATPAK_ID}.metainfo.xml ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.metainfo.xml
+      - install -Dm644 linux/packaging/${FLATPAK_ID}.xml ${FLATPAK_DEST}/share/mime/packages/${FLATPAK_ID}.xml
+      - install -Dm644 assets/linux/app-icon.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+      - sed "s|^Exec=/usr/bin/|Exec=${FLATPAK_DEST}/bin/|" linux/packaging/${FLATPAK_ID}.service > ${FLATPAK_ID}.service
+      - install -Dm644 ${FLATPAK_ID}.service ${FLATPAK_DEST}/share/dbus-1/services/${FLATPAK_ID}.service
+    sources:
+      - type: dir
+        path: ../../..
+        skip:
+          - .git
+          - .flatpak-builder
+          # Output directories of flatpak/flatpak-github-actions.
+          - flatpak_app
+          - repo
+          - .gradle
+          - target
+          - build
+          - node_modules
+          - androidApp
+          - apple
+          - windows
+      # Generated from Cargo.lock by build.sh; not committed.
+      - cargo-sources.json

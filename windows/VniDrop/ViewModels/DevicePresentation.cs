@@ -28,11 +28,14 @@ public enum DeviceTransferAction
 
 public sealed record SavedDeviceItem
 {
-    public SavedDeviceItem(SavedDevice device, int transferCount, bool isBusy)
+    public SavedDeviceItem(SavedDevice device, int transferCount, (int Interrupted, int AwaitingApproval) attention, bool isBusy)
     {
         Device = device;
         Name = SavedDevicesReadModel.DisplayName(device) ?? Strings.Get("saved_devices_unnamed");
-        Detail = !string.IsNullOrWhiteSpace(device.localLabel)
+        var status = new List<string>();
+        if (attention.Interrupted > 0) status.Add(Strings.Plural("saved_devices_interrupted_count", (ulong)attention.Interrupted));
+        if (attention.AwaitingApproval > 0) status.Add(Strings.Format("saved_devices_waiting_approval_count", ("count", attention.AwaitingApproval)));
+        Detail = status.Count > 0 ? string.Join(" · ", status) : !string.IsNullOrWhiteSpace(device.localLabel)
             && !string.Equals(device.localLabel, device.remoteDisplayName, StringComparison.Ordinal)
                 ? Strings.Format("saved_devices_authenticated_name", ("name", device.remoteDisplayName))
                 : Strings.Format("saved_devices_endpoint", ("deviceId", device.endpointId));
@@ -145,7 +148,7 @@ public sealed record DeviceActionRowItem
             $"eligibility:{eligible.peerEndpointId}",
             eligible.peerEndpointId,
             name,
-            Strings.Format("saved_devices_endpoint", ("deviceId", eligible.peerEndpointId)),
+            Strings.Get("saved_devices_eligibility_title"),
             "\uE8FB",
             DevicePageAction.RequestPairing,
             Strings.Get("saved_devices_remember_action"),
@@ -154,13 +157,16 @@ public sealed record DeviceActionRowItem
             isBusy);
     }
 
+    private static string ShortId(string endpointId) =>
+        endpointId.Length <= 12 ? endpointId : $"{endpointId[..4]}…{endpointId[^4..]}";
+
     public static DeviceActionRowItem Blocked(string endpointId, bool isBusy)
     {
         return new DeviceActionRowItem(
             $"blocked:{endpointId}",
             endpointId,
-            endpointId,
-            Strings.Format("saved_devices_endpoint", ("deviceId", endpointId)),
+            Strings.Get("saved_devices_unknown"),
+            Strings.Format("device_id_short", ("deviceId", ShortId(endpointId))),
             "\uE733",
             DevicePageAction.Unblock,
             Strings.Get("windows_unblock"),

@@ -1,0 +1,100 @@
+<Page
+    x:Class="VniDrop.Views.BlockedDevicesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:VniDrop.Controls"
+    xmlns:p="using:VniDrop.Platform"
+    xmlns:vm="using:VniDrop.ViewModels">
+  <Grid
+      x:Name="PageRoot"
+      Padding="{StaticResource VniDropPagePadding}">
+    <VisualStateManager.VisualStateGroups>
+      <VisualStateGroup>
+        <VisualState x:Name="Compact">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="0" />
+          </VisualState.StateTriggers>
+          <VisualState.Setters>
+            <Setter Target="PageRoot.Padding" Value="{StaticResource VniDropPagePaddingCompact}" />
+          </VisualState.Setters>
+        </VisualState>
+        <VisualState x:Name="Medium">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="720" />
+          </VisualState.StateTriggers>
+          <VisualState.Setters>
+            <Setter Target="PageRoot.Padding" Value="{StaticResource VniDropPagePaddingMedium}" />
+          </VisualState.Setters>
+        </VisualState>
+        <VisualState x:Name="Wide">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="1000" />
+          </VisualState.StateTriggers>
+          <VisualState.Setters>
+            <Setter Target="PageRoot.Padding" Value="{StaticResource VniDropPagePadding}" />
+          </VisualState.Setters>
+        </VisualState>
+      </VisualStateGroup>
+    </VisualStateManager.VisualStateGroups>
+
+    <Grid RowSpacing="16" MaxWidth="{StaticResource VniDropReadingMaxWidth}" HorizontalAlignment="Left">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+      <controls:PageHeader Title="{x:Bind p:Strings.Get('windows_blocked_devices')}" />
+      <ScrollViewer Grid.Row="1" Style="{StaticResource VniDropPageScrollStyle}">
+        <StackPanel Spacing="12">
+          <Border Style="{StaticResource VniDropCardStyle}">
+            <ItemsControl x:Name="BlockedItems" Margin="0,0,0,-1">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DeviceActionRowItem">
+                  <Grid
+                      Padding="{StaticResource VniDropRowPadding}"
+                      MinHeight="{StaticResource VniDropRowMinHeight}"
+                      ColumnSpacing="12"
+                      BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                      BorderThickness="0,0,0,1"
+                      AutomationProperties.Name="{x:Bind AutomationName}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                      <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock
+                          Text="{x:Bind Detail}"
+                          Style="{StaticResource VniDropCaptionTextStyle}"
+                          FontFamily="Cascadia Mono, Consolas" />
+                    </StackPanel>
+                    <StackPanel
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        VerticalAlignment="Center">
+                      <ProgressRing
+                          Width="18"
+                          Height="18"
+                          IsActive="{x:Bind IsBusy}"
+                          Visibility="{x:Bind BusyVisibility}" />
+                      <Button
+                          Style="{StaticResource VniDropSecondaryButtonStyle}"
+                          Content="{x:Bind PrimaryText}"
+                          IsEnabled="{x:Bind IsEnabled}"
+                          Tag="{x:Bind}"
+                          Click="Unblock" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+          <TextBlock
+              Text="{x:Bind p:Strings.Get('linux_unblock_description')}"
+              Style="{StaticResource VniDropCaptionTextStyle}"
+              TextWrapping="Wrap" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</Page>

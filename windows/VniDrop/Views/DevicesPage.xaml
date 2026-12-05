@@ -7,70 +7,59 @@
     xmlns:vm="using:VniDrop.ViewModels">
   <Page.Resources>
     <DataTemplate x:Key="DeviceActionRowTemplate" x:DataType="vm:DeviceActionRowItem">
-      <Border
-          Style="{StaticResource VniDropCardStyle}"
-          Padding="14"
-          Margin="0,0,0,8"
+      <Grid
+          Padding="{StaticResource VniDropRowPadding}"
+          MinHeight="{StaticResource VniDropRowMinHeight}"
+          ColumnSpacing="12"
+          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+          BorderThickness="0,0,0,1"
           AutomationProperties.Name="{x:Bind AutomationName}">
-        <Grid ColumnSpacing="12" RowSpacing="10">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="42" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-          </Grid.RowDefinitions>
-          <Border
-              Width="42"
-              Height="42"
-              CornerRadius="8"
-              Background="{ThemeResource ControlFillColorSecondaryBrush}">
-            <FontIcon
-                Glyph="{x:Bind Glyph}"
-                FontSize="20"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-          </Border>
-          <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
-            <TextBlock
-                Text="{x:Bind Name}"
-                Style="{StaticResource BodyStrongTextBlockStyle}"
-                TextTrimming="CharacterEllipsis" />
-            <TextBlock
-                Text="{x:Bind Detail}"
-                Style="{StaticResource VniDropCaptionTextStyle}"
-                TextWrapping="Wrap" />
-          </StackPanel>
-          <StackPanel
-              Grid.Row="1"
-              Grid.Column="1"
-              Orientation="Horizontal"
-              Spacing="8">
-            <Button
-                Style="{StaticResource VniDropPrimaryButtonStyle}"
-                Content="{x:Bind PrimaryText}"
-                Visibility="{x:Bind PrimaryVisibility}"
-                IsEnabled="{x:Bind IsEnabled}"
-                Tag="{x:Bind}"
-                Click="ActionPrimary" />
-            <Button
-                Style="{StaticResource VniDropSecondaryButtonStyle}"
-                Content="{x:Bind SecondaryText}"
-                Visibility="{x:Bind SecondaryVisibility}"
-                IsEnabled="{x:Bind IsEnabled}"
-                Tag="{x:Bind}"
-                Click="ActionSecondary" />
-            <ProgressRing
-                Width="18"
-                Height="18"
-                IsActive="{x:Bind IsBusy}"
-                Visibility="{x:Bind BusyVisibility}"
-                VerticalAlignment="Center" />
-          </StackPanel>
-        </Grid>
-      </Border>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <FontIcon
+            Glyph="{x:Bind Glyph}"
+            FontSize="16"
+            VerticalAlignment="Center"
+            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+          <TextBlock
+              Text="{x:Bind Name}"
+              TextTrimming="CharacterEllipsis" />
+          <TextBlock
+              Text="{x:Bind Detail}"
+              Style="{StaticResource VniDropCaptionTextStyle}"
+              TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel
+            Grid.Column="2"
+            Orientation="Horizontal"
+            Spacing="8"
+            VerticalAlignment="Center">
+          <ProgressRing
+              Width="18"
+              Height="18"
+              IsActive="{x:Bind IsBusy}"
+              Visibility="{x:Bind BusyVisibility}"
+              VerticalAlignment="Center" />
+          <Button
+              Style="{StaticResource VniDropSecondaryButtonStyle}"
+              Content="{x:Bind SecondaryText}"
+              Visibility="{x:Bind SecondaryVisibility}"
+              IsEnabled="{x:Bind IsEnabled}"
+              Tag="{x:Bind}"
+              Click="ActionSecondary" />
+          <Button
+              Style="{StaticResource VniDropPrimaryButtonStyle}"
+              Content="{x:Bind PrimaryText}"
+              Visibility="{x:Bind PrimaryVisibility}"
+              IsEnabled="{x:Bind IsEnabled}"
+              Tag="{x:Bind}"
+              Click="ActionPrimary" />
+        </StackPanel>
+      </Grid>
     </DataTemplate>
   </Page.Resources>
 
@@ -81,7 +70,16 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
-    <controls:PageHeader Title="{x:Bind p:Strings.Get('nav_saved_devices')}" />
+    <controls:PageHeader Title="{x:Bind p:Strings.Get('nav_saved_devices')}">
+      <controls:PageHeader.Actions>
+        <Button
+            x:Name="BlockedDevicesButton"
+            Style="{StaticResource VniDropSecondaryButtonStyle}"
+            Content="{x:Bind p:Strings.Get('windows_blocked_devices')}"
+            Visibility="Collapsed"
+            Click="ShowBlockedDevices" />
+      </controls:PageHeader.Actions>
+    </controls:PageHeader>
 
     <Grid
         x:Name="BodyHost"
@@ -99,22 +97,17 @@
 
       <ScrollViewer Style="{StaticResource VniDropPageScrollStyle}">
         <StackPanel x:Name="ListContent" Spacing="20">
-          <StackPanel x:Name="PendingSection" Spacing="10" Visibility="Collapsed">
+          <StackPanel x:Name="ReviewSection" Spacing="10" Visibility="Collapsed">
             <TextBlock
-                Text="{x:Bind p:Strings.Get('saved_devices_pending_title')}"
+                x:Name="ReviewHeading"
                 Style="{StaticResource VniDropSectionTitleStyle}" />
-            <ItemsControl
-                x:Name="PendingItems"
-                ItemTemplate="{StaticResource DeviceActionRowTemplate}" />
-          </StackPanel>
-
-          <StackPanel x:Name="EligibleSection" Spacing="10" Visibility="Collapsed">
-            <TextBlock
-                Text="{x:Bind p:Strings.Get('saved_devices_eligibility_title')}"
-                Style="{StaticResource VniDropSectionTitleStyle}" />
-            <ItemsControl
-                x:Name="EligibleItems"
-                ItemTemplate="{StaticResource DeviceActionRowTemplate}" />
+            <Border Style="{StaticResource VniDropCardStyle}">
+              <!-- The negative margin tucks the last row's divider under the card border. -->
+              <ItemsControl
+                  x:Name="ReviewItems"
+                  Margin="0,0,0,-1"
+                  ItemTemplate="{StaticResource DeviceActionRowTemplate}" />
+            </Border>
           </StackPanel>
 
           <StackPanel Spacing="10">
@@ -200,14 +193,6 @@
             </ListView>
           </StackPanel>
 
-          <StackPanel x:Name="BlockedSection" Spacing="10" Visibility="Collapsed">
-            <TextBlock
-                Text="{x:Bind p:Strings.Get('windows_blocked_devices')}"
-                Style="{StaticResource VniDropSectionTitleStyle}" />
-            <ItemsControl
-                x:Name="BlockedItems"
-                ItemTemplate="{StaticResource DeviceActionRowTemplate}" />
-          </StackPanel>
         </StackPanel>
       </ScrollViewer>
 

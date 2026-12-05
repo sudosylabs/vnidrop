@@ -16,10 +16,6 @@
           </VisualState.StateTriggers>
           <VisualState.Setters>
             <Setter Target="PageRoot.Padding" Value="{StaticResource VniDropPagePaddingCompact}" />
-            <Setter Target="CreateTransfer.Width" Value="40" />
-            <Setter Target="CreateTransfer.MinWidth" Value="40" />
-            <Setter Target="CreateTransfer.Padding" Value="8" />
-            <Setter Target="CreateTransferLabel.Visibility" Value="Collapsed" />
             <Setter Target="SendFilesLabel.Visibility" Value="Collapsed" />
             <Setter Target="OpenInvitationLabel.Visibility" Value="Collapsed" />
           </VisualState.Setters>
@@ -51,14 +47,13 @@
           RowSpacing="20">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
-        <RowDefinition Height="Auto" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
 
-      <controls:PageHeader Title="{x:Bind Heading}">
+      <controls:PageHeader Title="{x:Bind p:Strings.Get('linux_transfers')}">
         <controls:PageHeader.Actions>
           <StackPanel Orientation="Horizontal" Spacing="8">
-          <StackPanel x:Name="SendActions" Orientation="Horizontal" Spacing="1">
+          <StackPanel Orientation="Horizontal" Spacing="1">
             <Button
                 x:Name="SendFilesButton"
                 Style="{StaticResource VniDropPrimaryButtonStyle}"
@@ -110,59 +105,20 @@
               <TextBlock x:Name="OpenInvitationLabel" Text="{x:Bind p:Strings.Get('button_open_invitation')}" Style="{StaticResource VniDropButtonContentTextStyle}" />
             </StackPanel>
           </Button>
-          <Button
-              x:Name="CreateTransfer"
-              Style="{StaticResource VniDropPrimaryButtonStyle}"
-              Click="Create"
-              AutomationProperties.Name="{x:Bind PrimaryLabel}"
-              ToolTipService.ToolTip="{x:Bind PrimaryLabel}">
-            <StackPanel Style="{StaticResource VniDropButtonContentPanelStyle}">
-              <FontIcon Glyph="&#xE710;" Style="{StaticResource VniDropButtonContentIconStyle}" />
-              <TextBlock x:Name="CreateTransferLabel" Text="{x:Bind PrimaryLabel}" Style="{StaticResource VniDropButtonContentTextStyle}" />
-            </StackPanel>
-          </Button>
           </StackPanel>
         </controls:PageHeader.Actions>
       </controls:PageHeader>
 
-      <Grid x:Name="ListHeader" Grid.Row="1">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <TextBlock
-            Text="{x:Bind ListHeading}"
-            Style="{StaticResource VniDropSectionTitleStyle}"
-            VerticalAlignment="Center" />
-        <CommandBar
-            x:Name="HistoryActions"
-            Grid.Column="1"
-            DefaultLabelPosition="Collapsed"
-            Background="Transparent">
-          <AppBarButton
-              x:Name="OpenFolderButton"
-              Label="{x:Bind p:Strings.Get('windows_open_folder')}"
-              Icon="OpenLocal"
-              Click="OpenFolder" />
-          <CommandBar.SecondaryCommands>
-            <AppBarButton
-                x:Name="ClearHistoryButton"
-                Icon="Delete"
-                Label="{x:Bind p:Strings.Get('receive_clear_history')}"
-                Click="ClearHistory" />
-          </CommandBar.SecondaryCommands>
-        </CommandBar>
-      </Grid>
 
       <Grid
-          Grid.Row="2"
+          Grid.Row="1"
           AllowDrop="True"
           DragOver="DragOverFiles"
           DragLeave="DragLeftFiles"
           Drop="DropFiles">
         <ListView
             x:Name="Transfers"
-            ItemsSource="{x:Bind Items}"
+            ItemsSource="{x:Bind Model.Transfers}"
             IsItemClickEnabled="True"
             ItemClick="OpenTransfer"
             SelectionMode="None"
@@ -181,14 +137,11 @@
         </ListView>
         <Border
             x:Name="Empty"
-            CornerRadius="{StaticResource VniDropCardCornerRadius}">
+            Style="{StaticResource VniDropCardStyle}">
           <controls:EmptyState
-              Glyph="{x:Bind EmptyGlyph}"
-              Title="{x:Bind EmptyTitle}"
-              Description="{x:Bind EmptyBody}"
-              PrimaryButtonText="{x:Bind EmptyButtonLabel}"
-              PrimaryButtonGlyph="&#xE710;"
-              PrimaryClick="Create" />
+              Glyph="&#xE898;"
+              Title="{x:Bind p:Strings.Get('transfers_empty_title')}"
+              Description="{x:Bind p:Strings.Get('send_empty_body')}" />
         </Border>
         <Grid
             x:Name="DropTarget"

@@ -70,47 +70,41 @@
           Height="28"
           HorizontalAlignment="Center" />
 
-      <StackPanel x:Name="Review" Spacing="18" Visibility="Collapsed">
-        <Border Style="{StaticResource VniDropCardStyle}" Padding="16">
-          <Grid ColumnSpacing="16">
+      <StackPanel x:Name="Review" Spacing="16" Visibility="Collapsed">
+        <StackPanel Spacing="4">
+          <TextBlock
+              x:Name="Sender"
+              Style="{StaticResource VniDropCaptionTextStyle}"
+              TextWrapping="Wrap" />
+          <TextBlock
+              x:Name="TransferTitle"
+              Style="{StaticResource BodyStrongTextBlockStyle}"
+              TextWrapping="Wrap" />
+          <TextBlock x:Name="Summary" Style="{StaticResource VniDropSecondaryTextStyle}" />
+        </StackPanel>
+        <Border Style="{StaticResource VniDropCardStyle}">
+          <Grid Padding="{StaticResource VniDropRowPadding}" ColumnSpacing="16" MinHeight="48">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="36" />
+              <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <FontIcon
-                Glyph="&#xE8A5;"
-                FontSize="22"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                VerticalAlignment="Top" />
-            <StackPanel Grid.Column="1" Spacing="6">
-              <TextBlock
-                  x:Name="TransferTitle"
-                  Style="{StaticResource BodyStrongTextBlockStyle}"
-                  TextWrapping="Wrap" />
-              <TextBlock x:Name="Summary" Style="{StaticResource VniDropCaptionTextStyle}" />
-              <TextBlock x:Name="Sender" Style="{StaticResource VniDropCaptionTextStyle}" />
-            </StackPanel>
+            <TextBlock
+                Text="{x:Bind p:Strings.Get('field_save_to')}"
+                Style="{StaticResource VniDropSecondaryTextStyle}"
+                VerticalAlignment="Center" />
+            <TextBlock
+                x:Name="Destination"
+                Grid.Column="1"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                TextTrimming="CharacterEllipsis"
+                IsTextSelectionEnabled="True" />
           </Grid>
         </Border>
         <TextBox
             x:Name="ReceiverName"
             Header="{x:Bind p:Strings.Get('field_receiver_name')}"
             MaxLength="100" />
-        <Border Style="{StaticResource VniDropCardStyle}">
-          <Grid Padding="16,12" ColumnSpacing="12">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="24" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <FontIcon Glyph="&#xE8B7;" FontSize="18" />
-            <StackPanel Grid.Column="1" Spacing="3">
-              <TextBlock
-                  Text="{x:Bind p:Strings.Get('preferences_receive_folder_title')}"
-                  Style="{StaticResource BodyStrongTextBlockStyle}" />
-              <TextBlock x:Name="Destination" Style="{StaticResource VniDropCaptionTextStyle}" />
-            </StackPanel>
-          </Grid>
-        </Border>
         <StackPanel x:Name="Receiving" Spacing="10" Visibility="Collapsed">
           <ProgressBar
               x:Name="ReceiveProgress"

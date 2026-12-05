@@ -120,8 +120,8 @@ public sealed partial class MainWindow : Window
     {
         switch (tag)
         {
-            case "send": NavigateRoot(typeof(TransfersPage), false); break;
-            case "receive": NavigateRoot(typeof(TransfersPage), true); break;
+            case "send": NavigateRoot(typeof(TransfersPage)); break;
+            case "receive": NavigateRoot(typeof(ReceiveHomePage)); break;
             case "devices": NavigateRoot(typeof(DevicesPage)); break;
         }
     }
@@ -170,7 +170,7 @@ public sealed partial class MainWindow : Window
     {
         var item = Navigation.MenuItems[receive ? 1 : 0];
         if (!ReferenceEquals(Navigation.SelectedItem, item)) Navigation.SelectedItem = item;
-        else NavigateRoot(typeof(TransfersPage), receive);
+        else NavigateRoot(receive ? typeof(ReceiveHomePage) : typeof(TransfersPage));
     }
 
     private void ShowActiveTransfers(object sender, RoutedEventArgs e) => ShowTransfers(false);
@@ -445,6 +445,7 @@ public sealed partial class MainWindow : Window
         if (!checkingRequests) await CheckRequestsAsync();
     }
     private void ErrorClosed(InfoBar sender, InfoBarClosedEventArgs args) => Model.ClearError();
+    public Visibility Hidden(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
     private async void RetryStartup(object sender, RoutedEventArgs e) => await StartAsync();
     private async void ResetIdentity(object sender, RoutedEventArgs e)
     {

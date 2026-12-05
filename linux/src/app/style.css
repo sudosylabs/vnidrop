@@ -66,3 +66,7 @@ banner.failure-banner > revealer > widget {
   border: 2px dashed @accent_bg_color;
   background: alpha(@accent_bg_color, 0.08);
 }
+.device-avatar {
+  border-radius: 999px;
+  background: alpha(currentColor, 0.1);
+}

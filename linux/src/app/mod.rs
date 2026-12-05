@@ -2,7 +2,6 @@ mod about;
 mod activity;
 mod composer;
 mod details;
-mod device_layout;
 mod device_transfers;
 mod devices;
 mod diagnostics;
@@ -282,6 +281,8 @@ impl App {
         }
         app.object::<gtk::Button>("send")
             .set_tooltip_text(Some(&text("linux_send_files")));
+        app.object::<gtk::Button>("manage_device")
+            .set_tooltip_text(Some(&text("linux_manage_device")));
         app.object::<gtk::MenuButton>("menu")
             .set_tooltip_text(Some(&text("linux_main_menu")));
         let banner = app.object::<adw::Banner>("failure_banner");
@@ -371,7 +372,6 @@ impl App {
     fn actions(self: &Rc<Self>) {
         self.action("review-requests", |app| app.review_transfer_request());
         self.action("review-devices", |app| app.review_device_request());
-        self.action("transfers", |app| app.show_transfers());
         self.action("send", |app| app.compose(Vec::new()));
         self.action("send-folder", |app| {
             app.compose(Vec::new());

@@ -2,19 +2,22 @@ import SFSafeSymbols
 import SwiftUI
 
 /// The screen people return to: what is running now, then earlier transfers in
-/// both directions. Send and Receive are its two primary actions; their flows
-/// stay the existing sheets, hosted here.
+/// both directions. Send and Receive are its two primary actions. Wider windows
+/// show the selected outgoing transfer beside the list; phones push it.
 struct TransfersScreen: View {
 	@ObservedObject var sendModel: SendModel
 	@ObservedObject var receiveModel: ReceiveModel
 	let windowClass: WindowClass
-	let onSend: () -> Void
+	let onSend: (ShareSourceKind) -> Void
 	let onReceive: () -> Void
 
 	/// Outgoing transfer pending a list-level delete confirmation.
 	@State private var sendDeleteTarget: Transfer?
 
 	private var sections: TransferSections { TransferSections(sendModel.coreState.transfers) }
+	private var showsDetailBeside: Bool {
+		windowClass != .phone && sendModel.state.selectedTransferId != nil
+	}
 	private var hasDeletableHistory: Bool {
 		sendModel.coreState.transfers.contains { $0.direction == .receive && $0.status.isTerminalReceiveHistory }
 	}
@@ -24,15 +27,22 @@ struct TransfersScreen: View {
 			Group {
 				if sections.isEmpty {
 					emptyState
+				} else if showsDetailBeside {
+					HStack(spacing: 0) {
+						list.frame(width: 360)
+						Divider()
+						SendTransferDetail(model: sendModel)
+							.frame(maxWidth: .infinity, maxHeight: .infinity)
+					}
 				} else {
 					list
 				}
 			}
 			.navigationTitle(Text(String(localized: L10n.Linux.transfers)))
 			.toolbar { toolbar }
-			.modifier(SendTransferNavigation(model: sendModel, windowClass: windowClass))
+			.modifier(SendTransferNavigation(model: sendModel, pushesDetails: windowClass == .phone))
 		}
-		.modifier(SendSheets(model: sendModel, windowClass: windowClass, deleteTarget: $sendDeleteTarget))
+		.modifier(SendSheets(model: sendModel, deleteTarget: $sendDeleteTarget))
 		.modifier(ReceiveSheets(model: receiveModel, windowClass: windowClass))
 	}
 
@@ -43,8 +53,12 @@ struct TransfersScreen: View {
 			Button(action: onReceive) {
 				Label(String(localized: L10n.Button.openInvitation), systemSymbol: .arrowDown)
 			}
-			Button(action: onSend) {
+			Menu {
+				sendMenuItems
+			} label: {
 				Label(String(localized: L10n.Button.sendFiles), systemSymbol: .arrowUp)
+			} primaryAction: {
+				onSend(.files)
 			}
 			.prominentButtonStyle()
 		}
@@ -59,7 +73,7 @@ struct TransfersScreen: View {
 	}
 
 	private var list: some View {
-		List {
+		List(selection: selectionBinding) {
 			#if os(iOS)
 			Section {
 				primaryActions
@@ -101,10 +115,11 @@ struct TransfersScreen: View {
 				transfer: transfer,
 				thumbnail: sendModel.state.transferThumbnails[transfer.transferId],
 				progress: transfer.status.isActive ? sendModel.listProgress(for: transfer) : nil,
-				opensDetails: true
+				opensDetails: windowClass == .phone
 			)
 		}
 		.buttonStyle(.plain)
+		.tag(transfer.transferId)
 		.contextMenu {
 			if transfer.ticket != nil {
 				Button {
@@ -126,6 +141,31 @@ struct TransfersScreen: View {
 			} label: {
 				Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
 			}
+		}
+	}
+
+	/// Highlights the outgoing transfer whose details are open. Receive rows carry
+	/// no tag, so they are never selected.
+	private var selectionBinding: Binding<UInt64?> {
+		Binding(
+			get: { sendModel.state.selectedTransferId },
+			set: { id in
+				if let id { sendModel.openTransfer(id) } else { sendModel.closeTransferDetails() }
+			}
+		)
+	}
+
+	@ViewBuilder
+	private var sendMenuItems: some View {
+		Button {
+			onSend(.files)
+		} label: {
+			Label(String(localized: L10n.Button.chooseFiles), systemSymbol: .doc)
+		}
+		Button {
+			onSend(.folder)
+		} label: {
+			Label(String(localized: L10n.Button.chooseFolder), systemSymbol: .folder)
 		}
 	}
 
@@ -163,10 +203,13 @@ struct TransfersScreen: View {
 	/// the window toolbar and the File menu instead.
 	private var primaryActions: some View {
 		HStack(spacing: 10) {
-			Button(action: onSend) {
+			Menu {
+				sendMenuItems
+			} label: {
 				Label(String(localized: L10n.Nav.send), systemSymbol: .arrowUp)
 					.frame(maxWidth: .infinity)
 			}
+			.menuStyle(.button)
 			.prominentButtonStyle()
 			Button(action: onReceive) {
 				Label(String(localized: L10n.Button.receive), systemSymbol: .arrowDown)
@@ -197,7 +240,7 @@ struct TransfersScreen: View {
 			} actions: {
 				#if os(macOS)
 				HStack(spacing: 8) {
-					Button(String(localized: L10n.Button.sendFiles), action: onSend)
+					Button(String(localized: L10n.Button.sendFiles)) { onSend(.files) }
 						.prominentButtonStyle()
 					Button(String(localized: L10n.Button.openInvitation), action: onReceive)
 				}

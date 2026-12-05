@@ -182,6 +182,18 @@ final class SendModel: ObservableObject {
 		messages.error(reason.isEmpty ? InvitationError.selectionFailed : InvitationError.raw(reason))
 	}
 
+	/// Adds files picked from the review sheet to the ones already chosen. A file
+	/// picked twice is kept once, and a name the person has not edited follows
+	/// the new selection.
+	func addPickedFiles(_ files: [PickedShareFile]) {
+		let known = Set(state.selectedFiles.map(\.value))
+		let added = files.filter { !known.contains($0.value) }
+		if added.isEmpty { return }
+		let wasDefault = state.transferName == defaultTransferName(state.selectedFiles)
+		state.selectedFiles += added
+		if wasDefault { state.transferName = defaultTransferName(state.selectedFiles) }
+	}
+
 	func removeSelectedFile(_ value: String) {
 		let discarded = state.selectedFiles.filter { $0.value == value }
 		let remaining = state.selectedFiles.filter { $0.value != value }
@@ -192,7 +204,6 @@ final class SendModel: ObservableObject {
 	}
 
 	func setTransferName(_ value: String) { state.transferName = value }
-	func setSenderName(_ value: String) { state.senderName = value }
 	func setAccessPolicy(_ value: ShareAccessPolicy) { state.accessPolicy = value }
 
 	// MARK: - Transfer detail

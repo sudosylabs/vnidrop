@@ -82,3 +82,11 @@ final class ApprovalCoordinatorTests: XCTestCase {
 		XCTAssertEqual(core.responses.first?.id, "request")
 	}
 }
+
+final class GroupedEndpointIdTests: XCTestCase {
+	func testSplitsIntoGroupsOfFourAndKeepsAShortTail() {
+		XCTAssertEqual(groupedEndpointId("b7f2a91c44de"), "b7f2 · a91c · 44de")
+		XCTAssertEqual(groupedEndpointId("b7f2a91c4"), "b7f2 · a91c · 4")
+		XCTAssertEqual(groupedEndpointId(""), "")
+	}
+}

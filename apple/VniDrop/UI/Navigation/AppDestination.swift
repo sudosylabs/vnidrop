@@ -36,3 +36,11 @@ enum AppDestination: String, CaseIterable, Identifiable {
 		}
 	}
 }
+
+/// Which part of a list-and-details screen to draw. The macOS window gives the
+/// list and the details their own split-view columns; elsewhere one view draws both.
+enum SplitColumn {
+	case whole
+	case list
+	case detail
+}

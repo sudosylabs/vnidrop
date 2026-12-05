@@ -40,6 +40,22 @@ final class SendModelTests: XCTestCase {
 		XCTAssertEqual(model.state.selectedFiles.map(\.value), ["/tmp/a.txt"])
 	}
 
+	func testAddingFilesKeepsTheEarlierOnesAndRenamesAnUneditedName() {
+		let model = makeModel(FakeCoreGateway())
+		model.onFilesPicked([PickedShareFile(value: "/tmp/a.txt", displayName: "a.txt")])
+		model.addPickedFiles([
+			PickedShareFile(value: "/tmp/a.txt", displayName: "a.txt"),
+			PickedShareFile(value: "/tmp/b.txt", displayName: "b.txt"),
+		])
+		XCTAssertEqual(model.state.selectedFiles.map(\.value), ["/tmp/a.txt", "/tmp/b.txt"])
+		XCTAssertEqual(model.state.transferName, L10n.Transfer.fileCount(count: 2))
+
+		model.setTransferName("Trip")
+		model.addPickedFiles([PickedShareFile(value: "/tmp/c.txt", displayName: "c.txt")])
+		XCTAssertEqual(model.state.selectedFiles.count, 3)
+		XCTAssertEqual(model.state.transferName, "Trip")
+	}
+
 	func testInviteOpensAndClosesOverDetails() {
 		let model = makeModel(FakeCoreGateway())
 		model.openTransfer(3)

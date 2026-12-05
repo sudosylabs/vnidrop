@@ -5,13 +5,14 @@ import SFSafeSymbols
 /// elsewhere. The model's `selectedSection` stays the source of truth.
 struct SettingsScreen: View {
 	@ObservedObject var model: SettingsModel
+	@ObservedObject var receiveModel: ReceiveModel
 	let windowClass: WindowClass
 
 	var body: some View {
 		#if os(macOS)
 		SettingsTabs(model: model)
 		#else
-		SettingsList(model: model)
+		SettingsList(model: model, receiveModel: receiveModel)
 		#endif
 	}
 }
@@ -89,7 +90,9 @@ private struct SettingsTabs: View {
 #else
 private struct SettingsList: View {
 	@ObservedObject var model: SettingsModel
+	@ObservedObject var receiveModel: ReceiveModel
 	@State private var showBugReport = false
+	@State private var confirmsClearHistory = false
 
 	private var path: Binding<[SettingsSection]> {
 		Binding(
@@ -103,62 +106,47 @@ private struct SettingsList: View {
 		)
 	}
 
-	private var notificationsValue: String? {
-		model.state.notificationPermission == .granted ? String(localized: L10n.Notifications.allowed) : nil
+	private var hasHistory: Bool {
+		receiveModel.coreState.transfers.contains { $0.direction == .receive && $0.status.isTerminalReceiveHistory }
 	}
 
 	var body: some View {
 		NavigationStack(path: path) {
 			Form {
-				// iOS suspends the app in the background, so serving/receiving
-				// can't run indefinitely there (unlike macOS). Tell users up
-				// front so the platform limit doesn't read as a bug.
 				Section {
-					Label {
-						VStack(alignment: .leading, spacing: 4) {
-							Text(String(localized: L10n.Settings.iosBackgroundNoticeTitle))
-								.font(.subheadline.weight(.semibold))
-							Text(String(localized: L10n.Settings.iosBackgroundNoticeBody))
-								.font(.footnote)
-								.foregroundStyle(.secondary)
-						}
-					} icon: {
-						Image(systemSymbol: .moonZzzFill).foregroundStyle(.indigo)
-					}
-					.padding(.vertical, 2)
+					link(.preferences, L10n.Device.nameTitle, value: model.state.username)
+				} footer: {
+					Text(String(localized: L10n.Settings.deviceNameFooter))
 				}
 				Section {
-					NavigationLink(value: SettingsSection.preferences) {
-						SettingsRow(icon: .personFill, tint: .blue, title: String(localized: L10n.Preferences.title), value: model.state.username)
-					}
+					link(.preferences, L10n.Settings.saveReceivedTo, value: model.state.receiveFolder?.displayName)
+					link(.notifications, L10n.Notifications.title,
+						value: model.state.notificationPermission == .granted ? String(localized: L10n.Windows.on) : nil)
+					link(.network, L10n.Settings.networkTitle, value: model.state.relayMode == .automatic
+						? String(localized: L10n.Settings.networkDefaultRelays) : relayModeLabel(model.state.relayMode))
+					link(.appearance, L10n.Appearance.title, value: themeModeLabel(model.state.themeMode))
 				}
 				Section {
-					NavigationLink(value: SettingsSection.appearance) {
-						SettingsRow(icon: .sunMaxFill, tint: .indigo, title: String(localized: L10n.Appearance.title), value: themeModeLabel(model.state.themeMode))
-					}
-					NavigationLink(value: SettingsSection.notifications) {
-						SettingsRow(icon: .bellBadgeFill, tint: .red, title: String(localized: L10n.Notifications.title), value: notificationsValue)
-					}
-				}
-				Section(String(localized: L10n.Settings.advancedTitle)) {
-					NavigationLink(value: SettingsSection.network) {
-						SettingsRow(icon: .network, tint: .green, title: String(localized: L10n.Settings.networkTitle), value: relayModeLabel(model.state.relayMode))
-					}
-					NavigationLink(value: SettingsSection.storage) {
-						SettingsRow(icon: .internaldrive, tint: .gray, title: String(localized: L10n.Storage.title), value: nil)
-					}
+					link(.storage, L10n.Storage.title, value: model.state.storage.map { formatBytes($0.total) })
+					link(.about, L10n.Linux.about, value: nil)
 					Button { showBugReport = true } label: {
-						SettingsRow(icon: .ladybugFill, tint: .orange, title: String(localized: L10n.About.bugReport), value: nil)
+						SettingsRow(title: String(localized: L10n.Settings.reportProblem), value: nil, showsChevron: true)
 					}
+					.foregroundStyle(.primary)
 				}
 				Section {
-					NavigationLink(value: SettingsSection.about) {
-						SettingsRow(icon: .infoCircleFill, tint: .gray, title: String(localized: L10n.About.title), value: nil)
+					Button(String(localized: L10n.Settings.clearTransferHistory), role: .destructive) {
+						confirmsClearHistory = true
 					}
+					.disabled(!hasHistory || receiveModel.state.isDeletingHistory)
+				} footer: {
+					Text(String(localized: L10n.Settings.clearHistoryFooter))
 				}
 			}
 			.formStyle(.grouped)
+			.listSectionSpacing(.compact)
 			.navigationTitle(Text(String(localized: L10n.Settings.title)))
+			.onAppear { if model.state.storage == nil { model.loadStorageUsage() } }
 			.navigationDestination(for: SettingsSection.self) { section in
 				Form {
 					SettingsSectionContent(model: model, section: section)
@@ -170,6 +158,24 @@ private struct SettingsList: View {
 			.sheet(isPresented: $showBugReport) {
 				BugReportSheet(model: model)
 			}
+			// The Transfers tab hosts the receive model's own confirmation, which
+			// cannot present while another tab is showing, so this asks here and
+			// then runs the same request and confirm pair.
+			.alert(Text(String(localized: L10n.Receive.clearHistoryTitle)), isPresented: $confirmsClearHistory) {
+				Button(String(localized: L10n.Receive.clearHistory), role: .destructive) {
+					receiveModel.requestClearHistory()
+					receiveModel.confirmHistoryDelete()
+				}
+				Button(String(localized: L10n.Button.cancel), role: .cancel) {}
+			} message: {
+				Text(String(localized: L10n.Receive.clearHistoryDescription))
+			}
+		}
+	}
+
+	private func link(_ section: SettingsSection, _ title: String.LocalizationValue, value: String?) -> some View {
+		NavigationLink(value: section) {
+			SettingsRow(title: String(localized: title), value: value, showsChevron: false)
 		}
 	}
 }
@@ -188,6 +194,15 @@ private struct SettingsSectionContent: View {
 			AppearanceSettings(model: model)
 		case .notifications:
 			NotificationSettings(model: model)
+			// iOS suspends the app in the background, so serving and receiving
+			// stop there; saying so keeps the platform limit from reading as a bug.
+			Section {
+				Text(String(localized: L10n.Settings.iosBackgroundNoticeBody))
+					.font(.footnote)
+					.foregroundStyle(.secondary)
+			} header: {
+				Text(String(localized: L10n.Settings.iosBackgroundNoticeTitle))
+			}
 		case .network:
 			NetworkSettings(model: model)
 		case .storage:
@@ -198,25 +213,25 @@ private struct SettingsSectionContent: View {
 	}
 }
 
-/// A settings row with a coloured icon tile, as in the system Settings app.
+/// A plain settings row: label, then its current value, as the canvas draws it.
+/// `NavigationLink` supplies its own chevron; buttons that push a sheet ask for one.
 private struct SettingsRow: View {
-	let icon: SFSymbol
-	let tint: Color
 	let title: String
 	let value: String?
+	let showsChevron: Bool
 
 	var body: some View {
 		HStack(spacing: 12) {
-			Image(systemSymbol: icon)
-				.font(.system(size: 15, weight: .semibold))
-				.foregroundStyle(.white)
-				.frame(width: 29, height: 29)
-				.background(tint.gradient, in: .rect(cornerRadius: 7))
-				.accessibilityHidden(true)
 			Text(title).foregroundStyle(.primary)
-			Spacer()
+			Spacer(minLength: 8)
 			if let value {
 				Text(value).foregroundStyle(.secondary).lineLimit(1)
+			}
+			if showsChevron {
+				Image(systemSymbol: .chevronForward)
+					.font(.footnote.weight(.semibold))
+					.foregroundStyle(.tertiary)
+					.accessibilityHidden(true)
 			}
 		}
 	}

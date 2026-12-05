@@ -1,4 +1,5 @@
 import Foundation
+import UniformTypeIdentifiers
 import XCTest
 @testable import VniDrop
 
@@ -109,3 +110,21 @@ final class MacShareBookmarkTests: XCTestCase {
 	}
 }
 #endif
+
+final class RootFileRequestTests: XCTestCase {
+	func testANewTransferPickIsAskedForBeforeTheReceiveFolder() {
+		XCTAssertEqual(RootFileRequest(newTransfer: .files, receiveFolder: true), .shareSource(.files))
+		XCTAssertEqual(RootFileRequest(newTransfer: nil, receiveFolder: true), .receiveFolder)
+		XCTAssertNil(RootFileRequest(newTransfer: nil, receiveFolder: false))
+	}
+
+	func testOnlyFilesAllowSeveralItemsAndEverythingElsePicksAFolder() {
+		let files = RootFileRequest.shareSource(.files)
+		XCTAssertEqual(files.allowedContentTypes, [.item])
+		XCTAssertTrue(files.allowsMultipleSelection)
+		for request in [RootFileRequest.shareSource(.folder), .receiveFolder] {
+			XCTAssertEqual(request.allowedContentTypes, [.folder])
+			XCTAssertFalse(request.allowsMultipleSelection)
+		}
+	}
+}

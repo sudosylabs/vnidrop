@@ -7,12 +7,19 @@ struct SendTransferNavigation: ViewModifier {
 	@ObservedObject var model: SendModel
 	/// Phones push details; wider windows show them beside the list instead.
 	let pushesDetails: Bool
+	/// The list rows' transition sources, so details zoom out of their row.
+	let zoom: Namespace.ID
 
 	/// The transfer whose list-level invitation is open, resolved from the model's
 	/// `shareTargetId` (kept in the model so the approval flow can dismiss it).
 	private var shareTarget: Transfer? {
 		guard let id = model.state.shareTargetId else { return nil }
 		return model.coreState.transfers.first { $0.direction == .send && $0.transferId == id }
+	}
+
+	private var selectedLocalId: String? {
+		guard let id = model.state.selectedTransferId else { return nil }
+		return model.coreState.transfers.first { $0.direction == .send && $0.transferId == id }?.id
 	}
 
 	private var detailsBinding: Binding<Bool> {
@@ -26,6 +33,7 @@ struct SendTransferNavigation: ViewModifier {
 		content
 			.navigationDestination(isPresented: detailsBinding) {
 				SendTransferDetail(model: model)
+					.zoomTransition(from: selectedLocalId, in: zoom)
 			}
 			// Inside the NavigationStack: a different sheet host than the composer
 			// outside it, so the two don't clash.
@@ -94,6 +102,22 @@ struct SendSheets: ViewModifier {
 					Text(L10n.Transfer.deleteDescription(transferName: target.displayName))
 				}
 			}
+	}
+}
+
+extension View {
+	/// Zooms a pushed page out of the list row it was opened from (iOS).
+	@ViewBuilder
+	func zoomTransition(from sourceId: String?, in namespace: Namespace.ID) -> some View {
+		#if os(iOS)
+		if let sourceId {
+			navigationTransition(.zoom(sourceID: sourceId, in: namespace))
+		} else {
+			self
+		}
+		#else
+		self
+		#endif
 	}
 }
 

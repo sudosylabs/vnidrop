@@ -6273,8 +6273,8 @@
       }
     },
     "windows_on": {
-      "context": "Windows notifications toggle: enabled",
-      "targets": ["windows"],
+      "context": "Notifications are enabled (Windows toggle, iOS Settings row value).",
+      "targets": ["apple", "windows"],
       "translations": {
         "en": "On",
         "fr": "Activées",
@@ -6692,7 +6692,7 @@
     },
     "linux_invitation": {
       "context": "Native GNOME application: invitation.",
-      "targets": ["linux"],
+      "targets": ["linux", "apple"],
       "translations": {
         "en": "Invitation",
         "fr": "Invitation",
@@ -10890,8 +10890,9 @@
       }
     },
     "saved_devices_section_saved": {
-      "context": "Navigation section header for saved devices.",
+      "context": "Section header for saved devices (Windows and Linux navigation, iOS Devices list).",
       "targets": [
+        "apple",
         "windows",
         "linux"
       ],
@@ -12137,9 +12138,7 @@
     },
     "approval_sheet_warning": {
       "context": "Android approval sheet — warning under the device ID before approving a receiver.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Only approve devices you expect. They can download every file in this transfer.",
         "fr": "N’approuvez que les appareils que vous attendez. Ils pourront télécharger tous les fichiers de ce transfert.",
@@ -12400,9 +12399,7 @@
     },
     "transfers_section_in_progress": {
       "context": "Transfers list section header for transfers that are running now.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "In progress",
         "fr": "En cours",
@@ -12417,9 +12414,7 @@
     },
     "transfers_section_recent": {
       "context": "Transfers list section header for finished, stopped and failed transfers.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Recent",
         "fr": "Récents",
@@ -12434,9 +12429,7 @@
     },
     "transfers_empty_body": {
       "context": "Transfers empty state: one line under the title.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Send files from this device, or open an invitation to receive them.",
         "fr": "Envoyez des fichiers depuis cet appareil, ou ouvrez une invitation pour en recevoir.",
@@ -12451,9 +12444,7 @@
     },
     "invitation_scan_hint": {
       "context": "Transfer page: caption under the invitation QR code.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Scan with VniDrop on the other device",
         "fr": "Scannez avec VniDrop sur l’autre appareil",
@@ -12468,9 +12459,7 @@
     },
     "button_save_invitation_file": {
       "context": "Transfer page: saves the invitation as a .vnd file. Also the accessibility label of an icon button.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Save invitation file",
         "fr": "Enregistrer le fichier d’invitation",
@@ -12485,9 +12474,7 @@
     },
     "transfer_no_requests_yet": {
       "context": "Transfer page: Receivers section when nobody has asked for the transfer.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "No one has asked yet",
         "fr": "Personne n’a encore demandé",
@@ -12502,9 +12489,7 @@
     },
     "access_section_title": {
       "context": "Transfer page: section header above the access mode buttons.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Who can receive it",
         "fr": "Qui peut le recevoir",
@@ -12553,9 +12538,7 @@
     },
     "progress_waiting_receivers": {
       "context": "Transfer page: progress section title before anyone downloads.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Waiting for receivers",
         "fr": "En attente de destinataires",
@@ -12570,9 +12553,7 @@
     },
     "progress_waiting_receivers_hint": {
       "context": "Transfer page: line under the progress bar before anyone downloads, when receivers need approval.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Share the invitation. Each receiver asks you first.",
         "fr": "Partagez l’invitation. Chaque destinataire vous demande d’abord.",
@@ -12587,9 +12568,7 @@
     },
     "button_create": {
       "context": "New transfer dialog: confirm action in the top app bar.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Create",
         "fr": "Créer",
@@ -12604,9 +12583,7 @@
     },
     "button_add_files": {
       "context": "New transfer dialog: adds more files to the transfer.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Add files",
         "fr": "Ajouter des fichiers",
@@ -12621,9 +12598,7 @@
     },
     "button_remove": {
       "context": "Failed transfer page: removes the transfer from the list.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Remove",
         "fr": "Retirer",
@@ -12638,9 +12613,7 @@
     },
     "transfer_sent_to": {
       "context": "Transfers list: finished send row with one receiver. {device} = receiver device name.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "translations": {
         "en": "Sent to {device}",
         "fr": "Envoyé à {device}",
@@ -12661,9 +12634,7 @@
     },
     "transfer_sent_to_count": {
       "context": "Transfers list: finished send row. {count} = number of devices that received it.",
-      "targets": [
-        "kmp"
-      ],
+      "targets": ["kmp", "apple"],
       "args": [
         {
           "name": "count",
@@ -12711,6 +12682,519 @@
           "many": "Отправлено на {count} устройств",
           "other": "Отправлено на {count} устройства"
         }
+      }
+    },
+    "transfer_received_from": {
+      "context": "Transfer row status: a finished receive and who sent it. {device} = sender's name.",
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "targets": ["apple"],
+      "translations": {
+        "en": "Received from {device}",
+        "fr": "Reçu de {device}",
+        "es": "Recibido de {device}",
+        "it": "Ricevuto da {device}",
+        "de": "Von {device} empfangen",
+        "pt": "Recebido de {device}",
+        "pl": "Odebrano z: {device}",
+        "nl": "Ontvangen van {device}",
+        "ru": "Получено от {device}"
+      }
+    },
+    "receive_sender_may_approve": {
+      "context": "Receive review footnote before starting a download.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "The sender may need to approve this device first.",
+        "fr": "L’expéditeur devra peut-être d’abord approuver cet appareil.",
+        "es": "Es posible que el remitente tenga que aprobar antes este dispositivo.",
+        "it": "Il mittente potrebbe dover approvare prima questo dispositivo.",
+        "de": "Der Absender muss dieses Gerät möglicherweise zuerst bestätigen.",
+        "pt": "O remetente poderá ter de aprovar primeiro este dispositivo.",
+        "pl": "Nadawca może najpierw musieć zatwierdzić to urządzenie.",
+        "nl": "De afzender moet dit apparaat mogelijk eerst goedkeuren.",
+        "ru": "Возможно, отправителю сначала нужно одобрить это устройство."
+      }
+    },
+    "scan_sender_code": {
+      "context": "Camera scanner instruction.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Scan the sender’s VniDrop code",
+        "fr": "Scannez le code VniDrop de l’expéditeur",
+        "es": "Escanea el código de VniDrop del remitente",
+        "it": "Scansiona il codice VniDrop del mittente",
+        "de": "Scanne den VniDrop-Code des Absenders",
+        "pt": "Leia o código VniDrop do remetente",
+        "pl": "Zeskanuj kod VniDrop nadawcy",
+        "nl": "Scan de VniDrop-code van de afzender",
+        "ru": "Отсканируйте код VniDrop отправителя"
+      }
+    },
+    "button_open_invitation_file": {
+      "context": "Button: open a .vnd invitation file instead of scanning.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Open invitation file",
+        "fr": "Ouvrir un fichier d’invitation",
+        "es": "Abrir archivo de invitación",
+        "it": "Apri file di invito",
+        "de": "Einladungsdatei öffnen",
+        "pt": "Abrir ficheiro de convite",
+        "pl": "Otwórz plik zaproszenia",
+        "nl": "Uitnodigingsbestand openen",
+        "ru": "Открыть файл приглашения"
+      }
+    },
+    "receive_saved_to_location": {
+      "context": "Finished receive footnote. {location} = the folder the files were saved to.",
+      "args": [
+        {
+          "name": "location",
+          "type": "string"
+        }
+      ],
+      "targets": ["apple"],
+      "translations": {
+        "en": "Saved to {location}",
+        "fr": "Enregistré dans {location}",
+        "es": "Guardado en {location}",
+        "it": "Salvato in {location}",
+        "de": "Gespeichert in {location}",
+        "pt": "Guardado em {location}",
+        "pl": "Zapisano w: {location}",
+        "nl": "Opgeslagen in {location}",
+        "ru": "Сохранено в {location}"
+      }
+    },
+    "settings_device_name_footer": {
+      "context": "Settings footer under the device name.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Shown to people you send to and receive from.",
+        "fr": "Visible par les personnes avec qui vous échangez des fichiers.",
+        "es": "Lo ven las personas a las que envías y de las que recibes.",
+        "it": "Visibile alle persone a cui invii e da cui ricevi.",
+        "de": "Wird Personen angezeigt, mit denen du Dateien austauschst.",
+        "pt": "Visível para as pessoas a quem envia e de quem recebe.",
+        "pl": "Widoczna dla osób, z którymi wymieniasz pliki.",
+        "nl": "Zichtbaar voor mensen naar wie je verstuurt en van wie je ontvangt.",
+        "ru": "Видно тем, кому вы отправляете и от кого получаете файлы."
+      }
+    },
+    "settings_save_received_to": {
+      "context": "Settings row: folder for received files.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Save received files to",
+        "fr": "Enregistrer les fichiers reçus dans",
+        "es": "Guardar archivos recibidos en",
+        "it": "Salva i file ricevuti in",
+        "de": "Empfangene Dateien sichern in",
+        "pt": "Guardar ficheiros recebidos em",
+        "pl": "Zapisuj odebrane pliki w",
+        "nl": "Ontvangen bestanden bewaren in",
+        "ru": "Сохранять полученные файлы в"
+      }
+    },
+    "settings_clear_transfer_history": {
+      "context": "Settings destructive row.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Clear transfer history",
+        "fr": "Effacer l’historique des transferts",
+        "es": "Borrar historial de transferencias",
+        "it": "Cancella cronologia trasferimenti",
+        "de": "Übertragungsverlauf löschen",
+        "pt": "Limpar histórico de transferências",
+        "pl": "Wyczyść historię przesyłania",
+        "nl": "Overdrachtsgeschiedenis wissen",
+        "ru": "Очистить историю передач"
+      }
+    },
+    "settings_clear_history_footer": {
+      "context": "Settings footer under Clear transfer history (iOS).",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Received files stay in Files.",
+        "fr": "Les fichiers reçus restent dans Fichiers.",
+        "es": "Los archivos recibidos se quedan en Archivos.",
+        "it": "I file ricevuti restano in File.",
+        "de": "Empfangene Dateien bleiben in der Dateien-App.",
+        "pt": "Os ficheiros recebidos ficam na app Ficheiros.",
+        "pl": "Odebrane pliki pozostają w aplikacji Pliki.",
+        "nl": "Ontvangen bestanden blijven in Bestanden.",
+        "ru": "Полученные файлы останутся в «Файлах»."
+      }
+    },
+    "settings_network_default_relays": {
+      "context": "iOS Settings: Network row value when VniDrop uses its automatic public relays.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Default relays",
+        "fr": "Relais par défaut",
+        "es": "Relés predeterminados",
+        "it": "Relay predefiniti",
+        "de": "Standard-Relays",
+        "pt": "Relays padrão",
+        "pl": "Domyślne przekaźniki",
+        "nl": "Standaardrelays",
+        "ru": "Ретрансляторы по умолчанию"
+      }
+    },
+    "settings_report_problem": {
+      "context": "Settings row opening the bug report form.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Report a problem",
+        "fr": "Signaler un problème",
+        "es": "Informar de un problema",
+        "it": "Segnala un problema",
+        "de": "Problem melden",
+        "pt": "Comunicar um problema",
+        "pl": "Zgłoś problem",
+        "nl": "Probleem melden",
+        "ru": "Сообщить о проблеме"
+      }
+    },
+    "transfers_up_to_date": {
+      "context": "macOS list subtitle when nothing is running.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Up to date",
+        "fr": "À jour",
+        "es": "Al día",
+        "it": "Aggiornato",
+        "de": "Auf dem neuesten Stand",
+        "pt": "Atualizado",
+        "pl": "Aktualne",
+        "nl": "Bijgewerkt",
+        "ru": "Всё актуально"
+      }
+    },
+    "menu_settings_ellipsis": {
+      "context": "macOS sidebar row opening the Settings window.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Settings…",
+        "fr": "Réglages…",
+        "es": "Ajustes…",
+        "it": "Impostazioni…",
+        "de": "Einstellungen …",
+        "pt": "Definições…",
+        "pl": "Ustawienia…",
+        "nl": "Instellingen…",
+        "ru": "Настройки…"
+      }
+    },
+    "button_share_ellipsis": {
+      "context": "macOS button opening the share menu for an invitation.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Share…",
+        "fr": "Partager…",
+        "es": "Compartir…",
+        "it": "Condividi…",
+        "de": "Teilen …",
+        "pt": "Partilhar…",
+        "pl": "Udostępnij…",
+        "nl": "Deel…",
+        "ru": "Поделиться…"
+      }
+    },
+    "button_save_invitation_ellipsis": {
+      "context": "macOS button saving the invitation file.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Save Invitation…",
+        "fr": "Enregistrer l’invitation…",
+        "es": "Guardar invitación…",
+        "it": "Salva invito…",
+        "de": "Einladung sichern …",
+        "pt": "Guardar convite…",
+        "pl": "Zapisz zaproszenie…",
+        "nl": "Uitnodiging bewaren…",
+        "ru": "Сохранить приглашение…"
+      }
+    },
+    "button_open_invitation_ellipsis": {
+      "context": "macOS empty-state button opening an invitation file.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Open Invitation…",
+        "fr": "Ouvrir une invitation…",
+        "es": "Abrir invitación…",
+        "it": "Apri invito…",
+        "de": "Einladung öffnen …",
+        "pt": "Abrir convite…",
+        "pl": "Otwórz zaproszenie…",
+        "nl": "Uitnodiging openen…",
+        "ru": "Открыть приглашение…"
+      }
+    },
+    "button_send_files_ellipsis": {
+      "context": "macOS empty-state button choosing files to send.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Send Files…",
+        "fr": "Envoyer des fichiers…",
+        "es": "Enviar archivos…",
+        "it": "Invia file…",
+        "de": "Dateien senden …",
+        "pt": "Enviar ficheiros…",
+        "pl": "Wyślij pliki…",
+        "nl": "Bestanden versturen…",
+        "ru": "Отправить файлы…"
+      }
+    },
+    "transfers_empty_title_mac": {
+      "context": "macOS empty state title (title case).",
+      "targets": ["apple"],
+      "translations": {
+        "en": "No Transfers",
+        "fr": "Aucun transfert",
+        "es": "No hay transferencias",
+        "it": "Nessun trasferimento",
+        "de": "Keine Übertragungen",
+        "pt": "Sem transferências",
+        "pl": "Brak przesyłań",
+        "nl": "Geen overdrachten",
+        "ru": "Нет передач"
+      }
+    },
+    "transfers_empty_body_mac": {
+      "context": "macOS Transfers empty state body.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Send files from this Mac, or open an invitation to receive them. You can also drop files here.",
+        "fr": "Envoyez des fichiers depuis ce Mac ou ouvrez une invitation pour en recevoir. Vous pouvez aussi déposer des fichiers ici.",
+        "es": "Envía archivos desde este Mac o abre una invitación para recibirlos. También puedes soltar archivos aquí.",
+        "it": "Invia file da questo Mac o apri un invito per riceverli. Puoi anche trascinare qui i file.",
+        "de": "Sende Dateien von diesem Mac oder öffne eine Einladung, um welche zu empfangen. Du kannst Dateien auch hier ablegen.",
+        "pt": "Envie ficheiros a partir deste Mac ou abra um convite para os receber. Também pode largar ficheiros aqui.",
+        "pl": "Wysyłaj pliki z tego Maca lub otwórz zaproszenie, aby je odebrać. Możesz też upuścić pliki tutaj.",
+        "nl": "Verstuur bestanden vanaf deze Mac of open een uitnodiging om ze te ontvangen. Je kunt bestanden ook hier neerzetten.",
+        "ru": "Отправляйте файлы с этого Mac или откройте приглашение, чтобы получить их. Файлы также можно перетащить сюда."
+      }
+    },
+    "drop_to_share_title": {
+      "context": "macOS drop overlay title shown while files are dragged over the Transfers list.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Drop to Share",
+        "fr": "Déposer pour partager",
+        "es": "Suelta para compartir",
+        "it": "Rilascia per condividere",
+        "de": "Zum Teilen ablegen",
+        "pt": "Largue para partilhar",
+        "pl": "Upuść, aby udostępnić",
+        "nl": "Neerzetten om te delen",
+        "ru": "Отпустите, чтобы поделиться"
+      }
+    },
+    "drop_to_share_body": {
+      "context": "macOS drop overlay: what happens after dropping files.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "You’ll choose a name and who can receive it next.",
+        "fr": "Vous choisirez ensuite un nom et qui peut le recevoir.",
+        "es": "Después elegirás un nombre y quién puede recibirlo.",
+        "it": "Dopo sceglierai un nome e chi può riceverlo.",
+        "de": "Danach wählst du einen Namen und wer es empfangen darf.",
+        "pt": "A seguir, escolhe um nome e quem o pode receber.",
+        "pl": "Następnie wybierzesz nazwę i to, kto może to odebrać.",
+        "nl": "Daarna kies je een naam en wie het mag ontvangen.",
+        "ru": "Затем вы выберете название и тех, кто сможет получить файлы."
+      }
+    },
+    "saved_devices_request_count": {
+      "context": "macOS Devices list subtitle: pairing requests waiting. {count} = number.",
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "targets": ["apple"],
+      "plural": {
+        "en": {
+          "one": "{count} request",
+          "other": "{count} requests"
+        },
+        "fr": {
+          "one": "{count} demande",
+          "other": "{count} demandes"
+        },
+        "es": {
+          "one": "{count} solicitud",
+          "other": "{count} solicitudes"
+        },
+        "it": {
+          "one": "{count} richiesta",
+          "other": "{count} richieste"
+        },
+        "de": {
+          "one": "{count} Anfrage",
+          "other": "{count} Anfragen"
+        },
+        "pt": {
+          "one": "{count} pedido",
+          "other": "{count} pedidos"
+        },
+        "pl": {
+          "one": "{count} prośba",
+          "few": "{count} próśb",
+          "many": "{count} próśb",
+          "other": "{count} próśb"
+        },
+        "nl": {
+          "one": "{count} verzoek",
+          "other": "{count} verzoeken"
+        },
+        "ru": {
+          "one": "{count} запрос",
+          "few": "{count} запросов",
+          "many": "{count} запросов",
+          "other": "{count} запросов"
+        }
+      }
+    },
+    "saved_devices_saved_count": {
+      "context": "macOS Devices list subtitle: number of saved devices. {count} = number.",
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "targets": ["apple"],
+      "plural": {
+        "en": {
+          "one": "{count} saved",
+          "other": "{count} saved"
+        },
+        "fr": {
+          "one": "{count} enregistré",
+          "other": "{count} enregistrés"
+        },
+        "es": {
+          "one": "{count} guardado",
+          "other": "{count} guardados"
+        },
+        "it": {
+          "one": "{count} salvato",
+          "other": "{count} salvati"
+        },
+        "de": {
+          "one": "{count} gespeichert",
+          "other": "{count} gespeichert"
+        },
+        "pt": {
+          "one": "{count} guardado",
+          "other": "{count} guardados"
+        },
+        "pl": {
+          "one": "{count} zapisane",
+          "few": "{count} zapisanych",
+          "many": "{count} zapisanych",
+          "other": "{count} zapisanych"
+        },
+        "nl": {
+          "one": "{count} bewaard",
+          "other": "{count} bewaard"
+        },
+        "ru": {
+          "one": "{count} сохранённое",
+          "few": "{count} сохранённых",
+          "many": "{count} сохранённых",
+          "other": "{count} сохранённых"
+        }
+      }
+    },
+    "transfers_in_progress_count": {
+      "context": "macOS list subtitle: how many transfers are running. {count} = number.",
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "targets": ["apple"],
+      "plural": {
+        "en": {
+          "one": "{count} in progress",
+          "other": "{count} in progress"
+        },
+        "fr": {
+          "one": "{count} en cours",
+          "other": "{count} en cours"
+        },
+        "es": {
+          "one": "{count} en curso",
+          "other": "{count} en curso"
+        },
+        "it": {
+          "one": "{count} in corso",
+          "other": "{count} in corso"
+        },
+        "de": {
+          "one": "{count} läuft",
+          "other": "{count} laufen"
+        },
+        "pt": {
+          "one": "{count} em curso",
+          "other": "{count} em curso"
+        },
+        "pl": {
+          "one": "{count} w toku",
+          "few": "{count} w toku",
+          "many": "{count} w toku",
+          "other": "{count} w toku"
+        },
+        "nl": {
+          "one": "{count} bezig",
+          "other": "{count} bezig"
+        },
+        "ru": {
+          "one": "{count} выполняется",
+          "few": "{count} выполняются",
+          "many": "{count} выполняются",
+          "other": "{count} выполняется"
+        }
+      }
+    },
+    "invitation_scan_or_send": {
+      "context": "macOS transfer detail: hint beside the invitation QR code.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Scan with VniDrop on the other device, or send the invitation.",
+        "fr": "Scannez avec VniDrop sur l’autre appareil, ou envoyez l’invitation.",
+        "es": "Escanea con VniDrop en el otro dispositivo o envía la invitación.",
+        "it": "Scansiona con VniDrop sull’altro dispositivo o invia l’invito.",
+        "de": "Scanne mit VniDrop auf dem anderen Gerät oder sende die Einladung.",
+        "pt": "Leia com o VniDrop no outro dispositivo ou envie o convite.",
+        "pl": "Zeskanuj w VniDrop na drugim urządzeniu lub wyślij zaproszenie.",
+        "nl": "Scan met VniDrop op het andere apparaat, of verstuur de uitnodiging.",
+        "ru": "Отсканируйте в VniDrop на другом устройстве или отправьте приглашение."
+      }
+    },
+    "transfer_access_header": {
+      "context": "macOS transfer detail: section header above who can receive the transfer.",
+      "targets": ["apple"],
+      "translations": {
+        "en": "Access",
+        "fr": "Accès",
+        "es": "Acceso",
+        "it": "Accesso",
+        "de": "Zugriff",
+        "pt": "Acesso",
+        "pl": "Dostęp",
+        "nl": "Toegang",
+        "ru": "Доступ"
       }
     }
   }

@@ -552,12 +552,14 @@ fn native_draft_approval_receive_and_shutdown() {
         Some(&(transfer.transfer_id, "send".into()))
     );
     navigation_tests::sidebar_lists_active_transfer(&app, transfer.transfer_id);
+    transfer_details_tests::send_details_layout(&app);
 
     app.show_qr(transfer.transfer_id);
     until("QR ready", || {
         app.qr.borrow().as_ref().is_some_and(|qr| qr.ready.get())
     });
     assert_scannable(&app.window, transfer.ticket.as_ref().unwrap());
+    transfer_details_tests::qr_dialog_layout(&app);
     capture(&app.window, "invitation-qr-wide");
     app.window.set_default_size(390, 700);
     until("narrow QR", || app.window.width() < 500);

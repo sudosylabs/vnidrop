@@ -4,11 +4,11 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk::{gio, glib};
-use vnidrop_gnome::{invitation, presentation, progress};
+use vnidrop_gnome::{presentation, progress};
 
 use super::{
     dialogs::{self, fact},
-    i18n::{format, text},
+    i18n::text,
     widgets::ProgressView,
     App,
 };
@@ -169,6 +169,13 @@ impl App {
             return;
         };
         let id = transfer.transfer_id;
+        if transfer.role == InvitationDirection::Send {
+            self.render_send_details(transfer, snapshot.as_ref().unwrap());
+            if had_focus {
+                self.details.child_focus(gtk::DirectionType::TabForward);
+            }
+            return;
+        }
         if transfer.role == InvitationDirection::Receive
             && matches!(
                 transfer.lifecycle,
@@ -189,15 +196,6 @@ impl App {
                     }
                 });
                 self.details.append(&retry);
-            }
-        }
-        if transfer.role == InvitationDirection::Send {
-            if let Some(texture) = self.previews.borrow().get(&id) {
-                let picture = gtk::Picture::for_paintable(texture);
-                picture.set_size_request(128, 128);
-                picture.set_halign(gtk::Align::Center);
-                picture.set_content_fit(gtk::ContentFit::Contain);
-                self.details.append(&picture);
             }
         }
         let title = gtk::Label::builder()
@@ -239,228 +237,7 @@ impl App {
             &glib::format_size(transfer.total_size),
         ));
         self.details.append(&summary);
-        let activity = adw::ActionRow::builder()
-            .title(text("transfer_activity_title"))
-            .subtitle(text("transfer_activity_description"))
-            .activatable(true)
-            .build();
-        activity.add_prefix(&gtk::Image::from_icon_name("document-open-recent-symbolic"));
-        activity.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
-        let weak = Rc::downgrade(self);
-        let direction = transfer.direction.clone();
-        activity.connect_activated(move |_| {
-            if let Some(app) = weak.upgrade() {
-                app.show_activity(id, direction.clone());
-            }
-        });
-        let activity_group = adw::PreferencesGroup::new();
-        activity_group.add(&activity);
-        self.details.append(&activity_group);
-        if let Some(ticket) = presentation::invitation(transfer) {
-            let invitation_group = adw::PreferencesGroup::builder()
-                .title(text("linux_invitation"))
-                .build();
-            let qr = adw::ActionRow::builder()
-                .title(text("linux_show_qr"))
-                .activatable(true)
-                .build();
-            qr.add_suffix(&gtk::Image::from_icon_name("qr-code-symbolic"));
-            let transfer_id = transfer.transfer_id;
-            let weak = Rc::downgrade(self);
-            qr.connect_activated(move |_| {
-                if let Some(app) = weak.upgrade() {
-                    app.show_qr(transfer_id);
-                }
-            });
-            invitation_group.add(&qr);
-            let save = adw::ActionRow::builder()
-                .title(text("linux_save_invitation"))
-                .activatable(true)
-                .build();
-            save.add_suffix(&gtk::Image::from_icon_name("document-save-symbolic"));
-            let (ticket, name) = (
-                ticket.to_owned(),
-                invitation::file_name(transfer.transfer_name.as_deref().unwrap_or("VniDrop")),
-            );
-            let weak = Rc::downgrade(self);
-            save.connect_activated(move |_| {
-                let Some(app) = weak.upgrade() else {
-                    return;
-                };
-                let (ticket, name) = (ticket.clone(), name.clone());
-                glib::spawn_future_local(async move {
-                    let picker = gtk::FileDialog::builder()
-                        .title(text("linux_save_invitation"))
-                        .initial_name(name)
-                        .build();
-                    match picker.save_future(Some(&app.window)).await {
-                        Ok(file) => {
-                            let result = file
-                                .replace_contents_future(
-                                    ticket.into_bytes(),
-                                    None,
-                                    false,
-                                    gio::FileCreateFlags::PRIVATE,
-                                )
-                                .await;
-                            match result {
-                                Ok(_) => app.error("transfer_invitation_saved"),
-                                Err(_) => app.error("error_filesystem"),
-                            }
-                        }
-                        Err(error) if error.matches(gtk::DialogError::Dismissed) => (),
-                        Err(_) => app.error("error_selection_failed"),
-                    }
-                });
-            });
-            invitation_group.add(&save);
-            self.details.append(&invitation_group);
-        }
-        if transfer.role == InvitationDirection::Send {
-            let receivers = adw::PreferencesGroup::builder()
-                .title(text("transfer_receivers_title"))
-                .build();
-            let requests: Vec<_> = snapshot
-                .as_ref()
-                .unwrap()
-                .requests
-                .iter()
-                .filter(|request| request.transfer_id == id)
-                .collect();
-            if requests.is_empty() {
-                receivers.add(
-                    &adw::ActionRow::builder()
-                        .title(text("linux_no_receivers"))
-                        .build(),
-                );
-            }
-            let finished = requests
-                .iter()
-                .filter(|request| super::receivers::is_finished(request.delivery))
-                .count();
-            if finished > 0 {
-                let history = adw::ActionRow::builder()
-                    .title(text("linux_receiver_history"))
-                    .subtitle(format(
-                        "linux_receiver_history_count",
-                        &[("count", &finished.to_string())],
-                    ))
-                    .activatable(true)
-                    .build();
-                history.add_prefix(&gtk::Image::from_icon_name("document-open-recent-symbolic"));
-                history.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
-                let weak = Rc::downgrade(self);
-                history.connect_activated(move |_| {
-                    if let Some(app) = weak.upgrade() {
-                        app.show_receiver_history(id);
-                    }
-                });
-                receivers.add(&history);
-            }
-            let receiver_list = gtk::Box::new(gtk::Orientation::Vertical, 12);
-            if finished > 0 && finished < requests.len() {
-                receiver_list.set_margin_top(12);
-            }
-            receivers.add(&receiver_list);
-            for request in requests
-                .into_iter()
-                .filter(|request| !super::receivers::is_finished(request.delivery))
-            {
-                let receiver = request
-                    .receiver_name
-                    .as_deref()
-                    .or(request.receiver_device_name.as_deref())
-                    .unwrap_or(&text("approval_nearby_device"))
-                    .to_owned();
-                let status = super::receivers::status_key(request.delivery);
-                let row = adw::ActionRow::builder()
-                    .title(glib::markup_escape_text(&receiver))
-                    .subtitle(text(status))
-                    .title_lines(2)
-                    .subtitle_lines(2)
-                    .build();
-                if request.delivery == ReceiverStatus::Requested {
-                    row.set_tooltip_text(Some(&format(
-                        "approval_request_body",
-                        &[
-                            ("receiver", &receiver),
-                            ("transferName", &request.transfer_name),
-                        ],
-                    )));
-                    let approve = gtk::Button::from_icon_name("object-select-symbolic");
-                    approve.set_tooltip_text(Some(&text("button_approve")));
-                    approve.set_valign(gtk::Align::Center);
-                    let refuse = gtk::Button::from_icon_name("window-close-symbolic");
-                    refuse.set_tooltip_text(Some(&text("button_refuse")));
-                    refuse.set_valign(gtk::Align::Center);
-                    for (button, accepted) in [(&approve, true), (&refuse, false)] {
-                        let weak = Rc::downgrade(self);
-                        let request_id = request.id.clone();
-                        let row = row.downgrade();
-                        button.connect_clicked(move |_| {
-                            let Some(app) = weak.upgrade() else {
-                                return;
-                            };
-                            let Some(row) = row.upgrade() else {
-                                return;
-                            };
-                            row.set_sensitive(false);
-                            app.clear_review_highlight();
-                            let request = request_id.clone();
-                            let row = row.clone();
-                            app.dispatch(
-                                move |session| {
-                                    session.call(|core| {
-                                        core.respond_receiver_request(request, accepted, None)
-                                    })
-                                },
-                                move |app, result| {
-                                    if let Err(key) = result {
-                                        row.set_sensitive(true);
-                                        app.error(key);
-                                    }
-                                    app.refresh();
-                                },
-                            );
-                        });
-                    }
-                    row.add_suffix(&refuse);
-                    row.add_suffix(&approve);
-                    self.review_actions
-                        .borrow_mut()
-                        .insert(request.id.clone(), approve);
-                }
-                let live = ProgressView::new();
-                live.root.set_margin_start(12);
-                live.root.set_margin_end(12);
-                live.root.set_margin_bottom(12);
-                live.update(
-                    progress::for_receiver(
-                        &snapshot.as_ref().unwrap().events,
-                        request,
-                        transfer.total_size,
-                    )
-                    .as_ref(),
-                );
-                let receiver = gtk::Box::new(gtk::Orientation::Vertical, 0);
-                receiver.add_css_class("card");
-                receiver.add_css_class("review-target");
-                if request.delivery == ReceiverStatus::Requested
-                    && self.reviewed_request.borrow().as_ref() == Some(&request.id)
-                {
-                    receiver.add_css_class("review-highlight");
-                    self.review_highlight
-                        .replace(Some(receiver.clone().upcast()));
-                }
-                receiver.append(&row);
-                receiver.append(&live.root);
-                receiver_list.append(&receiver);
-                self.receiver_progress
-                    .borrow_mut()
-                    .push((request.id.clone(), live));
-            }
-            self.details.append(&receivers);
-        }
+        self.append_activity(transfer);
         let artifacts = snapshot
             .as_ref()
             .unwrap()
@@ -526,10 +303,42 @@ impl App {
             }
             self.details.append(&files);
         }
+        self.append_transfer_action(transfer);
+        if had_focus {
+            self.details.child_focus(gtk::DirectionType::TabForward);
+        }
+    }
+
+    pub(super) fn append_activity(self: &Rc<Self>, transfer: &presentation::InvitationTransfer) {
+        let id = transfer.transfer_id;
+        let activity = adw::ActionRow::builder()
+            .title(text("transfer_activity_title"))
+            .subtitle(text("transfer_activity_description"))
+            .activatable(true)
+            .build();
+        activity.add_prefix(&gtk::Image::from_icon_name("document-open-recent-symbolic"));
+        activity.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+        let weak = Rc::downgrade(self);
+        let direction = transfer.direction.clone();
+        activity.connect_activated(move |_| {
+            if let Some(app) = weak.upgrade() {
+                app.show_activity(id, direction.clone());
+            }
+        });
+        let activity_group = adw::PreferencesGroup::new();
+        activity_group.add(&activity);
+        self.details.append(&activity_group);
+    }
+
+    pub(super) fn append_transfer_action(
+        self: &Rc<Self>,
+        transfer: &presentation::InvitationTransfer,
+    ) {
+        let id = transfer.transfer_id;
         let active = presentation::is_active(transfer);
         let action = gtk::Button::with_label(&text(if active {
             if transfer.role == InvitationDirection::Send {
-                "send_stop_sharing"
+                "linux_stop_sharing"
             } else {
                 "linux_stop_transfer"
             }
@@ -580,8 +389,5 @@ impl App {
             });
         });
         self.details.append(&action);
-        if had_focus {
-            self.details.child_focus(gtk::DirectionType::TabForward);
-        }
     }
 }

@@ -44,22 +44,68 @@ final class ProgressDerivationTests: XCTestCase {
 		XCTAssertEqual(progress?.progress, 0.3)
 	}
 
+	/// The size probe that opens every receive connection, newest first: it reads each
+	/// blob's last chunk, so its offsets reach the sizes without the file moving.
+	private var probe: [CoreEventModel] { [
+		receiverEvent(kind: "completed", json: "{\"connection_id\":1,\"request_id\":0,\"endpoint_id\":\"peer-a\"}"),
+		receiverEvent(kind: "progress", json: "{\"connection_id\":1,\"request_id\":0,\"endpoint_id\":\"peer-a\",\"end_offset\":100}"),
+		receiverEvent(kind: "started", json: "{\"connection_id\":1,\"request_id\":0,\"endpoint_id\":\"peer-a\",\"index\":1,\"size\":100}"),
+	] }
+
+	private func receiverProgress(_ events: [CoreEventModel]) -> TransferProgress? {
+		progressForReceiver(events: events, transferId: 1, remoteEndpointId: "peer-a", totalSizeHint: 100)
+	}
+
 	func testReceiverCompletionAfterProgressIsTerminal() {
-		let events = [
+		let fetch = [
 			receiverEvent(kind: "completed", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\"}"),
 			receiverEvent(kind: "progress", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"end_offset\":100}"),
-			receiverEvent(kind: "started", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"size\":100}"),
+			receiverEvent(kind: "started", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"index\":1,\"size\":100}"),
 		]
 
-		let progress = progressForReceiver(
-			events: events,
-			transferId: 1,
-			remoteEndpointId: "peer-a",
-			totalSizeHint: 100
-		)
+		let progress = receiverProgress(fetch + probe)
 		XCTAssertEqual(progress?.kind, .completed)
 		XCTAssertEqual(progress?.labelKey, L10n.Progress.completed)
 		XCTAssertEqual(progress?.progress, 1)
+	}
+
+	func testSizeProbeIsNotReadAsSentBytes() {
+		XCTAssertEqual(receiverProgress(probe)?.kind, .progress)
+		XCTAssertNil(receiverProgress(probe)?.progress)
+
+		let fetch = [
+			receiverEvent(kind: "progress", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"end_offset\":30}"),
+			receiverEvent(kind: "started", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"index\":1,\"size\":100}"),
+		]
+		XCTAssertEqual(receiverProgress(fetch + probe)?.progress, 0.3)
+	}
+
+	func testFetchCountsEachBlobAndResumesAcrossConnections() {
+		let events = [
+			// Reconnected: a new probe, then the fetch resumes the second file.
+			receiverEvent(kind: "progress", json: "{\"connection_id\":2,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"end_offset\":50}"),
+			receiverEvent(kind: "started", json: "{\"connection_id\":2,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"index\":2,\"size\":60}"),
+			receiverEvent(kind: "completed", json: "{\"connection_id\":2,\"request_id\":0,\"endpoint_id\":\"peer-a\"}"),
+			receiverEvent(kind: "started", json: "{\"connection_id\":2,\"request_id\":0,\"endpoint_id\":\"peer-a\",\"index\":2,\"size\":60}"),
+			receiverEvent(kind: "aborted", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\"}"),
+			receiverEvent(kind: "progress", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"end_offset\":20}"),
+			receiverEvent(kind: "started", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"index\":2,\"size\":60}"),
+			receiverEvent(kind: "progress", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"end_offset\":10}"),
+			receiverEvent(kind: "started", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"index\":1,\"size\":40}"),
+		] + probe
+
+		// The first file (40) finished when the second started; the second stands at 50 of 60.
+		XCTAssertEqual(receiverProgress(events)?.progress, 0.9)
+	}
+
+	func testReceiverThatStopsReadsAsInterrupted() {
+		let events = [
+			receiverEvent(kind: "aborted", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\"}"),
+			receiverEvent(kind: "progress", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"end_offset\":30}"),
+			receiverEvent(kind: "started", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"index\":1,\"size\":100}"),
+		] + probe
+		XCTAssertEqual(receiverProgress(events)?.kind, .aborted)
+		XCTAssertNil(receiverProgress(events)?.progress)
 	}
 
 	func testStatusLabelKeys() {

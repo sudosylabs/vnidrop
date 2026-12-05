@@ -102,6 +102,15 @@ final class SendModelTests: XCTestCase {
 		XCTAssertEqual(core.cancelledTransfers, [4])
 	}
 
+	func testChangingAccessDuringAShareReachesTheCore() async {
+		let core = FakeCoreGateway()
+		let model = makeModel(core)
+		model.changeAccessPolicy(transferId: 4, to: .anyoneWithTransfer)
+		await waitUntil { !core.accessChanges.isEmpty }
+		XCTAssertEqual(core.accessChanges.map(\.transferId), [4])
+		XCTAssertEqual(core.accessChanges.map(\.policy), [.anyoneWithTransfer])
+	}
+
 	func testCancelReceiverRefusesTheRequest() async {
 		let core = FakeCoreGateway()
 		let model = makeModel(core)

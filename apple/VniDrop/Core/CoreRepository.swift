@@ -307,6 +307,14 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		return result
 	}
 
+	func setAccessPolicy(transferId: UInt64, policy: ShareAccessPolicy) async -> Result<Void, Error> {
+		let result = await runCore {
+			try self.requireCore().setTransferAccessMode(transferId: transferId, mode: policy.toNative())
+		}
+		if case .success = result { _ = await refresh() }
+		return result
+	}
+
 	func delete(transferId: UInt64) async -> Result<Void, Error> {
 		let result = await runCore {
 			try self.requireCore().deleteTransfer(transferId: transferId)

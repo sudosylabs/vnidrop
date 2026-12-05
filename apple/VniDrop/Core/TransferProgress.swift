@@ -82,19 +82,16 @@ func progressForReceiver(
 			labelKey: L10n.Progress.interrupted, progress: nil, detail: nil
 		)
 	}
-	// Events are newest-first, so a completed latest event is terminal even when
-	// progress/started events precede it — it must show as Completed, not Sending.
-	if latestKind == .completed {
+	let sent = aggregateReceiverProgress(events: transferEvents, totalSizeHint: totalSizeHint)
+	if latestKind == .completed, sent.finished {
 		return TransferProgress(
 			transferId: transferId, phase: .transfer, kind: .completed,
 			labelKey: L10n.Progress.completed, progress: 1, detail: nil
 		)
 	}
-	let progress = aggregateReceiverProgress(events: transferEvents, totalSizeHint: totalSizeHint)
-
 	return TransferProgress(
-		transferId: transferId, phase: .transfer, kind: latestKind,
-		labelKey: L10n.Progress.sending, progress: progress, detail: progressDetail(latest)
+		transferId: transferId, phase: .transfer, kind: latestKind == .completed ? .progress : latestKind,
+		labelKey: L10n.Progress.sending, progress: sent.fraction, detail: progressDetail(latest)
 	)
 }
 
@@ -177,69 +174,95 @@ private final class BlobState {
 	var size: Double?
 	var offset: Double = 0
 	var completed = false
-	var aborted = false
 }
 
-private func aggregateReceiverProgress(events: [CoreEventModel], totalSizeHint: UInt64?) -> Double? {
-	let chronological = events.reversed()
-	var byRequest = [String: BlobState]()
-	var order = [String]()
+private final class RequestState {
+	let isProbe: Bool
+	/// Progress events carry no blob index: they belong to the blob started last.
+	var current: String?
+	var completed = false
+	init(isProbe: Bool) { self.isProbe = isProbe }
+}
+
+/// Bytes sent to one receiver. Every receive connection opens with a size probe
+/// (`get_hash_seq_and_sizes` in `runtime/receive.rs`) that reads each blob's last chunk,
+/// so its offsets reach the blob size without the bytes moving; only the requests after
+/// it carry the download. A blob keeps its furthest offset across reconnects, because
+/// the receiver keeps verified chunks and resumes.
+private func aggregateReceiverProgress(
+	events: [CoreEventModel],
+	totalSizeHint: UInt64?
+) -> (fraction: Double?, finished: Bool) {
+	var requests = [String: RequestState]()
+	var probedConnections = Set<String>()
+	var blobs = [String: BlobState]()
 	var connectionScopedOffset: Double?
 	var connectionScopedSize: Double?
 
-	for event in chronological {
-		let requestKey = findNumber(event.dataJson, key: "request_id").map { String(Int64($0)) }
+	for event in events.reversed() {
+		let requestId = findNumber(event.dataJson, key: "request_id").map { String(Int64($0)) }
 			?? findString(event.dataJson, key: "request_id")
 		let size = findNumber(event.dataJson, key: "size")
 		let endOffset = findNumber(event.dataJson, key: "end_offset")
 			?? findNumber(event.dataJson, key: "offset")
 			?? findNumber(event.dataJson, key: "transferred")
 
-		if let requestKey {
-			let state: BlobState
-			if let existing = byRequest[requestKey] {
-				state = existing
-			} else {
-				state = BlobState()
-				byRequest[requestKey] = state
-				order.append(requestKey)
-			}
-			if let size, size > 0 { state.size = size }
-			switch event.eventKind {
-			case .progress, .started:
-				if let endOffset { state.offset = max(state.offset, endOffset) }
-				state.aborted = false
-			case .completed:
-				state.completed = true
-				if let s = state.size { state.offset = s }
-			case .aborted:
-				state.aborted = true
-			default:
-				break
-			}
-		} else {
+		guard let requestId else {
 			if let size, size > 0 { connectionScopedSize = size }
 			if let endOffset { connectionScopedOffset = endOffset }
+			continue
+		}
+		let connection = findNumber(event.dataJson, key: "connection_id").map { String(Int64($0)) }
+			?? findString(event.dataJson, key: "connection_id") ?? ""
+		let key = "\(connection)/\(requestId)"
+		let request: RequestState
+		if let existing = requests[key] {
+			request = existing
+		} else {
+			request = RequestState(isProbe: probedConnections.insert(connection).inserted)
+			requests[key] = request
+		}
+		if request.isProbe { continue }
+		switch event.eventKind {
+		case .started:
+			// Blobs stream one after another, so the next start ends the previous one.
+			if let previous = request.current { blobs[previous]?.completed = true }
+			let index = findNumber(event.dataJson, key: "index").map { String(Int64($0)) } ?? "0"
+			let blob = blobs[index] ?? BlobState()
+			blobs[index] = blob
+			if let size, size > 0 { blob.size = size }
+			request.current = index
+		case .progress:
+			if let endOffset, let current = request.current, let blob = blobs[current] {
+				blob.offset = max(blob.offset, endOffset)
+			}
+		case .completed:
+			request.completed = true
+			if let current = request.current { blobs[current]?.completed = true }
+		default:
+			break
 		}
 	}
 
-	if !byRequest.isEmpty {
-		let active = order.compactMap { byRequest[$0] }.filter { !$0.aborted }
-		if active.isEmpty { return nil }
-		let transferred = active.reduce(0.0) { acc, state in
-			acc + (state.completed ? (state.size ?? state.offset) : state.offset)
+	let finished = requests.values.contains { !$0.isProbe && $0.completed }
+	if !requests.isEmpty {
+		if blobs.isEmpty { return (nil, finished) }
+		let transferred = blobs.values.reduce(0.0) { sum, blob in
+			sum + (blob.completed ? (blob.size ?? blob.offset) : min(blob.offset, blob.size ?? .infinity))
 		}
-		let observedSize = active.compactMap { $0.size }.reduce(0, +)
+		let observedSize = blobs.values.compactMap { $0.size }.reduce(0, +)
 		let total = totalSizeHint.map { Double($0) }.flatMap { $0 > 0 ? $0 : nil }
 			?? (observedSize > 0 ? observedSize : nil)
-		guard let total, total > 0 else { return nil }
-		return min(1, max(0, transferred / total))
+		guard let total, total > 0 else { return (nil, finished) }
+		// Collection metadata rides along with the files, so only a finished request reads as whole.
+		let fraction = min(1, max(0, transferred / total))
+		return (finished ? fraction : min(fraction, 0.99), finished)
 	}
 
 	let total = totalSizeHint.map { Double($0) }.flatMap { $0 > 0 ? $0 : nil }
 		?? connectionScopedSize.flatMap { $0 > 0 ? $0 : nil }
-	guard let transferred = connectionScopedOffset, let total, total > 0 else { return nil }
-	return min(1, max(0, transferred / total))
+	guard let transferred = connectionScopedOffset, let total, total > 0 else { return (nil, false) }
+	return (min(1, max(0, transferred / total)), false)
 }
 
 private func connectionIdsForEndpoint(events: [CoreEventModel], remoteEndpointId: String) -> Set<String> {

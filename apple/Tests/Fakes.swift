@@ -93,6 +93,11 @@ final class FakeCoreGateway: CoreGateway {
 	}
 	func cancel(transferId: UInt64) async -> Result<Void, Error> { cancelledTransfers.append(transferId); return cancelResult }
 	func delete(transferId: UInt64) async -> Result<Void, Error> { deletedTransfers.append(transferId); return deleteResult }
+	private(set) var accessChanges: [(transferId: UInt64, policy: ShareAccessPolicy)] = []
+	func setAccessPolicy(transferId: UInt64, policy: ShareAccessPolicy) async -> Result<Void, Error> {
+		accessChanges.append((transferId, policy))
+		return .success(())
+	}
 	private(set) var terminalHistoryClearCount = 0
 	func deleteTerminalTransferHistory(appDataDir: String, networkConfiguration: RelayConfiguration) async -> Result<Void, Error> {
 		terminalHistoryClearCount += 1

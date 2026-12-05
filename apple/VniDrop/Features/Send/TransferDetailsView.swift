@@ -17,7 +17,9 @@ struct TransferDetailsView: View {
 	}
 
 	private var receivers: [ReceiverRequestModel] { model.state.receiverHistory }
-	private var downloading: [ReceiverRequestModel] { receivers.filter { $0.status == .accepted } }
+	private var downloading: [ReceiverRequestModel] {
+		model.downloadingReceivers(of: transfer, among: receivers).map(\.receiver)
+	}
 	private var completed: [ReceiverRequestModel] { receivers.filter { $0.status == .completed } }
 
 	/// Bytes move only while someone downloads; a finished share reads as whole.
@@ -30,11 +32,11 @@ struct TransferDetailsView: View {
 		switch transfer.status {
 		case .importing:
 			return statusLabel(.importing)
-		case .sharing:
-			return downloading.isEmpty
-				? String(localized: L10n.Progress.waitingReceivers)
-				: L10n.Progress.sendingToCount(count: downloading.count)
-		case .done, .stopped, .cancelled:
+		case .sharing where !downloading.isEmpty:
+			return L10n.Progress.sendingToCount(count: downloading.count)
+		case .sharing where completed.isEmpty:
+			return String(localized: L10n.Progress.waitingReceivers)
+		case .sharing, .done, .stopped, .cancelled:
 			switch completed.count {
 			case 0: return statusLabel(transfer.status)
 			case 1: return L10n.Transfer.sentTo(device: completed[0].displayName)
@@ -45,6 +47,12 @@ struct TransferDetailsView: View {
 		case .receiving:
 			return statusLabel(transfer.status)
 		}
+	}
+
+	/// "Each receiver asks you first" holds only while approval is required.
+	private var showsWaitingHint: Bool {
+		transfer.status == .sharing && downloading.isEmpty && completed.isEmpty
+			&& transfer.accessPolicy == .requireApproval
 	}
 
 	private var sizeSummary: String {
@@ -176,14 +184,18 @@ struct TransferDetailsView: View {
 
 	private var progressCard: some View {
 		VStack(alignment: .leading, spacing: 10) {
-			HStack(alignment: .firstTextBaseline) {
-				if let percentText {
+			if let percentText {
+				HStack(alignment: .firstTextBaseline) {
 					Text(percentText)
 						.font(.system(size: 34, weight: .bold).monospacedDigit())
 						.contentTransition(.numericText())
 						.animation(.smooth, value: fraction)
+					Spacer(minLength: 8)
+					Text(bytesText)
+						.font(.subheadline.monospacedDigit())
+						.foregroundStyle(.secondary)
 				}
-				Spacer(minLength: 8)
+			} else {
 				Text(bytesText)
 					.font(.subheadline.monospacedDigit())
 					.foregroundStyle(.secondary)
@@ -191,7 +203,7 @@ struct TransferDetailsView: View {
 			if let fraction {
 				ProgressView(value: fraction).animation(.smooth, value: fraction)
 			}
-			if transfer.status == .sharing && downloading.isEmpty {
+			if showsWaitingHint {
 				Text(String(localized: L10n.Progress.waitingReceiversHint))
 					.font(.subheadline)
 					.foregroundStyle(.secondary)
@@ -203,15 +215,23 @@ struct TransferDetailsView: View {
 	@ViewBuilder
 	private var accessRows: some View {
 		ForEach([ShareAccessPolicy.requireApproval, .anyoneWithTransfer], id: \.self) { policy in
-			HStack {
-				Text(accessPolicyLabel(policy))
-				Spacer()
-				if transfer.accessPolicy == policy {
-					Image(systemSymbol: .checkmark)
-						.font(.body.weight(.semibold))
-						.foregroundStyle(.tint)
+			Button {
+				guard transfer.accessPolicy != policy else { return }
+				model.changeAccessPolicy(transferId: transfer.transferId, to: policy)
+			} label: {
+				HStack {
+					Text(accessPolicyLabel(policy))
+						.foregroundStyle(isActiveShare ? Color.primary : Color.secondary)
+					Spacer()
+					if transfer.accessPolicy == policy {
+						Image(systemSymbol: .checkmark)
+							.font(.body.weight(.semibold))
+							.foregroundStyle(.tint)
+					}
 				}
+				.contentShape(Rectangle())
 			}
+			.disabled(!isActiveShare)
 			.accessibilityAddTraits(transfer.accessPolicy == policy ? .isSelected : [])
 		}
 	}
@@ -233,10 +253,15 @@ struct TransferDetailsView: View {
 				GroupBox { VStack(spacing: 0) { receiverRows } }
 				groupLabel(L10n.Transfer.accessHeader)
 				GroupBox {
-					LabeledContent(String(localized: L10n.Access.sectionTitle)) {
-						Text(accessPolicyLabel(transfer.accessPolicy))
-							.foregroundStyle(.secondary)
+					Picker(String(localized: L10n.Access.sectionTitle), selection: Binding(
+						get: { transfer.accessPolicy },
+						set: { model.changeAccessPolicy(transferId: transfer.transferId, to: $0) }
+					)) {
+						ForEach([ShareAccessPolicy.requireApproval, .anyoneWithTransfer], id: \.self) {
+							Text(accessPolicyLabel($0)).tag($0)
+						}
 					}
+					.disabled(!isActiveShare)
 					.padding(.vertical, 2)
 				}
 				if isActiveShare {
@@ -289,7 +314,7 @@ struct TransferDetailsView: View {
 			if let fraction {
 				ProgressView(value: fraction).animation(.smooth, value: fraction)
 			}
-			Text(transfer.status == .sharing && downloading.isEmpty
+			Text(showsWaitingHint
 				? String(localized: L10n.Progress.waitingReceiversHint)
 				: progressTitle)
 				.font(.callout)
@@ -416,8 +441,12 @@ private struct ReceiverRow: View {
 	/// in-flight receiver needs Stop sharing.
 	private var isPending: Bool { receiver.status == .requested }
 
+	/// Accepted in the core but its download dropped; it resumes if the receiver retries.
+	private var isInterrupted: Bool { receiver.status == .accepted && sendProgress?.kind == .aborted }
+
 	private var subtitle: String {
 		let status = String(localized: receiver.status.statusTextKey)
+		if isInterrupted { return String(localized: L10n.Progress.interrupted) }
 		if receiver.status == .accepted, let fraction = sendProgress?.progress {
 			return L10n.Format.separatedPair(
 				first: String(localized: L10n.Progress.downloading),
@@ -431,6 +460,7 @@ private struct ReceiverRow: View {
 	}
 
 	private var subtitleColor: Color {
+		if isInterrupted { return colors.danger }
 		switch receiver.status {
 		case .requested: return colors.accent
 		case .refused, .expired, .failed: return colors.danger

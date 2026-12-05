@@ -10,6 +10,8 @@ struct TransferPresentation: Equatable {
 	/// Set while bytes move; drives the bar, the ring and the trailing percent.
 	let fraction: Double?
 	let isFailure: Bool
+	/// Work is underway (preparing, a receiver downloading, receiving), so the row shows
+	/// a bar; a share waiting for receivers is active but idle.
 	let isLive: Bool
 
 	var percentText: String? {
@@ -45,7 +47,7 @@ enum TransferPresenter {
 		case .importing:
 			status = progress.map { $0.label ?? String(localized: $0.labelKey) } ?? statusLabel(.importing)
 		case .sharing:
-			let downloading = receivers.filter { $0.status == .accepted }.count
+			let downloading = model.downloadingReceivers(of: transfer).count
 			status = downloading > 0
 				? L10n.Progress.sendingToCount(count: downloading)
 				: String(localized: L10n.Progress.shareReady)
@@ -61,7 +63,7 @@ enum TransferPresenter {
 			status: status,
 			fraction: progress?.progress,
 			isFailure: transfer.status == .failed,
-			isLive: transfer.status.isActive
+			isLive: transfer.status == .importing || progress != nil
 		)
 	}
 
@@ -86,7 +88,7 @@ enum TransferPresenter {
 			status: status,
 			fraction: progress?.progress,
 			isFailure: transfer.status == .failed,
-			isLive: transfer.status.isActive
+			isLive: transfer.status == .receiving
 		)
 	}
 

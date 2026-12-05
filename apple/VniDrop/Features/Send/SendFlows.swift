@@ -132,21 +132,32 @@ extension SendModel {
 		}
 	}
 
-	/// Progress for an active share, driven by receivers whose delivery is still
-	/// in flight (`.accepted`). Returns nil when none are downloading, so the bar
-	/// clears once every receiver has completed even if byte events lag.
+	/// The receivers of a share still downloading, each with its live progress. One
+	/// that dropped its connection mid-download stays accepted in the core, so it
+	/// leaves this list until it resumes.
+	func downloadingReceivers(
+		of transfer: Transfer,
+		among receivers: [ReceiverRequestModel]? = nil
+	) -> [(receiver: ReceiverRequestModel, progress: TransferProgress?)] {
+		(receivers ?? receiversByTransfer[transfer.transferId] ?? [])
+			.filter { $0.status == .accepted }
+			.map { ($0, receiverProgress(for: $0, of: transfer)) }
+			.filter { $0.progress?.kind != .aborted }
+	}
+
+	func receiverProgress(for receiver: ReceiverRequestModel, of transfer: Transfer) -> TransferProgress? {
+		progressForReceiver(events: coreState.events, transferId: transfer.transferId,
+							remoteEndpointId: receiver.progressKey ?? receiver.remoteEndpointId,
+							totalSizeHint: transfer.totalSize)
+	}
+
+	/// Progress for an active share: the mean of the receivers still downloading, nil
+	/// when none are, so the bar clears once every receiver is done or gone.
 	private func sharingProgress(for transfer: Transfer) -> TransferProgress? {
-		let active = (receiversByTransfer[transfer.transferId] ?? []).filter { $0.status == .accepted }
+		let active = downloadingReceivers(of: transfer)
 		if active.isEmpty { return nil }
-		let fractions = active.compactMap {
-			progressForReceiver(events: coreState.events, transferId: transfer.transferId,
-								 remoteEndpointId: $0.progressKey ?? $0.remoteEndpointId, totalSizeHint: transfer.totalSize)?.progress
-		}
+		let fractions = active.compactMap { $0.progress?.progress }
 		let combined = fractions.isEmpty ? nil : fractions.reduce(0, +) / Double(fractions.count)
-		if active.count == 1 {
-			return TransferProgress(transferId: transfer.transferId, phase: .transfer, kind: .progress,
-									labelKey: L10n.Progress.sending, progress: combined)
-		}
 		return TransferProgress(transferId: transfer.transferId, phase: .transfer, kind: .progress,
 								labelKey: L10n.Progress.sending, progress: combined,
 								label: L10n.Progress.sendingToCount(count: active.count))

@@ -119,7 +119,17 @@ private struct SettingsList: View {
 					Text(String(localized: L10n.Settings.deviceNameFooter))
 				}
 				Section {
-					link(.preferences, L10n.Settings.saveReceivedTo, value: model.state.receiveFolder?.displayName)
+					if model.state.supportsCustomReceiveFolders {
+						link(.preferences, L10n.Settings.saveReceivedTo, value: model.state.receiveFolder?.displayName)
+					} else {
+						// The folder is fixed to the app's Documents, so the row opens it in Files.
+						Button(action: receiveModel.showReceivedFiles) {
+							SettingsRow(title: String(localized: L10n.Settings.saveReceivedTo),
+								value: model.state.receiveFolder?.displayName, showsChevron: true)
+						}
+						.foregroundStyle(.primary)
+						.disabled(!receiveModel.canShowReceivedFiles)
+					}
 					link(.notifications, L10n.Notifications.title,
 						value: model.state.notificationPermission == .granted ? String(localized: L10n.Windows.on) : nil)
 					link(.network, L10n.Settings.networkTitle, value: model.state.relayMode == .automatic

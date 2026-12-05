@@ -329,6 +329,15 @@ final class SendModel: ObservableObject {
 		}
 	}
 
+	/// Changes who can receive a share while it runs; receivers already approved keep going.
+	func changeAccessPolicy(transferId: UInt64, to policy: ShareAccessPolicy) {
+		Task {
+			if case .failure(let error) = await repository.setAccessPolicy(transferId: transferId, policy: policy) {
+				messages.error(error)
+			}
+		}
+	}
+
 	// MARK: - Invitation results / share
 
 	func onInvitationResult(_ action: InvitationAction, _ result: Result<Void, Error>) {

@@ -5,6 +5,24 @@
     xmlns:p="using:VniDrop.Platform"
     Title="VniDrop">
   <Grid x:Name="Root" KeyboardAcceleratorPlacementMode="Hidden">
+    <VisualStateManager.VisualStateGroups>
+      <VisualStateGroup>
+        <VisualState x:Name="NarrowShell">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="0" />
+          </VisualState.StateTriggers>
+        </VisualState>
+        <VisualState x:Name="WideShell">
+          <VisualState.StateTriggers>
+            <AdaptiveTrigger MinWindowWidth="1000" />
+          </VisualState.StateTriggers>
+          <VisualState.Setters>
+            <Setter Target="ErrorBar.Margin" Value="36,16,36,0" />
+            <Setter Target="RequestsBar.Margin" Value="36,8,36,0" />
+          </VisualState.Setters>
+        </VisualState>
+      </VisualStateGroup>
+    </VisualStateManager.VisualStateGroups>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
@@ -20,6 +38,40 @@
       <TitleBar.Resources>
         <x:Double x:Key="TitleBarCompactHeight">48</x:Double>
       </TitleBar.Resources>
+      <!-- A PathIconSource in TitleBar.IconSource fails fast at startup (Windows App SDK 2.4). -->
+      <TitleBar.LeftHeader>
+        <Path
+            Width="16"
+            Height="16"
+            Margin="8,0,0,0"
+            VerticalAlignment="Center"
+            AutomationProperties.AccessibilityView="Raw"
+            Data="M8,1.5 C8,1.5 12.5,6.2 12.5,9.5 A4.5,4.5 0 0 1 3.5,9.5 C3.5,6.2 8,1.5 8,1.5 Z"
+            Fill="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+      </TitleBar.LeftHeader>
+      <TitleBar.RightHeader>
+        <Button
+            x:Name="ActiveTransfersButton"
+            Margin="0,0,8,0"
+            Padding="8,4"
+            Style="{StaticResource SubtleButtonStyle}"
+            Visibility="{x:Bind Model.HasActiveTransfers, Mode=OneWay}"
+            AutomationProperties.Name="{x:Bind Model.ActiveTransfersText, Mode=OneWay}"
+            Click="ShowActiveTransfers">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Ellipse
+                Width="8"
+                Height="8"
+                VerticalAlignment="Center"
+                Fill="{ThemeResource AccentFillColorDefaultBrush}" />
+            <TextBlock
+                Text="{x:Bind Model.ActiveTransfersText, Mode=OneWay}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </TitleBar.RightHeader>
     </TitleBar>
     <NavigationView
         x:Name="Navigation"
@@ -29,43 +81,36 @@
         IsPaneToggleButtonVisible="False"
         IsBackButtonVisible="Collapsed"
         IsTitleBarAutoPaddingEnabled="False"
-        CompactModeThresholdWidth="1000"
-        ExpandedModeThresholdWidth="1000"
-        OpenPaneLength="248"
+        CompactModeThresholdWidth="641"
+        ExpandedModeThresholdWidth="1008"
+        OpenPaneLength="240"
         AlwaysShowHeader="False"
         SelectionChanged="Navigate"
         ItemInvoked="NavigateInvoked"
         DisplayModeChanged="NavigationDisplayModeChanged"
         IsSettingsVisible="True">
-      <NavigationView.Resources>
-        <ResourceDictionary>
-          <ResourceDictionary.ThemeDictionaries>
-            <ResourceDictionary x:Key="Default">
-              <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
-            </ResourceDictionary>
-            <ResourceDictionary x:Key="Light">
-              <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
-            </ResourceDictionary>
-            <ResourceDictionary x:Key="HighContrast">
-              <SolidColorBrush x:Key="NavigationViewContentBackground" Color="{ThemeResource SystemColorWindowColor}" />
-            </ResourceDictionary>
-          </ResourceDictionary.ThemeDictionaries>
-          <Thickness x:Key="NavigationViewContentGridBorderThickness">0</Thickness>
-          <Thickness x:Key="NavigationViewMinimalContentGridBorderThickness">0</Thickness>
-          <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
-        </ResourceDictionary>
-      </NavigationView.Resources>
       <NavigationView.MenuItems>
         <NavigationViewItem
             x:Name="NavSend"
-            Content="{x:Bind p:Strings.Get('nav_send')}"
-            Tag="send"
-            Icon="Send" />
+            Content="{x:Bind p:Strings.Get('linux_transfers')}"
+            Tag="send">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE8CB;" />
+          </NavigationViewItem.Icon>
+          <NavigationViewItem.InfoBadge>
+            <InfoBadge
+                Value="{x:Bind Model.ActiveTransfers, Mode=OneWay}"
+                Visibility="{x:Bind Model.HasActiveTransfers, Mode=OneWay}" />
+          </NavigationViewItem.InfoBadge>
+        </NavigationViewItem>
         <NavigationViewItem
             x:Name="NavReceive"
             Content="{x:Bind p:Strings.Get('nav_receive')}"
-            Tag="receive"
-            Icon="Download" />
+            Tag="receive">
+          <NavigationViewItem.Icon>
+            <FontIcon Glyph="&#xE896;" />
+          </NavigationViewItem.Icon>
+        </NavigationViewItem>
         <NavigationViewItem
             x:Name="NavDevices"
             Content="{x:Bind p:Strings.Get('nav_saved_devices')}"
@@ -90,6 +135,7 @@
             Severity="Error"
             Closed="ErrorClosed" />
         <InfoBar
+            x:Name="RequestsBar"
             Grid.Row="1"
             Margin="24,8,24,0"
             Visibility="{x:Bind Model.HasRequests, Mode=OneWay}"

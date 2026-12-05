@@ -338,16 +338,12 @@ private struct CoreStartingOverlay: View {
 			// A repairable identity comes first: it is the one failure the user can
 			// actually act on, and its own copy explains the consequences.
 			if recovery == .identityUnrecoverable {
-				VStack(spacing: 18) {
-					Image(systemSymbol: .exclamationmarkTriangleFill)
-						.font(.system(size: 44))
-						.foregroundStyle(.orange)
-					Text(String(localized: L10n.App.identityResetTitle))
-						.font(.title2.bold())
-					Text(String(localized: L10n.App.identityResetMessage))
-						.multilineTextAlignment(.center)
-						.foregroundStyle(.secondary)
-						.frame(maxWidth: 420)
+				StartupStateView(
+					symbol: .exclamationmarkTriangleFill,
+					title: String(localized: L10n.App.identityResetTitle),
+					message: String(localized: L10n.App.identityResetMessage),
+					detail: nil
+				) {
 					Button(role: .destructive) {
 						confirmsIdentityReset = true
 					} label: {
@@ -360,71 +356,31 @@ private struct CoreStartingOverlay: View {
 					.buttonStyle(.borderedProminent)
 					.disabled(isResettingIdentity)
 				}
-				.padding(32)
 			// An unreachable secret store looks like the generic error state but
 			// must not offer its retry: the store is gone, not busy, so retrying
 			// only re-runs the call that just failed. Reinstalling is the actual
 			// remedy, so say that instead of implying the user can wait it out.
 			} else if recovery == .secureStorageUnavailable {
-				VStack(spacing: 18) {
-					Image(systemSymbol: .lockSlashFill)
-						.font(.system(size: 44))
-						.foregroundStyle(.orange)
-					Text(String(localized: L10n.App.secureStorageUnavailableTitle))
-						.font(.title2.bold())
-					Text(String(localized: L10n.App.secureStorageUnavailableMessage))
-						.multilineTextAlignment(.center)
-						.foregroundStyle(.secondary)
-						.frame(maxWidth: 420)
-					if let detail {
-						ScrollView {
-							Text(detail)
-								.font(.caption.monospaced())
-								.foregroundStyle(.secondary)
-								.textSelection(.enabled)
-								.multilineTextAlignment(.leading)
-								.frame(maxWidth: .infinity, alignment: .leading)
-								.padding(10)
-						}
-						.frame(maxWidth: 420, maxHeight: 180)
-						.background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-					}
+				StartupStateView(
+					symbol: .lockSlashFill,
+					title: String(localized: L10n.App.secureStorageUnavailableTitle),
+					message: String(localized: L10n.App.secureStorageUnavailableMessage),
+					detail: detail
+				) {
+					EmptyView()
 				}
-				.padding(32)
 			} else if let error {
-				VStack(spacing: 16) {
-					Image(systemSymbol: .exclamationmarkTriangleFill)
-						.font(.system(size: 34))
-						.foregroundStyle(.orange)
-					// Not "Starting…": startup has stopped, and saying otherwise
-					// while showing an error contradicts itself.
-					Text(String(localized: L10n.Error.initialization))
-						.font(.headline)
-						.multilineTextAlignment(.center)
-					Text(error.resolved())
-						.font(.subheadline)
-						.foregroundStyle(.secondary)
-						.multilineTextAlignment(.center)
-						.textSelection(.enabled)
-						.frame(maxWidth: 420)
-					if let detail {
-						ScrollView {
-							Text(detail)
-								.font(.caption.monospaced())
-								.foregroundStyle(.secondary)
-								.textSelection(.enabled)
-								.multilineTextAlignment(.leading)
-								.frame(maxWidth: .infinity, alignment: .leading)
-								.padding(10)
-						}
-						.frame(maxWidth: 420, maxHeight: 180)
-						.background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-					}
+				// Not "Starting…": startup has stopped, and saying otherwise
+				// while showing an error contradicts itself.
+				StartupStateView(
+					symbol: .exclamationmarkTriangleFill,
+					title: String(localized: L10n.Startup.failedTitle),
+					message: error.resolved(),
+					detail: detail
+				) {
 					Button(String(localized: L10n.Button.retry), action: onRetry)
-						.buttonStyle(.borderedProminent)
-						.controlSize(.large)
+						.prominentButtonStyle()
 				}
-				.padding(32)
 			} else {
 				VStack(spacing: 16) {
 					ProgressView().controlSize(.large)
@@ -468,6 +424,48 @@ private struct CoreStartingOverlay: View {
 		#else
 		Color(nsColor: .windowBackgroundColor)
 		#endif
+	}
+}
+
+/// One stopped-startup state: a warning tile, a title, what to do, and the
+/// action that state allows.
+private struct StartupStateView<Actions: View>: View {
+	let symbol: SFSymbol
+	let title: String
+	let message: String
+	let detail: String?
+	@ViewBuilder let actions: Actions
+
+	var body: some View {
+		VStack(spacing: 14) {
+			StatusTile(symbol: symbol, tone: .warning, size: 64)
+			Text(title)
+				.font(.title2.bold())
+				.multilineTextAlignment(.center)
+			Text(message)
+				.multilineTextAlignment(.center)
+				.foregroundStyle(.secondary)
+				.textSelection(.enabled)
+				.fixedSize(horizontal: false, vertical: true)
+			if let detail {
+				ScrollView {
+					Text(detail)
+						.font(.caption.monospaced())
+						.foregroundStyle(.secondary)
+						.textSelection(.enabled)
+						.multilineTextAlignment(.leading)
+						.frame(maxWidth: .infinity, alignment: .leading)
+						.padding(10)
+				}
+				.frame(maxHeight: 180)
+				.background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+			}
+			actions
+				.controlSize(.large)
+				.padding(.top, 6)
+		}
+		.frame(maxWidth: 420)
+		.padding(32)
 	}
 }
 

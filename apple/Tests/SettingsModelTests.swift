@@ -35,6 +35,16 @@ final class SettingsModelTests: XCTestCase {
 		XCTAssertEqual(prefs.preferences.username, "Alice")
 	}
 
+	func testPreparingBugReportLoadsDeviceInfoWithoutSelectingASection() async {
+		let model = makeModel(FakeCoreGateway(), preferences: Fixtures.preferences(username: "A"))
+
+		model.prepareBugReport()
+		await waitUntil { model.state.deviceInfo != nil }
+
+		XCTAssertEqual(model.state.deviceInfo?.deviceName, "Test Device")
+		XCTAssertEqual(model.state.selectedSection, .overview)
+	}
+
 	func testBugReportRequiresDescriptionsBeforeCallingService() {
 		let service = FakeBugReportService()
 		let model = makeModel(FakeCoreGateway(), preferences: Fixtures.preferences(), bugReports: service)

@@ -5,36 +5,30 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,9 +41,7 @@ import com.vnidrop.app.core.TransferStatus
 import com.vnidrop.app.isDesktop
 import com.vnidrop.app.ui.components.AdaptiveDrawer
 import com.vnidrop.app.ui.components.AppContextMenuItem
-import com.vnidrop.app.ui.components.DestructiveButton
 import com.vnidrop.app.ui.components.DestructiveQuietButton
-import com.vnidrop.app.ui.components.FeatureEmptyState
 import com.vnidrop.app.ui.components.Field
 import com.vnidrop.app.ui.components.PlatformContextMenu
 import com.vnidrop.app.ui.components.PrimaryButton
@@ -59,13 +51,10 @@ import com.vnidrop.app.ui.components.SecondaryButton
 import com.vnidrop.app.ui.components.emphasizedValueText
 import com.vnidrop.app.ui.feedback.UiMessageController
 import com.vnidrop.app.ui.feedback.UiText
-import com.vnidrop.app.ui.feedback.VniDropSnackbarHost
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.navigation.LocalPageActive
-import com.vnidrop.app.ui.navigation.LocalRootScaffold
 import com.vnidrop.app.ui.platform.LocalUiPlatform
-import com.vnidrop.app.ui.platform.usesMobilePresentation
 import com.vnidrop.app.ui.state.WindowClass
 import com.vnidrop.app.ui.state.displayNameForStatus
 import com.vnidrop.app.ui.state.formatBytes
@@ -74,63 +63,24 @@ import com.vnidrop.app.ui.theme.LocalVniDropColors
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.*
 
+/** Receive surfaces layered over the Transfers home: invitation acquisition and history deletion. */
 @Composable
-fun ReceiveFloatingAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
-	FloatingActionButton(
-		onClick = onClick,
-		modifier = modifier,
-		containerColor = MaterialTheme.colorScheme.primaryContainer,
-		contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-	) { PlatformIcon(AppIcon.Download, stringResource(Res.string.button_receive_files)) }
-}
-
-@Composable
-fun ReceiveScreen(
+internal fun ReceiveOverlays(
 	coreState: CoreState,
 	state: ReceiveState,
 	windowClass: WindowClass,
 	actions: ReceiveInvitationActions,
-	onOpenAcquisition: () -> Unit,
 	onDismissAcquisition: () -> Unit,
 	onReceiverNameChanged: (String) -> Unit,
 	onInvitationResult: (ReceiveMethod, Result<String>) -> Unit,
 	onReceive: () -> Unit,
 	onCancelReceive: () -> Unit = {},
-	onRequestDeleteHistoryItem: (ULong) -> Unit,
-	onRequestClearHistory: () -> Unit,
 	onDismissHistoryDelete: () -> Unit,
 	onConfirmHistoryDelete: () -> Unit,
 	messages: UiMessageController? = null,
 ) {
 	val transfers = coreState.transfers.filter { it.direction == TransferDirection.Receive }
-	val deletableTransfers = transfers.filter { it.status.isTerminalReceiveHistory() }
 	val native = LocalUiPlatform.current == UiPlatform.Android
-	val rootScaffold = LocalRootScaffold.current
-	val usesFloatingAction = usesMobilePresentation(LocalUiPlatform.current, windowClass)
-	LazyColumn(
-		modifier = Modifier.fillMaxSize().then(if (rootScaffold) Modifier else Modifier.statusBarsPadding()),
-		contentPadding = if (native) PaddingValues(bottom = 96.dp) else PaddingValues(16.dp),
-		verticalArrangement = Arrangement.spacedBy(if (native) 0.dp else 14.dp),
-	) {
-		if (!rootScaffold) item { ReceiveHeader(transfers.isNotEmpty() && !usesFloatingAction, onOpenAcquisition) }
-		if (transfers.isEmpty()) item { ReceiveEmptyState(onOpenAcquisition, if (native) Modifier.fillParentMaxSize().padding(24.dp) else Modifier.heightIn(min = 430.dp)) }
-		else {
-			item {
-				Row(Modifier.fillMaxWidth().then(if (native) Modifier.padding(horizontal = 16.dp) else Modifier), verticalAlignment = Alignment.CenterVertically) {
-					Text(stringResource(Res.string.receive_history_title), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-					if (deletableTransfers.isNotEmpty()) DestructiveQuietButton(stringResource(Res.string.receive_clear_history), onClick = onRequestClearHistory)
-				}
-			}
-			items(transfers, key = Transfer::localId) { transfer ->
-				ReceiveTransferRow(
-					transfer = transfer,
-					progress = progressForTransfer(coreState.events, transfer.transferId),
-					onDelete = { onRequestDeleteHistoryItem(transfer.transferId) },
-				)
-			}
-		}
-	}
-
 	if (state.isAcquisitionOpen && LocalPageActive.current) {
 		if (native) AndroidReceiveAcquisition(coreState, state, actions, onDismissAcquisition, onReceiverNameChanged, onInvitationResult, onReceive, onCancelReceive, messages)
 		else AdaptiveDrawer(windowClass, onDismissAcquisition) {
@@ -175,43 +125,6 @@ fun ReceiveScreen(
 				isDeleting = state.isDeletingHistory,
 				onCancel = onDismissHistoryDelete,
 				onConfirm = onConfirmHistoryDelete,
-			)
-		}
-	}
-}
-
-@Composable
-private fun ReceiveHeader(showAction: Boolean, onOpen: () -> Unit) {
-	Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-		Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-			Text(stringResource(Res.string.receive_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-		}
-		if (showAction) {
-			Spacer(Modifier.width(16.dp))
-			PrimaryButton(stringResource(Res.string.button_receive_files), onClick = onOpen)
-		}
-	}
-}
-
-@Composable
-private fun ReceiveEmptyState(onOpen: () -> Unit, modifier: Modifier) {
-	Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-		FeatureEmptyState(
-			icon = AppIcon.Download,
-			title = stringResource(Res.string.receive_empty_title),
-			description = stringResource(Res.string.receive_invitation_body),
-			iconTestTag = "receive-empty-icon",
-		) {
-			if (!LocalRootScaffold.current) PrimaryButton(
-				stringResource(Res.string.button_receive_files),
-				onClick = onOpen,
-				leadingIcon = {
-					PlatformIcon(
-						AppIcon.Add,
-						contentDescription = null,
-						modifier = Modifier.size(18.dp).testTag("receive-empty-action-icon"),
-					)
-				},
 			)
 		}
 	}
@@ -319,7 +232,7 @@ private fun InvitationReviewPanel(
 }
 
 @Composable
-private fun ReceiveTransferRow(
+internal fun ReceiveTransferRow(
 	transfer: Transfer,
 	progress: com.vnidrop.app.ui.state.TransferProgress?,
 	onDelete: () -> Unit,

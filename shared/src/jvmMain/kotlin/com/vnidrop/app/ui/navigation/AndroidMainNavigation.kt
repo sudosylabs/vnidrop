@@ -1,5 +1,7 @@
 package com.vnidrop.app.ui.navigation
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 
 @Composable
@@ -11,7 +13,8 @@ internal actual fun AndroidMainNavigation(
 	swipeEnabled: Boolean,
 	onBack: (() -> Unit)?,
 	onSelected: (AppDestination) -> Unit,
-	floatingAction: @Composable () -> Unit,
+	topBarActions: @Composable RowScope.() -> Unit,
+	railHeader: @Composable ColumnScope.() -> Unit,
 	snackbarHost: @Composable () -> Unit,
 	content: @Composable (AppDestination) -> Unit,
 ) = content(selected)

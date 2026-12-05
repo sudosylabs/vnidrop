@@ -1,5 +1,7 @@
 package com.vnidrop.app.ui.navigation
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -55,7 +57,8 @@ internal expect fun AndroidMainNavigation(
 	swipeEnabled: Boolean,
 	onBack: (() -> Unit)?,
 	onSelected: (AppDestination) -> Unit,
-	floatingAction: @Composable () -> Unit,
+	topBarActions: @Composable RowScope.() -> Unit,
+	railHeader: @Composable ColumnScope.() -> Unit,
 	snackbarHost: @Composable () -> Unit,
 	content: @Composable (AppDestination) -> Unit,
 )

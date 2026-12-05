@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class AppState(
-	val destination: AppDestination = AppDestination.Send,
+	val destination: AppDestination = AppDestination.Transfers,
 	val themeMode: ThemeMode = ThemeMode.System,
 	val useDynamicColors: Boolean = true,
 	/** True after the first core initialize attempt finishes (success or failure). */

@@ -3,39 +3,39 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="about_bug_report" xml:space="preserve"><value>Segnala un bug</value></data>
-  <data name="about_description" xml:space="preserve"><value>VniDrop trasferisce file e cartelle direttamente da un dispositivo a un altro sulla rete, senza caricarli su alcun servizio di hosting. Non c’è alcun account da creare e nessuna copia del suo trasferimento rimane nel cloud una volta terminato.</value></data>
+  <data name="about_bug_report" xml:space="preserve"><value>Segnala un problema</value></data>
+  <data name="about_description" xml:space="preserve"><value>VniDrop invia file e cartelle direttamente da un dispositivo a un altro. Non c’è alcun account da creare e niente viene salvato su un server lungo il percorso.</value></data>
   <data name="about_is_direct" xml:space="preserve"><value>Un trasferimento diretto da dispositivo a dispositivo: i suoi file vanno direttamente al destinatario.</value></data>
-  <data name="about_is_encrypted" xml:space="preserve"><value>Le connessioni sono autenticate e cifrate end-to-end (tramite Iroh) e i file in arrivo vengono verificati tramite l’impronta del loro contenuto.</value></data>
-  <data name="about_is_in_control" xml:space="preserve"><value>Lei decide chi riceve: approvi ogni richiesta oppure apra un trasferimento a chiunque disponga dell’invito.</value></data>
-  <data name="about_is_no_account" xml:space="preserve"><value>Senza account: non c’è nulla da registrare.</value></data>
+  <data name="about_is_encrypted" xml:space="preserve"><value>Le connessioni sono crittografate end-to-end e ogni file viene verificato all’arrivo.</value></data>
+  <data name="about_is_in_control" xml:space="preserve"><value>Decide lei chi riceve: approvi ogni richiesta oppure lasci ricevere chiunque abbia l’invito.</value></data>
+  <data name="about_is_no_account" xml:space="preserve"><value>Nessun account necessario.</value></data>
   <data name="about_is_open" xml:space="preserve"><value>Open source, rilasciato con licenza Apache 2.0.</value></data>
   <data name="about_is_title" xml:space="preserve"><value>Cos’è VniDrop</value></data>
   <data name="about_isnt_cloud" xml:space="preserve"><value>Non è un’archiviazione cloud: nessun server conserva i suoi file e nulla resta nel cloud dopo un trasferimento.</value></data>
-  <data name="about_isnt_public" xml:space="preserve"><value>Non è una diffusione pubblica: un invito è un link di accesso privato, non un annuncio a tutti nelle vicinanze.</value></data>
+  <data name="about_isnt_public" xml:space="preserve"><value>Un invito funziona come un link privato. Non viene annunciato a tutti quelli nelle vicinanze.</value></data>
   <data name="about_isnt_sync" xml:space="preserve"><value>Non è un servizio di sincronizzazione o di backup.</value></data>
   <data name="about_isnt_title" xml:space="preserve"><value>Cosa non è VniDrop</value></data>
   <data name="about_license_label" xml:space="preserve"><value>Licenza</value></data>
   <data name="about_privacy" xml:space="preserve"><value>Informativa sulla privacy</value></data>
-  <data name="about_privacy_capability" xml:space="preserve"><value>Gli inviti sono chiavi di accesso. Tratti un codice QR o un file .vnd come un link di accesso privato e lo condivida solo con le persone previste, soprattutto con «Chiunque abbia questo trasferimento».</value></data>
-  <data name="about_privacy_deny" xml:space="preserve"><value>Rifiuto predefinito: VniDrop serve solo il contenuto di una condivisione attiva e rifiuta le richieste sconosciute.</value></data>
-  <data name="about_privacy_local" xml:space="preserve"><value>I file ricevuti vengono salvati sul suo dispositivo e non sovrascrivono mai un file esistente.</value></data>
+  <data name="about_privacy_capability" xml:space="preserve"><value>Chiunque abbia un invito può usarlo. Condivida il codice QR o il file di invito solo con persone di fiducia, soprattutto quando chiunque può ricevere.</value></data>
+  <data name="about_privacy_deny" xml:space="preserve"><value>VniDrop condivide solo ciò che sceglie di condividere e rifiuta le richieste che non riconosce.</value></data>
+  <data name="about_privacy_local" xml:space="preserve"><value>I file ricevuti vengono salvati sul dispositivo e non sostituiscono mai un file esistente.</value></data>
   <data name="about_privacy_policy_label" xml:space="preserve"><value>Informativa sulla privacy</value></data>
-  <data name="about_privacy_relay" xml:space="preserve"><value>Se due dispositivi non riescono a connettersi direttamente, la connessione cifrata può essere instradata tramite relay. I relay inoltrano solo pacchetti cifrati; non memorizzano mai i suoi file.</value></data>
+  <data name="about_privacy_relay" xml:space="preserve"><value>Se due dispositivi non riescono a connettersi direttamente, la connessione crittografata passa attraverso un server relay. I relay non possono leggere né salvare i file.</value></data>
   <data name="about_privacy_title" xml:space="preserve"><value>Privacy e sicurezza</value></data>
   <data name="about_tagline" xml:space="preserve"><value>Invii file direttamente. Mantenga il controllo su chi li riceve.</value></data>
   <data name="about_title" xml:space="preserve"><value>Informazioni</value></data>
   <data name="about_version_license" xml:space="preserve"><value>Versione {version} · {license}</value></data>
   <data name="app_identity_reset_action" xml:space="preserve"><value>Reimposta l’identità del dispositivo</value></data>
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>La cronologia dei trasferimenti e i file ricevuti resteranno su questo dispositivo. I dispositivi salvati verranno rimossi e dovranno essere associati di nuovo.</value></data>
-  <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop non può recuperare l’identità sicura di questo dispositivo. La reimposti per ricominciare con una nuova identità.</value></data>
-  <data name="app_identity_reset_title" xml:space="preserve"><value>Identità del dispositivo non disponibile</value></data>
-  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop non riesce ad accedere all’archiviazione sicura del suo dispositivo e non può avviarsi. Reinstallare VniDrop di solito risolve il problema.</value></data>
+  <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop non riesce a leggere l’identità sicura che usa per riconoscere questo dispositivo. La reimposti per continuare con una nuova identità.</value></data>
+  <data name="app_identity_reset_title" xml:space="preserve"><value>Impossibile verificare questo dispositivo</value></data>
+  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop non riesce ad accedere all’archivio sicuro di questo dispositivo. Reinstallare VniDrop di solito risolve il problema.</value></data>
   <data name="app_starting" xml:space="preserve"><value>Avvio…</value></data>
   <data name="appearance_auto_description" xml:space="preserve"><value>Segue l’aspetto chiaro o scuro di questo dispositivo.</value></data>
-  <data name="appearance_dark_mode" xml:space="preserve"><value>Modalità scura</value></data>
-  <data name="appearance_light_mode" xml:space="preserve"><value>Modalità chiara</value></data>
-  <data name="appearance_system_mode" xml:space="preserve"><value>Sistema</value></data>
+  <data name="appearance_dark_mode" xml:space="preserve"><value>Scuro</value></data>
+  <data name="appearance_light_mode" xml:space="preserve"><value>Chiaro</value></data>
+  <data name="appearance_system_mode" xml:space="preserve"><value>Automatico</value></data>
   <data name="appearance_title" xml:space="preserve"><value>Aspetto</value></data>
   <data name="approval_connection_request" xml:space="preserve"><value>Richiesta di ricezione</value></data>
   <data name="approval_endpoint_id" xml:space="preserve"><value>ID dispositivo: {deviceId}</value></data>
@@ -59,22 +59,22 @@
   <data name="blocked_devices_count_one" xml:space="preserve"><value>{count} dispositivo</value></data>
   <data name="blocked_devices_count_other" xml:space="preserve"><value>{count} dispositivi</value></data>
   <data name="bug_report_contact_hint" xml:space="preserve"><value>nome@esempio.com</value></data>
-  <data name="bug_report_contact_label" xml:space="preserve"><value>Email di contatto (facoltativa)</value></data>
-  <data name="bug_report_description" xml:space="preserve"><value>Ci dica cosa è andato storto. Alleghiamo le informazioni sul dispositivo e, facoltativamente, i log recenti (con i valori sensibili oscurati).</value></data>
+  <data name="bug_report_contact_label" xml:space="preserve"><value>E-mail (facoltativa)</value></data>
+  <data name="bug_report_description" xml:space="preserve"><value>Ci dica cosa non ha funzionato. Vengono allegati i dettagli del dispositivo e, se lo desidera, i log recenti. Le informazioni sensibili vengono rimosse prima.</value></data>
   <data name="bug_report_device_section" xml:space="preserve"><value>Informazioni sul dispositivo</value></data>
   <data name="bug_report_expected_hint" xml:space="preserve"><value>Descriva cosa si aspettava che accadesse</value></data>
   <data name="bug_report_expected_label" xml:space="preserve"><value>Cosa si aspettava?</value></data>
   <data name="bug_report_include_logs" xml:space="preserve"><value>Includi i log recenti</value></data>
-  <data name="bug_report_include_logs_description" xml:space="preserve"><value>Ci aiuta a diagnosticare il problema. I valori sensibili vengono oscurati prima dell’invio.</value></data>
-  <data name="bug_report_logs_size" xml:space="preserve"><value>Dimensione dell’allegato dei log</value></data>
+  <data name="bug_report_include_logs_description" xml:space="preserve"><value>Aiuta a trovare la causa. Le informazioni sensibili vengono rimosse prima dell’invio.</value></data>
+  <data name="bug_report_logs_size" xml:space="preserve"><value>Dimensione dei log</value></data>
   <data name="bug_report_missing_expected" xml:space="preserve"><value>Descriva cosa si aspettava.</value></data>
-  <data name="bug_report_missing_what" xml:space="preserve"><value>Descriva cosa è accaduto.</value></data>
+  <data name="bug_report_missing_what" xml:space="preserve"><value>Descriva cosa è successo.</value></data>
   <data name="bug_report_steps_hint" xml:space="preserve"><value>Elenchi i passaggi per riprodurre il problema</value></data>
   <data name="bug_report_steps_label" xml:space="preserve"><value>Passaggi per riprodurre (facoltativi)</value></data>
   <data name="bug_report_submit" xml:space="preserve"><value>Invia segnalazione</value></data>
   <data name="bug_report_submit_failed" xml:space="preserve"><value>Impossibile inviare la segnalazione. Riprovi più tardi.</value></data>
-  <data name="bug_report_submitted" xml:space="preserve"><value>Grazie: la sua segnalazione è stata registrata.</value></data>
-  <data name="bug_report_submitting" xml:space="preserve"><value>Invio in corso…</value></data>
+  <data name="bug_report_submitted" xml:space="preserve"><value>Grazie. La segnalazione è stata inviata.</value></data>
+  <data name="bug_report_submitting" xml:space="preserve"><value>Invio…</value></data>
   <data name="bug_report_what_hint" xml:space="preserve"><value>Descriva cosa è accaduto</value></data>
   <data name="bug_report_what_label" xml:space="preserve"><value>Cosa è accaduto?</value></data>
   <data name="button_approve" xml:space="preserve"><value>Approva</value></data>
@@ -90,7 +90,7 @@
   <data name="button_create_new_transfer" xml:space="preserve"><value>Nuovo trasferimento</value></data>
   <data name="button_delete_transfer" xml:space="preserve"><value>Elimina trasferimento</value></data>
   <data name="button_details" xml:space="preserve"><value>Dettagli</value></data>
-  <data name="button_download_invitation" xml:space="preserve"><value>Salva file .vnd</value></data>
+  <data name="button_download_invitation" xml:space="preserve"><value>Salva invito</value></data>
   <data name="button_more_actions" xml:space="preserve"><value>Altre azioni</value></data>
   <data name="button_native_share" xml:space="preserve"><value>Condividi invito</value></data>
   <data name="button_open_another_invitation" xml:space="preserve"><value>Apri un altro invito</value></data>
@@ -98,15 +98,15 @@
   <data name="button_open_invitation" xml:space="preserve"><value>Apri invito</value></data>
   <data name="button_open_settings" xml:space="preserve"><value>Apri Impostazioni</value></data>
   <data name="button_receive" xml:space="preserve"><value>Ricevi</value></data>
-  <data name="button_receive_files" xml:space="preserve"><value>Inizia a ricevere</value></data>
+  <data name="button_receive_files" xml:space="preserve"><value>Ricevi</value></data>
   <data name="button_refuse" xml:space="preserve"><value>Rifiuta</value></data>
   <data name="button_remove_file" xml:space="preserve"><value>Rimuovi file</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>Usa predefinito</value></data>
   <data name="button_retry" xml:space="preserve"><value>Riprova</value></data>
   <data name="button_send_files" xml:space="preserve"><value>Invia file</value></data>
   <data name="button_send_folder" xml:space="preserve"><value>Invia cartella</value></data>
-  <data name="button_share_file" xml:space="preserve"><value>Inizia a condividere</value></data>
-  <data name="button_sharing_file" xml:space="preserve"><value>Preparazione del trasferimento…</value></data>
+  <data name="button_share_file" xml:space="preserve"><value>Condividi</value></data>
+  <data name="button_sharing_file" xml:space="preserve"><value>Preparazione…</value></data>
   <data name="button_show_in_files" xml:space="preserve"><value>Mostra in File</value></data>
   <data name="common_done" xml:space="preserve"><value>Fatto</value></data>
   <data name="device_id_label" xml:space="preserve"><value>ID dispositivo</value></data>
@@ -114,43 +114,43 @@
   <data name="device_model_title" xml:space="preserve"><value>Modello del dispositivo</value></data>
   <data name="device_name_title" xml:space="preserve"><value>Nome del dispositivo</value></data>
   <data name="device_technical_details" xml:space="preserve"><value>Dettagli tecnici</value></data>
-  <data name="drop_target_body" xml:space="preserve"><value>Controllerai il nome e chi può riceverlo prima di condividere qualsiasi cosa.</value></data>
-  <data name="drop_target_title" xml:space="preserve"><value>Rilascia per creare un trasferimento</value></data>
+  <data name="drop_target_body" xml:space="preserve"><value>Poi sceglierà un nome e chi può riceverlo.</value></data>
+  <data name="drop_target_title" xml:space="preserve"><value>Rilascia per inviare</value></data>
   <data name="duration_minutes" xml:space="preserve"><value>{minutes} min</value></data>
   <data name="duration_minutes_seconds" xml:space="preserve"><value>{minutes} min {seconds} s</value></data>
   <data name="duration_seconds" xml:space="preserve"><value>{seconds} s</value></data>
-  <data name="error_camera" xml:space="preserve"><value>Per scansionare un codice QR è necessario l’accesso alla fotocamera.</value></data>
-  <data name="error_destination_exists" xml:space="preserve"><value>Nella destinazione esiste già un file con lo stesso nome. Scelga un’altra cartella o rimuova il file esistente.</value></data>
+  <data name="error_camera" xml:space="preserve"><value>Per scansionare un codice QR, consenta a VniDrop di usare la fotocamera.</value></data>
+  <data name="error_destination_exists" xml:space="preserve"><value>Esiste già un file con quel nome. Scelga un’altra cartella o sposti il file esistente.</value></data>
   <data name="error_device_info" xml:space="preserve"><value>Impossibile caricare le informazioni sul dispositivo.</value></data>
-  <data name="error_filesystem" xml:space="preserve"><value>VniDrop non ha potuto accedere ai file o alla cartella selezionati. Controlli le autorizzazioni e riprovi.</value></data>
-  <data name="error_generic" xml:space="preserve"><value>Qualcosa è andato storto. Riprovi.</value></data>
-  <data name="error_initialization" xml:space="preserve"><value>VniDrop non ha potuto completare l’avvio. Chiuda l’app e riprovi.</value></data>
-  <data name="error_invalid_input" xml:space="preserve"><value>Alcune informazioni del trasferimento non sono valide. Controlli la selezione o chieda al mittente di condividere di nuovo.</value></data>
-  <data name="error_invalid_ticket" xml:space="preserve"><value>Impossibile leggere questo invito. Ne chieda uno nuovo al mittente.</value></data>
+  <data name="error_filesystem" xml:space="preserve"><value>VniDrop non riesce ad aprire i file o la cartella selezionati. Li scelga di nuovo o verifichi che VniDrop abbia accesso.</value></data>
+  <data name="error_generic" xml:space="preserve"><value>Non ha funzionato. Riprovi.</value></data>
+  <data name="error_initialization" xml:space="preserve"><value>VniDrop non è riuscito a completare l’avvio. Chiuda VniDrop e lo riapra.</value></data>
+  <data name="error_invalid_input" xml:space="preserve"><value>Alcuni dettagli di questo trasferimento non sono validi. Controlli la selezione o chieda al mittente di condividere di nuovo.</value></data>
+  <data name="error_invalid_ticket" xml:space="preserve"><value>Impossibile aprire questo invito. Ne chieda uno nuovo al mittente.</value></data>
   <data name="error_invitation_empty" xml:space="preserve"><value>Questo invito è vuoto. Provi ad aprirlo di nuovo.</value></data>
-  <data name="error_missing_native_library" xml:space="preserve"><value>La libreria nativa di VniDrop non è presente in questa build.</value></data>
-  <data name="error_network" xml:space="preserve"><value>VniDrop non è riuscito a raggiungere il mittente. Controlli la connessione su entrambi i dispositivi e riprovi.</value></data>
-  <data name="error_permission" xml:space="preserve"><value>Il mittente non ha approvato questo trasferimento, oppure è stato rifiutato.</value></data>
-  <data name="error_repository" xml:space="preserve"><value>VniDrop non ha potuto salvare i dati del trasferimento su questo dispositivo.</value></data>
-  <data name="error_selection_failed" xml:space="preserve"><value>Impossibile aprire l’elemento selezionato. Provi a sceglierlo di nuovo.</value></data>
+  <data name="error_missing_native_library" xml:space="preserve"><value>Questa copia di VniDrop è incompleta. Reinstalli VniDrop.</value></data>
+  <data name="error_network" xml:space="preserve"><value>Impossibile raggiungere il mittente. Verifichi che entrambi i dispositivi siano online con VniDrop aperto, poi riprovi.</value></data>
+  <data name="error_permission" xml:space="preserve"><value>Il mittente ha rifiutato questa richiesta o non l’ha ancora approvata.</value></data>
+  <data name="error_repository" xml:space="preserve"><value>VniDrop non è riuscito a salvare i dettagli del trasferimento su questo dispositivo. Verifichi che ci sia spazio libero, poi riprovi.</value></data>
+  <data name="error_selection_failed" xml:space="preserve"><value>Impossibile aprire l’elemento selezionato. Lo scelga di nuovo.</value></data>
   <data name="error_share_empty" xml:space="preserve"><value>Selezioni almeno un elemento da condividere.</value></data>
-  <data name="error_socket_bind" xml:space="preserve"><value>VniDrop non ha potuto aprire i suoi socket di rete su questo dispositivo.</value></data>
+  <data name="error_socket_bind" xml:space="preserve"><value>VniDrop non è riuscito a connettersi alla rete su questo dispositivo. Chiuda le altre app che potrebbero usarla, poi riprovi.</value></data>
   <data name="error_starting_up" xml:space="preserve"><value>VniDrop è ancora in fase di avvio. Riapra l’invito tra un momento.</value></data>
   <data name="error_storage_full" xml:space="preserve"><value>Lo spazio di archiviazione non è sufficiente per salvare il trasferimento. Liberi spazio e riprovi.</value></data>
-  <data name="error_transfer" xml:space="preserve"><value>Non è stato possibile elaborare i dati del trasferimento. Chieda al mittente di condividerli di nuovo.</value></data>
+  <data name="error_transfer" xml:space="preserve"><value>Impossibile leggere questo trasferimento. Chieda al mittente di condividerlo di nuovo.</value></data>
   <data name="field_receiver_name" xml:space="preserve"><value>Nome del destinatario</value></data>
   <data name="field_save_to" xml:space="preserve"><value>Salva in</value></data>
   <data name="field_sender_name" xml:space="preserve"><value>Nome del mittente</value></data>
   <data name="field_transfer_name" xml:space="preserve"><value>Nome del trasferimento</value></data>
-  <data name="field_username" xml:space="preserve"><value>Nome visualizzato</value></data>
-  <data name="folder_status_permission_required" xml:space="preserve"><value>Autorizzazione necessaria</value></data>
+  <data name="field_username" xml:space="preserve"><value>Il suo nome</value></data>
+  <data name="folder_status_permission_required" xml:space="preserve"><value>Serve l’accesso</value></data>
   <data name="folder_status_unavailable" xml:space="preserve"><value>Non disponibile</value></data>
-  <data name="folder_status_validating" xml:space="preserve"><value>Controllo della cartella…</value></data>
+  <data name="folder_status_validating" xml:space="preserve"><value>Verifica…</value></data>
   <data name="folder_status_writable" xml:space="preserve"><value>Pronta</value></data>
   <data name="folder_unwritable_hint" xml:space="preserve"><value>Impossibile scrivere in questa cartella. Scegli un’altra cartella per continuare.</value></data>
   <data name="format_percent" xml:space="preserve"><value>{percent}%</value></data>
   <data name="format_separated_pair" xml:space="preserve"><value>{first} · {second}</value></data>
-  <data name="invite_privacy_hint" xml:space="preserve"><value>Tratta il codice QR o il file .vnd come un link di accesso privato. Condividilo solo con le persone previste.</value></data>
+  <data name="invite_privacy_hint" xml:space="preserve"><value>Un invito funziona come un link privato. Condividilo solo con persone fidate.</value></data>
   <data name="linux_about" xml:space="preserve"><value>Informazioni su VniDrop</value></data>
   <data name="linux_device_attention" xml:space="preserve"><value>Dispositivi da esaminare · {count}</value></data>
   <data name="linux_review_requests" xml:space="preserve"><value>Esamina</value></data>
@@ -170,19 +170,19 @@
   <data name="notifications_allowed" xml:space="preserve"><value>Consentite</value></data>
   <data name="notifications_description" xml:space="preserve"><value>Ricevi avvisi sull’attività dei trasferimenti quando VniDrop è in background.</value></data>
   <data name="notifications_enable_action" xml:space="preserve"><value>Attiva</value></data>
-  <data name="notifications_enabled_message" xml:space="preserve"><value>Notifiche attivate.</value></data>
+  <data name="notifications_enabled_message" xml:space="preserve"><value>Le notifiche sono attive.</value></data>
   <data name="notifications_local_title" xml:space="preserve"><value>Consenti le notifiche</value></data>
-  <data name="notifications_permission_denied" xml:space="preserve"><value>Le notifiche sono disattivate per VniDrop. Può attivarle in Impostazioni.</value></data>
+  <data name="notifications_permission_denied" xml:space="preserve"><value>Le notifiche di VniDrop sono disattivate. Può attivarle in Impostazioni.</value></data>
   <data name="notifications_progress_receiving_title" xml:space="preserve"><value>Ricezione di «{transferName}»</value></data>
   <data name="notifications_progress_sending_title" xml:space="preserve"><value>Invio di «{transferName}»</value></data>
-  <data name="notifications_receive_completed_body" xml:space="preserve"><value>«{transferName}» è stato scaricato.</value></data>
-  <data name="notifications_receive_completed_title" xml:space="preserve"><value>Download completato</value></data>
+  <data name="notifications_receive_completed_body" xml:space="preserve"><value>«{transferName}» è stato ricevuto.</value></data>
+  <data name="notifications_receive_completed_title" xml:space="preserve"><value>Ricevuto</value></data>
   <data name="notifications_receive_failed_body" xml:space="preserve"><value>Impossibile ricevere «{transferName}».</value></data>
-  <data name="notifications_receive_failed_title" xml:space="preserve"><value>Download non riuscito</value></data>
+  <data name="notifications_receive_failed_title" xml:space="preserve"><value>Ricezione non riuscita</value></data>
   <data name="notifications_receiver_completed_body" xml:space="preserve"><value>{receiver} ha finito di ricevere «{transferName}».</value></data>
-  <data name="notifications_receiver_completed_title" xml:space="preserve"><value>Trasferimento ricevuto</value></data>
+  <data name="notifications_receiver_completed_title" xml:space="preserve"><value>Inviato</value></data>
   <data name="notifications_receiver_failed_body" xml:space="preserve"><value>{receiver} non ha potuto ricevere “{transferName}”</value></data>
-  <data name="notifications_receiver_failed_title" xml:space="preserve"><value>Consegna non riuscita</value></data>
+  <data name="notifications_receiver_failed_title" xml:space="preserve"><value>Invio non riuscito</value></data>
   <data name="notifications_request_body" xml:space="preserve"><value>«{transferName}» è in attesa della tua approvazione.</value></data>
   <data name="notifications_request_prompt" xml:space="preserve"><value>Le notifiche sono disattivate. Attivale per ricevere avvisi sulle richieste future.</value></data>
   <data name="notifications_request_title" xml:space="preserve"><value>{device} vuole ricevere</value></data>
@@ -198,129 +198,129 @@
   <data name="offer_title" xml:space="preserve"><value>Trasferimento in arrivo</value></data>
   <data name="os_version_title" xml:space="preserve"><value>Sistema operativo</value></data>
   <data name="pairing_accept" xml:space="preserve"><value>Ricorda</value></data>
-  <data name="pairing_allow_body" xml:space="preserve"><value>Confermerai comunque ogni trasferimento e potrai revocare questa autorizzazione in qualsiasi momento.</value></data>
+  <data name="pairing_allow_body" xml:space="preserve"><value>Approverà comunque ogni trasferimento e può disattivarlo in qualsiasi momento.</value></data>
   <data name="pairing_allow_confirm" xml:space="preserve"><value>Consenti</value></data>
   <data name="pairing_allow_context" xml:space="preserve"><value>{device} ha finito di ricevere «{transferName}» e ha proposto di ricordare questo dispositivo.</value></data>
   <data name="pairing_allow_title" xml:space="preserve"><value>Consentire a questo dispositivo di inviarti file?</value></data>
   <data name="pairing_decline" xml:space="preserve"><value>Non ora</value></data>
   <data name="pairing_request_body" xml:space="preserve"><value>{device} ti consente di inviargli file senza un nuovo invito.</value></data>
   <data name="pairing_request_title" xml:space="preserve"><value>Ricordare questo dispositivo?</value></data>
-  <data name="preferences_receive_folder_title" xml:space="preserve"><value>Salva i trasferimenti ricevuti in</value></data>
+  <data name="preferences_receive_folder_title" xml:space="preserve"><value>Salva i file ricevuti in</value></data>
   <data name="preferences_title" xml:space="preserve"><value>Preferenze</value></data>
   <data name="progress_cancelled" xml:space="preserve"><value>Annullato</value></data>
   <data name="progress_completed" xml:space="preserve"><value>Completato</value></data>
   <data name="progress_connected" xml:space="preserve"><value>Connesso</value></data>
   <data name="progress_connecting" xml:space="preserve"><value>Connessione</value></data>
-  <data name="progress_downloading" xml:space="preserve"><value>Download</value></data>
-  <data name="progress_failed" xml:space="preserve"><value>Non riuscito</value></data>
+  <data name="progress_downloading" xml:space="preserve"><value>Ricezione</value></data>
+  <data name="progress_failed" xml:space="preserve"><value>Non completato</value></data>
   <data name="progress_getting_ready" xml:space="preserve"><value>Preparazione</value></data>
-  <data name="progress_interrupted" xml:space="preserve"><value>Trasferimento interrotto</value></data>
+  <data name="progress_interrupted" xml:space="preserve"><value>Interrotto</value></data>
   <data name="progress_preparing" xml:space="preserve"><value>Preparazione</value></data>
   <data name="progress_ready" xml:space="preserve"><value>Pronto</value></data>
   <data name="progress_receiving" xml:space="preserve"><value>Ricezione</value></data>
-  <data name="progress_requesting_access" xml:space="preserve"><value>Richiesta di accesso</value></data>
+  <data name="progress_requesting_access" xml:space="preserve"><value>Richiesta al mittente</value></data>
   <data name="progress_saving" xml:space="preserve"><value>Salvataggio</value></data>
   <data name="progress_sending" xml:space="preserve"><value>Invio</value></data>
   <data name="progress_sending_to_count" xml:space="preserve"><value>Invio a {count}</value></data>
   <data name="progress_share_ready" xml:space="preserve"><value>Pronto per la condivisione</value></data>
   <data name="progress_working" xml:space="preserve"><value>Elaborazione…</value></data>
-  <data name="receive_choose_method_body" xml:space="preserve"><value>Scelga il metodo di invito a sua disposizione.</value></data>
-  <data name="receive_choose_method_title" xml:space="preserve"><value>Come vuole connettersi?</value></data>
+  <data name="receive_choose_method_body" xml:space="preserve"><value>Scansioni il codice QR del mittente oppure apra un file di invito che le ha inviato.</value></data>
+  <data name="receive_choose_method_title" xml:space="preserve"><value>Ricevi file</value></data>
   <data name="receive_clear_history" xml:space="preserve"><value>Cancella cronologia</value></data>
-  <data name="receive_clear_history_description" xml:space="preserve"><value>Tutte le ricezioni completate, non riuscite e annullate verranno rimosse dalla cronologia di VniDrop. I file scaricati rimarranno su questo dispositivo.</value></data>
+  <data name="receive_clear_history_description" xml:space="preserve"><value>Le ricezioni completate, non riuscite e annullate vengono rimosse dall’elenco. I file ricevuti restano su questo dispositivo.</value></data>
   <data name="receive_clear_history_title" xml:space="preserve"><value>Cancellare la cronologia di ricezione?</value></data>
-  <data name="receive_completed" xml:space="preserve"><value>Trasferimento ricevuto.</value></data>
-  <data name="receive_delete_history_description" xml:space="preserve"><value>{transferName} verrà rimosso dalla cronologia di VniDrop. Il file scaricato rimarrà su questo dispositivo.</value></data>
-  <data name="receive_delete_history_item" xml:space="preserve"><value>Elimina dalla cronologia di ricezione</value></data>
-  <data name="receive_delete_history_title" xml:space="preserve"><value>Rimuovere dalla cronologia?</value></data>
-  <data name="receive_empty_body" xml:space="preserve"><value>Apra un invito VniDrop o scansioni un codice QR.</value></data>
-  <data name="receive_empty_title" xml:space="preserve"><value>Ancora nulla di ricevuto</value></data>
+  <data name="receive_completed" xml:space="preserve"><value>Ricevuto.</value></data>
+  <data name="receive_delete_history_description" xml:space="preserve"><value>«{transferName}» viene rimosso dall’elenco. Il file ricevuto resta su questo dispositivo.</value></data>
+  <data name="receive_delete_history_item" xml:space="preserve"><value>Rimuovi dall’elenco</value></data>
+  <data name="receive_delete_history_title" xml:space="preserve"><value>Rimuovere dall’elenco?</value></data>
+  <data name="receive_empty_body" xml:space="preserve"><value>Scansioni un codice QR o apra un invito per ricevere file.</value></data>
+  <data name="receive_empty_title" xml:space="preserve"><value>Nessuna ricezione</value></data>
   <data name="receive_hint_invitation_stopped" xml:space="preserve"><value>Se il mittente ha interrotto la condivisione o cambiato le impostazioni di rete, gli inviti precedenti smettono di funzionare.</value></data>
   <data name="receive_hint_unreachable" xml:space="preserve"><value>Entrambi i dispositivi devono avere VniDrop aperto e le stesse impostazioni di rete.</value></data>
-  <data name="receive_history_cleared" xml:space="preserve"><value>Cronologia di ricezione cancellata.</value></data>
+  <data name="receive_history_cleared" xml:space="preserve"><value>Cronologia cancellata.</value></data>
   <data name="receive_history_title" xml:space="preserve"><value>Cronologia</value></data>
-  <data name="receive_method_file" xml:space="preserve"><value>Apri un invito .vnd</value></data>
-  <data name="receive_method_file_description" xml:space="preserve"><value>Scelga un invito salvato o condiviso su questo dispositivo.</value></data>
+  <data name="receive_method_file" xml:space="preserve"><value>Apri un file di invito</value></data>
+  <data name="receive_method_file_description" xml:space="preserve"><value>Scelga un invito salvato o inviato a questo dispositivo.</value></data>
   <data name="receive_method_scan" xml:space="preserve"><value>Scansiona codice QR</value></data>
-  <data name="receive_method_scan_description" xml:space="preserve"><value>Usi la fotocamera per scansionare il codice VniDrop del mittente.</value></data>
-  <data name="receive_name_hint" xml:space="preserve"><value>Il mittente vede questo nome e approva la richiesta.</value></data>
-  <data name="receive_new_subtitle" xml:space="preserve"><value>Trasferimenti che ha ricevuto su questo dispositivo.</value></data>
+  <data name="receive_method_scan_description" xml:space="preserve"><value>Usi la fotocamera per scansionare il codice sullo schermo del mittente.</value></data>
+  <data name="receive_name_hint" xml:space="preserve"><value>Il mittente vede questo nome quando chiede di ricevere.</value></data>
+  <data name="receive_new_subtitle" xml:space="preserve"><value>File ricevuti su questo dispositivo.</value></data>
   <data name="receive_no_overwrite_hint" xml:space="preserve"><value>I file esistenti non vengono mai sostituiti.</value></data>
   <data name="receive_open_files_failed" xml:space="preserve"><value>Impossibile aprire VniDrop in File.</value></data>
-  <data name="receive_review_title" xml:space="preserve"><value>Rivedi trasferimento</value></data>
+  <data name="receive_review_title" xml:space="preserve"><value>Verifica</value></data>
   <data name="receive_saved_to" xml:space="preserve"><value>Salvato in {location}</value></data>
   <data name="receive_saving_to" xml:space="preserve"><value>Salvataggio in</value></data>
   <data name="receive_tip_nothing_overwritten" xml:space="preserve"><value>I file esistenti non sono stati sostituiti.</value></data>
   <data name="receive_title" xml:space="preserve"><value>Ricevi</value></data>
   <data name="receive_unknown_transfer" xml:space="preserve"><value>Trasferimento VniDrop</value></data>
-  <data name="relay_add_url" xml:space="preserve"><value>Aggiungi server relay</value></data>
-  <data name="relay_apply" xml:space="preserve"><value>Applica impostazioni di rete</value></data>
-  <data name="relay_apply_active_transfers" xml:space="preserve"><value>Interrompa tutti i trasferimenti e le condivisioni attivi prima di applicare le impostazioni di rete.</value></data>
-  <data name="relay_apply_failed" xml:space="preserve"><value>Impossibile applicare queste impostazioni. Sono state ripristinate le impostazioni di rete precedenti.</value></data>
-  <data name="relay_apply_restart_description" xml:space="preserve"><value>L’applicazione riavvia la connessione di rete di VniDrop. Interrompa prima i trasferimenti e le condivisioni attivi. Potrebbe essere necessario condividere di nuovo gli inviti esistenti.</value></data>
+  <data name="relay_add_url" xml:space="preserve"><value>Aggiungi server</value></data>
+  <data name="relay_apply" xml:space="preserve"><value>Applica</value></data>
+  <data name="relay_apply_active_transfers" xml:space="preserve"><value>Interrompa tutti i trasferimenti prima di modificare le impostazioni di rete.</value></data>
+  <data name="relay_apply_failed" xml:space="preserve"><value>Impossibile applicare queste impostazioni. Sono state ripristinate quelle precedenti.</value></data>
+  <data name="relay_apply_restart_description" xml:space="preserve"><value>L’applicazione riavvia la connessione di VniDrop. Interrompa prima tutti i trasferimenti. Potrebbe dover condividere di nuovo gli inviti.</value></data>
   <data name="relay_applying" xml:space="preserve"><value>Applicazione…</value></data>
-  <data name="relay_custom_urls_help" xml:space="preserve"><value>Inserisca un URL relay HTTPS per riga. Le credenziali negli URL non sono supportate. Il certificato TLS deve essere emesso da un’autorità di certificazione pubblicamente attendibile.</value></data>
-  <data name="relay_custom_urls_label" xml:space="preserve"><value>URL relay</value></data>
+  <data name="relay_custom_urls_help" xml:space="preserve"><value>Inserisca un indirizzo HTTPS per riga, senza nome utente né password. Ogni server deve avere un certificato emesso da un’autorità attendibile.</value></data>
+  <data name="relay_custom_urls_label" xml:space="preserve"><value>Server relay</value></data>
   <data name="relay_mode_automatic" xml:space="preserve"><value>Automatica (consigliata)</value></data>
-  <data name="relay_mode_automatic_description" xml:space="preserve"><value>Usa l’infrastruttura relay pubblica predefinita di VniDrop quando non è disponibile una connessione diretta.</value></data>
-  <data name="relay_mode_custom" xml:space="preserve"><value>Personalizzata rigorosa</value></data>
-  <data name="relay_mode_custom_description" xml:space="preserve"><value>Usa solo i relay personalizzati configurati o connessioni dirette. Segnala un errore se non è possibile stabilire alcun relay personalizzato.</value></data>
-  <data name="relay_mode_custom_direct_fallback" xml:space="preserve"><value>Personalizzata con ripiego diretto</value></data>
-  <data name="relay_mode_custom_direct_fallback_description" xml:space="preserve"><value>Preferisce i relay personalizzati configurati. Se non sono disponibili, continua solo con connessioni dirette. Non usa mai relay pubblici.</value></data>
-  <data name="relay_mode_local_only" xml:space="preserve"><value>Solo rete locale</value></data>
-  <data name="relay_mode_local_only_description" xml:space="preserve"><value>Disattiva tutti i relay e consente solo connessioni dirette, soprattutto per dispositivi sulla stessa rete.</value></data>
-  <data name="relay_policy_title" xml:space="preserve"><value>Criterio di relay</value></data>
-  <data name="relay_privacy_description" xml:space="preserve"><value>I relay inoltrano traffico cifrato e non possono leggere i suoi file, ma il loro operatore può osservare i metadati di connessione.</value></data>
-  <data name="relay_remove_url" xml:space="preserve"><value>Rimuovi server relay</value></data>
-  <data name="relay_restore_failed" xml:space="preserve"><value>Impossibile ripristinare le impostazioni di rete precedenti. Riavvii VniDrop e verifichi la configurazione dei relay.</value></data>
-  <data name="relay_settings_applied" xml:space="preserve"><value>Impostazioni di rete applicate.</value></data>
-  <data name="relay_strict_warning" xml:space="preserve"><value>La modalità personalizzata rigorosa si avvia solo se almeno un relay configurato è raggiungibile. In questa modalità VniDrop non usa mai relay o rilevamento pubblici.</value></data>
-  <data name="relay_validation_duplicate_url" xml:space="preserve"><value>L’URL relay alla riga {line} duplica una voce precedente.</value></data>
-  <data name="relay_validation_https_required" xml:space="preserve"><value>L’URL relay alla riga {line} deve iniziare con https://.</value></data>
-  <data name="relay_validation_invalid_url" xml:space="preserve"><value>L’URL relay alla riga {line} non è valido.</value></data>
-  <data name="relay_validation_missing_url" xml:space="preserve"><value>Aggiunga almeno un URL relay.</value></data>
-  <data name="relay_validation_too_many_urls" xml:space="preserve"><value>Può configurare fino a {maximum} server relay.</value></data>
+  <data name="relay_mode_automatic_description" xml:space="preserve"><value>Quando i dispositivi non riescono a connettersi direttamente, i server relay pubblici di VniDrop inoltrano la connessione crittografata.</value></data>
+  <data name="relay_mode_custom" xml:space="preserve"><value>Solo i suoi server</value></data>
+  <data name="relay_mode_custom_description" xml:space="preserve"><value>Usa solo i server relay che aggiunge o la connessione diretta. Se nessuno dei suoi server è raggiungibile, VniDrop non si connette.</value></data>
+  <data name="relay_mode_custom_direct_fallback" xml:space="preserve"><value>Prima i suoi server</value></data>
+  <data name="relay_mode_custom_direct_fallback_description" xml:space="preserve"><value>Usa i server relay che aggiunge. Se non sono raggiungibili, si connette direttamente. I relay pubblici non vengono mai usati.</value></data>
+  <data name="relay_mode_local_only" xml:space="preserve"><value>Solo stessa rete</value></data>
+  <data name="relay_mode_local_only_description" xml:space="preserve"><value>Si connette solo direttamente, senza server relay. Funziona meglio quando entrambi i dispositivi sono sulla stessa rete.</value></data>
+  <data name="relay_policy_title" xml:space="preserve"><value>Connessione</value></data>
+  <data name="relay_privacy_description" xml:space="preserve"><value>I server relay inoltrano dati crittografati e non possono leggere i file, ma chi li gestisce può vedere quando e da dove avvengono le connessioni.</value></data>
+  <data name="relay_remove_url" xml:space="preserve"><value>Rimuovi server</value></data>
+  <data name="relay_restore_failed" xml:space="preserve"><value>Impossibile ripristinare le impostazioni di rete precedenti. Chiuda VniDrop, lo riapra e controlli le impostazioni di rete.</value></data>
+  <data name="relay_settings_applied" xml:space="preserve"><value>Impostazioni di rete aggiornate.</value></data>
+  <data name="relay_strict_warning" xml:space="preserve"><value>Con questa opzione VniDrop si connette solo se almeno uno dei suoi server è raggiungibile. Non usa mai server relay pubblici.</value></data>
+  <data name="relay_validation_duplicate_url" xml:space="preserve"><value>L’indirizzo alla riga {line} è già presente.</value></data>
+  <data name="relay_validation_https_required" xml:space="preserve"><value>L’indirizzo alla riga {line} deve iniziare con https://.</value></data>
+  <data name="relay_validation_invalid_url" xml:space="preserve"><value>L’indirizzo alla riga {line} non è valido.</value></data>
+  <data name="relay_validation_missing_url" xml:space="preserve"><value>Aggiunga almeno un server.</value></data>
+  <data name="relay_validation_too_many_urls" xml:space="preserve"><value>Può aggiungere fino a {maximum} server.</value></data>
   <data name="saved_devices_accept_pairing_action" xml:space="preserve"><value>Accetta</value></data>
   <data name="saved_devices_approval_note" xml:space="preserve"><value>Ogni trasferimento diretto richiede comunque l’approvazione sul dispositivo ricevente.</value></data>
   <data name="saved_devices_attention_title" xml:space="preserve"><value>Richiede attenzione</value></data>
-  <data name="saved_devices_authenticated_name" xml:space="preserve"><value>Nome remoto: {name}</value></data>
+  <data name="saved_devices_authenticated_name" xml:space="preserve"><value>Nome su quel dispositivo: {name}</value></data>
   <data name="saved_devices_block_action" xml:space="preserve"><value>Blocca</value></data>
-  <data name="saved_devices_block_confirm_body" xml:space="preserve"><value>Bloccare {device} e rifiutare i futuri trasferimenti da dispositivi salvati?</value></data>
-  <data name="saved_devices_block_confirm_title" xml:space="preserve"><value>Bloccare il dispositivo?</value></data>
+  <data name="saved_devices_block_confirm_body" xml:space="preserve"><value>{device} non potrà più inviarle file direttamente.</value></data>
+  <data name="saved_devices_block_confirm_title" xml:space="preserve"><value>Bloccare questo dispositivo?</value></data>
   <data name="saved_devices_blocked" xml:space="preserve"><value>Dispositivo bloccato</value></data>
   <data name="saved_devices_decline_action" xml:space="preserve"><value>Rifiuta</value></data>
-  <data name="saved_devices_eligibility_title" xml:space="preserve"><value>Pronto da ricordare</value></data>
-  <data name="saved_devices_empty" xml:space="preserve"><value>Completa un trasferimento, quindi scegli di ricordare l’altro dispositivo.</value></data>
+  <data name="saved_devices_eligibility_title" xml:space="preserve"><value>Può essere ricordato</value></data>
+  <data name="saved_devices_empty" xml:space="preserve"><value>Dopo un trasferimento, può scegliere di ricordare l’altro dispositivo.</value></data>
   <data name="saved_devices_empty_approval_note" xml:space="preserve"><value>I dispositivi salvati chiedono comunque prima di ogni trasferimento.</value></data>
   <data name="saved_devices_empty_title" xml:space="preserve"><value>Nessun dispositivo salvato</value></data>
   <data name="saved_devices_endpoint" xml:space="preserve"><value>ID dispositivo: {deviceId}</value></data>
   <data name="saved_devices_forget_action" xml:space="preserve"><value>Dimentica</value></data>
-  <data name="saved_devices_forget_confirm_body" xml:space="preserve"><value>Dimenticare {device}? Entrambi dovrete approvare nuovamente il salvataggio prima di un altro trasferimento diretto.</value></data>
-  <data name="saved_devices_forget_confirm_title" xml:space="preserve"><value>Dimenticare il dispositivo?</value></data>
-  <data name="saved_devices_forgotten" xml:space="preserve"><value>Dispositivo salvato dimenticato</value></data>
+  <data name="saved_devices_forget_confirm_body" xml:space="preserve"><value>Per inviare di nuovo direttamente, dovrete entrambi approvare il salvataggio reciproco.</value></data>
+  <data name="saved_devices_forget_confirm_title" xml:space="preserve"><value>Dimenticare questo dispositivo?</value></data>
+  <data name="saved_devices_forgotten" xml:space="preserve"><value>Dispositivo dimenticato.</value></data>
   <data name="saved_devices_interrupted_count_few" xml:space="preserve"><value>{count} interrotti</value></data>
   <data name="saved_devices_interrupted_count_many" xml:space="preserve"><value>{count} interrotti</value></data>
   <data name="saved_devices_interrupted_count_one" xml:space="preserve"><value>{count} interrotto</value></data>
   <data name="saved_devices_interrupted_count_other" xml:space="preserve"><value>{count} interrotti</value></data>
-  <data name="saved_devices_label_action" xml:space="preserve"><value>Etichetta</value></data>
-  <data name="saved_devices_label_clear" xml:space="preserve"><value>Cancella etichetta</value></data>
-  <data name="saved_devices_label_placeholder" xml:space="preserve"><value>Etichetta</value></data>
+  <data name="saved_devices_label_action" xml:space="preserve"><value>Rinomina</value></data>
+  <data name="saved_devices_label_clear" xml:space="preserve"><value>Usa nome originale</value></data>
+  <data name="saved_devices_label_placeholder" xml:space="preserve"><value>Nome</value></data>
   <data name="saved_devices_label_save" xml:space="preserve"><value>Salva</value></data>
-  <data name="saved_devices_label_title" xml:space="preserve"><value>Etichetta del dispositivo</value></data>
-  <data name="saved_devices_labeled" xml:space="preserve"><value>Etichetta aggiornata</value></data>
+  <data name="saved_devices_label_title" xml:space="preserve"><value>Nome del dispositivo</value></data>
+  <data name="saved_devices_labeled" xml:space="preserve"><value>Nome aggiornato.</value></data>
   <data name="saved_devices_list_title" xml:space="preserve"><value>Dispositivi salvati</value></data>
   <data name="saved_devices_load_failed" xml:space="preserve"><value>Impossibile caricare i dispositivi salvati.</value></data>
   <data name="saved_devices_loading" xml:space="preserve"><value>Caricamento dei dispositivi salvati…</value></data>
   <data name="saved_devices_more_actions" xml:space="preserve"><value>Altre azioni per {device}</value></data>
-  <data name="saved_devices_no_pending" xml:space="preserve"><value>Nessuna richiesta di associazione richiede attenzione.</value></data>
+  <data name="saved_devices_no_pending" xml:space="preserve"><value>Nessuna richiesta di associazione.</value></data>
   <data name="saved_devices_pending_incoming" xml:space="preserve"><value>Vuole ricordare questo dispositivo</value></data>
   <data name="saved_devices_pending_outgoing" xml:space="preserve"><value>In attesa dell’altro dispositivo</value></data>
-  <data name="saved_devices_pending_title" xml:space="preserve"><value>Associazione in sospeso</value></data>
+  <data name="saved_devices_pending_title" xml:space="preserve"><value>In attesa di associazione</value></data>
   <data name="saved_devices_ready_after" xml:space="preserve"><value>dopo «{transferName}»</value></data>
   <data name="saved_devices_remember_action" xml:space="preserve"><value>Ricorda</value></data>
   <data name="saved_devices_section_saved" xml:space="preserve"><value>Salvati</value></data>
   <data name="saved_devices_send_action" xml:space="preserve"><value>Invia file</value></data>
-  <data name="saved_devices_send_started" xml:space="preserve"><value>Proposta di trasferimento inviata</value></data>
+  <data name="saved_devices_send_started" xml:space="preserve"><value>Offerta inviata.</value></data>
   <data name="saved_devices_transfer_cancel" xml:space="preserve"><value>Annulla</value></data>
   <data name="saved_devices_transfer_delete" xml:space="preserve"><value>Elimina</value></data>
   <data name="saved_devices_transfer_direction_incoming" xml:space="preserve"><value>Da {device}</value></data>
@@ -334,29 +334,29 @@
   <data name="saved_devices_unknown" xml:space="preserve"><value>Dispositivo sconosciuto</value></data>
   <data name="saved_devices_unnamed" xml:space="preserve"><value>Dispositivo salvato</value></data>
   <data name="saved_devices_waiting_approval_count" xml:space="preserve"><value>{count} in attesa di approvazione</value></data>
-  <data name="send_access_anyone" xml:space="preserve"><value>Chiunque abbia questo trasferimento</value></data>
-  <data name="send_access_anyone_description" xml:space="preserve"><value>Nessuna approvazione richiesta. Da usare solo per elementi che non ha problemi a condividere.</value></data>
-  <data name="send_access_anyone_warning" xml:space="preserve"><value>Chiunque abbia l’invito può scaricare finché non interrompe la condivisione. Non lo usi per elementi privati o sensibili.</value></data>
-  <data name="send_access_approval" xml:space="preserve"><value>Chiedi prima di ogni download</value></data>
-  <data name="send_access_approval_description" xml:space="preserve"><value>Approva o rifiuta ogni nuovo destinatario.</value></data>
-  <data name="send_access_title" xml:space="preserve"><value>Chi può riceverlo?</value></data>
-  <data name="send_choose_file_body" xml:space="preserve"><value>Selezioni file o una cartella da questo dispositivo. Potrà rivedere la selezione prima di creare il trasferimento.</value></data>
-  <data name="send_choose_file_title" xml:space="preserve"><value>Scelga cosa condividere</value></data>
+  <data name="send_access_anyone" xml:space="preserve"><value>Chiunque abbia l’invito</value></data>
+  <data name="send_access_anyone_description" xml:space="preserve"><value>Nessuna approvazione necessaria. La usi solo per file che è disposto a condividere ampiamente.</value></data>
+  <data name="send_access_anyone_warning" xml:space="preserve"><value>Chiunque abbia l’invito può ricevere questi file finché non interrompe la condivisione. Non la usi per file privati.</value></data>
+  <data name="send_access_approval" xml:space="preserve"><value>Chiedi prima a me</value></data>
+  <data name="send_access_approval_description" xml:space="preserve"><value>Approva ogni dispositivo prima che riceva.</value></data>
+  <data name="send_access_title" xml:space="preserve"><value>Chi può ricevere</value></data>
+  <data name="send_choose_file_body" xml:space="preserve"><value>Scelga file o una cartella. Li verificherà prima di condividere qualsiasi cosa.</value></data>
+  <data name="send_choose_file_title" xml:space="preserve"><value>Scegli cosa inviare</value></data>
   <data name="send_default_transfer_name" xml:space="preserve"><value>{count} file</value></data>
-  <data name="send_empty_body" xml:space="preserve"><value>Crei un trasferimento, decida chi può riceverlo, poi inviti queste persone con un codice QR o un file di invito.</value></data>
-  <data name="send_empty_title" xml:space="preserve"><value>Ancora nulla di condiviso</value></data>
-  <data name="send_file_size_unknown" xml:space="preserve"><value>Dimensione non disponibile</value></data>
+  <data name="send_empty_body" xml:space="preserve"><value>Scelga i file da inviare, decida chi può riceverli, poi condivida il codice QR o l’invito.</value></data>
+  <data name="send_empty_title" xml:space="preserve"><value>Nessun invio</value></data>
+  <data name="send_file_size_unknown" xml:space="preserve"><value>Dimensione sconosciuta</value></data>
   <data name="send_folder_label" xml:space="preserve"><value>Cartella</value></data>
   <data name="send_more_count" xml:space="preserve"><value>+ altri {count}</value></data>
   <data name="send_more_options" xml:space="preserve"><value>Altre opzioni di invio</value></data>
-  <data name="send_new_transfer_description" xml:space="preserve"><value>Crea un nuovo trasferimento</value></data>
+  <data name="send_new_transfer_description" xml:space="preserve"><value>Scelga i file da inviare</value></data>
   <data name="send_new_transfer_title" xml:space="preserve"><value>Nuovo trasferimento</value></data>
-  <data name="send_review_title" xml:space="preserve"><value>Rivedi trasferimento</value></data>
+  <data name="send_review_title" xml:space="preserve"><value>Verifica</value></data>
   <data name="send_selected_files_count" xml:space="preserve"><value>{count} file selezionati</value></data>
   <data name="send_stop_sharing" xml:space="preserve"><value>Interrompi condivisione</value></data>
-  <data name="send_stop_sharing_description" xml:space="preserve"><value>Questo interrompe il trasferimento e blocca chiunque lo stia scaricando. Rimane nella sua cronologia come Interrotto.</value></data>
+  <data name="send_stop_sharing_description" xml:space="preserve"><value>Chi lo sta ancora ricevendo verrà interrotto. Resta nell’elenco come Interrotto.</value></data>
   <data name="send_stop_sharing_title" xml:space="preserve"><value>Interrompere la condivisione?</value></data>
-  <data name="send_subtitle" xml:space="preserve"><value>Trasferimenti che sta condividendo da questo dispositivo.</value></data>
+  <data name="send_subtitle" xml:space="preserve"><value>File che condivide da questo dispositivo.</value></data>
   <data name="send_title" xml:space="preserve"><value>Invia</value></data>
   <data name="send_transfer_created" xml:space="preserve"><value>Trasferimento creato.</value></data>
   <data name="send_transfer_details_title" xml:space="preserve"><value>Dettagli del trasferimento</value></data>
@@ -366,7 +366,7 @@
   <data name="settings_display_name_description" xml:space="preserve"><value>Mostrato ai dispositivi a cui invii</value></data>
   <data name="settings_group_appearance_alerts" xml:space="preserve"><value>Aspetto e avvisi</value></data>
   <data name="settings_network_title" xml:space="preserve"><value>Rete</value></data>
-  <data name="settings_subtitle" xml:space="preserve"><value>Il suo nome, dove vengono salvati i trasferimenti, l’aspetto e le notifiche.</value></data>
+  <data name="settings_subtitle" xml:space="preserve"><value>Il suo nome, dove vengono salvati i file, l’aspetto e le notifiche.</value></data>
   <data name="settings_title" xml:space="preserve"><value>Impostazioni</value></data>
   <data name="snackbar_dismiss" xml:space="preserve"><value>Ignora</value></data>
   <data name="startup_failed_title" xml:space="preserve"><value>Impossibile avviare VniDrop</value></data>
@@ -378,9 +378,9 @@
   <data name="status_completed" xml:space="preserve"><value>Completato</value></data>
   <data name="status_connecting" xml:space="preserve"><value>Connessione</value></data>
   <data name="status_declined" xml:space="preserve"><value>Rifiutato</value></data>
-  <data name="status_failed" xml:space="preserve"><value>Non riuscito</value></data>
+  <data name="status_failed" xml:space="preserve"><value>Non completato</value></data>
   <data name="status_interrupted" xml:space="preserve"><value>Interrotto</value></data>
-  <data name="status_offering" xml:space="preserve"><value>Proposta</value></data>
+  <data name="status_offering" xml:space="preserve"><value>In attesa di risposta</value></data>
   <data name="status_pending" xml:space="preserve"><value>In attesa</value></data>
   <data name="status_preparing" xml:space="preserve"><value>Preparazione</value></data>
   <data name="status_received" xml:space="preserve"><value>Ricevuto</value></data>
@@ -397,12 +397,12 @@
   <data name="storage_clear_transfer_cache_description" xml:space="preserve"><value>Rimuove il contenuto dei trasferimenti memorizzato nella cache che non è usato da una ricezione in corso o da una condivisione attiva. I file ricevuti e la cronologia non vengono eliminati.</value></data>
   <data name="storage_clearing_transfer_cache" xml:space="preserve"><value>Svuotamento cache…</value></data>
   <data name="storage_delete_transfers" xml:space="preserve"><value>Elimina tutti i trasferimenti</value></data>
-  <data name="storage_delete_transfers_caption" xml:space="preserve"><value>Cancella la cronologia di invii e ricezioni e i contenuti di condivisione memorizzati dall’app. I file ricevuti sul disco vengono mantenuti.</value></data>
-  <data name="storage_delete_transfers_description" xml:space="preserve"><value>Elimina dalla cronologia tutti i trasferimenti inviati e ricevuti e libera immediatamente la cache inutilizzata. I trasferimenti in corso e i file ricevuti non vengono eliminati. Questa azione non può essere annullata.</value></data>
+  <data name="storage_delete_transfers_caption" xml:space="preserve"><value>Cancella l’elenco dei trasferimenti e le copie che VniDrop conserva per la condivisione. I file ricevuti vengono mantenuti.</value></data>
+  <data name="storage_delete_transfers_description" xml:space="preserve"><value>L’elenco dei trasferimenti inviati e ricevuti viene cancellato e lo spazio usato per la condivisione viene liberato. I trasferimenti in corso e i file ricevuti non vengono toccati. L’operazione non può essere annullata.</value></data>
   <data name="storage_deleting" xml:space="preserve"><value>Eliminazione…</value></data>
-  <data name="storage_footer" xml:space="preserve"><value>I dati di trasferimento includono la cronologia e il contenuto nella cache per le condivisioni attive. La cache non necessaria viene recuperata automaticamente dopo la rimozione dei record, operazione che può richiedere un po’ di tempo. I file ricevuti vengono monitorati per questo riepilogo, ma non sono mai eliminati qui.</value></data>
+  <data name="storage_footer" xml:space="preserve"><value>I dati di trasferimento comprendono l’elenco dei trasferimenti e le copie conservate per le condivisioni attive. Lo spazio viene liberato automaticamente dopo la rimozione dei trasferimenti, il che può richiedere un momento. I file ricevuti sono conteggiati qui ma mai eliminati.</value></data>
   <data name="storage_free_up_space" xml:space="preserve"><value>Libera spazio</value></data>
-  <data name="storage_free_up_space_caption" xml:space="preserve"><value>Rimuove i file temporanei e i residui dei trasferimenti precedenti. I tuoi trasferimenti e i file ricevuti vengono mantenuti.</value></data>
+  <data name="storage_free_up_space_caption" xml:space="preserve"><value>Rimuove i file temporanei rimasti dai trasferimenti precedenti. I trasferimenti e i file ricevuti vengono mantenuti.</value></data>
   <data name="storage_received_files" xml:space="preserve"><value>File ricevuti</value></data>
   <data name="storage_received_files_description" xml:space="preserve"><value>Conservati quando cancelli la cronologia</value></data>
   <data name="storage_refresh" xml:space="preserve"><value>Aggiorna</value></data>
@@ -420,22 +420,22 @@
   <data name="storage_usage_header" xml:space="preserve"><value>Su questo dispositivo</value></data>
   <data name="targeted_offer_body" xml:space="preserve"><value>{device} vuole inviarle “{transferName}”.</value></data>
   <data name="targeted_offer_title" xml:space="preserve"><value>Trasferimento in arrivo</value></data>
-  <data name="transfer_activity_description" xml:space="preserve"><value>Veda gli aggiornamenti importanti di questo trasferimento</value></data>
+  <data name="transfer_activity_description" xml:space="preserve"><value>Aggiornamenti importanti per questo trasferimento</value></data>
   <data name="transfer_activity_title" xml:space="preserve"><value>Attività</value></data>
-  <data name="transfer_delete_description" xml:space="preserve"><value>{transferName} non verrà più condiviso e la sua cronologia di trasferimento verrà rimossa da questo dispositivo.</value></data>
+  <data name="transfer_delete_description" xml:space="preserve"><value>{transferName} non viene più condiviso e viene rimosso dall’elenco di questo dispositivo.</value></data>
   <data name="transfer_delete_title" xml:space="preserve"><value>Eliminare il trasferimento?</value></data>
   <data name="transfer_deleted" xml:space="preserve"><value>Trasferimento eliminato.</value></data>
   <data name="transfer_deleting" xml:space="preserve"><value>Eliminazione…</value></data>
   <data name="transfer_details_title" xml:space="preserve"><value>Dettagli del trasferimento</value></data>
-  <data name="transfer_event_approved" xml:space="preserve"><value>Accesso del destinatario approvato</value></data>
-  <data name="transfer_event_completed" xml:space="preserve"><value>Un destinatario ha completato il trasferimento</value></data>
+  <data name="transfer_event_approved" xml:space="preserve"><value>Un dispositivo è stato approvato</value></data>
+  <data name="transfer_event_completed" xml:space="preserve"><value>Un dispositivo l’ha ricevuto</value></data>
   <data name="transfer_event_connecting" xml:space="preserve"><value>Connessione al mittente</value></data>
-  <data name="transfer_event_downloading" xml:space="preserve"><value>Download</value></data>
-  <data name="transfer_event_failed" xml:space="preserve"><value>Il trasferimento ha riscontrato un problema</value></data>
-  <data name="transfer_event_preparing" xml:space="preserve"><value>Preparazione del trasferimento</value></data>
+  <data name="transfer_event_downloading" xml:space="preserve"><value>Ricezione</value></data>
+  <data name="transfer_event_failed" xml:space="preserve"><value>Si è verificato un problema con questo trasferimento</value></data>
+  <data name="transfer_event_preparing" xml:space="preserve"><value>Preparazione dei file</value></data>
   <data name="transfer_event_ready" xml:space="preserve"><value>Pronto per la condivisione</value></data>
-  <data name="transfer_event_refused" xml:space="preserve"><value>Accesso del destinatario rifiutato</value></data>
-  <data name="transfer_event_requested" xml:space="preserve"><value>Un destinatario ha richiesto l’accesso</value></data>
+  <data name="transfer_event_refused" xml:space="preserve"><value>Un dispositivo è stato rifiutato</value></data>
+  <data name="transfer_event_requested" xml:space="preserve"><value>Un dispositivo ha chiesto di ricevere</value></data>
   <data name="transfer_event_saving" xml:space="preserve"><value>Salvataggio</value></data>
   <data name="transfer_event_stopped" xml:space="preserve"><value>Condivisione interrotta</value></data>
   <data name="transfer_event_updated" xml:space="preserve"><value>Trasferimento aggiornato</value></data>
@@ -447,28 +447,28 @@
   <data name="transfer_interrupted_title" xml:space="preserve"><value>Connessione persa</value></data>
   <data name="transfer_invitation_saved" xml:space="preserve"><value>Invito salvato.</value></data>
   <data name="transfer_nearby_device" xml:space="preserve"><value>Dispositivo nelle vicinanze</value></data>
-  <data name="transfer_no_activity" xml:space="preserve"><value>Non c’è ancora alcuna attività da mostrare.</value></data>
-  <data name="transfer_no_receivers" xml:space="preserve"><value>Nessuno ha ancora richiesto questo trasferimento.</value></data>
+  <data name="transfer_no_activity" xml:space="preserve"><value>Nessuna attività per ora.</value></data>
+  <data name="transfer_no_receivers" xml:space="preserve"><value>Nessuno ha ancora chiesto di riceverlo.</value></data>
   <data name="transfer_qr_accessibility" xml:space="preserve"><value>Codice QR di questo trasferimento</value></data>
-  <data name="transfer_qr_unavailable" xml:space="preserve"><value>Il codice QR non è disponibile per questo invito. Utilizzi invece Condividi o Scarica.</value></data>
+  <data name="transfer_qr_unavailable" xml:space="preserve"><value>Non c’è un codice QR per questo invito. Usi invece Condividi o Salva invito.</value></data>
   <data name="transfer_rate_per_second" xml:space="preserve"><value>{size}/s</value></data>
-  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Approvato: in attesa del completamento</value></data>
-  <data name="transfer_receiver_completed" xml:space="preserve"><value>Ricevuto correttamente</value></data>
+  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Approvato, ricezione…</value></data>
+  <data name="transfer_receiver_completed" xml:space="preserve"><value>Ricevuto</value></data>
   <data name="transfer_receiver_expired" xml:space="preserve"><value>Richiesta scaduta</value></data>
-  <data name="transfer_receiver_failed" xml:space="preserve"><value>Consegna non riuscita</value></data>
-  <data name="transfer_receiver_refused" xml:space="preserve"><value>Richiesta rifiutata</value></data>
+  <data name="transfer_receiver_failed" xml:space="preserve"><value>Ricezione non riuscita</value></data>
+  <data name="transfer_receiver_refused" xml:space="preserve"><value>Rifiutato</value></data>
   <data name="transfer_receiver_requested" xml:space="preserve"><value>In attesa della sua approvazione</value></data>
-  <data name="transfer_receiver_unknown" xml:space="preserve"><value>Stato non disponibile</value></data>
+  <data name="transfer_receiver_unknown" xml:space="preserve"><value>Stato sconosciuto</value></data>
   <data name="transfer_receivers_completed_count" xml:space="preserve"><value>{count} completati</value></data>
   <data name="transfer_receivers_count_few" xml:space="preserve"><value>{count} destinatari</value></data>
   <data name="transfer_receivers_count_many" xml:space="preserve"><value>{count} destinatari</value></data>
   <data name="transfer_receivers_count_one" xml:space="preserve"><value>{count} destinatario</value></data>
   <data name="transfer_receivers_count_other" xml:space="preserve"><value>{count} destinatari</value></data>
-  <data name="transfer_receivers_description" xml:space="preserve"><value>Richieste, approvazioni e consegne completate</value></data>
+  <data name="transfer_receivers_description" xml:space="preserve"><value>Richieste, approvazioni e trasferimenti completati</value></data>
   <data name="transfer_receivers_pending" xml:space="preserve"><value>{count} in attesa</value></data>
   <data name="transfer_receivers_title" xml:space="preserve"><value>Destinatari</value></data>
-  <data name="transfer_scan_qr" xml:space="preserve"><value>Scansioni con VniDrop per ricevere questo trasferimento</value></data>
-  <data name="transfer_share_description" xml:space="preserve"><value>Codice QR, file di invito e opzioni nelle vicinanze</value></data>
+  <data name="transfer_scan_qr" xml:space="preserve"><value>Scansioni con VniDrop per ricevere</value></data>
+  <data name="transfer_share_description" xml:space="preserve"><value>Codice QR, file di invito e altri modi di condividere</value></data>
   <data name="transfer_share_title" xml:space="preserve"><value>Condividi</value></data>
   <data name="transfer_stopped_at" xml:space="preserve"><value>Interrotto al {percent}%</value></data>
   <data name="transfer_time_remaining" xml:space="preserve"><value>{time} rimanenti</value></data>
@@ -480,11 +480,11 @@
   <data name="transfers_active_sentence_many" xml:space="preserve"><value>Sono attivi {count} trasferimenti.</value></data>
   <data name="transfers_active_sentence_one" xml:space="preserve"><value>È attivo {count} trasferimento.</value></data>
   <data name="transfers_active_sentence_other" xml:space="preserve"><value>Sono attivi {count} trasferimenti.</value></data>
-  <data name="transfers_empty_title" xml:space="preserve"><value>Ancora nessun trasferimento</value></data>
+  <data name="transfers_empty_title" xml:space="preserve"><value>Nessun trasferimento</value></data>
   <data name="transfers_section_earlier" xml:space="preserve"><value>Precedenti</value></data>
   <data name="tray_quit" xml:space="preserve"><value>Esci da VniDrop</value></data>
   <data name="value_unavailable" xml:space="preserve"><value>Non disponibile</value></data>
-  <data name="version_title" xml:space="preserve"><value>Versione dell’app</value></data>
+  <data name="version_title" xml:space="preserve"><value>Versione</value></data>
   <data name="windows_blocked_devices" xml:space="preserve"><value>Dispositivi bloccati</value></data>
   <data name="windows_bug_report_description" xml:space="preserve"><value>Descrivi il problema, quindi scegli una destinazione nel pannello Condividi di Windows. Il report include informazioni sul dispositivo e, facoltativamente, log con i dati sensibili oscurati.</value></data>
   <data name="windows_bug_report_include_logs_description" xml:space="preserve"><value>Aggiunge al report i log recenti del core. I valori sensibili vengono oscurati prima dell’apertura del pannello Condividi di Windows.</value></data>

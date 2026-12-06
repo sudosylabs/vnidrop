@@ -96,7 +96,7 @@ class AndroidReceiveFlowTest {
 		onNodeWithText(Res.string.receive_steps_title.value).assertExists()
 		// The catalog stores the sign as `%%`; the page must show a single one.
 		onNodeWithText("50%").assertExists()
-		onAllNodesWithText(Res.string.progress_downloading.value).assertCountEquals(2)
+		onAllNodesWithText(Res.string.progress_downloading.value).assertCountEquals(3)
 		onNodeWithText(Res.string.button_hide.value).performClick()
 		onNodeWithText(Res.string.button_cancel_receive.value).performClick()
 

@@ -90,10 +90,10 @@ class SavedDevicesScreenTest {
 		}
 
 		onNodeWithText("Office laptop").assertIsDisplayed()
-		onAllNodesWithText("Remote name: Amira's PC").assertCountEquals(0)
+		onAllNodesWithText("Name on that device: Amira's PC").assertCountEquals(0)
 		onAllNodesWithText("Pixel 9", useUnmergedTree = true).assertCountEquals(2)
 		onNodeWithTag("saved-device-saved-peer-long-identifier").performClick()
-		onNodeWithText("Remote name: Amira's PC").assertIsDisplayed()
+		onNodeWithText("Name on that device: Amira's PC").assertIsDisplayed()
 		onNodeWithText("Device ID: saved-peer-long-…").assertIsDisplayed()
 	}
 

@@ -21,7 +21,7 @@ import { renderAndroid, type ParsedAndroid } from "../lib/android-xml";
 import { fromCanonical, type Flavor } from "../lib/placeholders";
 import { renderSwiftAccessors } from "../lib/swift-accessors";
 import { renderXcstrings, type XcCatalog, type XcEntry } from "../lib/xcstrings";
-import { targetsOf, type StringEntry, type StringsFile } from "../types";
+import { targetsOf, translationFor, type StringEntry, type StringsFile } from "../types";
 import { renderWindowsResources } from "../lib/windows-resources";
 import { renderLinuxResources } from "../lib/linux-resources";
 import {
@@ -38,7 +38,7 @@ function render(entry: StringEntry, text: string, flavor: Flavor): string {
 
 // ---- Apple ------------------------------------------------------------------
 
-function buildXcstrings(doc: StringsFile): XcCatalog {
+export function buildXcstrings(doc: StringsFile): XcCatalog {
   const strings: Record<string, XcEntry> = {};
 
   for (const [key, entry] of Object.entries(doc.strings)) {
@@ -58,7 +58,7 @@ function buildXcstrings(doc: StringsFile): XcCatalog {
         }
         localizations[lang] = { variations: { plural } };
       } else {
-        const value = entry.translations?.[lang];
+        const value = translationFor(entry, "apple", lang);
         if (value === undefined) continue;
         localizations[lang] = { stringUnit: { state, value: render(entry, value, "apple") } };
       }

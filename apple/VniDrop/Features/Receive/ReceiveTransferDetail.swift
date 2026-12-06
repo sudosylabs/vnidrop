@@ -162,13 +162,14 @@ private struct ReceiveTransferPage: View {
 	private var progressCard: some View {
 		let fraction = progress?.progress
 		VStack(alignment: .leading, spacing: 10) {
-			HStack(alignment: .firstTextBaseline) {
-				Text(fraction.map { L10n.Format.percent(percent: Int(($0 * 100).rounded(.down))) } ?? " ")
-					.font(.system(size: 34, weight: .bold).monospacedDigit())
-					.contentTransition(.numericText())
-					.animation(.smooth, value: fraction)
-				Spacer()
-				if let fraction {
+			// Until bytes arrive the title above already says what is happening.
+			if let fraction {
+				HStack(alignment: .firstTextBaseline) {
+					Text(L10n.Format.percent(percent: Int((fraction * 100).rounded(.down))))
+						.font(.system(size: 34, weight: .bold).monospacedDigit())
+						.contentTransition(.numericText())
+						.animation(.smooth, value: fraction)
+					Spacer()
 					Text(L10n.Saved.devicesTransferProgress(
 						verified: formatBytes(UInt64(Double(transfer.totalSize) * fraction)),
 						total: formatBytes(transfer.totalSize)))

@@ -61,6 +61,7 @@ final class SendModel: ObservableObject {
 	private let repository: CoreGateway
 	private let fileSystemService: FileSystemService
 	private let filePreviewRepository: FilePreviewRepository
+	private let thumbnailMaker: ThumbnailMaking
 	private let messages: UiMessageController
 	private var cancellables = Set<AnyCancellable>()
 
@@ -81,11 +82,13 @@ final class SendModel: ObservableObject {
 		fileSystemService: FileSystemService,
 		preferences: AppPreferencesRepository,
 		filePreviewRepository: FilePreviewRepository,
-		messages: UiMessageController
+		messages: UiMessageController,
+		thumbnailMaker: ThumbnailMaking = QuickLookThumbnailMaker()
 	) {
 		self.repository = repository
 		self.fileSystemService = fileSystemService
 		self.filePreviewRepository = filePreviewRepository
+		self.thumbnailMaker = thumbnailMaker
 		self.messages = messages
 
 		repository.statePublisher.sink { [weak self] in self?.coreState = $0 }.store(in: &cancellables)
@@ -176,6 +179,7 @@ final class SendModel: ObservableObject {
 		state.selectedFiles = files
 		state.transferName = defaultTransferName(files)
 		discardPickedFiles(discarded)
+		loadThumbnails(for: files)
 	}
 
 	func onFilePickFailed(_ reason: String) {
@@ -192,6 +196,21 @@ final class SendModel: ObservableObject {
 		let wasDefault = state.transferName == defaultTransferName(state.selectedFiles)
 		state.selectedFiles += added
 		if wasDefault { state.transferName = defaultTransferName(state.selectedFiles) }
+		loadThumbnails(for: added)
+	}
+
+	/// Fills each picked file's preview in the background; the sheet shows the
+	/// glyph until it arrives, and a file removed meanwhile is simply skipped.
+	private func loadThumbnails(for files: [PickedShareFile]) {
+		for file in files where !file.isDirectory && file.thumbnailData == nil {
+			Task { [weak self, thumbnailMaker] in
+				let data = await file.withReadAccess { await thumbnailMaker.thumbnail(at: $0) }
+				guard let self, let data,
+					let index = self.state.selectedFiles.firstIndex(where: { $0.value == file.value })
+				else { return }
+				self.state.selectedFiles[index].thumbnailData = data
+			}
+		}
 	}
 
 	func removeSelectedFile(_ value: String) {

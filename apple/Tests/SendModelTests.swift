@@ -5,14 +5,31 @@ import XCTest
 @MainActor
 final class SendModelTests: XCTestCase {
 
-	private func makeModel(_ core: FakeCoreGateway) -> SendModel {
+	private func makeModel(
+		_ core: FakeCoreGateway, thumbnails: ThumbnailMaking = FakeThumbnailMaker(drawable: [])
+	) -> SendModel {
 		SendModel(
 			repository: core,
 			fileSystemService: FakeFileSystemService(),
 			preferences: Fixtures.preferences(),
 			filePreviewRepository: FilePreviewRepository(appDataDir: NSTemporaryDirectory() + UUID().uuidString),
-			messages: UiMessageController()
+			messages: UiMessageController(),
+			thumbnailMaker: thumbnails
 		)
+	}
+
+	func testPickedFilesGetTheirPreview() async {
+		let thumbnails = FakeThumbnailMaker(drawable: ["/tmp/photo.jpg"])
+		let model = makeModel(FakeCoreGateway(), thumbnails: thumbnails)
+		model.onFilesPicked([
+			PickedShareFile(value: "/tmp/photo.jpg", displayName: "photo.jpg"),
+			PickedShareFile(value: "/tmp/notes.bin", displayName: "notes.bin"),
+		])
+		model.addPickedFiles([PickedShareFile(value: "/tmp/album", displayName: "album", isDirectory: true)])
+		await waitUntil { thumbnails.requested.count == 2 }
+		await waitUntil { model.state.selectedFiles.first?.thumbnailData != nil }
+		XCTAssertEqual(model.state.selectedFiles.map(\.thumbnailData), [FakeThumbnailMaker.jpeg, nil, nil])
+		XCTAssertEqual(Set(thumbnails.requested), ["/tmp/photo.jpg", "/tmp/notes.bin"], "folders are not drawn")
 	}
 
 	func testStartNewTransferRequestsPickerOfThatKind() {

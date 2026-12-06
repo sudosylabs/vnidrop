@@ -8,6 +8,7 @@ struct CoreStorageUsageModel: Sendable {
 }
 
 struct ReceivedArtifactModel: Sendable {
+	let transferLocalId: String
 	let locator: String
 	let logicalSize: UInt64
 }

@@ -363,7 +363,7 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		await runCore {
 			try self.requireCore().listReceivedArtifacts().compactMap { artifact in
 				guard artifact.locatorKind == .filesystemPath else { return nil }
-				return ReceivedArtifactModel(locator: artifact.locator, logicalSize: artifact.logicalSize)
+				return ReceivedArtifactModel(transferLocalId: artifact.transferLocalId, locator: artifact.locator, logicalSize: artifact.logicalSize)
 			}
 		}
 	}

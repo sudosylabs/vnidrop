@@ -11,6 +11,7 @@ final class AppGraph: ObservableObject {
 	let messages = UiMessageController()
 	let preferencesRepository: AppPreferencesRepository
 	let filePreviewRepository: FilePreviewRepository
+	let receivedPreviewLoader: ReceivedPreviewLoader
 	let approvalCoordinator: ApprovalCoordinator
 	let transferNotificationCoordinator: TransferNotificationCoordinator
 	let backgroundActivity: BackgroundActivityController
@@ -26,6 +27,12 @@ final class AppGraph: ObservableObject {
 				receiveFolder: dependencies.fileSystemService.defaultReceiveFolder(),
 				themeMode: .system
 			)
+		)
+		self.receivedPreviewLoader = ReceivedPreviewLoader(
+			repository: coreRepository,
+			fileSystemService: dependencies.fileSystemService,
+			preferences: preferencesRepository,
+			previews: filePreviewRepository
 		)
 		self.approvalCoordinator = ApprovalCoordinator(
 			repository: coreRepository,

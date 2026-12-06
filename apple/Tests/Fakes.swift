@@ -107,7 +107,12 @@ final class FakeCoreGateway: CoreGateway {
 	func storageUsage() async -> Result<CoreStorageUsageModel, Error> {
 		.success(CoreStorageUsageModel(blobStoreBytes: 0, appDataBytes: 0))
 	}
-	func receivedArtifacts() async -> Result<[ReceivedArtifactModel], Error> { .success([]) }
+	var artifacts: [ReceivedArtifactModel] = []
+	private(set) var artifactQueries = 0
+	func receivedArtifacts() async -> Result<[ReceivedArtifactModel], Error> {
+		artifactQueries += 1
+		return .success(artifacts)
+	}
 	private(set) var receiverRequestQueries: [UInt64] = []
 	func receiverRequests(transferId: UInt64) async -> Result<[ReceiverRequestModel], Error> {
 		receiverRequestQueries.append(transferId)
@@ -409,5 +414,24 @@ func waitUntil(timeout: TimeInterval = 2, _ condition: @escaping () -> Bool) asy
 	let deadline = Date().addingTimeInterval(timeout)
 	while !condition() && Date() < deadline {
 		try? await Task.sleep(nanoseconds: 5_000_000)
+	}
+}
+
+/// Hands back a fixed JPEG for the paths it knows and records every request.
+final class FakeThumbnailMaker: ThumbnailMaking, @unchecked Sendable {
+	static let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10])
+	private let lock = NSLock()
+	private var drawable: Set<String>
+	private var _requested: [String] = []
+
+	init(drawable: Set<String>) { self.drawable = drawable }
+
+	var requested: [String] { lock.withLock { _requested } }
+
+	func thumbnail(at url: URL) async -> Data? {
+		lock.withLock {
+			_requested.append(url.path)
+			return drawable.contains(url.path) ? Self.jpeg : nil
+		}
 	}
 }

@@ -252,7 +252,7 @@ struct TransfersScreen: View {
 					receiveModel: receiveModel,
 					savedDevices: savedDevicesModel.state.savedDevices
 				),
-				thumbnail: transfer.direction == .send ? sendModel.state.transferThumbnails[transfer.transferId] : nil,
+				thumbnail: sendModel.state.transferThumbnails[transfer.transferId],
 				glyph: TransferGlyph(name: transfer.transferName, fileCount: transfer.fileCount),
 				opensDetails: windowClass == .phone
 			)

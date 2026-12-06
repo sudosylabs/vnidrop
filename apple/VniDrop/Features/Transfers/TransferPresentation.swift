@@ -77,7 +77,7 @@ enum TransferPresenter {
 			status = String(localized: progress?.labelKey ?? L10n.Progress.receiving)
 		case .done:
 			status = senderName(transfer, model: model, savedDevices: savedDevices)
-				.map { L10n.Transfer.receivedFrom(device: $0) } ?? statusLabel(.done)
+				.map { L10n.Transfer.receivedFrom(device: $0) } ?? String(localized: L10n.Status.received)
 		case .failed:
 			status = String(localized: L10n.Status.interrupted)
 		case .importing, .sharing, .cancelled, .stopped:

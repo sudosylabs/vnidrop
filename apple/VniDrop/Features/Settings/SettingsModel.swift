@@ -473,8 +473,8 @@ final class SettingsModel: ObservableObject {
 			state.isDeletingTransfers = false
 			switch result {
 			case .success:
+				// The emptied list and storage figures show the result; no toast.
 				loadStorageUsage()
-				messages.show(UiMessage(text: .resource(L10n.Storage.transfersDeleted), tone: .success))
 			case .failure(let error): messages.error(error)
 			}
 		}

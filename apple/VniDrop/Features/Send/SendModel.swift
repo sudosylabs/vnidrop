@@ -403,8 +403,8 @@ final class SendModel: ObservableObject {
 				_ = await repository.refresh()
 				state.selectedTransferId = share.transferId
 				state.isInviteOpen = true
+				// The invitation sheet confirms the share; a toast on top would repeat it.
 				refreshReceivers(share.transferId)
-				messages.show(UiMessage(text: .resource(L10n.Send.transferCreated), tone: .success))
 			case .failure(let error):
 				state.isSharing = false
 				messages.error(error)

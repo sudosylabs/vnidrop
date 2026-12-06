@@ -6,14 +6,16 @@ import XCTest
 final class SendModelTests: XCTestCase {
 
 	private func makeModel(
-		_ core: FakeCoreGateway, thumbnails: ThumbnailMaking = FakeThumbnailMaker(drawable: [])
+		_ core: FakeCoreGateway,
+		thumbnails: ThumbnailMaking = FakeThumbnailMaker(drawable: []),
+		messages: UiMessageController = UiMessageController()
 	) -> SendModel {
 		SendModel(
 			repository: core,
 			fileSystemService: FakeFileSystemService(),
 			preferences: Fixtures.preferences(),
 			filePreviewRepository: FilePreviewRepository(appDataDir: NSTemporaryDirectory() + UUID().uuidString),
-			messages: UiMessageController(),
+			messages: messages,
 			thumbnailMaker: thumbnails
 		)
 	}
@@ -91,6 +93,24 @@ final class SendModelTests: XCTestCase {
 		XCTAssertEqual(model.state.selectedTransferId, 3)
 		model.closeTransferDetails()
 		XCTAssertNil(model.state.selectedTransferId)
+	}
+
+	func testCreatedShareOpensTheInvitationWithoutAToast() async {
+		let core = FakeCoreGateway()
+		_ = await core.initialize(appDataDir: "", networkConfiguration: Fixtures.preferences().preferences.relayConfiguration)
+		core.shareResult = .success(Share(
+			transferId: 5, ticket: "ticket", transferName: "a.txt", contentHash: "hash", fileCount: 1, totalSize: 3
+		))
+		let messages = UiMessageController()
+		let model = makeModel(core, messages: messages)
+		await waitUntil { model.coreState.isInitialized }
+		model.onFilesPicked([PickedShareFile(value: "/tmp/a.txt", displayName: "a.txt")])
+
+		model.createShare()
+		await waitUntil { model.state.isInviteOpen }
+
+		XCTAssertEqual(model.state.selectedTransferId, 5)
+		XCTAssertNil(messages.current)
 	}
 
 	func testDeleteTransferConfirmationFlow() async {

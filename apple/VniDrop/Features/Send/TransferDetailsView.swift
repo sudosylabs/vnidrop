@@ -271,10 +271,12 @@ struct TransferDetailsView: View {
 					.padding(.vertical, 2)
 				}
 				if isActiveShare {
-					Button(String(localized: L10n.Send.stopSharing), role: .destructive) {
+					Button(role: .destructive) {
 						showStopConfirmation = true
+					} label: {
+						// On the label: the bordered style tints a button's own foreground.
+						Text(String(localized: L10n.Send.stopSharing)).foregroundStyle(colors.danger)
 					}
-					.foregroundStyle(colors.danger)
 					.padding(.top, 16)
 				}
 			}

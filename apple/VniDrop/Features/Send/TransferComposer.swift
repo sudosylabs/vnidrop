@@ -64,26 +64,37 @@ struct TransferComposer: View {
 	private var macForm: some View {
 		Form {
 			Section {
-				TextField(
-					String(localized: L10n.Field.name),
-					text: Binding(get: { state.transferName }, set: { model.setTransferName($0) })
-				)
-				LabeledContent(String(localized: L10n.Metadata.files)) {
-					HStack(spacing: 8) {
-						Text(selectionSummary).foregroundStyle(.secondary)
-						Spacer(minLength: 8)
-						addFilesMenu.fixedSize()
-					}
+				HStack(spacing: 0) {
+					Text(String(localized: L10n.Field.name)).frame(width: 110, alignment: .leading)
+					TextField(
+						String(localized: L10n.Field.name),
+						text: Binding(get: { state.transferName }, set: { model.setTransferName($0) })
+					)
+					.labelsHidden()
+					.textFieldStyle(.roundedBorder)
+				}
+				HStack(spacing: 0) {
+					Text(String(localized: L10n.Metadata.files)).frame(width: 110, alignment: .leading)
+					Text(selectionSummary).foregroundStyle(.secondary)
+					Spacer(minLength: 8)
+					addFilesMenu.fixedSize()
 				}
 			}
 			Section {
-				Picker(selection: Binding(get: { state.accessPolicy }, set: { model.setAccessPolicy($0) })) {
-					policyLabel(.requireApproval).tag(ShareAccessPolicy.requireApproval)
-					policyLabel(.anyoneWithTransfer).tag(ShareAccessPolicy.anyoneWithTransfer)
-				} label: {
-					Text(String(localized: L10n.Send.accessTitle))
+				HStack(alignment: .top, spacing: 0) {
+					Text(String(localized: L10n.Send.accessTitle)).frame(width: 110, alignment: .leading)
+					// The title sits in its own column; a hidden label would make the Form
+					// lay the radio options out side by side.
+					Picker(selection: Binding(get: { state.accessPolicy }, set: { model.setAccessPolicy($0) })) {
+						policyLabel(.requireApproval).tag(ShareAccessPolicy.requireApproval)
+						policyLabel(.anyoneWithTransfer).tag(ShareAccessPolicy.anyoneWithTransfer)
+					} label: {
+						EmptyView()
+					}
+					.pickerStyle(.radioGroup)
+					.accessibilityLabel(Text(String(localized: L10n.Send.accessTitle)))
+					.frame(maxWidth: .infinity, alignment: .leading)
 				}
-				.pickerStyle(.radioGroup)
 			} footer: {
 				if state.accessPolicy == .anyoneWithTransfer {
 					HStack(alignment: .firstTextBaseline, spacing: 6) {

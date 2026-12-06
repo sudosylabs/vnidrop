@@ -75,6 +75,12 @@ struct SavedDevicesState: Equatable {
 		pendingRelationships.filter { $0.state == .pendingIncoming }.count + pendingEligibilities.count
 	}
 
+	/// True while the peer has a request in the Needs Attention section.
+	func hasAttentionRequest(_ peerEndpointId: String) -> Bool {
+		pendingRelationships.contains { $0.remoteEndpointId == peerEndpointId }
+			|| pendingEligibilities.contains { $0.peerEndpointId == peerEndpointId }
+	}
+
 	func transfers(for peerEndpointId: String) -> [SavedDeviceTransferItem] {
 		targetedTransfers.filter { $0.peerEndpointId == peerEndpointId }
 	}

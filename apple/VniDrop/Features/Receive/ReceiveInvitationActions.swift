@@ -36,11 +36,18 @@ struct ReceiveSheet: View {
 					ToolbarItem(placement: .cancellationAction) {
 						Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
 					}
+				}
+				.safeAreaInset(edge: .bottom) {
 					if isReviewing {
-						ToolbarItem(placement: .confirmationAction) {
-							Button(String(localized: L10n.Button.receiveFiles), action: model.receive)
-								.disabled(!state.canReceive(coreInitialized: model.coreState.isInitialized))
+						Button(action: model.receive) {
+							Text(String(localized: L10n.Button.receiveFiles)).frame(maxWidth: .infinity)
 						}
+						.prominentButtonStyle()
+						.buttonBorderShape(.capsule)
+						.controlSize(.extraLarge)
+						.disabled(!state.canReceive(coreInitialized: model.coreState.isInitialized))
+						.padding(.horizontal, 16)
+						.padding(.bottom, 8)
 					}
 				}
 		}
@@ -190,35 +197,74 @@ private struct InvitationReview: View {
 	private var state: ReceiveState { model.state }
 
 	var body: some View {
+		#if os(iOS)
+		phoneBody
+		#else
+		macBody
+		#endif
+	}
+
+	#if os(iOS)
+	/// A large title and summary, where it is saved, then the name the sender sees.
+	private var phoneBody: some View {
 		Form {
-			#if os(iOS)
 			Section {
 				if let metadata = state.inspection?.metadata {
-					VStack(alignment: .leading, spacing: 2) {
-						if let sender = metadata.senderName, !sender.isEmpty {
-							Text(L10n.Saved.devicesTransferDirectionIncoming(device: sender))
-								.font(VniType.rowDetail).foregroundStyle(.secondary)
-						}
+					VStack(alignment: .leading, spacing: 4) {
 						Text(metadata.transferName)
-							.font(VniType.titleLarge)
+							.font(.title.bold())
 							.lineLimit(2)
-						Text(L10n.Format.separatedPair(
-							first: L10n.Transfer.fileCount(count: Int(metadata.fileCount)),
-							second: formatBytes(metadata.totalSize)))
-							.font(VniType.rowDetail).foregroundStyle(.secondary)
+						Text(summary(metadata))
+							.font(.subheadline)
+							.foregroundStyle(.secondary)
 					}
-					.padding(.vertical, 4)
 				} else {
 					ProgressView().frame(maxWidth: .infinity)
 				}
 			}
-			#endif
+			.listRowBackground(Color.clear)
 			Section {
-				LabeledContent(String(localized: savingToKey)) {
+				HStack(spacing: 8) {
+					Text(state.receiveFolder?.displayName ?? String(localized: L10n.Value.unavailable))
+						.lineLimit(1).truncationMode(.middle)
+					Spacer(minLength: 8)
+					if showsFolderStatus {
+						StatusPill(label: String(localized: folderStatusKey), tone: folderTone)
+					}
+				}
+			} header: {
+				Text(String(localized: L10n.Receive.savingTo))
+			} footer: {
+				Text("\(String(localized: L10n.Receive.senderMayApprove)) \(String(localized: L10n.Receive.noOverwriteHint))")
+			}
+			Section {
+				nameField
+			} footer: {
+				VStack(alignment: .leading, spacing: 4) {
+					Text(String(localized: L10n.Receive.nameHint))
+					Text(String(localized: L10n.Apple.localNetworkHint))
+				}
+			}
+		}
+		.formStyle(.grouped)
+		.headerProminence(.increased)
+		.disabled(state.isInspecting)
+	}
+
+	private func summary(_ metadata: TransferMetadataModel) -> String {
+		let size = L10n.Format.separatedPair(
+			first: L10n.Transfer.fileCount(count: Int(metadata.fileCount)),
+			second: formatBytes(metadata.totalSize))
+		guard let sender = metadata.senderName, !sender.isEmpty else { return size }
+		return L10n.Format.separatedPair(first: L10n.Saved.devicesTransferDirectionIncoming(device: sender), second: size)
+	}
+	#else
+	private var macBody: some View {
+		Form {
+			Section {
+				LabeledContent(String(localized: L10n.Receive.savingTo)) {
 					HStack(spacing: 6) {
-						#if os(macOS)
 						Image(systemSymbol: .folderFill).foregroundStyle(Color(red: 0.24, green: 0.62, blue: 0.9))
-						#endif
 						Text(state.receiveFolder?.displayName ?? String(localized: L10n.Value.unavailable))
 							.lineLimit(1).truncationMode(.middle)
 						if showsFolderStatus {
@@ -226,31 +272,23 @@ private struct InvitationReview: View {
 						}
 					}
 				}
-				#if os(macOS)
 				LabeledContent(String(localized: L10n.Receive.existingFilesLabel),
 							   value: String(localized: L10n.Receive.existingFilesValue))
-				#endif
 				nameField
 			} footer: {
 				VStack(alignment: .leading, spacing: 4) {
 					if state.folderAccessStatus == .permissionRequired {
-						#if os(macOS)
 						Text(String(localized: L10n.Macos.folderAccessHint))
-						#endif
 					}
 					Text(String(localized: L10n.Receive.nameHint))
-					#if os(macOS)
 					Text(String(localized: L10n.Receive.senderMayApprove))
-					#endif
-					#if os(iOS)
-					Text(String(localized: L10n.Apple.localNetworkHint))
-					#endif
 				}
 			}
 		}
 		.formStyle(.grouped)
 		.disabled(state.isInspecting)
 	}
+	#endif
 
 	@ViewBuilder
 	private var nameField: some View {
@@ -267,14 +305,8 @@ private struct InvitationReview: View {
 		#endif
 	}
 
-	#if os(macOS)
-	private let savingToKey = L10n.Receive.savingTo
-	/// A writable folder needs no badge on the Mac; only a problem is called out.
+	/// A writable folder needs no badge; only a problem is called out.
 	private var showsFolderStatus: Bool { state.folderAccessStatus != .writable }
-	#else
-	private let savingToKey = L10n.Field.saveTo
-	private let showsFolderStatus = true
-	#endif
 
 	private var folderStatusKey: String.LocalizationValue {
 		switch state.folderAccessStatus {

@@ -116,6 +116,7 @@ struct SavedDevicesScreen: View {
 							onAccept: { model.acceptIncoming(relationship.remoteEndpointId) },
 							onDecline: { model.declineIncoming(relationship.remoteEndpointId) }
 						)
+						.tag(relationship.remoteEndpointId)
 					}
 					ForEach(state.pendingEligibilities) { eligibility in
 						EligibilityRow(
@@ -124,6 +125,7 @@ struct SavedDevicesScreen: View {
 							onRemember: { model.rememberEligible(eligibility.peerEndpointId) },
 							onDecline: { model.declineEligible(eligibility.peerEndpointId) }
 						)
+						.tag(eligibility.peerEndpointId)
 					}
 				} header: {
 					Text(String(localized: L10n.Saved.devicesAttentionTitle))
@@ -338,6 +340,16 @@ private struct AttentionRow: View {
 	let action: (title: String.LocalizationValue, run: () -> Void)?
 	let onDecline: (() -> Void)?
 
+	/// The Mac answers a request in the inspector once its row is selected, so the
+	/// row only names it; phones answer in place.
+	private var showsActions: Bool {
+		#if os(macOS)
+		false
+		#else
+		true
+		#endif
+	}
+
 	var body: some View {
 		HStack(alignment: .top, spacing: 12) {
 			DeviceGlyph(symbol: symbol, tone: .secondary)
@@ -346,7 +358,7 @@ private struct AttentionRow: View {
 				Text(detail).font(DeviceRowType.detail).foregroundStyle(.secondary)
 				if busy {
 					ProgressView().controlSize(.small).padding(.top, 10)
-				} else if action != nil || onDecline != nil {
+				} else if showsActions, action != nil || onDecline != nil {
 					HStack(spacing: 10) {
 						if let onDecline {
 							Button(String(localized: L10n.Saved.devicesDeclineAction), action: onDecline)
@@ -367,6 +379,9 @@ private struct AttentionRow: View {
 		}
 		.padding(.vertical, 4)
 		.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 38 }
+		#if os(macOS)
+		.listRowSeparator(.hidden)
+		#endif
 	}
 }
 

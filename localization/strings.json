@@ -5917,11 +5917,6 @@
         "pl": "Można zapamiętać",
         "nl": "Kan worden onthouden",
         "ru": "Можно сохранить"
-      },
-      "targetTranslations": {
-        "apple": {
-          "en": "Can Be Remembered"
-        }
       }
     },
     "saved_devices_pending_title": {

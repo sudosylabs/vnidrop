@@ -9,11 +9,126 @@ struct SavedDeviceDetail: View {
 
 	var body: some View {
 		if let peerId = model.state.selectedPeerId {
+			#if os(macOS)
+			if model.state.device(peerId) == nil, model.state.hasAttentionRequest(peerId) {
+				AttentionRequestInspector(model: model, peerEndpointId: peerId)
+			} else {
+				SavedDeviceDetailsView(model: model, peerEndpointId: peerId, windowClass: windowClass,
+									   onClose: model.closeDevice)
+			}
+			#else
 			SavedDeviceDetailsView(model: model, peerEndpointId: peerId, windowClass: windowClass,
 								   onClose: model.closeDevice)
+			#endif
 		}
 	}
 }
+
+#if os(macOS)
+/// A selected request on the Mac: who is asking, what remembering allows, and
+/// the answer. Phones answer in the list row instead.
+private struct AttentionRequestInspector: View {
+	@ObservedObject var model: SavedDevicesModel
+	let peerEndpointId: String
+
+	private var state: SavedDevicesState { model.state }
+	private var busy: Bool { state.busyPeerIds.contains(peerEndpointId) }
+	private var relationship: DeviceRelationshipModel? {
+		state.pendingRelationships.first { $0.remoteEndpointId == peerEndpointId }
+	}
+	private var eligibility: PairingEligibilityModel? {
+		state.eligibilities.first { $0.peerEndpointId == peerEndpointId }
+	}
+	/// The untrusted hint from the qualifying transfer: the only name an unsaved
+	/// peer has.
+	private var name: String {
+		eligibility?.remoteDisplayName ?? String(localized: L10n.Saved.devicesUnnamed)
+	}
+
+	var body: some View {
+		Form {
+			Section {
+				VStack(alignment: .leading, spacing: 12) {
+					HStack(spacing: 14) {
+						StatusTile(symbol: .display, tone: .brand, size: 48)
+						VStack(alignment: .leading, spacing: 3) {
+							Text(name)
+								.font(.system(size: 17, weight: .bold))
+								.lineLimit(2)
+							Text(String(localized: detail))
+								.font(VniType.rowDetail)
+								.foregroundStyle(.secondary)
+						}
+						.frame(maxWidth: .infinity, alignment: .leading)
+					}
+					if let explanation {
+						Text(explanation)
+							.foregroundStyle(.secondary)
+							.fixedSize(horizontal: false, vertical: true)
+					}
+					if let accept {
+						HStack(spacing: 8) {
+							Button {
+								decline()
+							} label: {
+								Text(String(localized: L10n.Saved.devicesDeclineAction)).frame(maxWidth: .infinity)
+							}
+							.buttonStyle(.bordered)
+							Button {
+								accept.run()
+							} label: {
+								Text(String(localized: accept.title)).frame(maxWidth: .infinity)
+							}
+							.prominentButtonStyle()
+						}
+						.controlSize(.large)
+						.disabled(busy)
+					}
+				}
+				.padding(.vertical, 4)
+			}
+		}
+		.formStyle(.grouped)
+		.overlay(alignment: .top) {
+			if busy { ProgressView().controlSize(.small).padding(.top, 6) }
+		}
+	}
+
+	private var detail: String.LocalizationValue {
+		switch relationship?.state {
+		case .pendingIncoming: return L10n.Saved.devicesPendingIncoming
+		case .pendingOutgoing, .saved, .revoked, .blocked: return L10n.Saved.devicesPendingOutgoing
+		case nil: return L10n.Saved.devicesEligibilityTitle
+		}
+	}
+
+	private var explanation: String? {
+		switch relationship?.state {
+		case .pendingIncoming: return L10n.Pairing.requestBody(device: name)
+		case .pendingOutgoing, .saved, .revoked, .blocked: return nil
+		case nil: return String(localized: L10n.Pairing.allowBody)
+		}
+	}
+
+	/// An outgoing request waits on the other device, so it has nothing to answer.
+	private var accept: (title: String.LocalizationValue, run: () -> Void)? {
+		switch relationship?.state {
+		case .pendingIncoming:
+			return (L10n.Saved.devicesAcceptPairingAction, { model.acceptIncoming(peerEndpointId) })
+		case .pendingOutgoing, .saved, .revoked, .blocked: return nil
+		case nil: return (L10n.Saved.devicesRememberAction, { model.rememberEligible(peerEndpointId) })
+		}
+	}
+
+	private func decline() {
+		if relationship != nil {
+			model.declineIncoming(peerEndpointId)
+		} else {
+			model.declineEligible(peerEndpointId)
+		}
+	}
+}
+#endif
 
 /// Per-device details: Send files, this device's direct transfers with their
 /// lifecycle actions, and Label, Forget and Block in the toolbar menu.

@@ -129,10 +129,7 @@ private struct SavedDeviceDetailsView: View {
 			} header: {
 				Text(String(localized: L10n.Saved.devicesTransfersTitle))
 			} footer: {
-				VStack(alignment: .leading, spacing: 4) {
-					Text(String(localized: L10n.Saved.devicesNoAutoReceipt))
-					Text(String(localized: L10n.Saved.devicesApprovalNote))
-				}
+				Text(String(localized: L10n.Saved.devicesApprovalNote))
 			}
 
 			Section {
@@ -140,8 +137,9 @@ private struct SavedDeviceDetailsView: View {
 			}
 		}
 		.formStyle(.grouped)
-		.navigationTitle(Text(device.displayName))
 		#if os(iOS)
+		// macOS shows details in the inspector, which must leave the window title alone.
+		.navigationTitle(Text(device.displayName))
 		.navigationBarTitleDisplayMode(.inline)
 		#endif
 		.toolbar {

@@ -94,8 +94,9 @@ private struct ReceiveTransferPage: View {
 		#if os(iOS)
 		.listStyle(.insetGrouped)
 		.navigationBarTitleDisplayMode(.inline)
-		#endif
+		// macOS shows details in the inspector, which must leave the window title alone.
 		.navigationTitle(Text(name))
+		#endif
 		.toolbar {
 			if transfer.status.isTerminalReceiveHistory {
 				ToolbarItem(placement: .primaryAction) {

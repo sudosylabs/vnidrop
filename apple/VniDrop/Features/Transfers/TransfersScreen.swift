@@ -13,9 +13,13 @@ struct TransfersScreen: View {
 	let onSendToDevice: (String) -> Void
 	let onReceive: () -> Void
 	var column: SplitColumn = .whole
+	/// macOS: opens the inspector, for the Show Details command.
+	var onShowDetails: () -> Void = {}
 
 	/// Outgoing transfer pending a list-level delete confirmation.
 	@State private var sendDeleteTarget: Transfer?
+	/// Outgoing transfer pending a list-level stop-sharing confirmation.
+	@State private var stopSharingTarget: Transfer?
 	@State private var isDropTargeted = false
 	@State private var dropTask: Task<Void, Never>?
 	@Namespace private var zoom
@@ -60,7 +64,11 @@ struct TransfersScreen: View {
 			if id != nil { sendModel.closeTransferDetails() }
 		}
 		.modifier(SendSheets(model: sendModel, deleteTarget: $sendDeleteTarget))
+		.stopSharingConfirmation(target: $stopSharingTarget, model: sendModel)
 		.modifier(ReceiveSheets(model: receiveModel))
+		#if os(macOS)
+		.focusedSceneValue(\.transferMenuActions, selectedTransfer.map { menuActions(for: $0) })
+		#endif
 	}
 
 	/// The selected transfer, cross-faded when another is picked; nothing when
@@ -171,6 +179,7 @@ struct TransfersScreen: View {
 			if id != nil { sendModel.closeTransferDetails() }
 		}
 		.modifier(SendSheets(model: sendModel, deleteTarget: $sendDeleteTarget))
+		.stopSharingConfirmation(target: $stopSharingTarget, model: sendModel)
 		.modifier(ReceiveSheets(model: receiveModel))
 	}
 
@@ -195,12 +204,8 @@ struct TransfersScreen: View {
 			Menu {
 				sendMenuItems
 			} label: {
-				HStack(spacing: 6) {
-					Image(systemSymbol: .plus)
-					Text(String(localized: L10n.Nav.send))
-				}
-				.font(.body.weight(.semibold))
-				.padding(.horizontal, 4)
+				Label(String(localized: L10n.Nav.send), systemSymbol: .plus)
+					.labelStyle(.titleAndIcon)
 			} primaryAction: {
 				onSend(.files)
 			}
@@ -295,6 +300,21 @@ struct TransfersScreen: View {
 
 	@ViewBuilder
 	private func contextMenu(_ transfer: Transfer) -> some View {
+		#if os(macOS)
+		let actions = menuActions(for: transfer)
+		Button(String(localized: L10n.Macos.showDetails)) { actions.showDetails?() }
+		if let showInvitation = actions.showInvitation {
+			Button(String(localized: L10n.Macos.showInvitation), action: showInvitation)
+		}
+		if let showInFinder = actions.showInFinder {
+			Button(String(localized: L10n.Apple.showInFinder), action: showInFinder)
+		}
+		Divider()
+		if let stopSharing = actions.stopSharing {
+			Button(String(localized: L10n.Send.stopSharing), action: stopSharing)
+		}
+		deleteAction(transfer)
+		#else
 		if transfer.direction == .send {
 			if transfer.ticket != nil && transfer.status == .sharing {
 				Button {
@@ -305,7 +325,7 @@ struct TransfersScreen: View {
 			}
 			if transfer.status == .sharing {
 				Button(role: .destructive) {
-					sendModel.stopSharing(transferId: transfer.transferId)
+					stopSharingTarget = transfer
 				} label: {
 					Label(String(localized: L10n.Send.stopSharing), systemSymbol: .stopCircle)
 				}
@@ -313,7 +333,41 @@ struct TransfersScreen: View {
 			Divider()
 		}
 		deleteAction(transfer)
+		#endif
 	}
+
+	#if os(macOS)
+	private var selectedTransfer: Transfer? {
+		if let id = sendModel.state.selectedTransferId { return transfer(id, .send) }
+		return receiveModel.state.selectedTransferId.flatMap { transfer($0, .receive) }
+	}
+
+	/// What the Transfer menu and the row's context menu can do with `transfer`.
+	private func menuActions(for transfer: Transfer) -> TransferMenuActions {
+		var actions = TransferMenuActions(showDetails: {
+			select(transfer)
+			onShowDetails()
+		})
+		switch transfer.direction {
+		case .send:
+			if transfer.status == .sharing {
+				if transfer.ticket != nil {
+					actions.showInvitation = { sendModel.openShareTarget(transfer.transferId) }
+				}
+				actions.stopSharing = { stopSharingTarget = transfer }
+			}
+			actions.delete = { sendDeleteTarget = transfer }
+		case .receive:
+			if transfer.status == .done && receiveModel.canShowReceivedFiles {
+				actions.showInFinder = receiveModel.showReceivedFiles
+			}
+			if transfer.status.isTerminalReceiveHistory {
+				actions.delete = { receiveModel.requestDeleteHistoryItem(transfer.transferId) }
+			}
+		}
+		return actions
+	}
+	#endif
 
 	/// Highlights the transfer whose details are open, in either direction.
 	private var selectionBinding: Binding<String?> {
@@ -494,6 +548,25 @@ struct TransferRow: View {
 				.animation(.smooth, value: value)
 		} else {
 			ProgressView().progressViewStyle(.linear)
+		}
+	}
+}
+
+private extension View {
+	/// Asks before a share started from a list or menu stops, as the details do.
+	func stopSharingConfirmation(target: Binding<Transfer?>, model: SendModel) -> some View {
+		confirmationDialog(
+			String(localized: L10n.Send.stopSharingTitle),
+			isPresented: Binding(get: { target.wrappedValue != nil }, set: { if !$0 { target.wrappedValue = nil } }),
+			titleVisibility: .visible,
+			presenting: target.wrappedValue
+		) { transfer in
+			Button(String(localized: L10n.Send.stopSharing), role: .destructive) {
+				model.stopSharing(transferId: transfer.transferId)
+			}
+			Button(String(localized: L10n.Button.cancel), role: .cancel) {}
+		} message: { _ in
+			Text(String(localized: L10n.Send.stopSharingDescription))
 		}
 	}
 }

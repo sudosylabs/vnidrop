@@ -76,8 +76,9 @@ struct TransferDetailsView: View {
 
 	var body: some View {
 		page
-			.navigationTitle(Text(transfer.displayName))
 			#if os(iOS)
+			// macOS shows details in the inspector, which must leave the window title alone.
+			.navigationTitle(Text(transfer.displayName))
 			.navigationBarTitleDisplayMode(.inline)
 			#endif
 			.toolbar {
@@ -261,6 +262,7 @@ struct TransferDetailsView: View {
 							Text(accessPolicyLabel($0)).tag($0)
 						}
 					}
+					.labelsHidden()
 					.disabled(!isActiveShare)
 					.padding(.vertical, 2)
 				}

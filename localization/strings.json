@@ -3553,11 +3553,6 @@
         "pl": "Każdy z zaproszeniem",
         "nl": "Iedereen met de uitnodiging",
         "ru": "Все, у кого есть приглашение"
-      },
-      "targetTranslations": {
-        "apple": {
-          "en": "Anyone With the Invitation"
-        }
       }
     },
     "send_access_anyone_description": {
@@ -3600,11 +3595,6 @@
         "pl": "Najpierw zapytaj mnie",
         "nl": "Eerst mij vragen",
         "ru": "Сначала спросить меня"
-      },
-      "targetTranslations": {
-        "apple": {
-          "en": "Ask Me First"
-        }
       }
     },
     "send_access_approval_description": {
@@ -11838,23 +11828,6 @@
         "ru": "Каждая прямая передача всё равно требует одобрения на получающем устройстве."
       }
     },
-    "saved_devices_no_auto_receipt": {
-      "context": "macOS saved device page — sentence before the approval note.",
-      "targets": [
-        "apple"
-      ],
-      "translations": {
-        "en": "Saved devices still ask before every transfer.",
-        "fr": "Les appareils enregistrés demandent toujours avant chaque transfert.",
-        "es": "Los dispositivos guardados siguen preguntando antes de cada transferencia.",
-        "it": "I dispositivi salvati chiedono comunque prima di ogni trasferimento.",
-        "de": "Gespeicherte Geräte fragen weiterhin vor jeder Übertragung.",
-        "pt": "Os dispositivos guardados continuam a perguntar antes de cada transferência.",
-        "pl": "Zapisane urządzenia nadal pytają przed każdym transferem.",
-        "nl": "Opgeslagen apparaten vragen nog steeds vóór elke overdracht.",
-        "ru": "Сохранённые устройства всё равно спрашивают перед каждой передачей."
-      }
-    },
     "saved_devices_identity_note": {
       "context": "iOS Devices page — footer about what a saved device identifies.",
       "targets": [
@@ -14809,6 +14782,125 @@
         "pl": "Wczoraj",
         "nl": "Gisteren",
         "ru": "Вчера"
+      }
+    },
+    "button_send_folder_ellipsis": {
+      "context": "macOS File and Dock menu: opens the folder picker to send a folder.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Send Folder…",
+        "fr": "Envoyer un dossier…",
+        "es": "Enviar carpeta…",
+        "it": "Invia cartella…",
+        "de": "Ordner senden …",
+        "pt": "Enviar pasta…",
+        "pl": "Wyślij folder…",
+        "nl": "Map versturen…",
+        "ru": "Отправить папку…"
+      }
+    },
+    "macos_show_invitation": {
+      "context": "macOS Transfer menu and context menu: shows the selected transfer's invitation (QR code and share options).",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Show Invitation",
+        "fr": "Afficher l’invitation",
+        "es": "Mostrar invitación",
+        "it": "Mostra invito",
+        "de": "Einladung anzeigen",
+        "pt": "Mostrar convite",
+        "pl": "Pokaż zaproszenie",
+        "nl": "Uitnodiging tonen",
+        "ru": "Показать приглашение"
+      }
+    },
+    "macos_show_details": {
+      "context": "macOS context menu: opens the inspector with the selected item's details.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Show Details",
+        "fr": "Afficher les détails",
+        "es": "Mostrar detalles",
+        "it": "Mostra dettagli",
+        "de": "Details anzeigen",
+        "pt": "Mostrar detalhes",
+        "pl": "Pokaż szczegóły",
+        "nl": "Details tonen",
+        "ru": "Показать подробности"
+      }
+    },
+    "macos_inspector_empty_title": {
+      "context": "macOS inspector: title shown when nothing is selected.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "No Selection",
+        "fr": "Aucune sélection",
+        "es": "Sin selección",
+        "it": "Nessuna selezione",
+        "de": "Keine Auswahl",
+        "pt": "Sem seleção",
+        "pl": "Brak zaznaczenia",
+        "nl": "Geen selectie",
+        "ru": "Ничего не выбрано"
+      }
+    },
+    "macos_inspector_empty_transfer": {
+      "context": "macOS inspector: hint when no transfer is selected.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Select a transfer to see its details.",
+        "fr": "Sélectionnez un transfert pour voir ses détails.",
+        "es": "Selecciona una transferencia para ver sus detalles.",
+        "it": "Seleziona un trasferimento per vederne i dettagli.",
+        "de": "Wählen Sie eine Übertragung aus, um die Details zu sehen.",
+        "pt": "Selecione uma transferência para ver os detalhes.",
+        "pl": "Zaznacz transfer, aby zobaczyć szczegóły.",
+        "nl": "Selecteer een overdracht om de details te zien.",
+        "ru": "Выберите передачу, чтобы увидеть подробности."
+      }
+    },
+    "macos_inspector_empty_device": {
+      "context": "macOS inspector: hint when no device is selected.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Select a device to see its details.",
+        "fr": "Sélectionnez un appareil pour voir ses détails.",
+        "es": "Selecciona un dispositivo para ver sus detalles.",
+        "it": "Seleziona un dispositivo per vederne i dettagli.",
+        "de": "Wählen Sie ein Gerät aus, um die Details zu sehen.",
+        "pt": "Selecione um dispositivo para ver os detalhes.",
+        "pl": "Zaznacz urządzenie, aby zobaczyć szczegóły.",
+        "nl": "Selecteer een apparaat om de details te zien.",
+        "ru": "Выберите устройство, чтобы увидеть подробности."
+      }
+    },
+    "macos_inspector": {
+      "context": "macOS toolbar: button that shows or hides the inspector with the selected item's details.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Inspector",
+        "fr": "Inspecteur",
+        "es": "Inspector",
+        "it": "Inspector",
+        "de": "Informationen",
+        "pt": "Inspetor",
+        "pl": "Inspektor",
+        "nl": "Infovenster",
+        "ru": "Инспектор"
       }
     }
   }

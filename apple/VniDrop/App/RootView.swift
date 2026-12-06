@@ -126,57 +126,18 @@ struct RootView: View {
 		#endif
 	}
 
-	/// iOS: a tab bar that becomes a sidebar on iPad. macOS: a source-list sidebar,
-	/// so each screen's toolbar lives in the detail column; Settings is its own scene.
+	/// iOS: a tab bar that becomes a sidebar on iPad. macOS: a sidebar, a list and
+	/// an inspector (`MacMainWindow`); Settings is its own scene.
 	@ViewBuilder
 	private func navigation(windowClass: WindowClass) -> some View {
 		#if os(macOS)
-		NavigationSplitView {
-			List(selection: sidebarBinding) {
-				ForEach(AppDestination.navigationCases) { destination in
-					Label(String(localized: destination.labelKey), systemSymbol: destination.systemSymbol)
-						.badge(badge(for: destination))
-						.tag(destination)
-				}
-			}
-			.safeAreaInset(edge: .bottom, spacing: 0) {
-				SettingsLink {
-					HStack(spacing: 8) {
-						Label(String(localized: L10n.Menu.settingsEllipsis), systemSymbol: .gearshape)
-						Spacer(minLength: 0)
-						Text(verbatim: "⌘,").font(.caption).foregroundStyle(.tertiary)
-					}
-					.foregroundStyle(.secondary)
-					.padding(.horizontal, 8)
-					.frame(height: 30)
-					.contentShape(Rectangle())
-				}
-				.buttonStyle(.plain)
-				.padding(10)
-			}
-			.navigationSplitViewColumnWidth(min: 190, ideal: 212, max: 280)
-		} content: {
-			screen(for: appModel.destination, windowClass: windowClass, column: .list)
-				.navigationSplitViewColumnWidth(min: 280, ideal: 330, max: 420)
-		} detail: {
-			screen(for: appModel.destination, windowClass: windowClass, column: .detail)
-				.toolbar {
-					// On every page, as Send and Receive are the window's two actions.
-					ToolbarItem(placement: .primaryAction) {
-						Button(action: session.startReceiving) {
-							Label(String(localized: L10n.Button.receive), systemSymbol: .arrowDownToLine)
-								.labelStyle(.titleAndIcon)
-						}
-					}
-					ToolbarItem(placement: .primaryAction) {
-						Button { session.startSending(.files) } label: {
-							Label(String(localized: L10n.Nav.send), systemSymbol: .arrowUpToLine)
-								.labelStyle(.titleAndIcon)
-						}
-						.glassProminentButtonStyle()
-					}
-				}
-		}
+		MacMainWindow(
+			session: session,
+			appModel: appModel,
+			sendModel: sendModel,
+			receiveModel: receiveModel,
+			savedDevicesModel: savedDevicesModel
+		)
 		#else
 		TabView(selection: destinationBinding) {
 			ForEach(AppDestination.navigationCases) { destination in
@@ -213,28 +174,7 @@ struct RootView: View {
 	}
 	#endif
 
-	#if os(macOS)
-	/// Transfers counts what is running; Devices counts decisions waiting here.
-	private func badge(for destination: AppDestination) -> Int {
-		switch destination {
-		case .transfers: return sendModel.coreState.transfers.filter { $0.status.isActive }.count
-		case .savedDevices: return savedDevicesModel.state.attentionCount
-		case .settings: return 0
-		}
-	}
-
-	private var sidebarBinding: Binding<AppDestination?> {
-		Binding(
-			get: { appModel.destination },
-			set: { newValue in
-				// Deferred like the iOS tab selection: the list writes it during a view update.
-				Task { @MainActor in
-					if let newValue { appModel.selectDestination(newValue) }
-				}
-			}
-		)
-	}
-	#else
+	#if os(iOS)
 	private var destinationBinding: Binding<AppDestination> {
 		// Defer the write out of the current view-update cycle: TabView reconciles
 		// its selection synchronously during body evaluation, and mutating the

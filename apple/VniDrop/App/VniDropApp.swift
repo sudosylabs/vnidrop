@@ -13,6 +13,9 @@ struct VniDropApp: App {
 	// Sparkle auto-updater, present only in the direct-download (.dmg) build.
 	@StateObject private var updater = SparkleUpdaterController()
 	#endif
+	#if os(macOS)
+	@NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
+	#endif
 
 	init() {
 		let invitations = ExternalInvitationController()
@@ -30,14 +33,15 @@ struct VniDropApp: App {
 			RootView(session: session)
 				.ignoresSafeArea()
 				// Set here, not inside RootView: its GeometryReader hides a minimum
-				// from the window, and three columns clip below this size.
-				.frame(minWidth: 900, minHeight: 600)
+				// from the window.
+				.frame(minWidth: 760, minHeight: 520)
 				.onOpenURL(perform: openInvitation)
+				.modifier(DockMenuActions(delegate: appDelegate, session: session, windowId: mainWindowId))
 		}
-		.defaultSize(width: 1100, height: 720)
+		.defaultSize(width: 1000, height: 660)
 		.windowResizability(.contentMinSize)
 		.commands {
-			TransferCommands(session: session)
+			MacCommands(session: session)
 			#if DIRECT_DISTRIBUTION
 			UpdatesCommands(controller: updater)
 			#endif
@@ -61,19 +65,24 @@ struct VniDropApp: App {
 }
 
 #if os(macOS)
-/// File menu: the two primary actions, so they are discoverable and reachable by
-/// keyboard and accessibility, mirroring the window toolbar.
-private struct TransferCommands: Commands {
+/// Points the Dock menu at the session, reopening the window first when it was
+/// closed so the picker has somewhere to appear.
+private struct DockMenuActions: ViewModifier {
+	let delegate: MacAppDelegate
 	let session: AppSession
+	let windowId: String
+	@Environment(\.openWindow) private var openWindow
 
-	var body: some Commands {
-		CommandGroup(replacing: .newItem) {
-			Button(String(localized: L10n.Button.sendFiles)) { session.startSending(.files) }
-				.keyboardShortcut("n")
-			Button(String(localized: L10n.Button.sendFolder)) { session.startSending(.folder) }
-				.keyboardShortcut("n", modifiers: [.command, .shift])
-			Button(String(localized: L10n.Button.openInvitation), action: session.startReceiving)
-				.keyboardShortcut("o")
+	func body(content: Content) -> some View {
+		content.onAppear {
+			delegate.sendFiles = {
+				openWindow(id: windowId)
+				session.startSending(.files)
+			}
+			delegate.openInvitation = {
+				openWindow(id: windowId)
+				session.startReceiving()
+			}
 		}
 	}
 }

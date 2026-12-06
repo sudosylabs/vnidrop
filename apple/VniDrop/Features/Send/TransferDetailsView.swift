@@ -241,11 +241,13 @@ struct TransferDetailsView: View {
 	// MARK: - macOS
 
 	#if os(macOS)
+	/// The inspector: header, progress, the invitation, receivers, who can receive,
+	/// then Stop Sharing, in one 300 pt column.
 	private var page: some View {
 		ScrollView {
 			VStack(alignment: .leading, spacing: 0) {
 				header
-				progressBlock.padding(.top, 18)
+				progressBlock
 				if case .ready(let ticket) = transfer.invitationPresentation {
 					groupLabel(L10n.Linux.invitation)
 					GroupBox { invitation(ticket: ticket) }
@@ -263,6 +265,8 @@ struct TransferDetailsView: View {
 						}
 					}
 					.labelsHidden()
+					.buttonSizing(.flexible)
+					.frame(maxWidth: .infinity)
 					.disabled(!isActiveShare)
 					.padding(.vertical, 2)
 				}
@@ -274,9 +278,9 @@ struct TransferDetailsView: View {
 					.padding(.top, 16)
 				}
 			}
-			.padding(.horizontal, 24)
-			.padding(.vertical, 20)
-			.frame(maxWidth: 640, alignment: .leading)
+			.padding(.horizontal, 20)
+			.padding(.top, 4)
+			.padding(.bottom, 24)
 			.frame(maxWidth: .infinity, alignment: .leading)
 		}
 	}
@@ -289,18 +293,19 @@ struct TransferDetailsView: View {
 				size: 44,
 				cornerRadius: 8
 			)
-			VStack(alignment: .leading, spacing: 2) {
+			VStack(alignment: .leading, spacing: 0) {
 				Text(transfer.displayName)
-					.font(.system(size: 22, weight: .bold))
+					.font(.system(size: 17, weight: .bold))
 					.lineLimit(2)
-				Text(transfer.detailsSummary)
+				Text(sizeSummary)
+					.font(.subheadline)
 					.foregroundStyle(.secondary)
 			}
 		}
 	}
 
 	private var progressBlock: some View {
-		VStack(alignment: .leading, spacing: 8) {
+		VStack(alignment: .leading, spacing: 0) {
 			// Before any progress the header above already gives the size.
 			if let percentText {
 				HStack(alignment: .firstTextBaseline) {
@@ -313,15 +318,20 @@ struct TransferDetailsView: View {
 						.monospacedDigit()
 						.foregroundStyle(.secondary)
 				}
+				.padding(.top, 18)
 			}
 			if let fraction {
-				ProgressView(value: fraction).animation(.smooth, value: fraction)
+				ProgressView(value: fraction)
+					.animation(.smooth, value: fraction)
+					.padding(.top, 8)
 			}
 			Text(showsWaitingHint
 				? String(localized: L10n.Progress.waitingReceiversHint)
 				: progressTitle)
-				.font(.callout)
+				.font(.subheadline)
 				.foregroundStyle(.secondary)
+				.fixedSize(horizontal: false, vertical: true)
+				.padding(.top, 6)
 		}
 	}
 
@@ -334,35 +344,29 @@ struct TransferDetailsView: View {
 			.padding(.leading, 4)
 	}
 
+	/// The code first, large enough to scan from across a desk, then the two ways to send it.
 	private func invitation(ticket: String) -> some View {
-		HStack(alignment: .center, spacing: 16) {
-			qrCode(ticket: ticket, side: 108, corner: 10)
-			VStack(alignment: .leading, spacing: 10) {
-				Text(String(localized: L10n.Invitation.scanOrSend))
-					.foregroundStyle(.secondary)
-					.fixedSize(horizontal: false, vertical: true)
-				// The detail column can be narrow; stack the buttons instead of truncating them.
-				ViewThatFits(in: .horizontal) {
-					HStack(spacing: 8) { invitationButtons(ticket: ticket) }
-					VStack(alignment: .leading, spacing: 8) { invitationButtons(ticket: ticket) }
+		VStack(spacing: 10) {
+			qrCode(ticket: ticket, side: 132, corner: 8)
+			Text(String(localized: L10n.Invitation.scanOrSend))
+				.font(.subheadline)
+				.foregroundStyle(.secondary)
+				.multilineTextAlignment(.center)
+				.frame(maxWidth: 240)
+				.fixedSize(horizontal: false, vertical: true)
+			HStack(spacing: 8) {
+				Button {
+					share(ticket: ticket)
+				} label: {
+					Label(String(localized: L10n.Button.shareEllipsis), systemSymbol: .squareAndArrowUp)
 				}
+				.disabled(!actions.canUseNativeShare)
+				Button(String(localized: L10n.Button.saveInvitationEllipsis)) { save(ticket: ticket) }
 			}
-			Spacer(minLength: 0)
-		}
-		.padding(6)
-	}
-
-	@ViewBuilder
-	private func invitationButtons(ticket: String) -> some View {
-		Button {
-			share(ticket: ticket)
-		} label: {
-			Label(String(localized: L10n.Button.shareEllipsis), systemSymbol: .squareAndArrowUp)
-		}
-		.disabled(!actions.canUseNativeShare)
-		.fixedSize()
-		Button(String(localized: L10n.Button.saveInvitationEllipsis)) { save(ticket: ticket) }
 			.fixedSize()
+		}
+		.frame(maxWidth: .infinity)
+		.padding(.vertical, 8)
 	}
 	#endif
 
@@ -480,28 +484,40 @@ private struct ReceiverRow: View {
 		}
 	}
 
+	#if os(macOS)
+	private let rowAlignment = VerticalAlignment.firstTextBaseline
+	private let iconSize: CGFloat = 13, iconWidth: CGFloat = 16, iconSpacing: CGFloat = 10, textSpacing: CGFloat = 0
+	#else
+	private let rowAlignment = VerticalAlignment.center
+	private let iconSize: CGFloat = 17, iconWidth: CGFloat = 28, iconSpacing: CGFloat = 12, textSpacing: CGFloat = 2
+	#endif
+
 	var body: some View {
-		HStack(spacing: 12) {
+		HStack(alignment: rowAlignment, spacing: iconSpacing) {
 			Image(systemSymbol: .macbookAndIphone)
-				.font(.system(size: 17))
+				.font(.system(size: iconSize))
 				.foregroundStyle(.secondary)
-				.frame(width: 28)
-			VStack(alignment: .leading, spacing: 2) {
+				.frame(width: iconWidth)
+			VStack(alignment: .leading, spacing: textSpacing) {
 				Text(receiver.displayName).lineLimit(1)
 				Text(subtitle)
 					.font(.subheadline)
 					.foregroundStyle(subtitleColor)
 					.contentTransition(.numericText())
 					.lineLimit(2)
+				#if os(macOS)
+				// The inspector is narrow: the decision goes under the name, not beside it.
+				if isPending {
+					HStack(spacing: 6) {
+						Button(String(localized: L10n.Button.refuse)) { onCancel(receiver.id) }
+						Button(String(localized: L10n.Button.approve)) { onAccept(receiver.id) }
+							.prominentButtonStyle()
+					}
+					.padding(.top, 6)
+				}
+				#endif
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
-			#if os(macOS)
-			if isPending {
-				Button(String(localized: L10n.Button.refuse)) { onCancel(receiver.id) }
-				Button(String(localized: L10n.Button.approve)) { onAccept(receiver.id) }
-					.prominentButtonStyle()
-			}
-			#endif
 		}
 		.padding(.vertical, 4)
 		#if os(iOS)

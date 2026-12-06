@@ -9,6 +9,16 @@ extension SavedDeviceModel {
 	var displayName: String {
 		displayNameOrNil ?? String(localized: L10n.Saved.devicesUnnamed)
 	}
+
+	/// "Last seen 3 hours ago" from the last authenticated connection; nil before any.
+	func lastSeenText(now: Date = .now) -> String? {
+		// The core stores Unix milliseconds.
+		guard let lastAuthenticatedAt else { return nil }
+		let date = Date(timeIntervalSince1970: TimeInterval(lastAuthenticatedAt) / 1000)
+		let formatter = RelativeDateTimeFormatter()
+		formatter.dateTimeStyle = .named
+		return L10n.Saved.devicesLastSeen(time: formatter.localizedString(for: date, relativeTo: now))
+	}
 }
 
 extension TargetedTransferStateModel {

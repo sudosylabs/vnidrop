@@ -10,7 +10,7 @@ struct SettingsScreen: View {
 
 	var body: some View {
 		#if os(macOS)
-		SettingsTabs(model: model)
+		SettingsTabs(model: model, receiveModel: receiveModel)
 		#else
 		SettingsList(model: model, receiveModel: receiveModel)
 		#endif
@@ -44,6 +44,12 @@ private enum SettingsTab: Hashable {
 
 private struct SettingsTabs: View {
 	@ObservedObject var model: SettingsModel
+	@ObservedObject var receiveModel: ReceiveModel
+	@State private var confirmsClearHistory = false
+
+	private var hasHistory: Bool {
+		receiveModel.coreState.transfers.contains { $0.direction == .receive && $0.status.isTerminalReceiveHistory }
+	}
 
 	private var selection: Binding<SettingsTab> {
 		Binding(
@@ -58,9 +64,31 @@ private struct SettingsTabs: View {
 				Form {
 					PreferencesSettings(model: model)
 					AppearanceSettings(model: model)
-					NotificationSettings(model: model, showsTitle: true)
+					NotificationSettings(model: model)
+					Section {
+						LabeledContent(String(localized: L10n.Linux.deviceTransferHistory)) {
+							Button(String(localized: L10n.Settings.clearTransferHistoryEllipsis)) {
+								confirmsClearHistory = true
+							}
+							.disabled(!hasHistory || receiveModel.state.isDeletingHistory)
+						}
+					} footer: {
+						Text(String(localized: L10n.Settings.clearHistoryFooter))
+							.font(.subheadline)
+							.foregroundStyle(.secondary)
+							.frame(maxWidth: .infinity, alignment: .leading)
+					}
 				}
 				.formStyle(.grouped)
+				.alert(Text(String(localized: L10n.Receive.clearHistoryTitle)), isPresented: $confirmsClearHistory) {
+					Button(String(localized: L10n.Receive.clearHistory), role: .destructive) {
+						receiveModel.requestClearHistory()
+						receiveModel.confirmHistoryDelete()
+					}
+					Button(String(localized: L10n.Button.cancel), role: .cancel) {}
+				} message: {
+					Text(String(localized: L10n.Receive.clearHistoryDescription))
+				}
 			} label: {
 				Label(String(localized: L10n.Settings.general), systemSymbol: .gearshape)
 			}

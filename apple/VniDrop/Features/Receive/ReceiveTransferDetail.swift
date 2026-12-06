@@ -6,6 +6,8 @@ import SFSafeSymbols
 struct ReceiveTransferDetail: View {
 	@ObservedObject var model: ReceiveModel
 	let savedDevices: [SavedDeviceModel]
+	/// The file's thumbnail, which the Mac inspector shows beside the name.
+	var thumbnail: Data?
 
 	private var transfer: Transfer? {
 		guard let id = model.state.selectedTransferId else { return nil }
@@ -14,7 +16,7 @@ struct ReceiveTransferDetail: View {
 
 	var body: some View {
 		if let transfer {
-			ReceiveTransferPage(model: model, transfer: transfer, savedDevices: savedDevices)
+			ReceiveTransferPage(model: model, transfer: transfer, savedDevices: savedDevices, thumbnail: thumbnail)
 		}
 	}
 }
@@ -25,6 +27,7 @@ private struct ReceiveTransferPage: View {
 	@ObservedObject var model: ReceiveModel
 	let transfer: Transfer
 	let savedDevices: [SavedDeviceModel]
+	let thumbnail: Data?
 
 	private var isReceiving: Bool { transfer.status == .receiving }
 	private var progress: TransferProgress? {
@@ -45,6 +48,26 @@ private struct ReceiveTransferPage: View {
 	}
 
 	var body: some View {
+		page
+			.toolbar {
+				if transfer.status.isTerminalReceiveHistory {
+					ToolbarItem(placement: .primaryAction) {
+						Menu {
+							Button(role: .destructive) {
+								model.requestDeleteHistoryItem(transfer.transferId)
+							} label: {
+								Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
+							}
+						} label: {
+							Label(String(localized: L10n.Button.moreActions), systemSymbol: .ellipsis)
+						}
+					}
+				}
+			}
+	}
+
+	#if os(iOS)
+	private var page: some View {
 		List {
 			Section { outcome }
 				.listRowBackground(Color.clear)
@@ -52,20 +75,21 @@ private struct ReceiveTransferPage: View {
 			if isReceiving {
 				Section { progressCard }
 				Section {
-					Button(String(localized: L10n.Button.cancel), role: .destructive, action: model.cancelActiveReceive)
+					Button(String(localized: L10n.Button.cancelDownload), role: .destructive, action: model.cancelActiveReceive)
 						.frame(maxWidth: .infinity)
 				}
 			} else if transfer.status == .done {
 				if model.canShowReceivedFiles {
 					Section {
 						Button(action: model.showReceivedFiles) {
-							#if os(macOS)
-							Text(String(localized: L10n.Apple.showInFinder))
-							#else
 							Text(String(localized: L10n.Button.showInFiles))
-							#endif
+								.frame(maxWidth: .infinity)
 						}
-						.frame(maxWidth: .infinity)
+						.prominentButtonStyle()
+						.buttonBorderShape(.capsule)
+						.controlSize(.large)
+						.listRowBackground(Color.clear)
+						.listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
 					} footer: {
 						if let folder = model.state.receiveFolder?.displayName {
 							Text(L10n.Receive.savedToLocation(location: folder))
@@ -75,7 +99,7 @@ private struct ReceiveTransferPage: View {
 			} else if transfer.status.isTerminalReceiveHistory {
 				Section {
 					HStack(spacing: 12) {
-						Button(String(localized: L10n.Button.remove), role: .destructive) {
+						Button(String(localized: L10n.Receive.deleteHistoryItem), role: .destructive) {
 							model.requestDeleteHistoryItem(transfer.transferId)
 						}
 						.buttonStyle(.bordered)
@@ -91,27 +115,9 @@ private struct ReceiveTransferPage: View {
 				.listRowBackground(Color.clear)
 			}
 		}
-		#if os(iOS)
 		.listStyle(.insetGrouped)
 		.navigationBarTitleDisplayMode(.inline)
-		// macOS shows details in the inspector, which must leave the window title alone.
 		.navigationTitle(Text(name))
-		#endif
-		.toolbar {
-			if transfer.status.isTerminalReceiveHistory {
-				ToolbarItem(placement: .primaryAction) {
-					Menu {
-						Button(role: .destructive) {
-							model.requestDeleteHistoryItem(transfer.transferId)
-						} label: {
-							Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
-						}
-					} label: {
-						Label(String(localized: L10n.Button.moreActions), systemSymbol: .ellipsis)
-					}
-				}
-			}
-		}
 	}
 
 	private var outcome: some View {
@@ -119,8 +125,8 @@ private struct ReceiveTransferPage: View {
 			switch transfer.status {
 			case .done:
 				Image(systemSymbol: .checkmarkCircleFill)
-					.font(.system(size: 56))
-					.foregroundStyle(colors.success)
+					.font(.system(size: 64))
+					.foregroundStyle(.white, colors.success)
 					.symbolEffect(.bounce, options: .nonRepeating, isActive: !reduceMotion)
 					.transition(.symbolEffect(.automatic))
 			case .failed:
@@ -143,10 +149,11 @@ private struct ReceiveTransferPage: View {
 		.frame(maxWidth: .infinity)
 		.accessibilityElement(children: .combine)
 	}
+	#endif
 
 	private var headline: String {
 		switch transfer.status {
-		case .done: return String(localized: L10n.Receive.completed)
+		case .done: return String(localized: L10n.Status.received)
 		case .failed: return String(localized: L10n.Progress.interrupted)
 		case .receiving: return String(localized: progress?.labelKey ?? L10n.Progress.downloading)
 		case .importing, .sharing, .cancelled, .stopped: return statusLabel(transfer.status)
@@ -158,6 +165,108 @@ private struct ReceiveTransferPage: View {
 		let from = L10n.Saved.devicesTransferDirectionIncoming(device: senderName)
 		return L10n.Format.separatedPair(first: from, second: sizeSummary)
 	}
+
+	#if os(macOS)
+	/// The inspector: what it is and who sent it, how it stands, then where it is
+	/// saved. It leaves the window title alone.
+	private var page: some View {
+		ScrollView {
+			VStack(alignment: .leading, spacing: 0) {
+				HStack(spacing: 12) {
+					TransferArtwork(
+						thumbnail: thumbnail,
+						glyph: TransferGlyph(name: transfer.transferName, fileCount: transfer.fileCount),
+						size: 44,
+						cornerRadius: 8
+					)
+					VStack(alignment: .leading, spacing: 0) {
+						Text(name)
+							.font(.system(size: 17, weight: .bold))
+							.lineLimit(2)
+						Text(subline)
+							.font(.subheadline)
+							.foregroundStyle(.secondary)
+					}
+				}
+				macStatus.padding(.top, 18)
+				if let folder = model.state.receiveFolder?.displayName {
+					Text(String(localized: L10n.Receive.savingTo))
+						.font(.subheadline.weight(.semibold))
+						.foregroundStyle(.secondary)
+						.padding(EdgeInsets(top: 20, leading: 4, bottom: 6, trailing: 0))
+					GroupBox {
+						Label {
+							Text(folder).lineLimit(1).truncationMode(.middle)
+						} icon: {
+							Image(systemSymbol: .folderFill).foregroundStyle(Color(red: 0.24, green: 0.62, blue: 0.9))
+						}
+						.frame(maxWidth: .infinity, alignment: .leading)
+						.padding(.vertical, 4)
+					}
+					Text(String(localized: L10n.Receive.noOverwriteHint))
+						.font(.subheadline)
+						.foregroundStyle(.secondary)
+						.padding(EdgeInsets(top: 6, leading: 4, bottom: 0, trailing: 0))
+				}
+				if isReceiving {
+					Button(String(localized: L10n.Button.cancelDownload), action: model.cancelActiveReceive)
+						.padding(.top, 16)
+				}
+			}
+			.padding(.horizontal, 20)
+			.padding(.top, 4)
+			.padding(.bottom, 24)
+			.frame(maxWidth: .infinity, alignment: .leading)
+		}
+	}
+
+	@ViewBuilder
+	private var macStatus: some View {
+		switch transfer.status {
+		case .receiving:
+			progressCard
+		case .done:
+			VStack(alignment: .leading, spacing: 12) {
+				HStack(spacing: 10) {
+					Image(systemSymbol: .checkmarkCircleFill)
+						.font(.system(size: 22))
+						.foregroundStyle(.white, colors.success)
+						.symbolEffect(.bounce, options: .nonRepeating, isActive: !reduceMotion)
+					VStack(alignment: .leading, spacing: 0) {
+						Text(headline).fontWeight(.semibold)
+						if let folder = model.state.receiveFolder?.displayName {
+							Text(L10n.Receive.savedToLocation(location: folder))
+								.font(.subheadline)
+								.foregroundStyle(.secondary)
+						}
+					}
+				}
+				if model.canShowReceivedFiles {
+					Button(String(localized: L10n.Apple.showInFinder), action: model.showReceivedFiles)
+						.prominentButtonStyle()
+				}
+			}
+		case .failed, .cancelled, .stopped, .importing, .sharing:
+			HStack(alignment: .firstTextBaseline, spacing: 10) {
+				Image(systemSymbol: .exclamationmarkTriangleFill)
+					.foregroundStyle(.orange)
+				VStack(alignment: .leading, spacing: 2) {
+					Text(headline).fontWeight(.semibold)
+					if transfer.status == .failed {
+						Text(String(localized: L10n.Receive.hintUnreachable))
+							.foregroundStyle(.secondary)
+							.fixedSize(horizontal: false, vertical: true)
+					}
+					if canRetry {
+						Button(String(localized: L10n.Button.tryAgain), action: model.retryFailedReceive)
+							.prominentButtonStyle()
+							.padding(.top, 8)
+					}
+				}
+			}
+		}
+	}
+	#endif
 
 	@ViewBuilder
 	private var progressCard: some View {

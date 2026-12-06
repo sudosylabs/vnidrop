@@ -80,7 +80,7 @@ struct TransfersScreen: View {
 					.id("send-\(id)")
 					.transition(.opacity)
 			} else if let id = receiveModel.state.selectedTransferId {
-				ReceiveTransferDetail(model: receiveModel, savedDevices: savedDevicesModel.state.savedDevices)
+				ReceiveTransferDetail(model: receiveModel, savedDevices: savedDevicesModel.state.savedDevices, thumbnail: sendModel.state.transferThumbnails[id])
 					.id("receive-\(id)")
 					.transition(.opacity)
 			} else {
@@ -151,7 +151,7 @@ struct TransfersScreen: View {
 							if sendModel.state.selectedTransferId != nil {
 								SendTransferDetail(model: sendModel)
 							} else {
-								ReceiveTransferDetail(model: receiveModel, savedDevices: savedDevicesModel.state.savedDevices)
+								ReceiveTransferDetail(model: receiveModel, savedDevices: savedDevicesModel.state.savedDevices, thumbnail: receiveModel.state.selectedTransferId.flatMap { sendModel.state.transferThumbnails[$0] })
 							}
 						}
 						.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -259,7 +259,8 @@ struct TransfersScreen: View {
 				),
 				thumbnail: sendModel.state.transferThumbnails[transfer.transferId],
 				glyph: TransferGlyph(name: transfer.transferName, fileCount: transfer.fileCount),
-				opensDetails: windowClass == .phone
+				opensDetails: windowClass == .phone,
+				date: transfer.updatedDate
 			)
 			#if os(iOS)
 			.matchedTransitionSource(id: transfer.id, in: zoom)
@@ -269,6 +270,9 @@ struct TransfersScreen: View {
 		// Inset to the text column: a failure status starts with a symbol, which the
 		// list would otherwise take as the separator inset.
 		.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
+		#if os(macOS)
+		.listRowSeparator(.hidden)
+		#endif
 		.tag(transfer.id)
 		.transition(.asymmetric(
 			insertion: .scale(scale: 0.96).combined(with: .opacity),
@@ -410,12 +414,12 @@ struct TransfersScreen: View {
 		Button {
 			onSend(.files)
 		} label: {
-			Label(String(localized: L10n.Button.chooseFiles), systemSymbol: .doc)
+			Label(String(localized: L10n.Button.sendFiles), systemSymbol: .doc)
 		}
 		Button {
 			onSend(.folder)
 		} label: {
-			Label(String(localized: L10n.Button.chooseFolder), systemSymbol: .folder)
+			Label(String(localized: L10n.Button.sendFolder), systemSymbol: .folder)
 		}
 		if !savedDevicesModel.state.savedDevices.isEmpty {
 			Divider()
@@ -438,7 +442,7 @@ struct TransfersScreen: View {
 				Image(systemSymbol: .arrowUpArrowDown)
 			}
 		} description: {
-			Text(String(localized: L10n.Transfers.emptyBodyMac))
+			Text(String(localized: L10n.Macos.emptyShortcuts))
 		} actions: {
 			HStack(spacing: 8) {
 				Button(String(localized: L10n.Button.openInvitationEllipsis), action: onReceive)
@@ -500,8 +504,94 @@ struct TransferRow: View {
 	let thumbnail: Data?
 	let glyph: TransferGlyph
 	let opensDetails: Bool
+	var date: Date?
 
 	var body: some View {
+		#if os(macOS)
+		macBody
+		#else
+		phoneBody
+		#endif
+	}
+
+	#if os(macOS)
+	/// Mail-style: a 32 pt thumbnail, the name in bold with the percent or date
+	/// trailing, the status below and a thin bar while bytes move.
+	private var macBody: some View {
+		HStack(spacing: 10) {
+			TransferArtwork(thumbnail: thumbnail, glyph: glyph, size: 32, cornerRadius: 6)
+			VStack(alignment: .leading, spacing: 0) {
+				HStack(alignment: .firstTextBaseline, spacing: 8) {
+					Text(presentation.title)
+						.fontWeight(.semibold)
+						.lineLimit(1)
+					Spacer(minLength: 0)
+					trailing
+						.font(.subheadline.monospacedDigit())
+						.foregroundStyle(.secondary)
+				}
+				HStack(spacing: 4) {
+					if presentation.isFailure {
+						Image(systemSymbol: .exclamationmarkTriangleFill)
+							.imageScale(.small)
+							.foregroundStyle(.orange)
+					}
+					Text(presentation.status)
+				}
+				.font(.subheadline)
+				.foregroundStyle(.secondary)
+				.lineLimit(1)
+				if presentation.isLive {
+					bar.controlSize(.mini).padding(.top, 5)
+				}
+			}
+			.frame(maxWidth: .infinity, alignment: .leading)
+		}
+		.padding(.vertical, 6)
+		.contentShape(Rectangle())
+		.accessibilityElement(children: .combine)
+	}
+
+	@ViewBuilder
+	private var trailing: some View {
+		if let percent = presentation.percentText {
+			Text(percent)
+				.contentTransition(.numericText())
+				.animation(.smooth, value: presentation.fraction)
+		} else if let date {
+			Text(TransferRow.dateLabel(date))
+		}
+	}
+	#endif
+
+	/// The time today, “Yesterday”, a weekday within the week, then the day and
+	/// month, as Mail labels its rows.
+	static func dateLabel(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
+		let style = Date.FormatStyle(
+			locale: calendar.locale ?? .current, calendar: calendar, timeZone: calendar.timeZone)
+		if calendar.isDate(date, inSameDayAs: now) {
+			return date.formatted(style.hour().minute())
+		}
+		let days = calendar.dateComponents(
+			[.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)
+		).day ?? 0
+		if days == 1 {
+			let formatter = DateFormatter()
+			formatter.calendar = calendar
+			formatter.locale = calendar.locale ?? .current
+			formatter.timeZone = calendar.timeZone
+			formatter.dateStyle = .medium
+			formatter.timeStyle = .none
+			formatter.doesRelativeDateFormatting = true
+			return formatter.string(from: date)
+		}
+		if days > 1 && days < 7 {
+			return date.formatted(style.weekday(.abbreviated))
+		}
+		return date.formatted(style.day().month(.abbreviated))
+	}
+
+	private var phoneBody: some View {
 		HStack(spacing: 12) {
 			TransferArtwork(thumbnail: thumbnail, glyph: glyph, size: 40, cornerRadius: 7)
 			VStack(alignment: .leading, spacing: 2) {

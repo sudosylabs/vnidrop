@@ -100,7 +100,9 @@ private struct SettingsWindow: View {
 
 	var body: some View {
 		SettingsScreen(model: session.settingsModel, receiveModel: session.receiveModel, windowClass: .desktop)
-			.frame(minWidth: 560, idealWidth: 640, minHeight: 480, idealHeight: 560)
+			// A fixed width, as Mac Settings windows have; only the height can change.
+			.frame(width: 520)
+			.frame(minHeight: 420, idealHeight: 520)
 			.overlay {
 				if appModel.isSettingsWindowKey {
 					SnackbarHost(controller: session.graph.messages)

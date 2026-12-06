@@ -5,7 +5,6 @@ import SFSafeSymbols
 /// who can receive it. Nothing is shared until Create.
 struct TransferComposer: View {
 	@ObservedObject var model: SendModel
-	@Environment(\.vniColors) private var colors
 
 	private var state: SendState { model.state }
 
@@ -39,9 +38,9 @@ struct TransferComposer: View {
 		#else
 		VStack(alignment: .leading, spacing: 0) {
 			Text(String(localized: L10n.Send.newTransferTitle))
-				.font(.title3.weight(.semibold))
+				.font(.system(size: 14, weight: .bold))
 				.padding([.horizontal, .top], 20)
-			form
+			macForm
 			HStack(spacing: 8) {
 				Spacer()
 				Button(String(localized: L10n.Button.cancel), action: model.dismissComposer)
@@ -55,12 +54,55 @@ struct TransferComposer: View {
 			.controlSize(.large)
 			.padding([.horizontal, .bottom], 20)
 		}
-		.frame(width: 520)
-		.frame(minHeight: 520)
+		.frame(width: 460)
 		.sendPickers(model: model)
 		#endif
 	}
 
+	#if os(macOS)
+	/// Name and files in one group, who can receive in the next, as label–control rows.
+	private var macForm: some View {
+		Form {
+			Section {
+				TextField(
+					String(localized: L10n.Field.name),
+					text: Binding(get: { state.transferName }, set: { model.setTransferName($0) })
+				)
+				LabeledContent(String(localized: L10n.Metadata.files)) {
+					HStack(spacing: 8) {
+						Text(selectionSummary).foregroundStyle(.secondary)
+						Spacer(minLength: 8)
+						addFilesMenu.fixedSize()
+					}
+				}
+			}
+			Section {
+				Picker(selection: Binding(get: { state.accessPolicy }, set: { model.setAccessPolicy($0) })) {
+					policyLabel(.requireApproval).tag(ShareAccessPolicy.requireApproval)
+					policyLabel(.anyoneWithTransfer).tag(ShareAccessPolicy.anyoneWithTransfer)
+				} label: {
+					Text(String(localized: L10n.Send.accessTitle))
+				}
+				.pickerStyle(.radioGroup)
+			} footer: {
+				if state.accessPolicy == .anyoneWithTransfer {
+					HStack(alignment: .firstTextBaseline, spacing: 6) {
+						Image(systemSymbol: .exclamationmarkTriangleFill).foregroundStyle(.orange)
+						Text(String(localized: L10n.Send.accessAnyoneWarning)).foregroundStyle(.secondary)
+					}
+					.font(.subheadline)
+					.transition(.opacity)
+				}
+			}
+		}
+		.formStyle(.grouped)
+		.scrollDisabled(true)
+		.fixedSize(horizontal: false, vertical: true)
+		.disabled(state.isSharing)
+	}
+	#endif
+
+	#if os(iOS)
 	private var form: some View {
 		Form {
 			Section {
@@ -80,14 +122,10 @@ struct TransferComposer: View {
 					String(localized: L10n.Field.name),
 					text: Binding(get: { state.transferName }, set: { model.setTransferName($0) })
 				)
-				#if os(macOS)
-				.labelsHidden()
-				#endif
 			} header: {
 				Text(String(localized: L10n.Field.name))
 			}
 			Section {
-				#if os(iOS)
 				ForEach([ShareAccessPolicy.requireApproval, .anyoneWithTransfer], id: \.self) { policy in
 					Button {
 						withAnimation(.snappy) { model.setAccessPolicy(policy) }
@@ -106,39 +144,35 @@ struct TransferComposer: View {
 					.buttonStyle(.plain)
 					.accessibilityAddTraits(state.accessPolicy == policy ? .isSelected : [])
 				}
-				#else
-				Picker(selection: Binding(get: { state.accessPolicy }, set: { model.setAccessPolicy($0) })) {
-					policyLabel(.requireApproval).tag(ShareAccessPolicy.requireApproval)
-					policyLabel(.anyoneWithTransfer).tag(ShareAccessPolicy.anyoneWithTransfer)
-				} label: {
-					Text(String(localized: L10n.Send.accessTitle))
-				}
-				.pickerStyle(.radioGroup)
-				.labelsHidden()
-				#endif
 			} header: {
 				Text(String(localized: L10n.Send.accessTitle))
 			} footer: {
 				if state.accessPolicy == .anyoneWithTransfer {
-					Label(String(localized: L10n.Send.accessAnyoneWarning), systemSymbol: .exclamationmarkTriangleFill)
-						.foregroundStyle(colors.danger)
-						.transition(.opacity)
+					Label {
+						Text(String(localized: L10n.Send.accessAnyoneWarning)).foregroundStyle(.primary)
+					} icon: {
+						Image(systemSymbol: .exclamationmarkTriangleFill).foregroundStyle(.orange)
+					}
+					.transition(.opacity)
 				}
 			}
 		}
 		.formStyle(.grouped)
-		#if os(iOS)
 		.headerProminence(.increased)
-		#endif
 		.disabled(state.isSharing)
 	}
+	#endif
 
 	private var addFilesMenu: some View {
 		Menu {
 			Button(String(localized: L10n.Button.chooseFiles), action: model.selectFile)
 			Button(String(localized: L10n.Button.chooseFolder), action: model.selectFolder)
 		} label: {
+			#if os(macOS)
+			Text(String(localized: L10n.Button.addFilesEllipsis))
+			#else
 			Label(String(localized: L10n.Button.addFiles), systemSymbol: .plus)
+			#endif
 		} primaryAction: {
 			model.selectFile()
 		}

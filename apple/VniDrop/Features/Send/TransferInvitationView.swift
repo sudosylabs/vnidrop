@@ -153,6 +153,11 @@ private struct DashedDivider: View {
 }
 
 extension Transfer {
+	/// When the transfer last changed; the core stores Unix milliseconds.
+	var updatedDate: Date {
+		Date(timeIntervalSince1970: TimeInterval(updatedAt) / 1000)
+	}
+
 	var displayName: String {
 		transferName ?? String(localized: L10n.Send.newTransferTitle)
 	}

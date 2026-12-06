@@ -30,7 +30,7 @@ private struct ApprovalDetents: ViewModifier {
 		#if os(iOS)
 		content.presentationDetents([.medium])
 		#else
-		content.frame(width: 420)
+		content.frame(width: 400)
 		#endif
 	}
 }
@@ -53,19 +53,36 @@ private struct ApprovalSheet: View {
 		#if os(macOS)
 		VStack(spacing: 0) {
 			Image(systemSymbol: .iphone)
-				.font(.system(size: 30, weight: .light))
+				.font(.system(size: 40, weight: .ultraLight))
 				.foregroundStyle(.tint)
 				.padding(.bottom, 12)
 			Text(L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName))
-				.font(.headline)
+				.font(.system(size: 14, weight: .bold))
 				.multilineTextAlignment(.center)
 				.fixedSize(horizontal: false, vertical: true)
 			warning
 				.multilineTextAlignment(.center)
+				.padding(.top, 6)
+			GroupBox {
+				HStack(alignment: .firstTextBaseline) {
+					Text(String(localized: L10n.Device.idLabel))
+					Spacer(minLength: 12)
+					Text(verbatim: groupedEndpointId(request.remoteEndpointId))
+						.font(.system(size: 12).monospaced())
+						.foregroundStyle(.secondary)
+						.multilineTextAlignment(.trailing)
+						.textSelection(.enabled)
+				}
+				.padding(.vertical, 2)
+			}
+			.padding(.top, 14)
+			Text(String(localized: L10n.Approval.scopeNote))
+				.font(.subheadline)
+				.foregroundStyle(.secondary)
+				.multilineTextAlignment(.center)
 				.padding(.top, 8)
-			deviceId.padding(.top, 16)
 			pendingCount
-			Spacer(minLength: 16)
+			Spacer(minLength: 18)
 			buttons.disabled(busy)
 		}
 		.padding(.horizontal, 20)

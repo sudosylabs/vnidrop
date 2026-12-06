@@ -47,14 +47,15 @@ struct ReceiveSheet: View {
 		.presentationDetents(state.ticket.isEmpty && state.failure == nil ? [.medium] : [.large])
 		#else
 		VStack(alignment: .leading, spacing: 0) {
-			if state.failure == nil {
+			if isReviewing {
+				macReviewHeader.padding([.horizontal, .top], 20)
+			} else if state.failure == nil {
 				Text(String(localized: title))
-					.font(VniType.titleLarge)
+					.font(.system(size: 14, weight: .bold))
 					.padding([.horizontal, .top], 20)
 			}
 			content
 			if isReviewing {
-				Divider()
 				HStack(spacing: 8) {
 					Spacer()
 					Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
@@ -64,12 +65,39 @@ struct ReceiveSheet: View {
 						.keyboardShortcut(.defaultAction)
 						.disabled(!state.canReceive(coreInitialized: model.coreState.isInitialized))
 				}
-				.padding(16)
+				.controlSize(.large)
+				.padding([.horizontal, .bottom], 20)
 			}
 		}
 		.frame(width: 460)
 		#endif
 	}
+
+	#if os(macOS)
+	/// “Receive “Thesis figures”?” and, under it, who sent it and how much it is.
+	@ViewBuilder
+	private var macReviewHeader: some View {
+		if let metadata = state.inspection?.metadata {
+			VStack(alignment: .leading, spacing: 4) {
+				Text(L10n.Receive.reviewQuestion(transferName: metadata.transferName))
+					.font(.system(size: 14, weight: .bold))
+					.lineLimit(2)
+				Text(reviewSubline(metadata))
+					.foregroundStyle(.secondary)
+			}
+		} else {
+			Text(String(localized: title)).font(.system(size: 14, weight: .bold))
+		}
+	}
+
+	private func reviewSubline(_ metadata: TransferMetadataModel) -> String {
+		let size = L10n.Format.separatedPair(
+			first: L10n.Transfer.fileCount(count: Int(metadata.fileCount)),
+			second: formatBytes(metadata.totalSize))
+		guard let sender = metadata.senderName, !sender.isEmpty else { return size }
+		return L10n.Format.separatedPair(first: L10n.Saved.devicesTransferDirectionIncoming(device: sender), second: size)
+	}
+	#endif
 
 	private var title: String.LocalizationValue {
 		state.ticket.isEmpty ? L10n.Nav.receive : L10n.Receive.reviewTitle
@@ -163,6 +191,7 @@ private struct InvitationReview: View {
 
 	var body: some View {
 		Form {
+			#if os(iOS)
 			Section {
 				if let metadata = state.inspection?.metadata {
 					VStack(alignment: .leading, spacing: 2) {
@@ -183,12 +212,18 @@ private struct InvitationReview: View {
 					ProgressView().frame(maxWidth: .infinity)
 				}
 			}
+			#endif
 			Section {
-				LabeledContent(String(localized: L10n.Field.saveTo)) {
-					HStack(spacing: 8) {
+				LabeledContent(String(localized: savingToKey)) {
+					HStack(spacing: 6) {
+						#if os(macOS)
+						Image(systemSymbol: .folderFill).foregroundStyle(Color(red: 0.24, green: 0.62, blue: 0.9))
+						#endif
 						Text(state.receiveFolder?.displayName ?? String(localized: L10n.Value.unavailable))
 							.lineLimit(1).truncationMode(.middle)
-						StatusPill(label: String(localized: folderStatusKey), tone: folderTone)
+						if showsFolderStatus {
+							StatusPill(label: String(localized: folderStatusKey), tone: folderTone)
+						}
 					}
 				}
 				#if os(macOS)
@@ -204,6 +239,9 @@ private struct InvitationReview: View {
 						#endif
 					}
 					Text(String(localized: L10n.Receive.nameHint))
+					#if os(macOS)
+					Text(String(localized: L10n.Receive.senderMayApprove))
+					#endif
 					#if os(iOS)
 					Text(String(localized: L10n.Apple.localNetworkHint))
 					#endif
@@ -228,6 +266,15 @@ private struct InvitationReview: View {
 		TextField(String(localized: L10n.Field.receiverName), text: text)
 		#endif
 	}
+
+	#if os(macOS)
+	private let savingToKey = L10n.Receive.savingTo
+	/// A writable folder needs no badge on the Mac; only a problem is called out.
+	private var showsFolderStatus: Bool { state.folderAccessStatus != .writable }
+	#else
+	private let savingToKey = L10n.Field.saveTo
+	private let showsFolderStatus = true
+	#endif
 
 	private var folderStatusKey: String.LocalizationValue {
 		switch state.folderAccessStatus {

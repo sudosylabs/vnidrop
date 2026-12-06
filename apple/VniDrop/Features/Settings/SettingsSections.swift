@@ -8,6 +8,9 @@ struct PreferencesSettings: View {
 	@ObservedObject var model: SettingsModel
 
 	var body: some View {
+		#if os(macOS)
+		macBody
+		#else
 		Section(String(localized: L10n.Field.username)) {
 			TextField(String(localized: L10n.Field.username),
 					  text: Binding(get: { model.state.username }, set: { model.setUsername($0) }))
@@ -30,7 +33,44 @@ struct PreferencesSettings: View {
 				}
 			}
 		}
+		#endif
 	}
+
+	#if os(macOS)
+	/// The name and the save folder share one group, as label–value rows.
+	private var macBody: some View {
+		Section {
+			TextField(String(localized: L10n.Device.nameTitle),
+					  text: Binding(get: { model.state.username }, set: { model.setUsername($0) }))
+				.multilineTextAlignment(.trailing)
+			if model.state.supportsCustomReceiveFolders {
+				LabeledContent(String(localized: L10n.Preferences.receiveFolderTitle)) {
+					HStack(spacing: 6) {
+						Image(systemSymbol: .folderFill).foregroundStyle(Color(red: 0.24, green: 0.62, blue: 0.9))
+						Text(model.state.receiveFolder?.displayName ?? String(localized: L10n.Value.unavailable))
+							.foregroundStyle(.primary)
+							.lineLimit(1)
+							.truncationMode(.middle)
+						Button(String(localized: L10n.Button.chooseEllipsis), action: model.chooseReceiveFolder)
+							.padding(.leading, 6)
+					}
+				}
+				if !model.isUsingDefaultReceiveFolder {
+					LabeledContent {
+						Button(String(localized: L10n.Button.resetDefault), action: model.resetReceiveFolder)
+					} label: {
+						EmptyView()
+					}
+				}
+			}
+		} footer: {
+			Text(String(localized: L10n.Settings.deviceNameFooter))
+				.font(.subheadline)
+				.foregroundStyle(.secondary)
+				.frame(maxWidth: .infinity, alignment: .leading)
+		}
+	}
+	#endif
 }
 
 struct AppearanceSettings: View {
@@ -56,9 +96,27 @@ struct AppearanceSettings: View {
 
 struct NotificationSettings: View {
 	@ObservedObject var model: SettingsModel
-	var showsTitle = false
 
 	var body: some View {
+		#if os(macOS)
+		// One row on the Mac: what it is and where it stands, then the one action.
+		Section {
+			LabeledContent {
+				switch model.state.notificationPermission {
+				case .notDetermined:
+					Button(String(localized: L10n.Notifications.localTitle), action: model.requestNotifications)
+				case .granted, .denied:
+					Button(String(localized: L10n.Button.openSettings), action: model.openNotificationSettings)
+				case .unsupported:
+					EmptyView()
+				}
+			} label: {
+				Text(String(localized: L10n.Notifications.title))
+				Text(String(localized: macStatus))
+			}
+		}
+		.onAppear { model.refreshNotificationPermission() }
+		#else
 		Section {
 			Text(String(localized: L10n.Notifications.description)).foregroundStyle(.secondary)
 			switch model.state.notificationPermission {
@@ -74,17 +132,47 @@ struct NotificationSettings: View {
 			case .unsupported:
 				Text(String(localized: L10n.Notifications.unsupported)).foregroundStyle(.secondary)
 			}
-		} header: {
-			if showsTitle { Text(String(localized: L10n.Notifications.title)) }
 		}
 		.onAppear { model.refreshNotificationPermission() }
+		#endif
 	}
+
+	#if os(macOS)
+	private var macStatus: String.LocalizationValue {
+		switch model.state.notificationPermission {
+		case .notDetermined: return L10n.Notifications.description
+		case .granted: return L10n.Notifications.enabledMessage
+		case .denied: return L10n.Notifications.permissionDenied
+		case .unsupported: return L10n.Notifications.unsupported
+		}
+	}
+	#endif
 }
 
 struct NetworkSettings: View {
 	@ObservedObject var model: SettingsModel
 
 	var body: some View {
+		#if os(macOS)
+		// One label–menu row, as Mac settings show a choice; the footer explains it.
+		Section {
+			Picker(
+				String(localized: L10n.Relay.customUrlsLabel),
+				selection: Binding(get: { model.state.relayMode }, set: { model.setRelayMode($0) })
+			) {
+				ForEach(RelayPreferenceMode.allCases, id: \.self) { mode in
+					Text(relayModeLabel(mode)).tag(mode)
+				}
+			}
+			.pickerStyle(.menu)
+			.disabled(model.state.isApplyingRelayConfiguration)
+		} footer: {
+			Text(String(localized: relayModeDescription(model.state.relayMode)))
+				.font(.subheadline)
+				.foregroundStyle(.secondary)
+				.frame(maxWidth: .infinity, alignment: .leading)
+		}
+		#else
 		Section {
 			Picker(
 				"",
@@ -102,6 +190,7 @@ struct NetworkSettings: View {
 		} footer: {
 			Text(String(localized: relayModeDescription(model.state.relayMode)))
 		}
+		#endif
 
 		Section {
 			Label {

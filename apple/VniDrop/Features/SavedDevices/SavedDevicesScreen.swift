@@ -158,11 +158,18 @@ struct SavedDevicesScreen: View {
 						.tag(device.endpointId)
 						.contextMenu { deviceMenu(device) }
 						.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 38 }
+						#if os(macOS)
+						.listRowSeparator(.hidden)
+						#endif
 					}
 				} header: {
 					Text(String(localized: L10n.Saved.devicesSectionSaved))
 				} footer: {
 					Text(String(localized: L10n.Saved.devicesEmptyApprovalNote))
+						#if os(macOS)
+						.font(.subheadline.weight(.regular))
+						.foregroundStyle(.secondary)
+						#endif
 				}
 			}
 		}
@@ -264,10 +271,10 @@ private struct SavedDeviceRow: View {
 	private var waiting: Int { transfers.filter { $0.state == .awaitingApproval }.count }
 	private var needsAction: Bool { interrupted + waiting > 0 }
 
-	/// What needs doing with this device; nothing when all is settled.
+	/// What needs doing with this device; when all is settled, when it last connected.
 	private var summary: String? {
 		switch (interrupted, waiting) {
-		case (0, 0): return nil
+		case (0, 0): return device.lastSeenText()
 		case (let count, 0): return L10n.Saved.devicesInterruptedCount(count: count)
 		case (0, let count): return L10n.Saved.devicesWaitingApprovalCount(count: count)
 		case (let first, let second):

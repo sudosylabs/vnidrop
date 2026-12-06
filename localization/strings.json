@@ -3105,6 +3105,29 @@
         "ru": "Проверка"
       }
     },
+    "receive_review_question": {
+      "context": "macOS receive sheet title, asking whether to receive an invitation. {transferName} = transfer name.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Receive “{transferName}”?",
+        "fr": "Recevoir « {transferName} » ?",
+        "es": "¿Recibir «{transferName}»?",
+        "it": "Ricevere «{transferName}»?",
+        "de": "„{transferName}“ empfangen?",
+        "pt": "Receber «{transferName}»?",
+        "pl": "Odebrać „{transferName}”?",
+        "nl": "‘{transferName}’ ontvangen?",
+        "ru": "Получить «{transferName}»?"
+      }
+    },
     "receive_title": {
       "context": "Receive tab: screen title.",
       "translations": {
@@ -8002,9 +8025,10 @@
       ]
     },
     "linux_device_transfer_history": {
-      "context": "Native Linux saved device transfer details.",
+      "context": "Transfer history: a saved device's transfers on Linux, and the Mac Settings row that clears it.",
       "targets": [
-        "linux"
+        "linux",
+        "apple"
       ],
       "translations": {
         "en": "Transfer history",
@@ -8016,6 +8040,11 @@
         "pl": "Historia transferów",
         "nl": "Overdrachtsgeschiedenis",
         "ru": "История передач"
+      },
+      "targetTranslations": {
+        "apple": {
+          "en": "Transfer History"
+        }
       }
     },
     "linux_reset_receive_folder": {
@@ -11934,9 +11963,10 @@
       }
     },
     "saved_devices_last_seen": {
-      "context": "Linux saved device — when the device was last reachable. {time} = relative time such as “yesterday”.",
+      "context": "Saved device — when the device last connected. {time} = relative time such as “yesterday”.",
       "targets": [
-        "linux"
+        "linux",
+        "apple"
       ],
       "args": [
         {
@@ -13461,6 +13491,28 @@
         }
       }
     },
+    "button_add_files_ellipsis": {
+      "context": "macOS New Transfer sheet: opens the panel to add more files or a folder.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Add files…",
+        "fr": "Ajouter des fichiers…",
+        "es": "Añadir archivos…",
+        "it": "Aggiungi file…",
+        "de": "Dateien hinzufügen…",
+        "pt": "Adicionar ficheiros…",
+        "pl": "Dodaj pliki…",
+        "nl": "Bestanden toevoegen…",
+        "ru": "Добавить файлы…"
+      },
+      "targetTranslations": {
+        "apple": {
+          "en": "Add Files…"
+        }
+      }
+    },
     "button_remove": {
       "context": "Failed transfer page: removes the transfer from the list.",
       "targets": [
@@ -13721,6 +13773,28 @@
         }
       }
     },
+    "settings_clear_transfer_history_ellipsis": {
+      "context": "Mac Settings button that asks before clearing the transfer history.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Clear transfer history…",
+        "fr": "Effacer l’historique des transferts…",
+        "es": "Borrar historial de transferencias…",
+        "it": "Cancella cronologia trasferimenti…",
+        "de": "Übertragungsverlauf löschen…",
+        "pt": "Limpar histórico de transferências…",
+        "pl": "Wyczyść historię przesyłania…",
+        "nl": "Overdrachtsgeschiedenis wissen…",
+        "ru": "Очистить историю передач…"
+      },
+      "targetTranslations": {
+        "apple": {
+          "en": "Clear Transfer History…"
+        }
+      }
+    },
     "settings_clear_history_footer": {
       "context": "Settings footer under Clear transfer history (iOS).",
       "targets": [
@@ -13894,23 +13968,6 @@
         "pl": "Brak transferów",
         "nl": "Geen overdrachten",
         "ru": "Нет передач"
-      }
-    },
-    "transfers_empty_body_mac": {
-      "context": "macOS Transfers empty state body.",
-      "targets": [
-        "apple"
-      ],
-      "translations": {
-        "en": "Files you send or receive appear here. Drop files on this window to send them.",
-        "fr": "Les fichiers que vous envoyez ou recevez apparaissent ici. Déposez des fichiers sur cette fenêtre pour les envoyer.",
-        "es": "Los archivos que envíe o reciba aparecen aquí. Suelte archivos en esta ventana para enviarlos.",
-        "it": "I file che invia o riceve appaiono qui. Rilasci i file su questa finestra per inviarli.",
-        "de": "Dateien, die Sie senden oder empfangen, erscheinen hier. Legen Sie Dateien auf diesem Fenster ab, um sie zu senden.",
-        "pt": "Os ficheiros que enviar ou receber aparecem aqui. Largue ficheiros nesta janela para os enviar.",
-        "pl": "Tu pojawią się wysyłane i odbierane pliki. Upuść pliki na to okno, aby je wysłać.",
-        "nl": "Bestanden die u verstuurt of ontvangt, verschijnen hier. Zet bestanden op dit venster neer om ze te versturen.",
-        "ru": "Здесь появятся файлы, которые вы отправляете или получаете. Перетащите файлы в это окно, чтобы отправить их."
       }
     },
     "drop_to_share_title": {

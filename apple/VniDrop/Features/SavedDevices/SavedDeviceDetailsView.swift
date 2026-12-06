@@ -93,20 +93,33 @@ private struct SavedDeviceDetailsView: View {
 		}
 	}
 
+	private var sendButton: some View {
+		Button {
+			model.beginSend(to: peerEndpointId)
+		} label: {
+			Label(String(localized: L10n.Saved.devicesSendAction), systemSymbol: .arrowUp)
+				.frame(maxWidth: .infinity)
+		}
+		.prominentButtonStyle()
+		.controlSize(.large)
+		.disabled(busy)
+	}
+
 	@ViewBuilder
 	private func content(_ device: SavedDeviceModel) -> some View {
 		Form {
 			Section {
-				DeviceHeader(device: device)
-				Button {
-					model.beginSend(to: peerEndpointId)
-				} label: {
-					Label(String(localized: L10n.Saved.devicesSendAction), systemSymbol: .arrowUp)
-						.frame(maxWidth: .infinity)
+				#if os(macOS)
+				// One row on the Mac, so no separator runs between the name and Send.
+				VStack(spacing: 14) {
+					DeviceHeader(device: device)
+					sendButton
 				}
-				.prominentButtonStyle()
-				.controlSize(.large)
-				.disabled(busy)
+				.padding(.vertical, 4)
+				#else
+				DeviceHeader(device: device)
+				sendButton
+				#endif
 			}
 
 			Section {
@@ -183,8 +196,18 @@ private struct DeviceHeader: View {
 			StatusTile(symbol: .macbookAndIphone, tone: .brand, size: 48)
 			VStack(alignment: .leading, spacing: 3) {
 				Text(device.displayName)
+					#if os(macOS)
+					.font(.system(size: 17, weight: .bold))
+					#else
 					.font(VniType.titleLarge)
+					#endif
 					.lineLimit(2)
+				if let lastSeen = device.lastSeenText() {
+					Text(lastSeen)
+						.font(VniType.rowDetail)
+						.foregroundStyle(.secondary)
+						.lineLimit(1)
+				}
 				// The authenticated peer-supplied name, shown only when a local
 				// label overrides it, so the user can tell the two apart.
 				if device.localLabel?.isEmpty == false, let remote = device.remoteDisplayName {

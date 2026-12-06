@@ -368,6 +368,14 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		}
 	}
 
+	func transferFiles(transferId: UInt64) async -> Result<[TransferFileModel], Error> {
+		await runCore {
+			try self.requireCore().listTransferFiles(transferId: transferId).map {
+				TransferFileModel(name: $0.relativePath, size: $0.size)
+			}
+		}
+	}
+
 	func receiverRequests(transferId: UInt64) async -> Result<[ReceiverRequestModel], Error> {
 		await runCore {
 			try self.requireCore().listReceiverRequests(transferId: transferId).map { $0.toModel() }

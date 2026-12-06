@@ -6,7 +6,7 @@ use std::{
 };
 
 use support::{receive_with_response, share_path, CoreGuard, RecordingSink, TestNode};
-use vnidrop::{CoreEvent, CoreLimits, VnidropError};
+use vnidrop::{CoreEvent, CoreLimits, TransferFile, VnidropError};
 
 fn wait_for_sender_transfer_event(sender: &TestNode, transfer_id: u64, kind: &str) -> CoreEvent {
     let started = Instant::now();
@@ -200,6 +200,61 @@ fn transfers_directory_between_two_cores() {
     assert_eq!(
         std::fs::read(output_dir.path().join("photos/nested/inside.txt")).unwrap(),
         b"inside"
+    );
+}
+
+#[test]
+fn both_sides_list_the_files_of_a_transfer() {
+    let source_dir = tempfile::tempdir().unwrap();
+    let output_dir = tempfile::tempdir().unwrap();
+    let source_root = source_dir.path().join("photos");
+    std::fs::create_dir_all(source_root.join("nested")).unwrap();
+    std::fs::write(source_root.join("cover.txt"), b"cover").unwrap();
+    std::fs::write(source_root.join("nested/inside.txt"), b"inside").unwrap();
+    let sender = TestNode::new();
+    let receiver = TestNode::new();
+
+    let share = share_path(&sender.core, &source_root, 8, "photos", true);
+    receive_with_response(
+        &sender.core,
+        share.transfer_id,
+        receiver.core.arc(),
+        share.ticket,
+        output_dir.path(),
+        true,
+    )
+    .unwrap();
+
+    let expected = vec![
+        TransferFile {
+            relative_path: "photos/cover.txt".to_string(),
+            size: 5,
+        },
+        TransferFile {
+            relative_path: "photos/nested/inside.txt".to_string(),
+            size: 6,
+        },
+    ];
+    let received = receiver.core.list_transfers().unwrap().remove(0);
+    assert_eq!(
+        sender.core.list_transfer_files(share.transfer_id).unwrap(),
+        expected
+    );
+    assert_eq!(
+        receiver
+            .core
+            .list_transfer_files(received.transfer_id)
+            .unwrap(),
+        expected
+    );
+
+    receiver.core.delete_transfer(received.transfer_id).unwrap();
+    assert_eq!(
+        receiver
+            .core
+            .list_transfer_files(received.transfer_id)
+            .unwrap(),
+        Vec::new()
     );
 }
 

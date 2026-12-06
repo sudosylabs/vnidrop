@@ -19,7 +19,10 @@ use uuid::Uuid;
 
 use crate::{
     access_policy::mode_from_storage,
-    api::{CoreEvent, ReceivedArtifact, ReceivedLocatorKind, ReceiverRequest, StoredTransfer},
+    api::{
+        CoreEvent, ReceivedArtifact, ReceivedLocatorKind, ReceiverRequest, StoredTransfer,
+        TransferFile,
+    },
     transfer_state::{ReceiverRequestStatus, TransferDirection, TransferStatus},
     util::now_ms,
 };
@@ -27,6 +30,9 @@ use crate::{
 mod delivery_receipts;
 mod receiver_requests;
 mod schema;
+mod transfer_files;
+
+use transfer_files::replace_transfer_files;
 
 /// Invitation-transfer durable store (history, receiver requests, receipts, events).
 ///
@@ -310,13 +316,18 @@ impl Repository {
             .collect()
     }
 
-    pub(crate) async fn complete_share_import(&self, transfer: TransferUpsert<'_>) -> Result<()> {
+    pub(crate) async fn complete_share_import(
+        &self,
+        transfer: TransferUpsert<'_>,
+        files: &[TransferFile],
+    ) -> Result<()> {
         self.maybe_fail_write()?;
         if transfer.direction != TransferDirection::Send
             || transfer.status != TransferStatus::Sharing
         {
             anyhow::bail!("share import must complete in the sharing state");
         }
+        let mut transaction = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         let result = sqlx::query(
             r#"
             UPDATE transfers
@@ -344,9 +355,11 @@ impl Repository {
         .bind(transfer.access_mode)
         .bind(now_ms())
         .bind(to_db_id(transfer.transfer_id)?)
-        .execute(&self.pool)
+        .execute(&mut *transaction)
         .await?;
         require_one_changed(result.rows_affected(), "complete share import")?;
+        replace_transfer_files(&mut transaction, transfer.transfer_id, files).await?;
+        transaction.commit().await?;
         Ok(())
     }
 

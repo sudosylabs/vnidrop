@@ -162,6 +162,10 @@ final class ReceiveModel: ObservableObject {
 		if let folder = state.receiveFolder { revealReceiveFolder(folder) }
 	}
 
+	func transferFiles(_ transferId: UInt64) async -> [TransferFileModel] {
+		(try? await repository.transferFiles(transferId: transferId).get()) ?? []
+	}
+
 	var canShowReceivedFiles: Bool {
 		state.receiveFolder.map(fileSystemService.canRevealReceiveFolder) ?? false
 	}

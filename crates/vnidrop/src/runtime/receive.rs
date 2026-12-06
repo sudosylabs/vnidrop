@@ -9,7 +9,8 @@ use bytes::Bytes;
 use futures_lite::StreamExt as _;
 use iroh_blobs::{
     api::remote::GetProgressItem, format::collection::Collection,
-    get::request::get_hash_seq_and_sizes, ticket::BlobTicket, Hash,
+    get::request::get_hash_seq_and_sizes, protocol::ChunkRanges, protocol::GetRequest,
+    ticket::BlobTicket, Hash,
 };
 use serde_json::json;
 use tokio::sync::oneshot;
@@ -24,7 +25,7 @@ use crate::{
     access_policy::mode_to_storage,
     api::{
         ReceiveOutputSink, ReceiveOutputSinkV2, ReceivedLocatorKind, TargetedOutputVerifier,
-        TransferAccessMode, TransferMetadata,
+        TransferAccessMode, TransferFile, TransferMetadata,
     },
     error::VnidropError,
     filesystem::{
@@ -337,6 +338,37 @@ impl CoreInner {
                 self.limits.max_total_bytes
             );
         }
+        // Protect both partial download state and the completed collection until
+        // every output has been published and recorded.
+        let download_tag = self.store.tags().temp_tag(hash_and_format).await?;
+        // Fetch only the hash sequence and the name list first, so the file list
+        // is durable before the payload starts. The full fetch reuses both blobs.
+        self.store
+            .remote()
+            .execute_get(
+                connection.clone(),
+                GetRequest::builder()
+                    .root(ChunkRanges::all())
+                    .child(0, ChunkRanges::all())
+                    .build(hash_and_format.hash),
+            )
+            .complete()
+            .await
+            .context("failed to get collection names")
+            .map_err(VnidropError::network)?;
+        let names = Collection::load(hash_and_format.hash, self.store.as_ref()).await?;
+        let files = names
+            .iter()
+            .zip(&sizes[1..])
+            .map(|((name, _), size)| TransferFile {
+                relative_path: name.clone(),
+                size: *size,
+            })
+            .collect::<Vec<_>>();
+        self.repository
+            .record_transfer_files(transfer_id, &files)
+            .await
+            .map_err(VnidropError::repository)?;
         self.emit_transfer(
             transfer_id,
             "receive",
@@ -345,9 +377,6 @@ impl CoreInner {
             json!({ "total_files": total_files, "total_size": total_size }),
         );
 
-        // Protect both partial download state and the completed collection until
-        // every output has been published and recorded.
-        let download_tag = self.store.tags().temp_tag(hash_and_format).await?;
         let get = self.store.remote().fetch(connection, hash_and_format);
         let mut stream = get.stream();
         loop {

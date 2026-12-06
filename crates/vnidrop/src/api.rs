@@ -605,6 +605,13 @@ pub struct StoredTransfer {
     pub updated_at: i64,
 }
 
+/// One file of an invitation transfer, as named in its collection.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
+pub struct TransferFile {
+    pub relative_path: String,
+    pub size: u64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, uniffi::Record)]
 pub struct ShareResult {
     pub transfer_id: u64,

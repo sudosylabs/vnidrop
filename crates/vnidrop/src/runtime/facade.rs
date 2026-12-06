@@ -974,6 +974,16 @@ impl VnidropCore {
             .map_err(VnidropError::repository)
     }
 
+    /// Files of an invitation transfer in collection order. Empty until a
+    /// receive has read the sender's file names.
+    pub fn list_transfer_files(
+        &self,
+        transfer_id: u64,
+    ) -> Result<Vec<crate::api::TransferFile>, VnidropError> {
+        self.block_on(self.inner.repository.list_transfer_files(transfer_id))
+            .map_err(VnidropError::repository)
+    }
+
     pub fn storage_usage(&self) -> Result<CoreStorageUsage, VnidropError> {
         self.block_on(self.inner.storage_usage())
             .map_err(VnidropError::filesystem)

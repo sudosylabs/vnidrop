@@ -13,6 +13,12 @@ struct ReceivedArtifactModel: Sendable {
 	let logicalSize: UInt64
 }
 
+/// One file of a transfer, as the sender named it.
+struct TransferFileModel: Equatable, Sendable {
+	let name: String
+	let size: UInt64
+}
+
 enum TargetedPreparationStopOutcomeModel: Equatable, Sendable {
 	case preparationStopped
 	case transferAbandoned
@@ -65,6 +71,8 @@ protocol CoreGateway: AnyObject {
 	func clearReceiveHistory() async -> Result<UInt64, Error>
 	func storageUsage() async -> Result<CoreStorageUsageModel, Error>
 	func receivedArtifacts() async -> Result<[ReceivedArtifactModel], Error>
+	/// Empty until a receive has read the sender's file names.
+	func transferFiles(transferId: UInt64) async -> Result<[TransferFileModel], Error>
 	func receiverRequests(transferId: UInt64) async -> Result<[ReceiverRequestModel], Error>
 	func respondReceiverRequest(requestId: String, accepted: Bool, reason: String?) async -> Result<Void, Error>
 	func refresh() async -> Result<Void, Error>

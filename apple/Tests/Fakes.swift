@@ -113,6 +113,10 @@ final class FakeCoreGateway: CoreGateway {
 		artifactQueries += 1
 		return .success(artifacts)
 	}
+	var transferFilesById: [UInt64: [TransferFileModel]] = [:]
+	func transferFiles(transferId: UInt64) async -> Result<[TransferFileModel], Error> {
+		.success(transferFilesById[transferId] ?? [])
+	}
 	private(set) var receiverRequestQueries: [UInt64] = []
 	func receiverRequests(transferId: UInt64) async -> Result<[ReceiverRequestModel], Error> {
 		receiverRequestQueries.append(transferId)

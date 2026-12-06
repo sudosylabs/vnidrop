@@ -15,8 +15,7 @@ use tokio::sync::oneshot;
 use super::{share_tag_name, ActiveTransfer, CoreInner};
 use crate::{
     access_policy::mode_to_storage,
-    api::TransferMetadata,
-    api::{ShareMetadataInput, ShareResult, ShareSource},
+    api::{ShareMetadataInput, ShareResult, ShareSource, TransferFile, TransferMetadata},
     error::VnidropError,
     filesystem::{
         collect_import_files_with_cancellation, default_collection_name,
@@ -198,19 +197,22 @@ impl CoreInner {
         // reconstructed from SQLite if the process exits immediately after.
         if let Err(error) = self
             .repository
-            .complete_share_import(TransferUpsert {
-                transfer_id: metadata.transfer_id,
-                peer_id: None,
-                direction: TransferDirection::Send,
-                status: TransferStatus::Sharing,
-                transfer_name: Some(&transfer_name),
-                sender_name: sender_name.as_deref(),
-                content_hash: Some(&content_hash),
-                ticket: Some(&ticket),
-                file_count: import.file_count,
-                total_size: import.total_size,
-                access_mode: mode_to_storage(&access_mode),
-            })
+            .complete_share_import(
+                TransferUpsert {
+                    transfer_id: metadata.transfer_id,
+                    peer_id: None,
+                    direction: TransferDirection::Send,
+                    status: TransferStatus::Sharing,
+                    transfer_name: Some(&transfer_name),
+                    sender_name: sender_name.as_deref(),
+                    content_hash: Some(&content_hash),
+                    ticket: Some(&ticket),
+                    file_count: import.file_count,
+                    total_size: import.total_size,
+                    access_mode: mode_to_storage(&access_mode),
+                },
+                &import.files,
+            )
             .await
         {
             let _ = self.store.tags().delete(&tag_name).await;
@@ -304,6 +306,13 @@ impl CoreInner {
                 self.limits.max_total_bytes
             );
         }
+        let files = names_and_tags
+            .iter()
+            .map(|(name, _, size)| TransferFile {
+                relative_path: name.clone(),
+                size: *size,
+            })
+            .collect();
         let (collection, tags) = names_and_tags
             .into_iter()
             .map(|(name, tag, _)| ((name, tag.hash()), tag))
@@ -326,6 +335,7 @@ impl CoreInner {
             tag: collection_tag,
             root_hash,
             member_hashes,
+            files,
             total_size,
             file_count,
             default_name,

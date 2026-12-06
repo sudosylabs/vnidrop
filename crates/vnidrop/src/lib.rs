@@ -36,7 +36,7 @@ pub use api::{
     ShareMetadataInput, ShareResult, ShareSource, SourceKind, StoredTransfer,
     TargetedOfferResponse, TargetedOutputVerifier, TargetedPreparationStopOutcome,
     TargetedTransfer, TargetedTransferRole, TargetedTransferState, TicketInspection,
-    TransferAccessMode, TransferMetadata,
+    TransferAccessMode, TransferFile, TransferMetadata,
 };
 pub use error::VnidropError;
 pub use runtime::{TargetedTransferPreparation, VnidropCore};

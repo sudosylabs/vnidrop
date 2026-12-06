@@ -28,8 +28,17 @@ private struct ReceiveTransferPage: View {
 	let transfer: Transfer
 	let savedDevices: [SavedDeviceModel]
 	let thumbnail: Data?
+	@State private var files: [TransferFileModel] = []
 
 	private var isReceiving: Bool { transfer.status == .receiving }
+	/// The core records the names once the receive has read them, before the
+	/// payload arrives, so reload when the download starts and when it ends.
+	private var filesKey: String {
+		let found = model.coreState.events.contains {
+			$0.transferId == transfer.transferId && $0.eventKind == .foundCollection
+		}
+		return "\(transfer.transferId)-\(transfer.status)-\(found)-\(progress != nil)"
+	}
 	private var progress: TransferProgress? {
 		isReceiving ? progressForTransfer(events: model.coreState.events, transferId: transfer.transferId) : nil
 	}
@@ -49,6 +58,7 @@ private struct ReceiveTransferPage: View {
 
 	var body: some View {
 		page
+			.task(id: filesKey) { files = await model.transferFiles(transfer.transferId) }
 			.toolbar {
 				if transfer.status.isTerminalReceiveHistory {
 					ToolbarItem(placement: .primaryAction) {
@@ -74,6 +84,7 @@ private struct ReceiveTransferPage: View {
 				.listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
 			if isReceiving {
 				Section { progressCard }
+				fileSection(footer: nil)
 				Section {
 					Button(String(localized: L10n.Button.cancelDownload), role: .destructive, action: model.cancelActiveReceive)
 						.frame(maxWidth: .infinity)
@@ -91,11 +102,12 @@ private struct ReceiveTransferPage: View {
 						.listRowBackground(Color.clear)
 						.listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
 					} footer: {
-						if let folder = model.state.receiveFolder?.displayName {
+						if files.isEmpty, let folder = model.state.receiveFolder?.displayName {
 							Text(L10n.Receive.savedToLocation(location: folder))
 						}
 					}
 				}
+				fileSection(footer: (model.state.receiveFolder?.displayName).map { L10n.Receive.savedToLocation(location: $0) })
 			} else if transfer.status.isTerminalReceiveHistory {
 				Section {
 					HStack(spacing: 12) {
@@ -118,6 +130,19 @@ private struct ReceiveTransferPage: View {
 		.listStyle(.insetGrouped)
 		.navigationBarTitleDisplayMode(.inline)
 		.navigationTitle(Text(name))
+	}
+
+	@ViewBuilder
+	private func fileSection(footer: String?) -> some View {
+		if !files.isEmpty {
+			Section {
+				TransferFileRows(files: files)
+			} header: {
+				Text(String(localized: L10n.Metadata.files))
+			} footer: {
+				if let footer { Text(footer) }
+			}
+		}
 	}
 
 	private var outcome: some View {
@@ -189,6 +214,17 @@ private struct ReceiveTransferPage: View {
 					}
 				}
 				macStatus.padding(.top, 18)
+				if !files.isEmpty {
+					Text(String(localized: L10n.Metadata.files))
+						.font(.subheadline.weight(.semibold))
+						.foregroundStyle(.secondary)
+						.padding(EdgeInsets(top: 20, leading: 4, bottom: 6, trailing: 0))
+					GroupBox {
+						VStack(spacing: 0) {
+							TransferFileRows(files: files)
+						}
+					}
+				}
 				if let folder = model.state.receiveFolder?.displayName {
 					Text(String(localized: L10n.Receive.savingTo))
 						.font(.subheadline.weight(.semibold))
@@ -301,5 +337,69 @@ private struct ReceiveTransferPage: View {
 			}
 		}
 		.padding(.vertical, 6)
+	}
+}
+
+/// The first few files of a transfer, then a row that reveals the rest.
+private struct TransferFileRows: View {
+	let files: [TransferFileModel]
+	@State private var showsAll = false
+
+	init(files: [TransferFileModel]) {
+		self.files = files.withoutSharedFolder
+	}
+
+	private static let collapsedCount = 3
+	private var hiddenCount: Int { showsAll ? 0 : max(files.count - Self.collapsedCount, 0) }
+	private var shown: ArraySlice<TransferFileModel> { files.prefix(files.count - hiddenCount) }
+
+	var body: some View {
+		ForEach(Array(shown.enumerated()), id: \.offset) { index, file in
+			#if os(macOS)
+			if index > 0 { Divider() }
+			#endif
+			HStack(spacing: 10) {
+				Text(file.name)
+					.lineLimit(1)
+					.truncationMode(.middle)
+					.frame(maxWidth: .infinity, alignment: .leading)
+				Text(formatBytes(file.size))
+					.foregroundStyle(.secondary)
+					.monospacedDigit()
+			}
+			.rowPadding()
+			.accessibilityElement(children: .combine)
+		}
+		if hiddenCount > 0 {
+			#if os(macOS)
+			Divider()
+			#endif
+			Button(L10n.Send.moreCount(count: hiddenCount)) { showsAll = true }
+				.buttonStyle(.plain)
+				.foregroundStyle(.secondary)
+				.frame(maxWidth: .infinity, alignment: .leading)
+				.rowPadding()
+		}
+	}
+}
+
+private extension View {
+	@ViewBuilder
+	func rowPadding() -> some View {
+		#if os(macOS)
+		frame(minHeight: 34).padding(.horizontal, 4)
+		#else
+		self
+		#endif
+	}
+}
+
+extension Array where Element == TransferFileModel {
+	/// A shared folder already names the transfer, so the rows drop it.
+	var withoutSharedFolder: [TransferFileModel] {
+		guard let folder = first?.name.split(separator: "/", maxSplits: 1).first,
+			  allSatisfy({ $0.name.hasPrefix(folder + "/") })
+		else { return self }
+		return map { TransferFileModel(name: String($0.name.dropFirst(folder.count + 1)), size: $0.size) }
 	}
 }

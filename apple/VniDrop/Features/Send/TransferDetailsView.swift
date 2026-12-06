@@ -299,17 +299,18 @@ struct TransferDetailsView: View {
 
 	private var progressBlock: some View {
 		VStack(alignment: .leading, spacing: 8) {
-			HStack(alignment: .firstTextBaseline) {
-				if let percentText {
+			// Before any progress the header above already gives the size.
+			if let percentText {
+				HStack(alignment: .firstTextBaseline) {
 					Text(percentText)
 						.font(.system(size: 28, weight: .bold).monospacedDigit())
 						.contentTransition(.numericText())
 						.animation(.smooth, value: fraction)
+					Spacer()
+					Text(bytesText)
+						.monospacedDigit()
+						.foregroundStyle(.secondary)
 				}
-				Spacer()
-				Text(bytesText)
-					.monospacedDigit()
-					.foregroundStyle(.secondary)
 			}
 			if let fraction {
 				ProgressView(value: fraction).animation(.smooth, value: fraction)
@@ -338,19 +339,28 @@ struct TransferDetailsView: View {
 				Text(String(localized: L10n.Invitation.scanOrSend))
 					.foregroundStyle(.secondary)
 					.fixedSize(horizontal: false, vertical: true)
-				HStack(spacing: 8) {
-					Button {
-						share(ticket: ticket)
-					} label: {
-						Label(String(localized: L10n.Button.shareEllipsis), systemSymbol: .squareAndArrowUp)
-					}
-					.disabled(!actions.canUseNativeShare)
-					Button(String(localized: L10n.Button.saveInvitationEllipsis)) { save(ticket: ticket) }
+				// The detail column can be narrow; stack the buttons instead of truncating them.
+				ViewThatFits(in: .horizontal) {
+					HStack(spacing: 8) { invitationButtons(ticket: ticket) }
+					VStack(alignment: .leading, spacing: 8) { invitationButtons(ticket: ticket) }
 				}
 			}
 			Spacer(minLength: 0)
 		}
 		.padding(6)
+	}
+
+	@ViewBuilder
+	private func invitationButtons(ticket: String) -> some View {
+		Button {
+			share(ticket: ticket)
+		} label: {
+			Label(String(localized: L10n.Button.shareEllipsis), systemSymbol: .squareAndArrowUp)
+		}
+		.disabled(!actions.canUseNativeShare)
+		.fixedSize()
+		Button(String(localized: L10n.Button.saveInvitationEllipsis)) { save(ticket: ticket) }
+			.fixedSize()
 	}
 	#endif
 

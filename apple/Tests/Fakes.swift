@@ -449,3 +449,19 @@ final class FakeThumbnailMaker: ThumbnailMaking, @unchecked Sendable {
 		}
 	}
 }
+
+/// Records what the notification coordinators would show.
+@MainActor
+final class RecordingNotificationPublisher: LocalNotificationPublishing {
+	@Published var permission: NotificationPermission = .granted
+	private(set) var published: [LocalNotification] = []
+
+	var permissionPublisher: AnyPublisher<NotificationPermission, Never> { $permission.eraseToAnyPublisher() }
+
+	func publish(_ notification: LocalNotification) async -> Result<Void, Error> {
+		published.append(notification)
+		return .success(())
+	}
+
+	func cancel(id: String) {}
+}

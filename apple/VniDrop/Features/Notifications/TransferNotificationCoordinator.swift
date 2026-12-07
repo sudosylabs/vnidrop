@@ -73,23 +73,29 @@ private func transferNotificationId(_ kind: TransferNotificationKind, transferId
 ///
 /// Gated on the OS notification permission (and, on iOS, on being backgrounded).
 /// Each moment is terminal, so it is marked seen the first time it is observed and
-/// never re-published. The first state snapshot — which includes existing history
-/// such as past receives — only primes those ids as seen, so only new transitions
-/// notify.
+/// never re-published. The first state snapshot, which includes existing history
+/// such as past receives, only primes those ids as seen, so only new transitions
+/// notify. Receivers are primed the same way: at start-up every share's
+/// finished and failed receivers are marked seen before any signal is handled,
+/// because the core's recovery events at launch (and any later event on an old
+/// share) re-read the whole receiver history.
 @MainActor
 final class TransferNotificationCoordinator: ObservableObject {
 	private let repository: CoreGateway
-	private let notifications: LocalNotificationService
+	private let notifications: any LocalNotificationPublishing
 	private let visibility: AppVisibility
 	private let messages: UiMessageController
 
 	private var published = Set<String>()
 	private var primedTransfers = false
+	/// Marks the receivers that finished before this launch as seen; receiver
+	/// signals wait for it. Nil until the core first reports initialized.
+	private var receiversPrimed: Task<Void, Never>?
 	private var cancellables = Set<AnyCancellable>()
 
 	init(
 		repository: CoreGateway,
-		notifications: LocalNotificationService,
+		notifications: any LocalNotificationPublishing,
 		visibility: AppVisibility,
 		messages: UiMessageController
 	) {
@@ -101,6 +107,9 @@ final class TransferNotificationCoordinator: ObservableObject {
 		repository.statePublisher
 			.sink { [weak self] core in
 				guard let self, core.isInitialized else { return }
+				if self.receiversPrimed == nil {
+					self.receiversPrimed = Task { await self.primeReceivers(core.transfers) }
+				}
 				Task { await self.syncTransfers(core.transfers) }
 			}
 			.store(in: &cancellables)
@@ -147,7 +156,21 @@ final class TransferNotificationCoordinator: ObservableObject {
 		for plan in planned { await deliver(plan) }
 	}
 
+	private func primeReceivers(_ transfers: [Transfer]) async {
+		for transfer in transfers where transfer.direction == .send {
+			guard case .success(let requests) = await repository.receiverRequests(transferId: transfer.transferId)
+			else { continue }
+			for plan in plannedReceiverNotifications(requests, published: published) {
+				published.insert(plan.id)
+			}
+		}
+	}
+
 	private func syncReceivers(transferId: UInt64) async {
+		// Signals that arrive before the core is ready describe start-up
+		// recovery, which the priming read covers.
+		guard let receiversPrimed else { return }
+		await receiversPrimed.value
 		let result = await repository.receiverRequests(transferId: transferId)
 		switch result {
 		case .success(let requests):

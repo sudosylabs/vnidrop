@@ -660,21 +660,25 @@ final class SavedDevicesModel: ObservableObject {
 				dismissedEligibilityIds: dismissedEligibility
 			)
 
-			state.isLoading = false
-			state.loadFailed = false
-			state.eligibilities = snapshot.eligibilities
-			state.pendingRelationships = snapshot.pendingRelationships
-			state.savedDevices = snapshot.savedDevices
-			state.targetedTransfers = snapshot.targetedTransfers
+			// One assignment, so observers never see the load finished with the
+			// previous lists still in place.
+			var next = state
+			next.isLoading = false
+			next.loadFailed = false
+			next.eligibilities = snapshot.eligibilities
+			next.pendingRelationships = snapshot.pendingRelationships
+			next.savedDevices = snapshot.savedDevices
+			next.targetedTransfers = snapshot.targetedTransfers
 			// Leave a prompt mid-answer alone; replacing it would strand the
 			// in-flight request behind a prompt the user never saw.
-			if !state.pairingPrompt.busy {
-				state.pairingPrompt = PairingPromptState(
+			if !next.pairingPrompt.busy {
+				next.pairingPrompt = PairingPromptState(
 					prompt: snapshot.nextPairingPrompt
 				)
 			}
-			state.targetedOffers.pending = snapshot.pendingOffers
-			state.targetedOffers.senderDisplayNames = snapshot.senderDisplayNames
+			next.targetedOffers.pending = snapshot.pendingOffers
+			next.targetedOffers.senderDisplayNames = snapshot.senderDisplayNames
+			state = next
 		} catch {
 			state.isLoading = false
 			state.loadFailed = true

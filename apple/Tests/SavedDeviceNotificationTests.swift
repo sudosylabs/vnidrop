@@ -164,4 +164,42 @@ final class SavedDeviceNotificationTests: XCTestCase {
 		)
 		XCTAssertTrue(second.isEmpty)
 	}
+
+	/// Saved-device transfers that ended before launch must not notify. The
+	/// coordinator starts before the list loads, as in `AppSession`, so it must
+	/// not take the empty pre-load state as the history to skip.
+	func testOutcomesFromBeforeLaunchDoNotNotify() async {
+		let gateway = FakeCoreGateway()
+		var core = CoreState()
+		core.isInitialized = true
+		core.status = CoreStatus(endpointId: "local", activeTransfers: 0, activeShares: 0)
+		gateway.setState(core)
+		gateway.targetedTransfers = [targeted("old")]
+		let publisher = RecordingNotificationPublisher()
+		let visibility = AppVisibility()
+		visibility.setForeground(false)  // iOS notifies only from the background.
+		let model = SavedDevicesModel(
+			repository: gateway, fileSystemService: FakeFileSystemService(),
+			preferences: Fixtures.preferences(), messages: UiMessageController()
+		)
+		let coordinator = SavedDeviceNotificationCoordinator(
+			model: model, notifications: publisher, visibility: visibility, messages: UiMessageController()
+		)
+		await waitUntil { model.state.targetedTransfers.count == 1 }
+
+		gateway.targetedTransfers.append(targeted("new"))
+		gateway.emit(.targetedTransferChanged)
+
+		await waitUntil { !publisher.published.isEmpty }
+		XCTAssertEqual(publisher.published.map(\.id), ["targeted-receive-completed-new"])
+		withExtendedLifetime(coordinator) {}
+	}
+
+	private func targeted(_ id: String) -> TargetedTransferModel {
+		TargetedTransferModel(
+			id: id, role: .receiver, senderEndpointId: "peer", receiverEndpointId: "local", manifestId: "m",
+			transferName: "Photos", fileCount: 1, totalSize: 1, verifiedBytes: 1,
+			state: .completed, createdAt: 1, updatedAt: 1
+		)
+	}
 }

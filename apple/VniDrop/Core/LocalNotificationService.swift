@@ -59,6 +59,21 @@ private final class NotificationPresenter: NSObject, @preconcurrency UNUserNotif
 	}
 }
 
+/// What the notification coordinators need from the notification service, so
+/// tests can see what would be shown.
+@MainActor
+protocol LocalNotificationPublishing: AnyObject {
+	var permission: NotificationPermission { get }
+	var permissionPublisher: AnyPublisher<NotificationPermission, Never> { get }
+	@discardableResult
+	func publish(_ notification: LocalNotification) async -> Result<Void, Error>
+	func cancel(id: String)
+}
+
+extension LocalNotificationService: LocalNotificationPublishing {
+	var permissionPublisher: AnyPublisher<NotificationPermission, Never> { $permission.eraseToAnyPublisher() }
+}
+
 /// Local notification service backed by `UNUserNotificationCenter`.
 @MainActor
 final class LocalNotificationService: ObservableObject {

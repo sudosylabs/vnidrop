@@ -110,7 +110,7 @@ func plannedTargetedOutcomes(
 /// read loop would race it.
 @MainActor
 final class SavedDeviceNotificationCoordinator: ObservableObject {
-	private let notifications: LocalNotificationService
+	private let notifications: any LocalNotificationPublishing
 	private let visibility: AppVisibility
 	private let messages: UiMessageController
 
@@ -123,7 +123,7 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 
 	init(
 		model: SavedDevicesModel,
-		notifications: LocalNotificationService,
+		notifications: any LocalNotificationPublishing,
 		visibility: AppVisibility,
 		messages: UiMessageController
 	) {
@@ -136,7 +136,7 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 		Publishers.CombineLatest3(
 			model.$state,
 			visibility.$isForeground,
-			notifications.$permission
+			notifications.permissionPublisher
 		)
 		.sink { [weak self] state, _, _ in
 			guard let self else { return }
@@ -197,8 +197,11 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 	private func synchronizeOutcomes(_ state: SavedDevicesState) async {
 		let planned = plannedTargetedOutcomes(state.targetedTransfers, published: publishedOutcomes)
 		guard primedOutcomes else {
-			// The first snapshot carries existing history; mark those terminal
-			// transfers seen without notifying so only new transitions notify.
+			// The first loaded snapshot carries existing history; mark those
+			// terminal transfers seen without notifying so only new transitions
+			// notify. Snapshots before the first load are empty, and priming on
+			// one would let the whole history notify once it arrives.
+			guard !state.isLoading, !state.loadFailed else { return }
 			primedOutcomes = true
 			for plan in planned { publishedOutcomes.insert(plan.id) }
 			return

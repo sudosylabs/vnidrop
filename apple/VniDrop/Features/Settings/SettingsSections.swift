@@ -403,6 +403,24 @@ struct StorageSettings: View {
 	}
 
 	var body: some View {
+		Group { sections }
+			.task { model.loadStorageUsage() }
+			.confirmationDialog(
+				Text(String(localized: L10n.Storage.deleteTransfers)),
+				isPresented: $showDeleteConfirmation,
+				titleVisibility: .visible
+			) {
+				Button(String(localized: L10n.Storage.deleteTransfers), role: .destructive) {
+					model.deleteAllTransfers()
+				}
+				Button(String(localized: L10n.Button.cancel), role: .cancel) {}
+			} message: {
+				Text(String(localized: L10n.Storage.deleteTransfersDescription))
+			}
+	}
+
+	@ViewBuilder
+	private var sections: some View {
 		Section {
 			usageContent
 		} header: {
@@ -422,9 +440,15 @@ struct StorageSettings: View {
 				}
 			}
 		} footer: {
+			// On the Mac the action rows below say what each kind holds.
+			#if os(iOS)
 			Text(String(localized: L10n.Storage.footer))
+			#endif
 		}
 
+		#if os(macOS)
+		macActions
+		#else
 		// Reclaim reversible junk (temp + trash) — non-destructive to history.
 		Section {
 			Button(action: model.freeUpSpace) {
@@ -462,20 +486,41 @@ struct StorageSettings: View {
 		} footer: {
 			Text(String(localized: L10n.Storage.deleteTransfersCaption))
 		}
-		.task { model.loadStorageUsage() }
-		.confirmationDialog(
-			Text(String(localized: L10n.Storage.deleteTransfers)),
-			isPresented: $showDeleteConfirmation,
-			titleVisibility: .visible
-		) {
-			Button(String(localized: L10n.Storage.deleteTransfers), role: .destructive) {
-				model.deleteAllTransfers()
+		#endif
+	}
+
+	#if os(macOS)
+	/// Both clean-ups in one group, as Mac settings rows: what each removes on
+	/// the left, its button on the right, so they fit without scrolling.
+	private var macActions: some View {
+		Section {
+			LabeledContent {
+				HStack(spacing: 8) {
+					if model.state.isCleaningStorage { ProgressView().controlSize(.small) }
+					Button(String(localized: model.state.isCleaningStorage ? L10n.Storage.cleaning : L10n.Storage.freeUpSpace),
+						   action: model.freeUpSpace)
+						.disabled(isBusy)
+				}
+			} label: {
+				Text(String(localized: L10n.Storage.temporary))
+				Text(String(localized: L10n.Storage.freeUpSpaceCaption))
 			}
-			Button(String(localized: L10n.Button.cancel), role: .cancel) {}
-		} message: {
-			Text(String(localized: L10n.Storage.deleteTransfersDescription))
+			LabeledContent {
+				HStack(spacing: 8) {
+					if model.state.isDeletingTransfers { ProgressView().controlSize(.small) }
+					Button(String(localized: model.state.isDeletingTransfers ? L10n.Storage.deleting : L10n.Storage.deleteTransfers),
+						   role: .destructive) {
+						showDeleteConfirmation = true
+					}
+					.disabled(isBusy)
+				}
+			} label: {
+				Text(String(localized: L10n.Storage.transferData))
+				Text(String(localized: L10n.Storage.deleteTransfersCaption))
+			}
 		}
 	}
+	#endif
 
 	@ViewBuilder
 	private var usageContent: some View {

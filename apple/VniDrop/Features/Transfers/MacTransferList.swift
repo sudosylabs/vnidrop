@@ -74,16 +74,16 @@ struct MacTransferList<RowMenu: View>: View {
 					presentation: presentation(transfer),
 					thumbnail: thumbnail(transfer),
 					isSelected: selection == transfer.id,
+					onSelect: {
+						selection = transfer.id
+						isFocused = true
+					},
+					onOpen: {
+						selection = transfer.id
+						onOpen(transfer)
+					},
 					onStop: { onStop(transfer) }
 				)
-				.onTapGesture(count: 2) {
-					selection = transfer.id
-					onOpen(transfer)
-				}
-				.simultaneousGesture(TapGesture().onEnded {
-					selection = transfer.id
-					isFocused = true
-				})
 				.contextMenu { rowMenu(transfer) }
 			}
 		}
@@ -105,6 +105,8 @@ private struct MacTransferCard: View {
 	let presentation: TransferPresentation
 	let thumbnail: Data?
 	let isSelected: Bool
+	let onSelect: () -> Void
+	let onOpen: () -> Void
 	let onStop: () -> Void
 
 	@State private var isHovered = false
@@ -113,6 +115,10 @@ private struct MacTransferCard: View {
 	private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 12, style: .continuous) }
 
 	var body: some View {
+		accessible(card)
+	}
+
+	private var card: some View {
 		VStack(spacing: 10) {
 			HStack(spacing: 12) {
 				artwork
@@ -136,22 +142,53 @@ private struct MacTransferCard: View {
 					.lineLimit(1)
 				}
 				.frame(maxWidth: .infinity, alignment: .leading)
+				.allowsHitTesting(false)
 				trailing
 			}
 			if presentation.isLive {
-				bar
+				bar.allowsHitTesting(false)
 			}
 		}
 		.padding(.horizontal, 12)
 		.padding(.vertical, 10)
-		.background(background, in: shape)
+		// Clicks select and double-clicks open from the card's background only;
+		// the content above it ignores clicks, except the stop button. A gesture
+		// on the whole card would also fire for the button, so stopping would
+		// open the side panel behind its confirmation.
+		.background {
+			shape.fill(background)
+				.onTapGesture(count: 2, perform: onOpen)
+				.simultaneousGesture(TapGesture().onEnded(onSelect))
+		}
 		.overlay(shape.strokeBorder(isSelected ? colors.accent.opacity(0.5) : Color.primary.opacity(0.08),
 									lineWidth: isSelected ? 1 : 0.5))
 		.contentShape(shape)
 		.onHover { isHovered = $0 }
 		.animation(.smooth(duration: 0.15), value: isHovered)
-		.accessibilityElement(children: .combine)
-		.accessibilityAddTraits(isSelected ? .isSelected : [])
+
+	}
+
+	private func accessible(_ content: some View) -> some View {
+		// One element whose default action selects, as a click does; combining
+		// the children made the stop button the card's press action.
+		content
+			.accessibilityElement(children: .ignore)
+			.accessibilityLabel(presentation.title)
+			.accessibilityValue(accessibilityStatus)
+			.accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+			.accessibilityAction(.default, onSelect)
+			.accessibilityAction(named: Text(String(localized: L10n.Button.details)), onOpen)
+			.modifier(StopAccessibilityAction(isActive: transfer.status.isActive, name: stopHelp, run: onStop))
+	}
+
+	private var stopHelp: String {
+		String(localized: isSend ? L10n.Send.stopSharing : L10n.Button.cancel)
+	}
+
+	private var accessibilityStatus: String {
+		var parts = [presentation.status, Int64(clamping: transfer.totalSize).formatted(.byteCount(style: .file))]
+		if let percent = presentation.percentText { parts.append(percent) }
+		return parts.joined(separator: ", ")
 	}
 
 	private var background: Color {
@@ -178,6 +215,7 @@ private struct MacTransferCard: View {
 		}
 		.padding(.trailing, 4)
 		.padding(.bottom, 4)
+		.allowsHitTesting(false)
 	}
 
 	@ViewBuilder
@@ -189,8 +227,9 @@ private struct MacTransferCard: View {
 						.font(.system(size: 13, weight: .semibold).monospacedDigit())
 						.foregroundStyle(colors.accent)
 						.contentTransition(.numericText())
+						.allowsHitTesting(false)
 				}
-				let help = String(localized: isSend ? L10n.Send.stopSharing : L10n.Button.cancel)
+				let help = stopHelp
 				Button(action: onStop) {
 					Image(systemSymbol: .xmarkCircleFill)
 						.font(.system(size: 15))
@@ -205,6 +244,7 @@ private struct MacTransferCard: View {
 				.font(.subheadline)
 				.foregroundStyle(.secondary)
 				.lineLimit(1)
+				.allowsHitTesting(false)
 		}
 	}
 
@@ -225,6 +265,21 @@ private struct MacTransferCard: View {
 		.frame(height: 4)
 		.animation(.smooth, value: presentation.fraction)
 		.accessibilityHidden(true)
+	}
+}
+
+/// Stop as a named accessibility action, only while the transfer runs.
+private struct StopAccessibilityAction: ViewModifier {
+	let isActive: Bool
+	let name: String
+	let run: () -> Void
+
+	func body(content: Content) -> some View {
+		if isActive {
+			content.accessibilityAction(named: Text(name), run)
+		} else {
+			content
+		}
 	}
 }
 

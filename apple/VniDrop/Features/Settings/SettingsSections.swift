@@ -680,6 +680,9 @@ struct BugReportSettings: View {
 	var onSubmitted: () -> Void = {}
 
 	var body: some View {
+		#if os(macOS)
+		macBody
+		#else
 		Group {
 			Section {
 				TextField("", text: Binding(get: { model.state.bugWhatHappened }, set: { model.setBugWhatHappened($0) }),
@@ -730,5 +733,106 @@ struct BugReportSettings: View {
 			}
 		}
 		.disabled(model.state.isSubmittingBugReport)
+		#endif
+	}
+
+	#if os(macOS)
+	/// One group of questions, each beside its own box, then what is attached
+	/// and Send, all in the window's height without scrolling.
+	@ViewBuilder private var macBody: some View {
+		let busy = model.state.isSubmittingBugReport
+		Section {
+			MacReportField(
+				label: L10n.Bug.reportWhatLabel, lines: 3,
+				text: Binding(get: { model.state.bugWhatHappened }, set: { model.setBugWhatHappened($0) }))
+			MacReportField(
+				label: L10n.Bug.reportExpectedLabel, lines: 2,
+				text: Binding(get: { model.state.bugExpected }, set: { model.setBugExpected($0) }))
+			MacReportField(
+				label: L10n.Bug.reportStepsLabel, lines: 2,
+				text: Binding(get: { model.state.bugSteps }, set: { model.setBugSteps($0) }))
+			MacReportField(
+				label: L10n.Bug.reportContactLabel, prompt: L10n.Bug.reportContactHint,
+				text: Binding(get: { model.state.bugContact }, set: { model.setBugContact($0) }))
+		}
+		.disabled(busy)
+
+		Section {
+			Toggle(isOn: Binding(get: { model.state.bugIncludeLogs }, set: { model.setBugIncludeLogs($0) })) {
+				Text(String(localized: L10n.Bug.reportIncludeLogs))
+				Text(macLogsCaption)
+			}
+			.disabled(busy)
+
+			HStack(spacing: 12) {
+				if let error = model.state.bugReportError {
+					Label {
+						Text(error.resolved()).fixedSize(horizontal: false, vertical: true)
+					} icon: {
+						Image(systemSymbol: .exclamationmarkTriangleFill)
+					}
+					.font(.subheadline)
+					.foregroundStyle(.red)
+				}
+				Spacer(minLength: 8)
+				if busy {
+					ProgressView().controlSize(.small)
+				}
+				Button(String(localized: busy ? L10n.Bug.reportSubmitting : L10n.Bug.reportSubmit)) {
+					model.submitBugReport(onSuccess: onSubmitted)
+				}
+				.prominentButtonStyle()
+				.keyboardShortcut(.return, modifiers: .command)
+				.disabled(busy || !macHasRequiredAnswers)
+			}
+		}
+	}
+
+	private var macHasRequiredAnswers: Bool {
+		!model.state.bugWhatHappened.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+			&& !model.state.bugExpected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+	}
+
+	/// What gets sent besides the answers, said once, next to the only choice
+	/// about it; with the switch on, how much the logs add.
+	private var macLogsCaption: String {
+		let why = String(localized: L10n.Macos.bugLogsCaption)
+		guard model.state.bugIncludeLogs, model.state.bugLogPreviewBytes > 0 else { return why }
+		let size = ByteCountFormatter.string(fromByteCount: Int64(model.state.bugLogPreviewBytes), countStyle: .file)
+		return why + " " + String(localized: L10n.Bug.reportLogsSize) + ": " + size
+	}
+	#endif
+}
+
+#if os(macOS)
+/// A question beside its answer box, the labels in one column so every box
+/// starts at the same edge. A grouped form's own text field right-aligns what
+/// is typed, which suits a value, not a paragraph.
+private struct MacReportField: View {
+	let label: String.LocalizationValue
+	var prompt: String.LocalizationValue?
+	var lines = 1
+	@Binding var text: String
+
+	var body: some View {
+		HStack(alignment: .firstTextBaseline, spacing: 12) {
+			Text(String(localized: label))
+				.fixedSize(horizontal: false, vertical: true)
+				.frame(width: 140, alignment: .leading)
+			box
+		}
+	}
+
+	private var box: some View {
+		TextField("", text: $text, prompt: prompt.map { Text(String(localized: $0)) }, axis: .vertical)
+			.labelsHidden()
+			.textFieldStyle(.plain)
+			.lineLimit(lines, reservesSpace: true)
+			.padding(.horizontal, 8)
+			.padding(.vertical, 5)
+			.background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+			.overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(.separator))
+			.accessibilityLabel(String(localized: label))
 	}
 }
+#endif

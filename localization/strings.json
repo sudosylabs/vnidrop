@@ -15283,6 +15283,23 @@
         "nl": "VniDrop werd afgesloten voordat je antwoordde.",
         "ru": "VniDrop закрылся до вашего ответа."
       }
+    },
+    "macos_bug_logs_caption": {
+      "context": "Mac bug report: caption under the Include Recent Logs switch. It is the form's only note on what is sent besides the answers.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Logs help find the cause. Device details are always attached, and sensitive information is removed first.",
+        "fr": "Les journaux aident à trouver la cause. Les détails de l’appareil sont toujours joints, et les informations sensibles sont supprimées au préalable.",
+        "es": "Los registros ayudan a encontrar la causa. Los datos del dispositivo siempre se adjuntan y la información sensible se elimina antes.",
+        "it": "I log aiutano a trovare la causa. I dettagli del dispositivo sono sempre allegati e le informazioni sensibili vengono rimosse prima.",
+        "de": "Protokolle helfen, die Ursache zu finden. Gerätedetails werden immer angehängt, vertrauliche Informationen vorher entfernt.",
+        "pt": "Os registos ajudam a encontrar a causa. Os detalhes do dispositivo são sempre anexados e as informações sensíveis são removidas antes.",
+        "pl": "Dzienniki pomagają znaleźć przyczynę. Szczegóły urządzenia są zawsze dołączane, a poufne informacje są wcześniej usuwane.",
+        "nl": "Logboeken helpen de oorzaak te vinden. Apparaatgegevens worden altijd bijgevoegd en gevoelige informatie wordt eerst verwijderd.",
+        "ru": "Журналы помогают найти причину. Сведения об устройстве прикладываются всегда, а конфиденциальные данные сначала удаляются."
+      }
     }
   }
 }

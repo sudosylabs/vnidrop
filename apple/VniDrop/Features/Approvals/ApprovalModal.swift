@@ -173,6 +173,8 @@ func groupedEndpointId(_ endpointId: String) -> String {
 struct MacCopyableId: View {
 	let label: String
 	let value: String
+	/// Off inside a Form row, which already draws its own background.
+	var boxed = true
 	@State private var copied = false
 
 	var body: some View {
@@ -198,9 +200,10 @@ struct MacCopyableId: View {
 				.accessibilityLabel(String(localized: L10n.Button.copy))
 			}
 		}
-		.padding(.horizontal, 12)
-		.padding(.vertical, 10)
-		.background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+		.padding(.horizontal, boxed ? 12 : 0)
+		.padding(.vertical, boxed ? 10 : 2)
+		.background(boxed ? AnyShapeStyle(.quaternary.opacity(0.5)) : AnyShapeStyle(.clear),
+					in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 	}
 
 	private func copy() {

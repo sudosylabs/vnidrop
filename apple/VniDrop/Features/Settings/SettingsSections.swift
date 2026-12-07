@@ -37,13 +37,22 @@ struct PreferencesSettings: View {
 	}
 
 	#if os(macOS)
-	/// The name and the save folder share one group, as label–value rows.
+	/// The name with the note about who sees it, then the save folder in its
+	/// own group, as label–value rows.
+	@ViewBuilder
 	private var macBody: some View {
 		Section {
 			TextField(String(localized: L10n.Device.nameTitle),
 					  text: Binding(get: { model.state.username }, set: { model.setUsername($0) }))
 				.multilineTextAlignment(.trailing)
-			if model.state.supportsCustomReceiveFolders {
+		} footer: {
+			Text(String(localized: L10n.Settings.deviceNameFooter))
+				.font(.subheadline)
+				.foregroundStyle(.secondary)
+				.frame(maxWidth: .infinity, alignment: .leading)
+		}
+		if model.state.supportsCustomReceiveFolders {
+			Section {
 				LabeledContent(String(localized: L10n.Preferences.receiveFolderTitle)) {
 					HStack(spacing: 6) {
 						Image(systemSymbol: .folderFill).foregroundStyle(Color(red: 0.24, green: 0.62, blue: 0.9))
@@ -63,11 +72,6 @@ struct PreferencesSettings: View {
 					}
 				}
 			}
-		} footer: {
-			Text(String(localized: L10n.Settings.deviceNameFooter))
-				.font(.subheadline)
-				.foregroundStyle(.secondary)
-				.frame(maxWidth: .infinity, alignment: .leading)
 		}
 	}
 	#endif
@@ -167,10 +171,19 @@ struct NetworkSettings: View {
 			.pickerStyle(.menu)
 			.disabled(model.state.isApplyingRelayConfiguration)
 		} footer: {
-			Text(String(localized: relayModeDescription(model.state.relayMode)))
+			// What relays do and what they can see, read together under the choice.
+			Text(String(localized: relayModeDescription(model.state.relayMode))
+				+ " " + String(localized: L10n.Relay.privacyDescription))
 				.font(.subheadline)
 				.foregroundStyle(.secondary)
+				.fixedSize(horizontal: false, vertical: true)
 				.frame(maxWidth: .infinity, alignment: .leading)
+		}
+
+		if let endpointId = model.state.endpointId, !endpointId.isEmpty {
+			Section {
+				MacCopyableId(label: String(localized: L10n.Device.idLabel), value: endpointId, boxed: false)
+			}
 		}
 		#else
 		Section {
@@ -190,7 +203,6 @@ struct NetworkSettings: View {
 		} footer: {
 			Text(String(localized: relayModeDescription(model.state.relayMode)))
 		}
-		#endif
 
 		Section {
 			Label {
@@ -207,6 +219,7 @@ struct NetworkSettings: View {
 				TechnicalDetails(endpointId: endpointId)
 			}
 		}
+		#endif
 
 		if model.state.relayMode.usesCustomRelayURLs {
 			Section {
@@ -288,6 +301,9 @@ struct NetworkSettings: View {
 			}
 		}
 
+		#if os(macOS)
+		macApply
+		#else
 		if model.state.hasActiveNetworkWork || model.state.relayApplyErrorKey != nil {
 			Section {
 				Label {
@@ -317,7 +333,50 @@ struct NetworkSettings: View {
 		} footer: {
 			Text(String(localized: L10n.Relay.applyRestartDescription))
 		}
+		#endif
 	}
+
+	#if os(macOS)
+	/// Apply with one line beside it: why it cannot run (transfers still
+	/// active, or the last attempt failed) in red, or otherwise what applying
+	/// does. One message at a time instead of a warning and a footer that
+	/// repeat each other.
+	private var macApply: some View {
+		Section {
+			HStack(alignment: .center, spacing: 12) {
+				if let problem = applyProblem {
+					Label {
+						Text(String(localized: problem)).fixedSize(horizontal: false, vertical: true)
+					} icon: {
+						Image(systemSymbol: .exclamationmarkTriangleFill)
+					}
+					.foregroundStyle(.red)
+				} else {
+					Text(String(localized: L10n.Relay.applyRestartDescription))
+						.foregroundStyle(.secondary)
+						.fixedSize(horizontal: false, vertical: true)
+				}
+				Spacer(minLength: 8)
+				if model.state.isApplyingRelayConfiguration {
+					ProgressView().controlSize(.small)
+				}
+				Button(String(localized: model.state.isApplyingRelayConfiguration ? L10n.Relay.applying : L10n.Relay.apply),
+					   action: model.applyRelayConfiguration)
+					.disabled(
+						!model.state.relayConfigurationIsDirty
+							|| model.state.isApplyingRelayConfiguration
+							|| model.state.hasActiveNetworkWork
+					)
+			}
+			.font(.subheadline)
+		}
+	}
+
+	private var applyProblem: String.LocalizationValue? {
+		if model.state.hasActiveNetworkWork { return L10n.Relay.applyActiveTransfers }
+		return model.state.relayApplyErrorKey
+	}
+	#endif
 }
 
 private func relayValidationMessage(_ error: RelayConfigurationValidationError) -> String {

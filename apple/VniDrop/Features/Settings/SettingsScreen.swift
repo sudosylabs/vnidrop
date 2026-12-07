@@ -66,17 +66,17 @@ private struct SettingsTabs: View {
 					AppearanceSettings(model: model)
 					NotificationSettings(model: model)
 					Section {
-						LabeledContent(String(localized: L10n.Linux.deviceTransferHistory)) {
+						// What clearing keeps sits under the label, where it is read
+						// before the button, not in a footer below the group.
+						LabeledContent {
 							Button(String(localized: L10n.Settings.clearTransferHistoryEllipsis)) {
 								confirmsClearHistory = true
 							}
 							.disabled(!hasHistory || receiveModel.state.isDeletingHistory)
+						} label: {
+							Text(String(localized: L10n.Linux.deviceTransferHistory))
+							Text(String(localized: L10n.Settings.clearHistoryFooter))
 						}
-					} footer: {
-						Text(String(localized: L10n.Settings.clearHistoryFooter))
-							.font(.subheadline)
-							.foregroundStyle(.secondary)
-							.frame(maxWidth: .infinity, alignment: .leading)
 					}
 				}
 				.formStyle(.grouped)

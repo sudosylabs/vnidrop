@@ -15,6 +15,10 @@ struct TransfersScreen: View {
 	var column: SplitColumn = .whole
 	/// macOS: opens the inspector, for the Show Details command.
 	var onShowDetails: () -> Void = {}
+	/// macOS: false while the inspector is open, which hides Size and Date.
+	var showsAllColumns = true
+	/// macOS: the toolbar search; filters the table by transfer name.
+	var searchText = ""
 
 	/// Outgoing transfer pending a list-level delete confirmation.
 	@State private var sendDeleteTarget: Transfer?
@@ -45,9 +49,16 @@ struct TransfersScreen: View {
 			if sections.isEmpty {
 				emptyState
 			} else {
+				#if os(macOS)
+				macTable
+				#else
 				list
+				#endif
 			}
 		}
+		#if os(macOS)
+		.safeAreaInset(edge: .bottom, spacing: 0) { macFooter }
+		#endif
 		.overlay { if isDropTargeted { dropOutline } }
 		.animation(.easeOut(duration: 0.15), value: isDropTargeted)
 		.dropDestination(for: URL.self) { urls, _ in
@@ -341,6 +352,54 @@ struct TransfersScreen: View {
 	}
 
 	#if os(macOS)
+	private var macTable: some View {
+		MacTransfersTable(
+			transfers: (sections.now + sections.earlier).filter(matchesSearch),
+			presentation: {
+				TransferPresenter.present(
+					$0, sendModel: sendModel, receiveModel: receiveModel,
+					savedDevices: savedDevicesModel.state.savedDevices)
+			},
+			selection: selectionBinding,
+			showsAllColumns: showsAllColumns,
+			onOpen: { transfer in
+				select(transfer)
+				onShowDetails()
+			},
+			onStop: { transfer in
+				switch transfer.direction {
+				case .send: stopSharingTarget = transfer
+				case .receive: receiveModel.cancelActiveReceive()
+				}
+			},
+			rowMenu: { contextMenu($0) }
+		)
+	}
+
+	private func matchesSearch(_ transfer: Transfer) -> Bool {
+		let query = searchText.trimmingCharacters(in: .whitespaces)
+		return query.isEmpty || (transfer.transferName ?? "").localizedStandardContains(query)
+	}
+
+	/// Where received files land, as AirDrop's window footer says it.
+	private var macFooter: some View {
+		VStack(spacing: 0) {
+			Divider()
+			HStack(spacing: 0) {
+				if let folder = receiveModel.state.receiveFolder?.displayName {
+					Text(L10n.Macos.receivedFilesGoTo(folder: folder))
+				}
+				Spacer(minLength: 0)
+			}
+			.font(.caption)
+			.foregroundStyle(.secondary)
+			.lineLimit(1)
+			.padding(.horizontal, 14)
+			.frame(height: 30)
+		}
+		.background(.bar)
+	}
+
 	private var selectedTransfer: Transfer? {
 		if let id = sendModel.state.selectedTransferId { return transfer(id, .send) }
 		return receiveModel.state.selectedTransferId.flatMap { transfer($0, .receive) }

@@ -14954,6 +14954,267 @@
         "nl": "Infovenster",
         "ru": "Инспектор"
       }
+    },
+    "macos_column_date": {
+      "context": "macOS transfers table: column header for when a transfer last changed, as Finder's Date Modified column.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Date",
+        "fr": "Date",
+        "es": "Fecha",
+        "it": "Data",
+        "de": "Datum",
+        "pt": "Data",
+        "pl": "Data",
+        "nl": "Datum",
+        "ru": "Дата"
+      }
+    },
+    "macos_received_files_go_to": {
+      "context": "macOS window footer: where received files are saved. {folder} = folder name, e.g. Downloads.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "folder",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Received files go to {folder}",
+        "fr": "Les fichiers reçus vont dans {folder}",
+        "es": "Los archivos recibidos se guardan en {folder}",
+        "it": "I file ricevuti vanno in {folder}",
+        "de": "Empfangene Dateien werden in {folder} gesichert",
+        "pt": "Os ficheiros recebidos vão para {folder}",
+        "pl": "Odebrane pliki trafiają do: {folder}",
+        "nl": "Ontvangen bestanden gaan naar {folder}",
+        "ru": "Полученные файлы сохраняются в папку «{folder}»"
+      }
+    },
+    "macos_sidebar_request": {
+      "context": "macOS sidebar: short orange tag after a device that is asking to be remembered or paired.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Request",
+        "fr": "Demande",
+        "es": "Solicitud",
+        "it": "Richiesta",
+        "de": "Anfrage",
+        "pt": "Pedido",
+        "pl": "Prośba",
+        "nl": "Verzoek",
+        "ru": "Запрос"
+      }
+    },
+    "macos_action_share": {
+      "context": "macOS inspector: label under a round quick-action button that opens the share menu for the transfer's invitation. Keep it one short word.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Share",
+        "fr": "Partager",
+        "es": "Compartir",
+        "it": "Condividi",
+        "de": "Teilen",
+        "pt": "Partilhar",
+        "pl": "Udostępnij",
+        "nl": "Deel",
+        "ru": "Поделиться"
+      }
+    },
+    "macos_action_save": {
+      "context": "macOS inspector: label under a round quick-action button that saves the invitation as a file. Keep it one short word.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Save",
+        "fr": "Enregistrer",
+        "es": "Guardar",
+        "it": "Salva",
+        "de": "Sichern",
+        "pt": "Guardar",
+        "pl": "Zapisz",
+        "nl": "Bewaar",
+        "ru": "Сохранить"
+      }
+    },
+    "macos_action_stop": {
+      "context": "macOS inspector: label under a round quick-action button that stops sharing or stops receiving the transfer. Keep it one short word.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Stop",
+        "fr": "Arrêter",
+        "es": "Detener",
+        "it": "Interrompi",
+        "de": "Stoppen",
+        "pt": "Parar",
+        "pl": "Zatrzymaj",
+        "nl": "Stop",
+        "ru": "Остановить"
+      }
+    },
+    "macos_action_remove": {
+      "context": "macOS inspector: label under a round quick-action button that removes a finished transfer from the list. Received files stay on disk.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Remove",
+        "fr": "Supprimer",
+        "es": "Eliminar",
+        "it": "Rimuovi",
+        "de": "Entfernen",
+        "pt": "Remover",
+        "pl": "Usuń",
+        "nl": "Verwijder",
+        "ru": "Удалить"
+      }
+    },
+    "macos_section_information": {
+      "context": "macOS inspector: section header for facts about the transfer (who can receive, dates, sender, folder), as Finder's preview pane.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Information",
+        "fr": "Informations",
+        "es": "Información",
+        "it": "Informazioni",
+        "de": "Informationen",
+        "pt": "Informações",
+        "pl": "Informacje",
+        "nl": "Informatie",
+        "ru": "Информация"
+      }
+    },
+    "macos_info_created": {
+      "context": "macOS inspector: label for when the transfer was created.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Created",
+        "fr": "Créé",
+        "es": "Creado",
+        "it": "Creato",
+        "de": "Erstellt",
+        "pt": "Criado",
+        "pl": "Utworzono",
+        "nl": "Aangemaakt",
+        "ru": "Создан"
+      }
+    },
+    "macos_info_from": {
+      "context": "macOS inspector: label for the device a received transfer came from.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "From",
+        "fr": "De",
+        "es": "De",
+        "it": "Da",
+        "de": "Von",
+        "pt": "De",
+        "pl": "Od",
+        "nl": "Van",
+        "ru": "От"
+      }
+    },
+    "macos_info_saved_to": {
+      "context": "macOS inspector: label for the folder received files are saved in.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Saved to",
+        "fr": "Enregistré dans",
+        "es": "Guardado en",
+        "it": "Salvato in",
+        "de": "Gesichert in",
+        "pt": "Guardado em",
+        "pl": "Zapisano w",
+        "nl": "Bewaard in",
+        "ru": "Сохранено в"
+      }
+    },
+    "macos_show_all": {
+      "context": "macOS inspector: link at the end of a shortened file list that shows every file.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Show All",
+        "fr": "Tout afficher",
+        "es": "Mostrar todo",
+        "it": "Mostra tutto",
+        "de": "Alle einblenden",
+        "pt": "Mostrar tudo",
+        "pl": "Pokaż wszystko",
+        "nl": "Toon alles",
+        "ru": "Показать все"
+      }
+    },
+    "macos_show_less": {
+      "context": "macOS inspector: link that shortens an expanded file list again.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Show Less",
+        "fr": "Afficher moins",
+        "es": "Mostrar menos",
+        "it": "Mostra meno",
+        "de": "Weniger einblenden",
+        "pt": "Mostrar menos",
+        "pl": "Pokaż mniej",
+        "nl": "Toon minder",
+        "ru": "Показать меньше"
+      }
+    },
+    "macos_device_name_footer": {
+      "context": "macOS device page: note under the editable device name. The name is a local label; the other device does not see it.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Only you see this name.",
+        "fr": "Vous seul voyez ce nom.",
+        "es": "Solo tú ves este nombre.",
+        "it": "Solo tu vedi questo nome.",
+        "de": "Nur du siehst diesen Namen.",
+        "pt": "Só você vê este nome.",
+        "pl": "Tylko ty widzisz tę nazwę.",
+        "nl": "Alleen jij ziet deze naam.",
+        "ru": "Это имя видите только вы."
+      }
+    },
+    "macos_section_details": {
+      "context": "macOS device page: section header above the device ID, as System Settings' About pane.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Details",
+        "fr": "Détails",
+        "es": "Detalles",
+        "it": "Dettagli",
+        "de": "Details",
+        "pt": "Detalhes",
+        "pl": "Szczegóły",
+        "nl": "Details",
+        "ru": "Подробности"
+      }
     }
   }
 }

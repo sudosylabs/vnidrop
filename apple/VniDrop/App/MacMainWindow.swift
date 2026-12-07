@@ -3,9 +3,10 @@ import AppKit
 import SFSafeSymbols
 import SwiftUI
 
-/// The Mac window: a source-list sidebar, one full-width list, and the selected
-/// item's details in an inspector the person shows and hides (⌥⌘I). Selecting
-/// something opens the inspector; clearing the selection closes it again.
+/// The Mac window, built from Finder's parts: a source-list sidebar (Transfers,
+/// then each device), a Finder-style transfers table, and an optional 300 pt
+/// inspector for the selected transfer (⌥⌘I). A device opens as a page in place
+/// of the table, without the inspector.
 struct MacMainWindow: View {
 	let session: AppSession
 	@ObservedObject var appModel: AppModel
@@ -14,19 +15,20 @@ struct MacMainWindow: View {
 	@ObservedObject var savedDevicesModel: SavedDevicesModel
 
 	@State private var showsInspector = false
+	@State private var searchText = ""
 
 	var body: some View {
 		NavigationSplitView {
 			sidebar
 		} detail: {
 			content
-				.inspector(isPresented: $showsInspector) {
+				.inspector(isPresented: inspectorBinding) {
 					inspector
-						.inspectorColumnWidth(min: 300, ideal: 340, max: 460)
+						.inspectorColumnWidth(300)
 				}
 				.toolbar { toolbar }
 		}
-		.onChange(of: selectionKey) { old, new in
+		.onChange(of: transferSelectionKey) { old, new in
 			if new != nil {
 				showsInspector = true
 			} else if old != nil {
@@ -35,26 +37,45 @@ struct MacMainWindow: View {
 		}
 	}
 
+	private var showsTransfers: Bool {
+		switch appModel.destination {
+		case .transfers, .settings: true
+		case .savedDevices: false
+		}
+	}
+
+	/// Device pages fill the window; only the transfers table has an inspector.
+	private var inspectorBinding: Binding<Bool> {
+		Binding(get: { showsTransfers && showsInspector }, set: { showsInspector = $0 })
+	}
+
 	// MARK: Sidebar
 
 	private enum SidebarItem: Hashable {
 		case transfers
-		case devices
 		case device(String)
 	}
+
+	private var devices: SavedDevicesState { savedDevicesModel.state }
 
 	private var sidebar: some View {
 		List(selection: sidebarBinding) {
 			Label(String(localized: L10n.Linux.transfers), systemSymbol: .arrowUpArrowDown)
 				.badge(sendModel.coreState.transfers.filter { $0.status.isActive }.count)
 				.tag(SidebarItem.transfers)
-			Label(String(localized: L10n.Nav.savedDevices), systemSymbol: .macbookAndIphone)
-				.badge(savedDevicesModel.state.attentionCount)
-				.tag(SidebarItem.devices)
-			if !savedDevicesModel.state.savedDevices.isEmpty {
-				Section(String(localized: L10n.Saved.devicesListTitle)) {
-					ForEach(savedDevicesModel.state.savedDevices) { device in
-						Label(device.displayName, systemSymbol: .laptopcomputer)
+			if !devices.pendingRelationships.isEmpty || !devices.pendingEligibilities.isEmpty || !devices.savedDevices.isEmpty {
+				Section(String(localized: L10n.Nav.savedDevices)) {
+					ForEach(devices.pendingRelationships) { relationship in
+						let name = devices.eligibilities.first { $0.peerEndpointId == relationship.remoteEndpointId }?
+							.remoteDisplayName
+						requestRow(name: name, id: relationship.remoteEndpointId,
+							showsTag: relationship.state == .pendingIncoming)
+					}
+					ForEach(devices.pendingEligibilities) { eligibility in
+						requestRow(name: eligibility.remoteDisplayName, id: eligibility.peerEndpointId, showsTag: true)
+					}
+					ForEach(devices.savedDevices) { device in
+						Label(device.displayName, systemSymbol: DeviceSymbol.forName(device.displayNameOrNil))
 							.lineLimit(1)
 							.tag(SidebarItem.device(device.endpointId))
 							.contextMenu {
@@ -66,7 +87,14 @@ struct MacMainWindow: View {
 				}
 			}
 		}
-		.navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 280)
+		.navigationSplitViewColumnWidth(min: 180, ideal: 212, max: 280)
+	}
+
+	private func requestRow(name: String?, id: String, showsTag: Bool) -> some View {
+		Label(name ?? String(localized: L10n.Saved.devicesUnnamed), systemSymbol: DeviceSymbol.forName(name))
+			.lineLimit(1)
+			.badge(showsTag ? Text(String(localized: L10n.Macos.sidebarRequest)).foregroundStyle(.orange) : nil)
+			.tag(SidebarItem.device(id))
 	}
 
 	private var sidebarBinding: Binding<SidebarItem?> {
@@ -76,11 +104,7 @@ struct MacMainWindow: View {
 				case .transfers, .settings:
 					return .transfers
 				case .savedDevices:
-					let state = savedDevicesModel.state
-					if let id = state.selectedPeerId, state.savedDevices.contains(where: { $0.endpointId == id }) {
-						return .device(id)
-					}
-					return .devices
+					return devices.selectedPeerId.map { .device($0) }
 				}
 			},
 			set: { item in
@@ -89,9 +113,6 @@ struct MacMainWindow: View {
 					switch item {
 					case .transfers:
 						appModel.selectDestination(.transfers)
-					case .devices:
-						appModel.selectDestination(.savedDevices)
-						savedDevicesModel.closeDevice()
 					case .device(let id):
 						appModel.selectDestination(.savedDevices)
 						savedDevicesModel.openDevice(id)
@@ -105,44 +126,34 @@ struct MacMainWindow: View {
 
 	// MARK: Content and inspector
 
-	/// What the inspector shows; nil when nothing is selected on the current page.
-	private var selectionKey: String? {
-		switch appModel.destination {
-		case .transfers, .settings:
-			if let id = sendModel.state.selectedTransferId { return "send-\(id)" }
-			return receiveModel.state.selectedTransferId.map { "receive-\($0)" }
-		case .savedDevices:
-			return savedDevicesModel.state.selectedPeerId.map { "device-\($0)" }
-		}
+	/// The selected transfer, whose details the inspector shows; nil when none is.
+	private var transferSelectionKey: String? {
+		if let id = sendModel.state.selectedTransferId { return "send-\(id)" }
+		return receiveModel.state.selectedTransferId.map { "receive-\($0)" }
 	}
 
 	@ViewBuilder
 	private var content: some View {
-		switch appModel.destination {
-		case .transfers, .settings:
+		if showsTransfers {
 			transfersScreen(column: .list)
-		case .savedDevices:
+				.searchable(text: $searchText, placement: .toolbar)
+		} else if devices.selectedPeerId != nil {
+			SavedDevicesScreen(model: savedDevicesModel, windowClass: .desktop, column: .detail)
+		} else {
 			SavedDevicesScreen(model: savedDevicesModel, windowClass: .desktop, column: .list)
 		}
 	}
 
 	@ViewBuilder
 	private var inspector: some View {
-		if selectionKey == nil {
+		if transferSelectionKey == nil {
 			ContentUnavailableView {
 				Text(String(localized: L10n.Macos.inspectorEmptyTitle))
 			} description: {
-				Text(String(localized: appModel.destination == .savedDevices
-					? L10n.Macos.inspectorEmptyDevice
-					: L10n.Macos.inspectorEmptyTransfer))
+				Text(String(localized: L10n.Macos.inspectorEmptyTransfer))
 			}
 		} else {
-			switch appModel.destination {
-			case .transfers, .settings:
-				transfersScreen(column: .detail)
-			case .savedDevices:
-				SavedDevicesScreen(model: savedDevicesModel, windowClass: .desktop, column: .detail)
-			}
+			transfersScreen(column: .detail)
 		}
 	}
 
@@ -156,35 +167,36 @@ struct MacMainWindow: View {
 			onSendToDevice: { session.startSending(toDevice: $0) },
 			onReceive: session.startReceiving,
 			column: column,
-			onShowDetails: { showsInspector = true }
+			onShowDetails: { showsInspector = true },
+			showsAllColumns: !inspectorBinding.wrappedValue,
+			searchText: searchText
 		)
 	}
 
 	// MARK: Toolbar
 
+	/// Icon-only glass groups as in Finder: Receive and Send together, then the
+	/// inspector toggle. Titles stay in tooltips and the menus.
 	@ToolbarContentBuilder
 	private var toolbar: some ToolbarContent {
-		ToolbarItem(placement: .primaryAction) {
+		ToolbarItemGroup(placement: .primaryAction) {
 			Button(action: session.startReceiving) {
-				Label(String(localized: L10n.Button.receive), systemSymbol: .arrowDownToLine)
-					.labelStyle(.titleAndIcon)
+				Label(String(localized: L10n.Button.receive), systemSymbol: .trayAndArrowDown)
 			}
 			.help(String(localized: L10n.Button.openInvitationEllipsis))
-		}
-		ToolbarItem(placement: .primaryAction) {
 			Button { session.startSending(.files) } label: {
-				Label(String(localized: L10n.Nav.send), systemSymbol: .arrowUpToLine)
-					.labelStyle(.titleAndIcon)
+				Label(String(localized: L10n.Nav.send), systemSymbol: .squareAndArrowUp)
 			}
-			.glassProminentButtonStyle()
 			.help(String(localized: L10n.Button.sendFilesEllipsis))
 		}
-		ToolbarSpacer(.fixed, placement: .primaryAction)
-		ToolbarItem(placement: .primaryAction) {
-			Button { showsInspector.toggle() } label: {
-				Label(String(localized: L10n.Macos.inspector), systemSymbol: .sidebarRight)
+		if showsTransfers {
+			ToolbarSpacer(.fixed, placement: .primaryAction)
+			ToolbarItem(placement: .primaryAction) {
+				Button { showsInspector.toggle() } label: {
+					Label(String(localized: L10n.Macos.inspector), systemSymbol: .sidebarRight)
+				}
+				.help(String(localized: L10n.Macos.inspector))
 			}
-			.help(String(localized: L10n.Macos.inspector))
 		}
 	}
 }

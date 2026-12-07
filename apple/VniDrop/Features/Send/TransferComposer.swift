@@ -1,5 +1,8 @@
 import SwiftUI
 import SFSafeSymbols
+#if os(macOS)
+import AppKit
+#endif
 
 /// The New transfer sheet, shown once files are picked: the files, the name, and
 /// who can receive it. Nothing is shared until Create.
@@ -38,7 +41,7 @@ struct TransferComposer: View {
 		#else
 		VStack(alignment: .leading, spacing: 0) {
 			Text(String(localized: L10n.Send.newTransferTitle))
-				.font(.system(size: 14, weight: .bold))
+				.font(.headline)
 				.padding([.horizontal, .top], 20)
 			macForm
 			HStack(spacing: 8) {
@@ -51,10 +54,9 @@ struct TransferComposer: View {
 					.keyboardShortcut(.defaultAction)
 					.disabled(!canShare)
 			}
-			.controlSize(.large)
 			.padding([.horizontal, .bottom], 20)
 		}
-		.frame(width: 460)
+		.frame(width: 480)
 		.sendPickers(model: model)
 		#endif
 	}
@@ -73,11 +75,27 @@ struct TransferComposer: View {
 					.labelsHidden()
 					.textFieldStyle(.roundedBorder)
 				}
-				HStack(spacing: 0) {
-					Text(String(localized: L10n.Metadata.files)).frame(width: 110, alignment: .leading)
-					Text(selectionSummary).foregroundStyle(.secondary)
-					Spacer(minLength: 8)
-					addFilesMenu.fixedSize()
+			}
+			Section {
+				ForEach(state.selectedFiles.prefix(Self.macShownFiles)) { file in
+					MacInspectorRow(label: file.displayName) {
+						Image(nsImage: NSWorkspace.shared.icon(for: MacFileIcon.contentType(
+							name: file.displayName, fileCount: file.isDirectory ? 0 : 1)))
+							.resizable()
+							.frame(width: 16, height: 16)
+					} trailing: {
+						if let size = file.sizeBytes { Text(formatBytes(size)).monospacedDigit() }
+					}
+				}
+				if state.selectedFiles.count > Self.macShownFiles {
+					Text(L10n.Send.moreCount(count: state.selectedFiles.count - Self.macShownFiles))
+						.foregroundStyle(.secondary)
+				}
+			} header: {
+				HStack {
+					Text(selectionSummary)
+					Spacer()
+					addFilesMenu.fixedSize().controlSize(.small)
 				}
 			}
 			Section {
@@ -200,6 +218,10 @@ struct TransferComposer: View {
 				.foregroundStyle(.secondary)
 		}
 	}
+
+	#if os(macOS)
+	private static let macShownFiles = 4
+	#endif
 
 	private var canShare: Bool { state.canCreateShare(coreInitialized: model.coreState.isInitialized) }
 

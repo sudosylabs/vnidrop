@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 import SFSafeSymbols
 
 /// Non-dismissable receiver-approval modal, presented as a native sheet that can't
@@ -30,7 +33,7 @@ private struct ApprovalDetents: ViewModifier {
 		#if os(iOS)
 		content.presentationDetents([.medium])
 		#else
-		content.frame(width: 400)
+		content.frame(width: 300)
 		#endif
 	}
 }
@@ -52,15 +55,18 @@ private struct ApprovalSheet: View {
 		let busy = state.respondingIds.contains(request.id)
 		#if os(macOS)
 		VStack(spacing: 0) {
-			Image(systemSymbol: .iphone)
-				.font(.system(size: 40, weight: .ultraLight))
-				.foregroundStyle(.tint)
-				.padding(.bottom, 12)
+			Image(nsImage: NSApp.applicationIconImage)
+				.resizable()
+				.frame(width: 64, height: 64)
+				.accessibilityHidden(true)
+				.padding(.bottom, 10)
 			Text(L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName))
-				.font(.system(size: 14, weight: .bold))
+				.font(.headline)
 				.multilineTextAlignment(.center)
 				.fixedSize(horizontal: false, vertical: true)
 			warning
+				.font(.caption)
+				.foregroundStyle(.primary)
 				.multilineTextAlignment(.center)
 				.padding(.top, 6)
 			GroupBox {
@@ -77,16 +83,16 @@ private struct ApprovalSheet: View {
 			}
 			.padding(.top, 14)
 			Text(String(localized: L10n.Approval.scopeNote))
-				.font(.subheadline)
+				.font(.caption)
 				.foregroundStyle(.secondary)
 				.multilineTextAlignment(.center)
 				.padding(.top, 8)
 			pendingCount
-			Spacer(minLength: 18)
+			Spacer(minLength: 16)
 			buttons.disabled(busy)
 		}
-		.padding(.horizontal, 20)
-		.padding(.top, 24)
+		.padding(.horizontal, 16)
+		.padding(.top, 20)
 		.padding(.bottom, 16)
 		.overlay { if busy { ProgressView() } }
 		#else
@@ -137,26 +143,32 @@ private struct ApprovalSheet: View {
 	}
 
 	private var buttons: some View {
+		#if os(macOS)
+		// A Tahoe alert stacks its buttons, the default on top.
+		VStack(spacing: 8) {
+			Button { onAccept(request.id) } label: {
+				Text(String(localized: L10n.Button.approve)).frame(maxWidth: .infinity)
+			}
+			.keyboardShortcut(.defaultAction)
+			Button { onRefuse(request.id) } label: {
+				Text(String(localized: L10n.Button.refuse)).frame(maxWidth: .infinity)
+			}
+			.keyboardShortcut(.cancelAction)
+		}
+		.controlSize(.large)
+		#else
 		HStack(spacing: 10) {
 			Button { onRefuse(request.id) } label: {
 				Text(String(localized: L10n.Button.refuse)).fontWeight(.semibold).frame(maxWidth: .infinity)
 			}
-			#if os(iOS)
 			.buttonStyle(.glass)
-			#endif
 			.keyboardShortcut(.cancelAction)
 			Button { onAccept(request.id) } label: {
 				Text(String(localized: L10n.Button.approve)).fontWeight(.semibold).frame(maxWidth: .infinity)
 			}
-			#if os(iOS)
 			.glassProminentButtonStyle()
-			#else
-			.prominentButtonStyle()
-			#endif
 			.keyboardShortcut(.defaultAction)
 		}
-		.controlSize(.large)
-		#if os(iOS)
 		.controlSize(.extraLarge)
 		#endif
 	}

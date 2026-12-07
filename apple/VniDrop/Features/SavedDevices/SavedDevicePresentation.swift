@@ -73,3 +73,18 @@ struct TechnicalDetails: View {
 		.foregroundStyle(.secondary)
 	}
 }
+
+/// The SF Symbol for a device, guessed from its name, since the core does not
+/// report a device kind: phones, tablets, laptops and desktops get their own
+/// shapes; anything else gets a generic display.
+enum DeviceSymbol {
+	static func forName(_ name: String?) -> SFSymbol {
+		let name = (name ?? "").lowercased()
+		func has(_ words: String...) -> Bool { words.contains { name.contains($0) } }
+		if has("ipad", "tablet", "tab ") { return .ipad }
+		if has("iphone", "pixel", "galaxy", "phone", "android", "oneplus", "xiaomi", "redmi") { return .iphone }
+		if has("macbook", "laptop", "thinkpad", "notebook", "surface laptop") { return .laptopcomputer }
+		if has("imac", "mac mini", "mac studio", "mac pro", "desktop", " pc") { return .desktopcomputer }
+		return .display
+	}
+}

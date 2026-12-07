@@ -81,6 +81,8 @@ struct TransferDetailsView: View {
 			.navigationTitle(Text(transfer.displayName))
 			.navigationBarTitleDisplayMode(.inline)
 			#endif
+			#if os(iOS)
+			// The Mac removes a transfer from the inspector's actions and the Transfer menu.
 			.toolbar {
 				ToolbarItem(placement: .primaryAction) {
 					Menu {
@@ -92,6 +94,7 @@ struct TransferDetailsView: View {
 					}
 				}
 			}
+			#endif
 			.confirmationDialog(
 				Text(String(localized: L10n.Send.stopSharingTitle)),
 				isPresented: $showStopConfirmation,
@@ -241,134 +244,105 @@ struct TransferDetailsView: View {
 	// MARK: - macOS
 
 	#if os(macOS)
-	/// The inspector: header, progress, the invitation, receivers, who can receive,
-	/// then Stop Sharing, in one 300 pt column.
+	/// The inspector, as Finder's preview pane: icon and name, then Share, Save
+	/// and Stop as round buttons, the status, receivers, the invitation and facts.
 	private var page: some View {
-		ScrollView {
-			VStack(alignment: .leading, spacing: 0) {
-				header
-				progressBlock
-				if case .ready(let ticket) = transfer.invitationPresentation {
-					groupLabel(L10n.Linux.invitation)
-					GroupBox { invitation(ticket: ticket) }
-				}
-				groupLabel(L10n.Transfer.receiversTitle)
-				GroupBox { VStack(spacing: 0) { receiverRows } }
-				groupLabel(L10n.Transfer.accessHeader)
-				GroupBox {
-					Picker(String(localized: L10n.Access.sectionTitle), selection: Binding(
-						get: { transfer.accessPolicy },
-						set: { model.changeAccessPolicy(transferId: transfer.transferId, to: $0) }
-					)) {
-						ForEach([ShareAccessPolicy.requireApproval, .anyoneWithTransfer], id: \.self) {
-							Text(accessPolicyLabel($0)).tag($0)
-						}
+		MacInspectorPage(
+			icon: MacFileIcon.icon(for: transfer),
+			title: transfer.displayName,
+			subtitle: sizeSummary,
+			actions: quickActions
+		) {
+			MacInspectorStatus(
+				title: { Text(macStatusTitle) },
+				percent: macFraction.map { L10n.Format.percent(percent: Int(($0 * 100).rounded(.down))) },
+				fraction: macFraction,
+				detail: showsWaitingHint
+					? String(localized: L10n.Progress.waitingReceiversHint)
+					: (macFraction == nil ? nil : bytesText)
+			)
+			MacInspectorSection(
+				title: String(localized: L10n.Transfer.receiversTitle),
+				aside: pendingCount > 0 ? L10n.Saved.devicesWaitingApprovalCount(count: pendingCount) : nil
+			) {
+				receiverRows
+			}
+			if case .ready(let ticket) = transfer.invitationPresentation {
+				MacInspectorSection(title: String(localized: L10n.Linux.invitation)) {
+					HStack(spacing: 12) {
+						qrCode(ticket: ticket, side: 104, corner: 6)
+						Text(String(localized: L10n.Invitation.scanOrSend))
+							.font(.caption)
+							.foregroundStyle(.secondary)
+							.fixedSize(horizontal: false, vertical: true)
 					}
-					.labelsHidden()
-					.buttonSizing(.flexible)
-					.frame(maxWidth: .infinity)
-					.disabled(!isActiveShare)
 					.padding(.vertical, 2)
 				}
-				if isActiveShare {
-					Button(role: .destructive) {
-						showStopConfirmation = true
+			}
+			MacInspectorSection(title: String(localized: L10n.Macos.sectionInformation)) {
+				MacInspectorFact(label: String(localized: L10n.Transfer.accessHeader)) {
+					// A menu sized to the current choice: a pop-up would take the width of
+					// its longest option and squeeze the label.
+					Menu {
+						Picker(String(localized: L10n.Transfer.accessHeader), selection: Binding(
+							get: { transfer.accessPolicy },
+							set: { model.changeAccessPolicy(transferId: transfer.transferId, to: $0) }
+						)) {
+							ForEach([ShareAccessPolicy.requireApproval, .anyoneWithTransfer], id: \.self) {
+								Text(accessPolicyLabel($0)).tag($0)
+							}
+						}
+						.pickerStyle(.inline)
+						.labelsHidden()
 					} label: {
-						// On the label: the bordered style tints a button's own foreground.
-						Text(String(localized: L10n.Send.stopSharing)).foregroundStyle(colors.danger)
+						Text(accessPolicyLabel(transfer.accessPolicy))
 					}
-					.padding(.top, 16)
+					.menuStyle(.button)
+					.fixedSize()
+					.disabled(!isActiveShare)
+				}
+				MacInspectorFact(label: String(localized: L10n.Macos.infoCreated)) {
+					Text(MacTransferDate.label(Date(timeIntervalSince1970: TimeInterval(transfer.createdAt) / 1000)))
 				}
 			}
-			.padding(.horizontal, 20)
-			.padding(.top, 4)
-			.padding(.bottom, 24)
-			.frame(maxWidth: .infinity, alignment: .leading)
 		}
 	}
 
-	private var header: some View {
-		HStack(spacing: 12) {
-			TransferArtwork(
-				thumbnail: model.state.transferThumbnails[transfer.transferId],
-				glyph: TransferGlyph(name: transfer.transferName, fileCount: transfer.fileCount),
-				size: 44,
-				cornerRadius: 8
-			)
-			VStack(alignment: .leading, spacing: 0) {
-				Text(transfer.displayName)
-					.font(.system(size: 17, weight: .bold))
-					.lineLimit(2)
-				Text(sizeSummary)
-					.font(.subheadline)
-					.foregroundStyle(.secondary)
-			}
-		}
+	/// While the share is live the status says what the table row says: sending
+	/// with a bar, or ready for the next receiver once a download has finished.
+	private var macStatusTitle: String {
+		guard transfer.status == .sharing else { return progressTitle }
+		if !downloading.isEmpty { return L10n.Progress.sendingToCount(count: downloading.count) }
+		return String(localized: completed.isEmpty ? L10n.Progress.waitingReceivers : L10n.Progress.shareReady)
 	}
 
-	private var progressBlock: some View {
-		VStack(alignment: .leading, spacing: 0) {
-			// Before any progress the header above already gives the size.
-			if let percentText {
-				HStack(alignment: .firstTextBaseline) {
-					Text(percentText)
-						.font(.system(size: 28, weight: .bold).monospacedDigit())
-						.contentTransition(.numericText())
-						.animation(.smooth, value: fraction)
-					Spacer()
-					Text(bytesText)
-						.monospacedDigit()
-						.foregroundStyle(.secondary)
-				}
-				.padding(.top, 18)
-			}
-			if let fraction {
-				ProgressView(value: fraction)
-					.animation(.smooth, value: fraction)
-					.padding(.top, 8)
-			}
-			Text(showsWaitingHint
-				? String(localized: L10n.Progress.waitingReceiversHint)
-				: progressTitle)
-				.font(.subheadline)
-				.foregroundStyle(.secondary)
-				.fixedSize(horizontal: false, vertical: true)
-				.padding(.top, 6)
-		}
+	private var macFraction: Double? {
+		transfer.status == .sharing ? model.listProgress(for: transfer)?.progress : fraction
 	}
 
-	private func groupLabel(_ key: String.LocalizationValue) -> some View {
-		Text(String(localized: key))
-			.font(.subheadline.weight(.semibold))
-			.foregroundStyle(.secondary)
-			.padding(.top, 20)
-			.padding(.bottom, 6)
-			.padding(.leading, 4)
-	}
+	private var pendingCount: Int { receivers.filter { $0.status == .requested }.count }
 
-	/// The code first, large enough to scan from across a desk, then the two ways to send it.
-	private func invitation(ticket: String) -> some View {
-		VStack(spacing: 10) {
-			qrCode(ticket: ticket, side: 132, corner: 8)
-			Text(String(localized: L10n.Invitation.scanOrSend))
-				.font(.subheadline)
-				.foregroundStyle(.secondary)
-				.multilineTextAlignment(.center)
-				.frame(maxWidth: 240)
-				.fixedSize(horizontal: false, vertical: true)
-			HStack(spacing: 8) {
-				Button {
-					share(ticket: ticket)
-				} label: {
-					Label(String(localized: L10n.Button.shareEllipsis), systemSymbol: .squareAndArrowUp)
-				}
-				.disabled(!actions.canUseNativeShare)
-				Button(String(localized: L10n.Button.saveInvitationEllipsis)) { save(ticket: ticket) }
-			}
-			.fixedSize()
+	/// Share and Save while the invitation is live, and Stop; a share that has
+	/// ended can only be removed from the list.
+	private var quickActions: [MacQuickAction] {
+		guard isActiveShare else {
+			return [MacQuickAction(
+				title: String(localized: L10n.Macos.actionRemove), symbol: .trash, run: model.requestDeleteTransfer)]
 		}
-		.frame(maxWidth: .infinity)
-		.padding(.vertical, 8)
+		let ticket: String? = if case .ready(let ticket) = transfer.invitationPresentation { ticket } else { nil }
+		return [
+			MacQuickAction(
+				title: String(localized: L10n.Macos.actionShare), symbol: .squareAndArrowUp,
+				isEnabled: ticket != nil && actions.canUseNativeShare,
+				run: { if let ticket { share(ticket: ticket) } }),
+			MacQuickAction(
+				title: String(localized: L10n.Macos.actionSave), symbol: .squareAndArrowDown,
+				isEnabled: ticket != nil,
+				run: { if let ticket { save(ticket: ticket) } }),
+			MacQuickAction(
+				title: String(localized: L10n.Macos.actionStop), symbol: .xmarkCircle, isDestructive: true,
+				run: { showStopConfirmation = true }),
+		]
 	}
 	#endif
 
@@ -382,14 +356,10 @@ struct TransferDetailsView: View {
 			Text(String(localized: L10n.Transfer.noRequestsYet))
 				.foregroundStyle(.secondary)
 				#if os(macOS)
-				.frame(maxWidth: .infinity, alignment: .leading)
-				.padding(.vertical, 6)
+				.frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
 				#endif
 		} else {
-			ForEach(Array(receivers.enumerated()), id: \.element.id) { index, receiver in
-				#if os(macOS)
-				if index > 0 { Divider() }
-				#endif
+			ForEach(receivers) { receiver in
 				ReceiverRow(
 					receiver: receiver,
 					sendProgress: sendProgress(for: receiver),
@@ -486,14 +456,34 @@ private struct ReceiverRow: View {
 		}
 	}
 
-	#if os(macOS)
-	private let rowAlignment = VerticalAlignment.firstTextBaseline
-	private let iconSize: CGFloat = 13, iconWidth: CGFloat = 16, iconSpacing: CGFloat = 10, textSpacing: CGFloat = 0
-	#else
+	#if os(iOS)
 	private let rowAlignment = VerticalAlignment.center
 	private let iconSize: CGFloat = 17, iconWidth: CGFloat = 28, iconSpacing: CGFloat = 12, textSpacing: CGFloat = 2
 	#endif
 
+	#if os(macOS)
+	/// One 28 pt line: the device, its name, then its state or the two answers.
+	var body: some View {
+		MacInspectorRow(label: receiver.displayName) {
+			Image(systemSymbol: DeviceSymbol.forName(receiver.displayName))
+				.foregroundStyle(.secondary)
+				.frame(width: 16)
+		} trailing: {
+			if isPending {
+				HStack(spacing: 6) {
+					Button(String(localized: L10n.Button.refuse)) { onCancel(receiver.id) }
+					Button(String(localized: L10n.Button.approve)) { onAccept(receiver.id) }
+						.keyboardShortcut(.defaultAction)
+				}
+				.controlSize(.small)
+			} else {
+				Text(subtitle)
+					.foregroundStyle(subtitleColor)
+					.contentTransition(.numericText())
+			}
+		}
+	}
+	#else
 	var body: some View {
 		HStack(alignment: rowAlignment, spacing: iconSpacing) {
 			Image(systemSymbol: .macbookAndIphone)
@@ -507,22 +497,10 @@ private struct ReceiverRow: View {
 					.foregroundStyle(subtitleColor)
 					.contentTransition(.numericText())
 					.lineLimit(2)
-				#if os(macOS)
-				// The inspector is narrow: the decision goes under the name, not beside it.
-				if isPending {
-					HStack(spacing: 6) {
-						Button(String(localized: L10n.Button.refuse)) { onCancel(receiver.id) }
-						Button(String(localized: L10n.Button.approve)) { onAccept(receiver.id) }
-							.prominentButtonStyle()
-					}
-					.padding(.top, 6)
-				}
-				#endif
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 		}
 		.padding(.vertical, 4)
-		#if os(iOS)
 		.swipeActions(edge: .trailing) {
 			if isPending {
 				Button(String(localized: L10n.Button.approve)) { onAccept(receiver.id) }
@@ -530,8 +508,8 @@ private struct ReceiverRow: View {
 				Button(String(localized: L10n.Button.refuse), role: .destructive) { onCancel(receiver.id) }
 			}
 		}
-		#endif
 	}
+	#endif
 }
 
 enum TransferInvitationPresentation: Equatable {

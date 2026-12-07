@@ -1,5 +1,8 @@
 import SwiftUI
 import SFSafeSymbols
+#if os(macOS)
+import AppKit
+#endif
 
 /// An incoming transfer: live progress while it downloads, then the outcome and
 /// where the files went.
@@ -59,6 +62,7 @@ private struct ReceiveTransferPage: View {
 	var body: some View {
 		page
 			.task(id: filesKey) { files = await model.transferFiles(transfer.transferId) }
+			#if os(iOS)
 			.toolbar {
 				if transfer.status.isTerminalReceiveHistory {
 					ToolbarItem(placement: .primaryAction) {
@@ -74,6 +78,7 @@ private struct ReceiveTransferPage: View {
 					}
 				}
 			}
+			#endif
 	}
 
 	#if os(iOS)
@@ -192,114 +197,99 @@ private struct ReceiveTransferPage: View {
 	}
 
 	#if os(macOS)
-	/// The inspector: what it is and who sent it, how it stands, then where it is
-	/// saved. It leaves the window title alone.
+	/// The inspector, as Finder's preview pane: icon and name, Show in Finder and
+	/// Stop (or Remove) as round buttons, the status, the files and the facts.
 	private var page: some View {
-		ScrollView {
-			VStack(alignment: .leading, spacing: 0) {
-				HStack(spacing: 12) {
-					TransferArtwork(
-						thumbnail: thumbnail,
-						glyph: TransferGlyph(name: transfer.transferName, fileCount: transfer.fileCount),
-						size: 44,
-						cornerRadius: 8
-					)
-					VStack(alignment: .leading, spacing: 0) {
-						Text(name)
-							.font(.system(size: 17, weight: .bold))
-							.lineLimit(2)
-						Text(subline)
-							.font(.subheadline)
-							.foregroundStyle(.secondary)
-					}
-				}
-				macStatus.padding(.top, 18)
-				if !files.isEmpty {
-					Text(String(localized: L10n.Metadata.files))
-						.font(.subheadline.weight(.semibold))
-						.foregroundStyle(.secondary)
-						.padding(EdgeInsets(top: 20, leading: 4, bottom: 6, trailing: 0))
-					GroupBox {
-						VStack(spacing: 0) {
-							TransferFileRows(files: files)
-						}
-					}
-				}
-				if let folder = model.state.receiveFolder?.displayName {
-					Text(String(localized: L10n.Receive.savingTo))
-						.font(.subheadline.weight(.semibold))
-						.foregroundStyle(.secondary)
-						.padding(EdgeInsets(top: 20, leading: 4, bottom: 6, trailing: 0))
-					GroupBox {
-						Label {
-							Text(folder).lineLimit(1).truncationMode(.middle)
-						} icon: {
-							Image(systemSymbol: .folderFill).foregroundStyle(Color(red: 0.24, green: 0.62, blue: 0.9))
-						}
-						.frame(maxWidth: .infinity, alignment: .leading)
-						.padding(.vertical, 4)
-					}
-					Text(String(localized: L10n.Receive.noOverwriteHint))
-						.font(.subheadline)
-						.foregroundStyle(.secondary)
-						.padding(EdgeInsets(top: 6, leading: 4, bottom: 0, trailing: 0))
-				}
-				if isReceiving {
-					Button(String(localized: L10n.Button.cancelDownload), action: model.cancelActiveReceive)
-						.padding(.top, 16)
+		MacInspectorPage(
+			icon: NSWorkspace.shared.icon(for: MacFileIcon.contentType(name: transfer.transferName, fileCount: transfer.fileCount)),
+			title: name,
+			subtitle: sizeSummary,
+			actions: quickActions
+		) {
+			macStatus
+			if !files.isEmpty {
+				MacInspectorSection(title: String(localized: L10n.Metadata.files), aside: "\(files.count)") {
+					TransferFileRows(files: files)
 				}
 			}
-			.padding(.horizontal, 20)
-			.padding(.top, 4)
-			.padding(.bottom, 24)
-			.frame(maxWidth: .infinity, alignment: .leading)
+			MacInspectorSection(title: String(localized: L10n.Macos.sectionInformation)) {
+				if let senderName {
+					MacInspectorFact(label: String(localized: L10n.Macos.infoFrom)) { Text(senderName) }
+				}
+				if let folder = model.state.receiveFolder?.displayName {
+					MacInspectorFact(label: String(localized: L10n.Macos.infoSavedTo)) {
+						Label {
+							Text(folder).truncationMode(.middle)
+						} icon: {
+							Image(nsImage: NSWorkspace.shared.icon(for: .folder)).resizable().frame(width: 16, height: 16)
+						}
+					}
+				}
+				MacInspectorFact(label: String(localized: L10n.Macos.infoCreated)) {
+					Text(MacTransferDate.label(Date(timeIntervalSince1970: TimeInterval(transfer.createdAt) / 1000)))
+				}
+			}
 		}
+	}
+
+	private var quickActions: [MacQuickAction] {
+		var actions = [MacQuickAction(
+			title: String(localized: L10n.Apple.showInFinder), symbol: .magnifyingglass,
+			isEnabled: transfer.status == .done && model.canShowReceivedFiles,
+			run: model.showReceivedFiles)]
+		if isReceiving {
+			actions.append(MacQuickAction(
+				title: String(localized: L10n.Macos.actionStop), symbol: .xmarkCircle, isDestructive: true,
+				run: model.cancelActiveReceive))
+		} else if transfer.status.isTerminalReceiveHistory {
+			if canRetry {
+				actions.append(MacQuickAction(
+					title: String(localized: L10n.Button.tryAgain), symbol: .arrowClockwise,
+					run: model.retryFailedReceive))
+			}
+			actions.append(MacQuickAction(
+				title: String(localized: L10n.Macos.actionRemove), symbol: .trash,
+				run: { model.requestDeleteHistoryItem(transfer.transferId) }))
+		}
+		return actions
 	}
 
 	@ViewBuilder
 	private var macStatus: some View {
 		switch transfer.status {
 		case .receiving:
-			progressCard
+			let fraction = progress?.progress
+			MacInspectorStatus(
+				title: { Text(headline) },
+				percent: fraction.map { L10n.Format.percent(percent: Int(($0 * 100).rounded(.down))) },
+				fraction: fraction ?? 0,
+				detail: fraction.map {
+					L10n.Saved.devicesTransferProgress(
+						verified: formatBytes(UInt64(Double(transfer.totalSize) * $0)),
+						total: formatBytes(transfer.totalSize))
+				} ?? progress?.detail
+			)
 		case .done:
-			VStack(alignment: .leading, spacing: 12) {
-				HStack(spacing: 10) {
+			MacInspectorStatus(title: {
+				Label {
+					Text(headline)
+				} icon: {
 					Image(systemSymbol: .checkmarkCircleFill)
-						.font(.system(size: 22))
 						.foregroundStyle(.white, colors.success)
 						.symbolEffect(.bounce, options: .nonRepeating, isActive: !reduceMotion)
-					VStack(alignment: .leading, spacing: 0) {
-						Text(headline).fontWeight(.semibold)
-						if let folder = model.state.receiveFolder?.displayName {
-							Text(L10n.Receive.savedToLocation(location: folder))
-								.font(.subheadline)
-								.foregroundStyle(.secondary)
-						}
-					}
 				}
-				if model.canShowReceivedFiles {
-					Button(String(localized: L10n.Apple.showInFinder), action: model.showReceivedFiles)
-						.prominentButtonStyle()
-				}
-			}
+			})
 		case .failed, .cancelled, .stopped, .importing, .sharing:
-			HStack(alignment: .firstTextBaseline, spacing: 10) {
-				Image(systemSymbol: .exclamationmarkTriangleFill)
-					.foregroundStyle(.orange)
-				VStack(alignment: .leading, spacing: 2) {
-					Text(headline).fontWeight(.semibold)
-					if transfer.status == .failed {
-						Text(String(localized: L10n.Receive.hintUnreachable))
-							.foregroundStyle(.secondary)
-							.fixedSize(horizontal: false, vertical: true)
+			MacInspectorStatus(
+				title: {
+					Label {
+						Text(headline)
+					} icon: {
+						Image(systemSymbol: .exclamationmarkTriangleFill).foregroundStyle(.orange)
 					}
-					if canRetry {
-						Button(String(localized: L10n.Button.tryAgain), action: model.retryFailedReceive)
-							.prominentButtonStyle()
-							.padding(.top, 8)
-					}
-				}
-			}
+				},
+				detail: transfer.status == .failed ? String(localized: L10n.Receive.hintUnreachable) : nil
+			)
 		}
 	}
 	#endif
@@ -354,10 +344,25 @@ private struct TransferFileRows: View {
 	private var shown: ArraySlice<TransferFileModel> { files.prefix(files.count - hiddenCount) }
 
 	var body: some View {
-		ForEach(Array(shown.enumerated()), id: \.offset) { index, file in
-			#if os(macOS)
-			if index > 0 { Divider() }
-			#endif
+		#if os(macOS)
+		ForEach(Array(shown.enumerated()), id: \.offset) { _, file in
+			MacInspectorRow(label: (file.name as NSString).lastPathComponent) {
+				Image(nsImage: NSWorkspace.shared.icon(for: MacFileIcon.contentType(name: file.name, fileCount: 1)))
+					.resizable()
+					.frame(width: 16, height: 16)
+			} trailing: {
+				Text(formatBytes(file.size)).monospacedDigit()
+			}
+			.help(file.name)
+			.accessibilityElement(children: .combine)
+		}
+		if files.count > Self.collapsedCount {
+			Button(String(localized: showsAll ? L10n.Macos.showLess : L10n.Macos.showAll)) { showsAll.toggle() }
+				.buttonStyle(.link)
+				.frame(minHeight: 28)
+		}
+		#else
+		ForEach(Array(shown.enumerated()), id: \.offset) { _, file in
 			HStack(spacing: 10) {
 				Text(file.name)
 					.lineLimit(1)
@@ -367,29 +372,14 @@ private struct TransferFileRows: View {
 					.foregroundStyle(.secondary)
 					.monospacedDigit()
 			}
-			.rowPadding()
 			.accessibilityElement(children: .combine)
 		}
 		if hiddenCount > 0 {
-			#if os(macOS)
-			Divider()
-			#endif
 			Button(L10n.Send.moreCount(count: hiddenCount)) { showsAll = true }
 				.buttonStyle(.plain)
 				.foregroundStyle(.secondary)
 				.frame(maxWidth: .infinity, alignment: .leading)
-				.rowPadding()
 		}
-	}
-}
-
-private extension View {
-	@ViewBuilder
-	func rowPadding() -> some View {
-		#if os(macOS)
-		frame(minHeight: 34).padding(.horizontal, 4)
-		#else
-		self
 		#endif
 	}
 }

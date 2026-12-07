@@ -58,7 +58,7 @@ struct ReceiveSheet: View {
 				macReviewHeader.padding([.horizontal, .top], 20)
 			} else if state.failure == nil {
 				Text(String(localized: title))
-					.font(.system(size: 14, weight: .bold))
+					.font(.headline)
 					.padding([.horizontal, .top], 20)
 			}
 			content
@@ -87,13 +87,13 @@ struct ReceiveSheet: View {
 		if let metadata = state.inspection?.metadata {
 			VStack(alignment: .leading, spacing: 4) {
 				Text(L10n.Receive.reviewQuestion(transferName: metadata.transferName))
-					.font(.system(size: 14, weight: .bold))
+					.font(.headline)
 					.lineLimit(2)
 				Text(reviewSubline(metadata))
 					.foregroundStyle(.secondary)
 			}
 		} else {
-			Text(String(localized: title)).font(.system(size: 14, weight: .bold))
+			Text(String(localized: title)).font(.headline)
 		}
 	}
 

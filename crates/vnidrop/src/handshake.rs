@@ -44,9 +44,14 @@ impl HandshakeService {
         &self,
         remote_endpoint_id: String,
         request: RequestTransfer,
+        connection: &Connection,
     ) -> HandshakeResponse {
+        // A receiver that cancels or quits while waiting for approval closes
+        // its connection; that withdraws the request so the prompt goes away.
         self.approval
-            .request_transfer(remote_endpoint_id, request)
+            .request_transfer(remote_endpoint_id, request, async {
+                connection.closed().await;
+            })
             .await
     }
 }
@@ -61,7 +66,9 @@ impl ProtocolHandler for HandshakeService {
                     let WithChannels { inner, tx, .. } = message;
                     // The receiver-provided name is display data. The trusted
                     // identity is the endpoint id from the Iroh connection.
-                    let response = self.handle_request(remote_endpoint_id.clone(), inner).await;
+                    let response = self
+                        .handle_request(remote_endpoint_id.clone(), inner, &connection)
+                        .await;
                     let _ = tx.send(response).await;
                 }
                 HandshakeMessage::ReportDelivery(message) => {

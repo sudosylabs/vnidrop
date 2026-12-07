@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{collections::HashMap, future::Future, sync::Arc, time::Duration};
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -189,6 +189,11 @@ impl ApprovalService {
         reason: Option<String>,
     ) -> anyhow::Result<()> {
         let mut pending = self.pending.lock().await;
+        // A request no longer waiting (withdrawn by the receiver, or timed
+        // out) keeps its recorded outcome: nobody is left to receive an answer.
+        if !pending.contains_key(&request_id) {
+            return Ok(());
+        }
         let status = if accepted {
             ReceiverRequestStatus::Accepted
         } else {
@@ -209,10 +214,13 @@ impl ApprovalService {
         Ok(())
     }
 
+    /// `receiver_gone` resolves when the receiver can no longer hear the answer
+    /// (its connection closed); a request still awaiting approval is withdrawn.
     pub(crate) async fn request_transfer(
         &self,
         remote_endpoint_id: String,
         request: RequestTransfer,
+        receiver_gone: impl Future<Output = ()>,
     ) -> HandshakeResponse {
         if self
             .blocked
@@ -280,7 +288,7 @@ impl ApprovalService {
             self.allow_without_sender_decision(remote_endpoint_id, request)
                 .await
         } else {
-            self.wait_for_sender_decision(remote_endpoint_id, request)
+            self.wait_for_sender_decision(remote_endpoint_id, request, receiver_gone)
                 .await
         }
     }
@@ -352,6 +360,7 @@ impl ApprovalService {
         &self,
         remote_endpoint_id: String,
         request: RequestTransfer,
+        receiver_gone: impl Future<Output = ()>,
     ) -> HandshakeResponse {
         let request_id = Uuid::new_v4().to_string();
         let (tx, rx) = oneshot::channel();
@@ -419,7 +428,13 @@ impl ApprovalService {
             }),
         );
 
-        match tokio::time::timeout(APPROVAL_WAIT_TIMEOUT, rx).await {
+        let decision = tokio::select! {
+            decision = tokio::time::timeout(APPROVAL_WAIT_TIMEOUT, rx) => decision,
+            () = receiver_gone => {
+                return self.withdraw(request.transfer_id, &request_id, remote_endpoint_id).await;
+            }
+        };
+        match decision {
             Ok(Ok(decision)) if decision.accepted => {
                 let token = Uuid::new_v4().to_string();
                 let expires_at = now_ms() + APPROVAL_TTL_MS;
@@ -491,6 +506,41 @@ impl ApprovalService {
                 self.deny(request.transfer_id, remote_endpoint_id, "approval-timeout")
                     .await
             }
+        }
+    }
+
+    /// The receiver left before the sender decided. A decision that raced in
+    /// first already removed the pending entry, and the receiver cannot use
+    /// it anyway, so only a still-pending request is marked and announced.
+    async fn withdraw(
+        &self,
+        transfer_id: u64,
+        request_id: &str,
+        remote_endpoint_id: String,
+    ) -> HandshakeResponse {
+        let reason = "receiver-withdrew";
+        if self.pending.lock().await.remove(request_id).is_some() {
+            let _ = self
+                .repository
+                .update_receiver_request_status(
+                    request_id,
+                    ReceiverRequestStatus::Expired,
+                    Some("receiver withdrew the request"),
+                )
+                .await;
+            self.event_hub.emit_transfer(
+                transfer_id,
+                "send",
+                "approval",
+                "receiver-withdrew",
+                json!({
+                    "request_id": request_id,
+                    "remote_endpoint_id": remote_endpoint_id,
+                }),
+            );
+        }
+        HandshakeResponse::Denied {
+            reason: reason.to_owned(),
         }
     }
 

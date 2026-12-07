@@ -162,6 +162,39 @@ final class ReceiveModel: ObservableObject {
 		if let folder = state.receiveFolder { revealReceiveFolder(folder) }
 	}
 
+	/// Opens a single-file transfer's file in its default app.
+	func openReceivedFile(of transfer: Transfer) {
+		guard let folder = state.receiveFolder else { return }
+		Task {
+			let locators = ((try? await repository.receivedArtifacts().get()) ?? [])
+				.filter { $0.transferLocalId == transfer.localId }
+				.map(\.locator)
+			let result: Result<Void, Error> = if locators.count == 1 {
+				await fileSystemService.openReceivedItem(locators[0], in: folder)
+			} else {
+				.failure(InvitationError.filesystemUnavailable)
+			}
+			if case .failure = result {
+				messages.show(UiMessage(text: .resource(L10n.Macos.openFileFailed), tone: .error))
+			}
+		}
+	}
+
+	/// Selects this transfer's files in Finder, not just the folder they are in.
+	func showReceivedFiles(of transfer: Transfer) {
+		guard let folder = state.receiveFolder else { return }
+		Task {
+			let locators = ((try? await repository.receivedArtifacts().get()) ?? [])
+				.filter { $0.transferLocalId == transfer.localId }
+				.map(\.locator)
+			let targets = receivedRevealTargets(locators: locators, folder: folder.value)
+			let result = await fileSystemService.revealReceivedItems(targets, in: folder)
+			if case .failure = result {
+				messages.show(UiMessage(text: .resource(L10n.Receive.openFilesFailed), tone: .error))
+			}
+		}
+	}
+
 	func transferFiles(_ transferId: UInt64) async -> [TransferFileModel] {
 		(try? await repository.transferFiles(transferId: transferId).get()) ?? []
 	}

@@ -15063,57 +15063,6 @@
         "ru": "Удалить"
       }
     },
-    "macos_section_information": {
-      "context": "macOS inspector: section header for facts about the transfer (who can receive, dates, sender, folder), as Finder's preview pane.",
-      "targets": [
-        "apple"
-      ],
-      "translations": {
-        "en": "Information",
-        "fr": "Informations",
-        "es": "Información",
-        "it": "Informazioni",
-        "de": "Informationen",
-        "pt": "Informações",
-        "pl": "Informacje",
-        "nl": "Informatie",
-        "ru": "Информация"
-      }
-    },
-    "macos_info_from": {
-      "context": "macOS inspector: label for the device a received transfer came from.",
-      "targets": [
-        "apple"
-      ],
-      "translations": {
-        "en": "From",
-        "fr": "De",
-        "es": "De",
-        "it": "Da",
-        "de": "Von",
-        "pt": "De",
-        "pl": "Od",
-        "nl": "Van",
-        "ru": "От"
-      }
-    },
-    "macos_info_saved_to": {
-      "context": "macOS inspector: label for the folder received files are saved in.",
-      "targets": [
-        "apple"
-      ],
-      "translations": {
-        "en": "Saved to",
-        "fr": "Enregistré dans",
-        "es": "Guardado en",
-        "it": "Salvato in",
-        "de": "Gesichert in",
-        "pt": "Guardado em",
-        "pl": "Zapisano w",
-        "nl": "Bewaard in",
-        "ru": "Сохранено в"
-      }
-    },
     "macos_show_all": {
       "context": "macOS inspector: link at the end of a shortened file list that shows every file.",
       "targets": [
@@ -15231,6 +15180,40 @@
         "pl": "Usuń",
         "nl": "Verwijder",
         "ru": "Удалить"
+      }
+    },
+    "macos_action_open": {
+      "context": "macOS inspector: label under a round quick-action button that opens a received file in its default app.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Open",
+        "fr": "Ouvrir",
+        "es": "Abrir",
+        "it": "Apri",
+        "de": "Öffnen",
+        "pt": "Abrir",
+        "pl": "Otwórz",
+        "nl": "Open",
+        "ru": "Открыть"
+      }
+    },
+    "macos_open_file_failed": {
+      "context": "macOS error toast when a received file could not be opened, for example because it was moved or deleted.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Couldn’t open the file. It may have been moved or deleted.",
+        "fr": "Impossible d’ouvrir le fichier. Il a peut-être été déplacé ou supprimé.",
+        "es": "No se pudo abrir el archivo. Puede que se haya movido o eliminado.",
+        "it": "Impossibile aprire il file. Potrebbe essere stato spostato o eliminato.",
+        "de": "Die Datei konnte nicht geöffnet werden. Sie wurde möglicherweise verschoben oder gelöscht.",
+        "pt": "Não foi possível abrir o ficheiro. Pode ter sido movido ou eliminado.",
+        "pl": "Nie można otworzyć pliku. Mógł zostać przeniesiony lub usunięty.",
+        "nl": "Kan het bestand niet openen. Het is mogelijk verplaatst of verwijderd.",
+        "ru": "Не удалось открыть файл. Возможно, он был перемещён или удалён."
       }
     }
   }

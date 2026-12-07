@@ -97,7 +97,7 @@ private struct ReceiveTransferPage: View {
 			} else if transfer.status == .done {
 				if model.canShowReceivedFiles {
 					Section {
-						Button(action: model.showReceivedFiles) {
+						Button(action: { model.showReceivedFiles(of: transfer) }) {
 							Text(String(localized: L10n.Button.showInFiles))
 								.frame(maxWidth: .infinity)
 						}
@@ -197,8 +197,9 @@ private struct ReceiveTransferPage: View {
 	}
 
 	#if os(macOS)
-	/// The inspector, as Finder's preview pane: icon and name, Show in Finder and
-	/// Stop (or Remove) as round buttons, the status, the files and the facts.
+	/// The inspector, as Finder's preview pane and like the send side: artwork
+	/// and name, files, size and date, who sent it, the quick actions, then the
+	/// status (with where the files went) and the files.
 	private var page: some View {
 		MacInspectorPage(
 			thumbnail: thumbnail,
@@ -210,34 +211,38 @@ private struct ReceiveTransferPage: View {
 			),
 			actions: quickActions
 		) {
+			if let senderName {
+				Label(
+					L10n.Saved.devicesTransferDirectionIncoming(device: senderName),
+					systemSymbol: DeviceSymbol.forName(senderName)
+				)
+				.font(.caption)
+				.foregroundStyle(.secondary)
+			}
+		} content: {
 			macStatus
 			if !files.isEmpty {
 				MacInspectorSection(title: String(localized: L10n.Metadata.files), aside: "\(files.count)") {
 					TransferFileRows(files: files)
 				}
 			}
-			MacInspectorSection(title: String(localized: L10n.Macos.sectionInformation)) {
-				if let senderName {
-					MacInspectorFact(label: String(localized: L10n.Macos.infoFrom)) { Text(senderName) }
-				}
-				if let folder = model.state.receiveFolder?.displayName {
-					MacInspectorFact(label: String(localized: L10n.Macos.infoSavedTo)) {
-						Label {
-							Text(folder).truncationMode(.middle)
-						} icon: {
-							Image(nsImage: NSWorkspace.shared.icon(for: .folder)).resizable().frame(width: 16, height: 16)
-						}
-					}
-				}
-			}
 		}
 	}
 
+	/// Open only for a single file, as Finder offers it for one item; a set of
+	/// files or a folder is better handled in Finder.
 	private var quickActions: [MacQuickAction] {
-		var actions = [MacQuickAction(
+		var actions: [MacQuickAction] = []
+		if transfer.fileCount == 1 {
+			actions.append(MacQuickAction(
+				title: String(localized: L10n.Macos.actionOpen), symbol: .arrowUpForwardApp,
+				isEnabled: transfer.status == .done,
+				run: { model.openReceivedFile(of: transfer) }))
+		}
+		actions.append(MacQuickAction(
 			title: String(localized: L10n.Apple.showInFinder), symbol: .magnifyingglass,
 			isEnabled: transfer.status == .done && model.canShowReceivedFiles,
-			run: model.showReceivedFiles)]
+			run: { model.showReceivedFiles(of: transfer) }))
 		if isReceiving {
 			actions.append(MacQuickAction(
 				title: String(localized: L10n.Macos.actionStop), symbol: .xmarkCircle, isDestructive: true,
@@ -271,15 +276,18 @@ private struct ReceiveTransferPage: View {
 				} ?? progress?.detail
 			)
 		case .done:
-			MacInspectorStatus(title: {
-				Label {
-					Text(headline)
-				} icon: {
-					Image(systemSymbol: .checkmarkCircleFill)
-						.foregroundStyle(.white, colors.success)
-						.symbolEffect(.bounce, options: .nonRepeating, isActive: !reduceMotion)
-				}
-			})
+			MacInspectorStatus(
+				title: {
+					Label {
+						Text(headline)
+					} icon: {
+						Image(systemSymbol: .checkmarkCircleFill)
+							.foregroundStyle(.white, colors.success)
+							.symbolEffect(.bounce, options: .nonRepeating, isActive: !reduceMotion)
+					}
+				},
+				detail: model.state.receiveFolder.map { L10n.Receive.savedTo(location: $0.displayName) }
+			)
 		case .failed, .cancelled, .stopped, .importing, .sharing:
 			MacInspectorStatus(
 				title: {
@@ -340,7 +348,11 @@ private struct TransferFileRows: View {
 		self.files = files.withoutSharedFolder
 	}
 
+	#if os(macOS)
+	private static let collapsedCount = 5
+	#else
 	private static let collapsedCount = 3
+	#endif
 	private var hiddenCount: Int { showsAll ? 0 : max(files.count - Self.collapsedCount, 0) }
 	private var shown: ArraySlice<TransferFileModel> { files.prefix(files.count - hiddenCount) }
 

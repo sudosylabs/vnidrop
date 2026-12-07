@@ -22,7 +22,7 @@ final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UID
 	func pickInvitation(onResult: @escaping (Result<String, Error>) -> Void) {
 		cancel()
 		documentResult = onResult
-		let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data], asCopy: true)
+		let picker = UIDocumentPickerViewController(forOpeningContentTypes: [vniDropInvitationType], asCopy: true)
 		picker.delegate = self
 		picker.modalPresentationStyle = .formSheet
 		guard let presenter = topPresenter() else {

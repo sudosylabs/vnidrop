@@ -419,7 +419,7 @@ struct TransfersScreen: View {
 			actions.delete = { sendDeleteTarget = transfer }
 		case .receive:
 			if transfer.status == .done && receiveModel.canShowReceivedFiles {
-				actions.showInFinder = receiveModel.showReceivedFiles
+				actions.showInFinder = { receiveModel.showReceivedFiles(of: transfer) }
 			}
 			if transfer.status.isTerminalReceiveHistory {
 				actions.delete = { receiveModel.requestDeleteHistoryItem(transfer.transferId) }

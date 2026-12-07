@@ -60,6 +60,11 @@ protocol FileSystemService {
 		operation: (ReceiveFolder) async -> Result<Output, Error>
 	) async -> Result<Output, Error>
 	func canRevealReceiveFolder(_ folder: ReceiveFolder) -> Bool
+	/// Shows a transfer's received items selected in their folder, where the
+	/// platform can; otherwise opens the folder itself.
+	func revealReceivedItems(_ paths: [String], in folder: ReceiveFolder) async -> Result<Void, Error>
+	/// Opens one received file in its default app.
+	func openReceivedItem(_ path: String, in folder: ReceiveFolder) async -> Result<Void, Error>
 	func revealReceiveFolder(_ folder: ReceiveFolder) async -> Result<Void, Error>
 	/// Releases only app-owned picker copies; never deletes original user sources.
 	func discardPickedFiles(_ files: [PickedShareFile]) async
@@ -105,6 +110,30 @@ extension FileSystemService {
 	}
 
 	func discardPickedFiles(_ files: [PickedShareFile]) async {}
+
+	func revealReceivedItems(_ paths: [String], in folder: ReceiveFolder) async -> Result<Void, Error> {
+		await revealReceiveFolder(folder)
+	}
+
+	func openReceivedItem(_ path: String, in folder: ReceiveFolder) async -> Result<Void, Error> {
+		.failure(InvitationError.unsupportedOperation)
+	}
+}
+
+/// The items to select for a transfer's received files: each file saved at
+/// the folder's top level, and a shared folder once rather than every file in
+/// it, so Finder opens one window instead of one per subfolder.
+func receivedRevealTargets(locators: [String], folder: String) -> [String] {
+	let root = URL(fileURLWithPath: folder).standardizedFileURL.pathComponents
+	var targets: [String] = []
+	for locator in locators {
+		let parts = URL(fileURLWithPath: locator).standardizedFileURL.pathComponents
+		let target = parts.count > root.count && Array(parts.prefix(root.count)) == root
+			? NSString.path(withComponents: Array(parts.prefix(root.count + 1)))
+			: locator
+		if !targets.contains(target) { targets.append(target) }
+	}
+	return targets
 }
 
 extension ReceiveFolder {

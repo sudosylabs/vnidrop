@@ -333,6 +333,16 @@ final class FakeFileSystemService: FileSystemService {
 	func defaultReceiveFolder() -> ReceiveFolder { folder }
 	func validateReceiveFolder(_ folder: ReceiveFolder) async -> FolderAccessStatus { .writable }
 	func canRevealReceiveFolder(_ folder: ReceiveFolder) -> Bool { false }
+	private(set) var revealedItems: [[String]] = []
+	private(set) var openedItems: [String] = []
+	func openReceivedItem(_ path: String, in folder: ReceiveFolder) async -> Result<Void, Error> {
+		openedItems.append(path)
+		return .success(())
+	}
+	func revealReceivedItems(_ paths: [String], in folder: ReceiveFolder) async -> Result<Void, Error> {
+		revealedItems.append(paths)
+		return .success(())
+	}
 	private(set) var shareDestinations: [ShareDestination] = []
 
 	func sharePickedFiles(repository: CoreGateway, files: [PickedShareFile], transferName: String, senderName: String, destination: ShareDestination) async -> Result<Share, Error> {

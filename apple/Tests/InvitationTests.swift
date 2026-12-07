@@ -1,4 +1,5 @@
 import XCTest
+import UniformTypeIdentifiers
 @testable import VniDrop
 #if os(iOS)
 import UIKit
@@ -193,4 +194,12 @@ final class InvitationTests: XCTestCase {
 		}
 	}
 	#endif
+
+	/// The invitation picker lists `.vnd` files only, not every file as `.data` did.
+	func testInvitationTypeMatchesVndFilesOnly() throws {
+		let vnd = try XCTUnwrap(UTType(filenameExtension: vniDropInvitationExtension))
+		XCTAssertTrue(vnd.conforms(to: vniDropInvitationType))
+		XCTAssertFalse(UTType.pdf.conforms(to: vniDropInvitationType))
+		XCTAssertFalse(UTType.plainText.conforms(to: vniDropInvitationType))
+	}
 }

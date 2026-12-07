@@ -261,10 +261,26 @@ private struct SavedDeviceDetailsView: View {
 					Button(String(localized: L10n.Button.sendFilesEllipsis)) { model.beginSend(to: peerEndpointId) }
 						.keyboardShortcut(.defaultAction)
 						.disabled(busy)
+					// Forget and Block change what this device may do, so they sit
+					// behind the menu beside the page's one everyday action.
+					Menu {
+						Button(String(localized: L10n.Saved.devicesForgetAction) + "…") { confirming = .forget }
+						Button(String(localized: L10n.Saved.devicesBlockAction) + "…", role: .destructive) {
+							confirming = .block
+						}
+					} label: {
+						Image(systemSymbol: .ellipsisCircle)
+					}
+					.menuStyle(.borderlessButton)
+					.menuIndicator(.hidden)
+					.fixedSize()
+					.help(L10n.Saved.devicesMoreActions(device: device.displayName))
+					.accessibilityLabel(L10n.Saved.devicesMoreActions(device: device.displayName))
+					.disabled(busy)
 				}
 			}
 			Section {
-				LabeledContent(String(localized: L10n.Field.name)) {
+				LabeledContent {
 					TextField(
 						device.remoteDisplayName ?? String(localized: L10n.Saved.devicesLabelPlaceholder),
 						text: $nameDraft
@@ -276,9 +292,13 @@ private struct SavedDeviceDetailsView: View {
 					.focused($nameFocused)
 					.onSubmit { commitName(device) }
 					.disabled(busy)
+				} label: {
+					Text(String(localized: L10n.Field.name))
+					Text(String(localized: L10n.Macos.deviceNameFooter))
 				}
-			} footer: {
-				Text(String(localized: L10n.Macos.deviceNameFooter))
+				// The whole ID, unbroken and copyable: it is what two people compare
+				// to tell a device from an impostor with the same name.
+				MacCopyableId(label: String(localized: L10n.Device.idLabel), value: device.endpointId, boxed: false)
 			}
 			Section {
 				if transfers.isEmpty {
@@ -301,28 +321,6 @@ private struct SavedDeviceDetailsView: View {
 				Text(String(localized: L10n.Saved.devicesTransfersTitle))
 			} footer: {
 				Text(String(localized: L10n.Saved.devicesApprovalNote))
-			}
-			Section {
-				// The whole ID, never shortened: it is what two people compare to
-				// tell a device from an impostor with the same name.
-				VStack(alignment: .leading, spacing: 4) {
-					Text(String(localized: L10n.Device.idLabel))
-					Text(verbatim: groupedEndpointId(device.endpointId))
-						.font(.callout.monospaced())
-						.foregroundStyle(.secondary)
-						.textSelection(.enabled)
-						.fixedSize(horizontal: false, vertical: true)
-				}
-			} header: {
-				Text(String(localized: L10n.Macos.sectionDetails))
-			} footer: {
-				// In the footer so the buttons sit on the window, not on a card.
-				HStack(spacing: 8) {
-					Button(String(localized: L10n.Saved.devicesForgetAction) + "…") { confirming = .forget }
-					Button(String(localized: L10n.Saved.devicesBlockAction) + "…") { confirming = .block }
-				}
-				.disabled(busy)
-				.padding(.top, 8)
 			}
 			#else
 			Section {

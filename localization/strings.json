@@ -15114,23 +15114,6 @@
         "ru": "Это имя видите только вы."
       }
     },
-    "macos_section_details": {
-      "context": "macOS device page: section header above the device ID, as System Settings' About pane.",
-      "targets": [
-        "apple"
-      ],
-      "translations": {
-        "en": "Details",
-        "fr": "Détails",
-        "es": "Detalles",
-        "it": "Dettagli",
-        "de": "Details",
-        "pt": "Detalhes",
-        "pl": "Szczegóły",
-        "nl": "Details",
-        "ru": "Подробности"
-      }
-    },
     "macos_receive_method_body": {
       "context": "macOS Receive sheet: line above the one way to receive on a Mac, opening the invitation file (.vnd) the sender shared. No QR scanning on Mac.",
       "targets": [

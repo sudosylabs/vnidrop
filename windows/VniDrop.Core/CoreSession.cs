@@ -51,6 +51,7 @@ public sealed class CoreSession : IAsyncDisposable, CoreEventSink
             var initialized = await Task.Run(() => resetIdentity
                 ? VnidropCore.ResetUnrecoverableIdentityWithLimitsAndNetworkConfig(ProfileDirectory, this, VnidropMethods.DefaultCoreLimits(), configuration)
                 : VnidropCore.InitializeWithLimitsAndNetworkConfig(ProfileDirectory, this, VnidropMethods.DefaultCoreLimits(), configuration));
+            initialized.SetDevicePlatform(DevicePlatform.Windows);
             lock (gate) core = initialized;
             Interlocked.Increment(ref revision);
         }

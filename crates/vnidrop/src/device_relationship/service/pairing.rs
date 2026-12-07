@@ -41,6 +41,7 @@ impl DeviceRelationshipService {
                         minimum_protocol_version: taken.protocol_version,
                         session_id: Some(&taken.session_id),
                         remote_display_name: taken.remote_display_name.as_deref(),
+                        remote_platform: taken.remote_platform,
                         last_authenticated_at: Some(taken.authenticated_at),
                         issued_grant_handle: None,
                         held_grant_handle: None,
@@ -72,6 +73,7 @@ impl DeviceRelationshipService {
                 minimum_protocol_version: taken.protocol_version,
                 session_id: Some(&taken.session_id),
                 remote_display_name: taken.remote_display_name.as_deref(),
+                remote_platform: taken.remote_platform,
                 last_authenticated_at: Some(taken.authenticated_at),
                 issued_grant_handle: None,
                 held_grant_handle: None,
@@ -341,10 +343,10 @@ impl DeviceRelationshipService {
             .validate_presented_capability(&remote_endpoint_id, &request.session_id, &capability)
             .await
         {
-            Ok(Some(entry)) => Some(entry.remote_display_name),
+            Ok(Some(entry)) => Some((entry.remote_display_name, entry.remote_platform)),
             Ok(None) | Err(_) => None,
         };
-        let Some(remote_display_name) = local_observation else {
+        let Some((remote_display_name, remote_platform)) = local_observation else {
             return PairingRequestResponse::Rejected;
         };
         if let Some(existing) = existing.filter(|row| row.state == DeviceRelationshipState::Saved) {
@@ -378,6 +380,7 @@ impl DeviceRelationshipService {
                 minimum_protocol_version: request.protocol_version,
                 session_id: Some(&request.session_id),
                 remote_display_name: remote_display_name.as_deref(),
+                remote_platform,
                 last_authenticated_at: Some(now),
                 issued_grant_handle: None,
                 held_grant_handle: None,

@@ -545,6 +545,13 @@ impl VnidropCore {
         )
     }
 
+    /// Tells the core what kind of device it runs on, as the app knows it at
+    /// build time. Call once, right after initializing; peers learn it with
+    /// this device's name, and until then it reads as `Unknown`.
+    pub fn set_device_platform(&self, platform: crate::api::DevicePlatform) {
+        self.inner.local_platform.set(platform);
+    }
+
     pub fn status(&self) -> RuntimeStatus {
         self.block_on(self.inner.status())
     }

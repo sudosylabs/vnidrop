@@ -118,6 +118,8 @@ pub(super) struct CoreInner {
     pub(super) secret_custody: Option<Arc<crate::secure_secret::SecretCustody>>,
     pub(super) event_hub: Arc<EventHub>,
     pub(super) approval: ApprovalService,
+    /// What the app says this device is; told to peers with its name.
+    pub(super) local_platform: crate::api::LocalPlatform,
     pub(super) pairing_eligibility: PairingEligibilityService,
     pub(super) device_relationships: Arc<DeviceRelationshipService>,
     pub(super) targeted_offers: TargetedOfferInbox,
@@ -549,7 +551,10 @@ impl CoreInner {
         );
         let router = Router::builder(endpoint.clone())
             .accept(iroh_blobs::ALPN, blobs)
-            .accept(HandshakeService::ALPN, handshake)
+            // The server picks the first of its ALPNs the client offers, so the
+            // current handshake must be registered before the legacy one.
+            .accept(HandshakeService::ALPN, handshake.clone())
+            .accept(HandshakeService::LEGACY_ALPN, handshake.legacy())
             .accept(
                 RelationshipProtocol::ALPN,
                 RelationshipProtocol::new(device_relationships.clone()),
@@ -571,6 +576,7 @@ impl CoreInner {
             _profile_lock: profile_lock,
             secret_custody: secret_custody.clone(),
             event_hub,
+            local_platform: approval.local_platform().clone(),
             approval,
             pairing_eligibility,
             device_relationships,

@@ -536,7 +536,7 @@ private struct ReceiverRow: View {
 	var body: some View {
 		VStack(alignment: .leading, spacing: 0) {
 			MacInspectorRow(label: receiver.displayName) {
-				Image(systemSymbol: DeviceSymbol.forName(receiver.displayName))
+				Image(systemSymbol: receiver.receiverPlatform.symbol)
 					.foregroundStyle(.secondary)
 					.frame(width: 16)
 			} trailing: {

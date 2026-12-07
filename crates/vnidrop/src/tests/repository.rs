@@ -229,6 +229,7 @@ async fn receiver_request_can_only_be_resolved_once() {
             transfer_name: "demo",
             receiver_name: Some("receiver"),
             receiver_device_name: Some("phone"),
+            receiver_platform: crate::api::DevicePlatform::Unknown,
             app_version: "0.1.0",
         })
         .await
@@ -283,6 +284,7 @@ async fn authenticated_delivery_failure_marks_accepted_receiver_failed() {
             transfer_name: "demo",
             receiver_name: Some("receiver"),
             receiver_device_name: None,
+            receiver_platform: crate::api::DevicePlatform::Unknown,
             app_version: "0.1.0",
         })
         .await
@@ -345,6 +347,7 @@ async fn startup_expiration_is_idempotent_for_pending_requests() {
             transfer_name: "demo",
             receiver_name: None,
             receiver_device_name: None,
+            receiver_platform: crate::api::DevicePlatform::Unknown,
             app_version: "0.1.0",
         })
         .await
@@ -381,6 +384,7 @@ async fn concurrent_approval_responses_have_single_winner() {
             transfer_name: "demo",
             receiver_name: None,
             receiver_device_name: None,
+            receiver_platform: crate::api::DevicePlatform::Unknown,
             app_version: "0.1.0",
         })
         .await
@@ -777,6 +781,7 @@ async fn deleting_transfer_removes_related_history_transactionally() {
             transfer_name: "demo",
             receiver_name: None,
             receiver_device_name: None,
+            receiver_platform: crate::api::DevicePlatform::Unknown,
             app_version: "1.0",
         })
         .await
@@ -842,6 +847,7 @@ async fn deleting_receive_history_only_removes_terminal_receives_and_dependants(
                 transfer_name: "demo",
                 receiver_name: None,
                 receiver_device_name: None,
+                receiver_platform: crate::api::DevicePlatform::Unknown,
                 app_version: "1.0",
             })
             .await
@@ -930,6 +936,7 @@ async fn receive_history_mid_transaction_failure_preserves_all_related_rows() {
             transfer_name: "demo",
             receiver_name: None,
             receiver_device_name: None,
+            receiver_platform: crate::api::DevicePlatform::Unknown,
             app_version: "1.0",
         })
         .await

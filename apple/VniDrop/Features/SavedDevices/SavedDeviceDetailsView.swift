@@ -53,7 +53,7 @@ private struct AttentionRequestInspector: View {
 			Section {
 				VStack(alignment: .leading, spacing: 12) {
 					HStack(spacing: 14) {
-						Image(systemSymbol: DeviceSymbol.forName(eligibility?.remoteDisplayName))
+						Image(systemSymbol: (eligibility?.remotePlatform ?? .unknown).symbol)
 							.font(.system(size: 32, weight: .light))
 							.foregroundStyle(.secondary)
 							.frame(width: 40)
@@ -408,7 +408,7 @@ private struct DeviceHeader: View {
 	var body: some View {
 		HStack(spacing: 14) {
 			#if os(macOS)
-			Image(systemSymbol: DeviceSymbol.forName(device.displayNameOrNil))
+			Image(systemSymbol: device.remotePlatform.symbol)
 				.font(.system(size: 32, weight: .light))
 				.foregroundStyle(.secondary)
 				.frame(width: 40)

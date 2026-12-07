@@ -8,6 +8,17 @@ import Foundation
 /// account, or piece of hardware. Display names and platform hints are untrusted
 /// peer-supplied hints and must never be used to merge or match identities.
 
+/// The operating system a peer's app reported. A display hint, like its name:
+/// it picks an icon and nothing else. Older peers report nothing (`unknown`).
+enum DevicePlatformModel: Equatable, Sendable {
+	case unknown
+	case android
+	case ios
+	case macos
+	case linux
+	case windows
+}
+
 struct SavedDeviceModel: Equatable, Identifiable, Sendable {
 	/// The remote iroh endpoint identity. Stable, cryptographic, and the only
 	/// safe way to identify a peer.
@@ -16,6 +27,7 @@ struct SavedDeviceModel: Equatable, Identifiable, Sendable {
 	let localLabel: String?
 	/// Untrusted display-name hint supplied by the peer.
 	let remoteDisplayName: String?
+	var remotePlatform: DevicePlatformModel = .unknown
 	let createdAt: Int64
 	let lastAuthenticatedAt: Int64?
 
@@ -60,6 +72,7 @@ struct PairingEligibilityModel: Equatable, Identifiable, Sendable {
 	/// Untrusted display-name hint from the qualifying transfer. Usually the only
 	/// name available for a peer that is not saved yet.
 	let remoteDisplayName: String?
+	var remotePlatform: DevicePlatformModel = .unknown
 	let sessionId: String
 	let protocolVersion: UInt16
 	let createdAt: Int64

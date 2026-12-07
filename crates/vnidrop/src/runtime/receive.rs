@@ -295,7 +295,7 @@ impl CoreInner {
 
         self.emit_transfer(transfer_id, "receive", "network", "connecting", json!({}));
         // Every VniDrop ticket carries metadata and must complete the handshake.
-        let (delivery_receipt, authenticated_sender_name) = self
+        let (delivery_receipt, authenticated_sender) = self
             .request_transfer_approval(
                 transfer_id,
                 sender_addr.clone(),
@@ -426,7 +426,8 @@ impl CoreInner {
             .pairing_eligibility
             .activate_after_completed_transfer(
                 &peer_endpoint_id,
-                authenticated_sender_name.as_deref(),
+                authenticated_sender.name.as_deref(),
+                authenticated_sender.platform,
                 &delivery_receipt.request_id,
                 &delivery_receipt.token,
             )
@@ -470,7 +471,7 @@ impl CoreInner {
         addr: iroh::EndpointAddr,
         metadata: &TransferMetadata,
         receiver_name: Option<&str>,
-    ) -> Result<(DeliveryReceipt, Option<String>)> {
+    ) -> Result<(DeliveryReceipt, AuthenticatedSender)> {
         self.emit_transfer(
             local_transfer_id,
             "receive",
@@ -484,7 +485,7 @@ impl CoreInner {
 
         let client = HandshakeService::client(self.endpoint.clone(), addr);
         match client
-            .request_transfer(metadata, receiver_name)
+            .request_transfer(metadata, receiver_name, self.local_platform.get())
             .await
             .map_err(|error| {
                 VnidropError::network(anyhow::anyhow!("handshake request failed: {error}"))
@@ -494,6 +495,7 @@ impl CoreInner {
                 token,
                 expires_at,
                 sender_name,
+                sender_platform,
             } => {
                 self.emit_transfer(
                     local_transfer_id,
@@ -511,7 +513,10 @@ impl CoreInner {
                         transfer_id: metadata.transfer_id,
                         token,
                     },
-                    sender_name,
+                    AuthenticatedSender {
+                        name: sender_name,
+                        platform: sender_platform,
+                    },
                 ))
             }
             HandshakeResponse::Denied { reason } => Err(VnidropError::permission(anyhow::anyhow!(
@@ -520,4 +525,11 @@ impl CoreInner {
             .into()),
         }
     }
+}
+
+/// What the sender said about itself in its approval reply, over the
+/// authenticated connection: display hints, not identity.
+pub(super) struct AuthenticatedSender {
+    pub(super) name: Option<String>,
+    pub(super) platform: crate::api::DevicePlatform,
 }

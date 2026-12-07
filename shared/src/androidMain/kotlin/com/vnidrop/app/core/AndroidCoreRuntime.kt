@@ -1,6 +1,7 @@
 package com.vnidrop.app.core
 
 import android.content.Context
+import uniffi.vnidrop.DevicePlatform
 
 internal object AndroidCoreRuntime {
 	init {
@@ -15,3 +16,5 @@ fun initializeAndroidCoreRuntime(context: Context) {
 		"The protected VniDrop runtime could not initialize"
 	}
 }
+
+internal actual fun localDevicePlatform(): DevicePlatform = DevicePlatform.ANDROID

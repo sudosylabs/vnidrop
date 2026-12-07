@@ -18,6 +18,7 @@ import uniffi.vnidrop.CoreEvent
 import uniffi.vnidrop.CoreEventSink
 import uniffi.vnidrop.CoreNetworkConfig
 import uniffi.vnidrop.CoreRelayMode
+import uniffi.vnidrop.DevicePlatform
 import uniffi.vnidrop.DeviceRelationship
 import uniffi.vnidrop.DeviceRelationshipState
 import uniffi.vnidrop.PairingEligibilitySummary
@@ -517,8 +518,11 @@ private object ProtectedCoreFactory : CoreFactory {
 		eventSink,
 		defaultCoreLimits(),
 		relaySettings.toNative(),
-	)
+	).also { it.setDevicePlatform(localDevicePlatform()) }
 }
+
+/** What peers are told this device is; the app knows it at build time. */
+internal expect fun localDevicePlatform(): DevicePlatform
 
 private fun RelaySettings.toNative(): CoreNetworkConfig = when (mode) {
 	RelayMode.Automatic -> defaultCoreNetworkConfig()

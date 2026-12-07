@@ -64,6 +64,7 @@ fn relationship(peer: &str, state: DeviceRelationshipState) -> RelationshipUpser
         minimum_protocol_version: saved_device_capabilities().relationship_protocol_version,
         session_id: Some("original-session"),
         remote_display_name: None,
+        remote_platform: crate::api::DevicePlatform::Unknown,
         last_authenticated_at: None,
         issued_grant_handle: None,
         held_grant_handle: None,

@@ -113,6 +113,7 @@ impl Session {
             network,
         )
         .map_err(message_key)?;
+        core.set_device_platform(vnidrop::DevicePlatform::Linux);
         Self::with_core(core, changes, events, event_revisions)
     }
 

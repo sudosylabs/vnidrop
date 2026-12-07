@@ -10,9 +10,9 @@ impl Repository {
             INSERT INTO receiver_requests (
                 id, transfer_id, remote_endpoint_id, transfer_name,
                 receiver_name, receiver_device_name, app_version, status,
-                reason, requested_at, responded_at
+                reason, requested_at, responded_at, receiver_platform
             )
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'requested', NULL, ?8, NULL)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'requested', NULL, ?8, NULL, ?9)
             "#,
         )
         .bind(request.id)
@@ -23,6 +23,7 @@ impl Repository {
         .bind(request.receiver_device_name)
         .bind(request.app_version)
         .bind(now_ms())
+        .bind(request.receiver_platform.stored())
         .execute(&self.pool)
         .await?;
         Ok(())
@@ -100,7 +101,8 @@ impl Repository {
             SET status = 'completed', completed_at = ?1
             WHERE id = ?2 AND transfer_id = ?3 AND remote_endpoint_id = ?4 AND receipt_token_hash = ?5
               AND status = 'accepted'
-            RETURNING COALESCE(receiver_device_name, receiver_name) AS remote_display_name
+            RETURNING COALESCE(receiver_device_name, receiver_name) AS remote_display_name,
+                      receiver_platform
             "#,
         )
         .bind(now_ms())
@@ -113,6 +115,7 @@ impl Repository {
         if let Some(row) = completed {
             return Ok(DeliveryCompletion::Recorded {
                 remote_display_name: row.get("remote_display_name"),
+                remote_platform: DevicePlatform::from_stored(row.get("receiver_platform")),
             });
         }
         let already_recorded = sqlx::query_scalar::<_, bool>(
@@ -208,7 +211,7 @@ impl Repository {
         let rows = sqlx::query(
             r#"
             SELECT id, transfer_id, remote_endpoint_id, transfer_name,
-                   receiver_name, receiver_device_name, app_version, status,
+                   receiver_name, receiver_device_name, receiver_platform, app_version, status,
                    reason, requested_at, responded_at, completed_at
             FROM receiver_requests
             WHERE transfer_id = ?1

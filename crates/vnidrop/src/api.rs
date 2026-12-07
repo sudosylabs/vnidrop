@@ -27,6 +27,88 @@ pub fn saved_device_capabilities() -> SavedDeviceCapabilities {
     }
 }
 
+/// The operating system a VniDrop app reports for its device.
+///
+/// A peer-supplied hint, like a display name: use it to pick an icon, never for
+/// an access, approval or security decision.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, uniffi::Enum)]
+pub enum DevicePlatform {
+    /// An old peer that sent nothing, or a code this build does not know.
+    #[default]
+    Unknown,
+    Android,
+    Ios,
+    Macos,
+    Linux,
+    Windows,
+}
+
+impl DevicePlatform {
+    /// The one-byte wire and storage code. These are a wire format: once
+    /// shipped, a code is never renumbered or reused.
+    pub fn code(self) -> u8 {
+        match self {
+            Self::Unknown => 0,
+            Self::Android => 27,
+            Self::Linux => 36,
+            Self::Ios => 45,
+            Self::Macos => 54,
+            Self::Windows => 63,
+        }
+    }
+
+    /// Decodes a code; one this build does not know is `Unknown`, so a newer
+    /// peer with a new platform still connects.
+    pub fn from_code(code: u8) -> Self {
+        match code {
+            27 => Self::Android,
+            36 => Self::Linux,
+            45 => Self::Ios,
+            54 => Self::Macos,
+            63 => Self::Windows,
+            _ => Self::Unknown,
+        }
+    }
+
+    pub(crate) fn from_stored(code: Option<i64>) -> Self {
+        code.and_then(|code| u8::try_from(code).ok())
+            .map_or(Self::Unknown, Self::from_code)
+    }
+
+    /// `None` for `Unknown`, so storing it never overwrites a known value.
+    pub(crate) fn stored(self) -> Option<i64> {
+        (self != Self::Unknown).then(|| i64::from(self.code()))
+    }
+}
+
+/// This device's platform as the app reported it. Shared by everything that
+/// tells a peer about this device; `Unknown` until the app sets it.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct LocalPlatform(std::sync::Arc<std::sync::atomic::AtomicU8>);
+
+impl LocalPlatform {
+    pub(crate) fn get(&self) -> DevicePlatform {
+        DevicePlatform::from_code(self.0.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    pub(crate) fn set(&self, platform: DevicePlatform) {
+        self.0
+            .store(platform.code(), std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+impl Serialize for DevicePlatform {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_u8(self.code())
+    }
+}
+
+impl<'de> Deserialize<'de> for DevicePlatform {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        u8::deserialize(deserializer).map(Self::from_code)
+    }
+}
+
 /// Public view of a single-use pairing window after a completed transfer.
 ///
 /// The eligibility capability itself never crosses this boundary.
@@ -34,6 +116,7 @@ pub fn saved_device_capabilities() -> SavedDeviceCapabilities {
 pub struct PairingEligibilitySummary {
     pub peer_endpoint_id: String,
     pub remote_display_name: Option<String>,
+    pub remote_platform: DevicePlatform,
     pub session_id: String,
     pub protocol_version: u16,
     pub created_at: i64,
@@ -46,6 +129,7 @@ pub struct SavedDevice {
     pub endpoint_id: String,
     pub local_label: Option<String>,
     pub remote_display_name: Option<String>,
+    pub remote_platform: DevicePlatform,
     pub created_at: i64,
     pub last_authenticated_at: Option<i64>,
 }
@@ -628,6 +712,9 @@ pub struct TransferMetadata {
     pub transfer_id: u64,
     pub transfer_name: String,
     pub sender_name: Option<String>,
+    /// Absent from tickets made before platforms existed, which read as `Unknown`.
+    #[serde(default)]
+    pub sender_platform: DevicePlatform,
     pub created_at: i64,
     pub content_hash: String,
     pub file_count: u64,
@@ -639,6 +726,7 @@ impl TransferMetadata {
         transfer_id: u64,
         transfer_name: impl Into<String>,
         sender_name: Option<String>,
+        sender_platform: DevicePlatform,
         content_hash: Hash,
         file_count: u64,
         total_size: u64,
@@ -648,6 +736,7 @@ impl TransferMetadata {
             transfer_id,
             transfer_name: transfer_name.into(),
             sender_name: sender_name.and_then(non_empty),
+            sender_platform,
             created_at: now_ms(),
             content_hash: content_hash.to_string(),
             file_count,
@@ -670,6 +759,7 @@ pub struct ReceiverRequest {
     pub transfer_name: String,
     pub receiver_name: Option<String>,
     pub receiver_device_name: Option<String>,
+    pub receiver_platform: DevicePlatform,
     pub app_version: String,
     pub status: String,
     pub reason: Option<String>,

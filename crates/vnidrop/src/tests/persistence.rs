@@ -2,7 +2,7 @@
 
 use sqlx::Row;
 
-use crate::persistence;
+use crate::{api::DevicePlatform, persistence};
 
 async fn open_profile_pool(app_data_dir: &std::path::Path) -> sqlx::SqlitePool {
     let db = app_data_dir.join("vnidrop.sqlite3");
@@ -263,4 +263,37 @@ async fn open_all_migrates_name_columns_without_losing_existing_local_labels() {
     assert_eq!(saved[0].local_label.as_deref(), Some("My tablet"));
     assert_eq!(saved[0].remote_display_name, None);
     assert_eq!(saved[0].last_authenticated_at, None);
+    assert_eq!(saved[0].remote_platform, DevicePlatform::Unknown);
+}
+
+#[tokio::test]
+async fn a_saved_device_keeps_its_platform_when_a_later_peer_sends_none() {
+    let temp = tempfile::tempdir().unwrap();
+    let stores = persistence::open_all(temp.path()).await.unwrap();
+    let pool = open_profile_pool(temp.path()).await;
+    sqlx::query(
+        r#"
+        INSERT INTO device_relationships (
+            remote_endpoint_id, state, generation, minimum_protocol_version,
+            peer_ack, local_ack, created_at, updated_at
+        ) VALUES ('peer', 'saved', 1, 1, 1, 1, 10, 20)
+        "#,
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    for (sent, kept) in [
+        (DevicePlatform::Android, DevicePlatform::Android),
+        // An old peer build reports nothing; that must not erase what is known.
+        (DevicePlatform::Unknown, DevicePlatform::Android),
+    ] {
+        assert!(stores
+            .relationships
+            .refresh_authenticated_peer("peer", None, sent, 30)
+            .await
+            .unwrap());
+        let saved = stores.relationships.list_saved_devices().await.unwrap();
+        assert_eq!(saved[0].remote_platform, kept);
+    }
 }

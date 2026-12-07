@@ -76,8 +76,8 @@ public class PresentationTests
         };
         var eligibilities = new[]
         {
-            new PairingEligibilitySummary("eligible", "Phone", "session", 1, 40, 100),
-            new PairingEligibilitySummary("newer", "Laptop", "incoming-session", 1, 25, 100),
+            new PairingEligibilitySummary("eligible", "Phone", DevicePlatform.Unknown, "session", 1, 40, 100),
+            new PairingEligibilitySummary("newer", "Laptop", DevicePlatform.Unknown, "incoming-session", 1, 25, 100),
         };
 
         var incoming = PairingPromptPolicy.Next(relationships, eligibilities, new HashSet<string>());

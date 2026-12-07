@@ -88,6 +88,7 @@ mod tests {
             transfer_name: "Notes".into(),
             receiver_name: name.map(Into::into),
             receiver_device_name: None,
+            receiver_platform: vnidrop::DevicePlatform::Unknown,
             app_version: String::new(),
             status: status.into(),
             reason: None,

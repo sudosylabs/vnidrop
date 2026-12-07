@@ -526,6 +526,7 @@ async fn delivery_receipts_only_create_eligibility_on_first_unblocked_completion
                 transfer_name: "demo",
                 receiver_name: Some(peer),
                 receiver_device_name: None,
+                receiver_platform: crate::api::DevicePlatform::Unknown,
                 app_version: "0.1.0",
             })
             .await

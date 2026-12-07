@@ -149,6 +149,7 @@ struct TransferMetadataModel: Equatable, Sendable {
 	let transferId: UInt64
 	let transferName: String
 	let senderName: String?
+	var senderPlatform: DevicePlatformModel = .unknown
 	let contentHash: String
 	let fileCount: UInt64
 	let totalSize: UInt64
@@ -176,6 +177,7 @@ struct ReceiverRequestModel: Equatable, Identifiable, Sendable {
 	let transferName: String
 	let receiverName: String?
 	let receiverDeviceName: String?
+	var receiverPlatform: DevicePlatformModel = .unknown
 	let appVersion: String
 	let status: ReceiverDeliveryStatus
 	let reason: String?

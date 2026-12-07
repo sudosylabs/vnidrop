@@ -24,6 +24,7 @@ fn request(endpoint: &str) -> ReceiverRequest {
         transfer_name: "Files".into(),
         receiver_name: None,
         receiver_device_name: None,
+        receiver_platform: vnidrop::DevicePlatform::Unknown,
         app_version: String::new(),
         status: "accepted".into(),
         reason: None,

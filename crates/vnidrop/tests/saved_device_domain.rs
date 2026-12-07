@@ -13,6 +13,7 @@ fn saved_devices_relationships_and_targeted_transfers_are_distinct_contracts() {
         endpoint_id: "receiver-endpoint".to_string(),
         local_label: Some("Kitchen tablet".to_string()),
         remote_display_name: Some("Tablet".to_string()),
+        remote_platform: vnidrop::DevicePlatform::Android,
         created_at: 1_000,
         last_authenticated_at: Some(2_000),
     };

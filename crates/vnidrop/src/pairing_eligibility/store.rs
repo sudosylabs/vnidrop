@@ -2,7 +2,10 @@
 
 use sqlx::{Row, SqlitePool};
 
-use crate::{api::PairingEligibilitySummary, error::VnidropError};
+use crate::{
+    api::{DevicePlatform, PairingEligibilitySummary},
+    error::VnidropError,
+};
 
 use super::{PairingEligibilityInsert, PairingEligibilityRecord};
 
@@ -24,6 +27,7 @@ impl PairingEligibilityStore {
                 session_id TEXT PRIMARY KEY,
                 peer_endpoint_id TEXT NOT NULL,
                 remote_display_name TEXT,
+                remote_platform INTEGER,
                 protocol_version INTEGER NOT NULL,
                 secret_handle TEXT NOT NULL UNIQUE,
                 created_at INTEGER NOT NULL,
@@ -41,6 +45,14 @@ impl PairingEligibilityStore {
             .any(|row| row.get::<String, _>(1) == "remote_display_name")
         {
             sqlx::query("ALTER TABLE pairing_eligibilities ADD COLUMN remote_display_name TEXT")
+                .execute(pool)
+                .await?;
+        }
+        if !columns
+            .iter()
+            .any(|row| row.get::<String, _>(1) == "remote_platform")
+        {
+            sqlx::query("ALTER TABLE pairing_eligibilities ADD COLUMN remote_platform INTEGER")
                 .execute(pool)
                 .await?;
         }
@@ -63,8 +75,8 @@ impl PairingEligibilityStore {
             r#"
             INSERT INTO pairing_eligibilities (
                 session_id, peer_endpoint_id, remote_display_name, protocol_version,
-                secret_handle, created_at, expires_at
-            ) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+                secret_handle, created_at, expires_at, remote_platform
+            ) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
               WHERE NOT EXISTS(SELECT 1 FROM blocked_endpoints WHERE endpoint_id = ?2)
             "#,
         )
@@ -75,6 +87,7 @@ impl PairingEligibilityStore {
         .bind(entry.secret_handle)
         .bind(entry.created_at)
         .bind(entry.expires_at)
+        .bind(entry.remote_platform.stored())
         .execute(&self.pool)
         .await
         .map_err(VnidropError::repository)?;
@@ -86,8 +99,8 @@ impl PairingEligibilityStore {
     ) -> Result<Vec<PairingEligibilitySummary>, VnidropError> {
         let rows = sqlx::query(
             r#"
-            SELECT peer_endpoint_id, remote_display_name, session_id, protocol_version,
-                   created_at, expires_at
+            SELECT peer_endpoint_id, remote_display_name, remote_platform, session_id,
+                   protocol_version, created_at, expires_at
             FROM pairing_eligibilities
             ORDER BY created_at DESC
             "#,
@@ -100,6 +113,7 @@ impl PairingEligibilityStore {
             .map(|row| PairingEligibilitySummary {
                 peer_endpoint_id: row.get("peer_endpoint_id"),
                 remote_display_name: row.get("remote_display_name"),
+                remote_platform: DevicePlatform::from_stored(row.get("remote_platform")),
                 session_id: row.get("session_id"),
                 protocol_version: row.get::<i64, _>("protocol_version") as u16,
                 created_at: row.get("created_at"),
@@ -111,8 +125,8 @@ impl PairingEligibilityStore {
     pub(crate) async fn list_records(&self) -> Result<Vec<PairingEligibilityRecord>, VnidropError> {
         let rows = sqlx::query(
             r#"
-            SELECT peer_endpoint_id, remote_display_name, session_id, protocol_version,
-                   secret_handle, created_at, expires_at
+            SELECT peer_endpoint_id, remote_display_name, remote_platform, session_id,
+                   protocol_version, secret_handle, created_at, expires_at
             FROM pairing_eligibilities
             "#,
         )
@@ -128,8 +142,8 @@ impl PairingEligibilityStore {
     ) -> Result<Vec<PairingEligibilityRecord>, VnidropError> {
         let rows = sqlx::query(
             r#"
-            SELECT peer_endpoint_id, remote_display_name, session_id, protocol_version,
-                   secret_handle, created_at, expires_at
+            SELECT peer_endpoint_id, remote_display_name, remote_platform, session_id,
+                   protocol_version, secret_handle, created_at, expires_at
             FROM pairing_eligibilities
             WHERE peer_endpoint_id = ?1
             "#,
@@ -147,8 +161,8 @@ impl PairingEligibilityStore {
     ) -> Result<Vec<PairingEligibilityRecord>, VnidropError> {
         let rows = sqlx::query(
             r#"
-            SELECT peer_endpoint_id, remote_display_name, session_id, protocol_version,
-                   secret_handle, created_at, expires_at
+            SELECT peer_endpoint_id, remote_display_name, remote_platform, session_id,
+                   protocol_version, secret_handle, created_at, expires_at
             FROM pairing_eligibilities
             WHERE expires_at <= ?1
             "#,
@@ -166,8 +180,8 @@ impl PairingEligibilityStore {
     ) -> Result<Option<PairingEligibilityRecord>, VnidropError> {
         let row = sqlx::query(
             r#"
-            SELECT peer_endpoint_id, remote_display_name, session_id, protocol_version,
-                   secret_handle, created_at, expires_at
+            SELECT peer_endpoint_id, remote_display_name, remote_platform, session_id,
+                   protocol_version, secret_handle, created_at, expires_at
             FROM pairing_eligibilities
             WHERE session_id = ?1
             "#,
@@ -208,6 +222,7 @@ fn row_to_record(row: sqlx::sqlite::SqliteRow) -> PairingEligibilityRecord {
     PairingEligibilityRecord {
         peer_endpoint_id: row.get("peer_endpoint_id"),
         remote_display_name: row.get("remote_display_name"),
+        remote_platform: DevicePlatform::from_stored(row.get("remote_platform")),
         session_id: row.get("session_id"),
         protocol_version: row.get::<i64, _>("protocol_version") as u16,
         secret_handle: row.get("secret_handle"),

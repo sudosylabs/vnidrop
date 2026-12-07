@@ -55,12 +55,24 @@ struct NativeCoreBindingFactory: CoreBindingFactory {
 		eventSink: CoreEventSink,
 		networkConfiguration: RelayConfiguration
 	) throws -> VnidropCore {
-		return try VnidropCore.initializeWithLimitsAndNetworkConfig(
+		let core = try VnidropCore.initializeWithLimitsAndNetworkConfig(
 			appDataDir: appDataDir,
 			eventSink: eventSink,
 			limits: defaultCoreLimits(),
 			networkConfig: nativeConfiguration(networkConfiguration)
 		)
+		core.setDevicePlatform(platform: Self.devicePlatform)
+		return core
+	}
+
+	/// What peers are told this device is. The iPhone app can also run on an
+	/// Apple-silicon Mac, where it should say Mac.
+	static var devicePlatform: DevicePlatform {
+		#if os(macOS)
+		return .macos
+		#else
+		return ProcessInfo.processInfo.isiOSAppOnMac ? .macos : .ios
+		#endif
 	}
 
 	func resetUnrecoverableIdentity(
@@ -68,12 +80,14 @@ struct NativeCoreBindingFactory: CoreBindingFactory {
 		eventSink: CoreEventSink,
 		networkConfiguration: RelayConfiguration
 	) throws -> VnidropCore {
-		try VnidropCore.resetUnrecoverableIdentityWithLimitsAndNetworkConfig(
+		let core = try VnidropCore.resetUnrecoverableIdentityWithLimitsAndNetworkConfig(
 			appDataDir: appDataDir,
 			eventSink: eventSink,
 			limits: defaultCoreLimits(),
 			networkConfig: nativeConfiguration(networkConfiguration)
 		)
+		core.setDevicePlatform(platform: Self.devicePlatform)
+		return core
 	}
 }
 
@@ -786,6 +800,7 @@ private extension TransferMetadata {
 	func toModel() -> TransferMetadataModel {
 		TransferMetadataModel(
 			transferId: transferId, transferName: transferName, senderName: senderName,
+			senderPlatform: senderPlatform.toModel(),
 			contentHash: contentHash, fileCount: fileCount, totalSize: totalSize
 		)
 	}
@@ -793,10 +808,24 @@ private extension TransferMetadata {
 
 // MARK: - Saved-device mapping (ported from CoreRepository.kt)
 
+private extension DevicePlatform {
+	func toModel() -> DevicePlatformModel {
+		switch self {
+		case .unknown: return .unknown
+		case .android: return .android
+		case .ios: return .ios
+		case .macos: return .macos
+		case .linux: return .linux
+		case .windows: return .windows
+		}
+	}
+}
+
 private extension SavedDevice {
 	func toModel() -> SavedDeviceModel {
 		SavedDeviceModel(
 			endpointId: endpointId, localLabel: localLabel, remoteDisplayName: remoteDisplayName,
+			remotePlatform: remotePlatform.toModel(),
 			createdAt: createdAt, lastAuthenticatedAt: lastAuthenticatedAt
 		)
 	}
@@ -826,7 +855,8 @@ private extension DeviceRelationship {
 private extension PairingEligibilitySummary {
 	func toModel() -> PairingEligibilityModel {
 		PairingEligibilityModel(
-			peerEndpointId: peerEndpointId, remoteDisplayName: remoteDisplayName, sessionId: sessionId,
+			peerEndpointId: peerEndpointId, remoteDisplayName: remoteDisplayName,
+			remotePlatform: remotePlatform.toModel(), sessionId: sessionId,
 			protocolVersion: protocolVersion, createdAt: createdAt, expiresAt: expiresAt
 		)
 	}
@@ -922,7 +952,7 @@ private extension ReceiverRequest {
 		ReceiverRequestModel(
 			id: id, transferId: transferId, remoteEndpointId: remoteEndpointId,
 			transferName: transferName, receiverName: receiverName, receiverDeviceName: receiverDeviceName,
-			appVersion: appVersion, status: Self.status(status), reason: reason,
+			receiverPlatform: receiverPlatform.toModel(), appVersion: appVersion, status: Self.status(status), reason: reason,
 			requestedAt: requestedAt, respondedAt: respondedAt, completedAt: completedAt, progressKey: receiverProgressKey(endpointId: remoteEndpointId)
 		)
 	}

@@ -260,6 +260,7 @@ mod tests {
                 endpoint_id: peer.into(),
                 local_label: Some(" Desk ".into()),
                 remote_display_name: Some("Remote".into()),
+                remote_platform: vnidrop::DevicePlatform::Unknown,
                 created_at: 1,
                 last_authenticated_at: None,
             }],

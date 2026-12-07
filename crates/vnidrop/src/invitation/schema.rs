@@ -192,6 +192,7 @@ impl Repository {
                 responded_at INTEGER
                 ,receipt_token_hash TEXT
                 ,completed_at INTEGER
+                ,receiver_platform INTEGER
             );
             "#,
         )
@@ -214,6 +215,14 @@ impl Repository {
             .any(|row| row.get::<String, _>(1) == "completed_at")
         {
             sqlx::query("ALTER TABLE receiver_requests ADD COLUMN completed_at INTEGER")
+                .execute(&mut *transaction)
+                .await?;
+        }
+        if !receiver_columns
+            .iter()
+            .any(|row| row.get::<String, _>(1) == "receiver_platform")
+        {
+            sqlx::query("ALTER TABLE receiver_requests ADD COLUMN receiver_platform INTEGER")
                 .execute(&mut *transaction)
                 .await?;
         }

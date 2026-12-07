@@ -65,16 +65,16 @@ struct MacMainWindow: View {
 			if !devices.pendingRelationships.isEmpty || !devices.pendingEligibilities.isEmpty || !devices.savedDevices.isEmpty {
 				Section(String(localized: L10n.Nav.savedDevices)) {
 					ForEach(devices.pendingRelationships) { relationship in
-						let name = devices.eligibilities.first { $0.peerEndpointId == relationship.remoteEndpointId }?
-							.remoteDisplayName
-						requestRow(name: name, id: relationship.remoteEndpointId,
-							showsTag: relationship.state == .pendingIncoming)
+						let eligibility = devices.eligibilities.first { $0.peerEndpointId == relationship.remoteEndpointId }
+						requestRow(name: eligibility?.remoteDisplayName, platform: eligibility?.remotePlatform ?? .unknown,
+							id: relationship.remoteEndpointId, showsTag: relationship.state == .pendingIncoming)
 					}
 					ForEach(devices.pendingEligibilities) { eligibility in
-						requestRow(name: eligibility.remoteDisplayName, id: eligibility.peerEndpointId, showsTag: true)
+						requestRow(name: eligibility.remoteDisplayName, platform: eligibility.remotePlatform,
+							id: eligibility.peerEndpointId, showsTag: true)
 					}
 					ForEach(devices.savedDevices) { device in
-						Label(device.displayName, systemSymbol: DeviceSymbol.forName(device.displayNameOrNil))
+						Label(device.displayName, systemSymbol: device.remotePlatform.symbol)
 							.lineLimit(1)
 							.tag(SidebarItem.device(device.endpointId))
 							.contextMenu {
@@ -89,8 +89,8 @@ struct MacMainWindow: View {
 		.navigationSplitViewColumnWidth(min: 180, ideal: 212, max: 280)
 	}
 
-	private func requestRow(name: String?, id: String, showsTag: Bool) -> some View {
-		Label(name ?? String(localized: L10n.Saved.devicesUnnamed), systemSymbol: DeviceSymbol.forName(name))
+	private func requestRow(name: String?, platform: DevicePlatformModel, id: String, showsTag: Bool) -> some View {
+		Label(name ?? String(localized: L10n.Saved.devicesUnnamed), systemSymbol: platform.symbol)
 			.lineLimit(1)
 			.badge(showsTag ? Text(String(localized: L10n.Macos.sidebarRequest)).foregroundStyle(.orange) : nil)
 			.tag(SidebarItem.device(id))

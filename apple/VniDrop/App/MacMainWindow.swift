@@ -15,7 +15,6 @@ struct MacMainWindow: View {
 	@ObservedObject var savedDevicesModel: SavedDevicesModel
 
 	@State private var showsInspector = false
-	@State private var searchText = ""
 
 	var body: some View {
 		NavigationSplitView {
@@ -136,7 +135,6 @@ struct MacMainWindow: View {
 	private var content: some View {
 		if showsTransfers {
 			transfersScreen(column: .list)
-				.searchable(text: $searchText, placement: .toolbar)
 		} else if devices.selectedPeerId != nil {
 			SavedDevicesScreen(model: savedDevicesModel, windowClass: .desktop, column: .detail)
 		} else {
@@ -167,9 +165,7 @@ struct MacMainWindow: View {
 			onSendToDevice: { session.startSending(toDevice: $0) },
 			onReceive: session.startReceiving,
 			column: column,
-			onShowDetails: { showsInspector = true },
-			showsAllColumns: !inspectorBinding.wrappedValue,
-			searchText: searchText
+			onShowDetails: { showsInspector = true }
 		)
 	}
 

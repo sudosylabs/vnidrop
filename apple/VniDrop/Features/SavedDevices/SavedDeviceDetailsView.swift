@@ -749,6 +749,15 @@ private struct TargetedSendSheet: View {
 	let deviceName: String
 
 	var body: some View {
+		#if os(macOS)
+		MacTargetedSendSheet(model: model, deviceName: deviceName) {
+			if model.state.isCreatingSend {
+				model.abandonSend()
+			} else {
+				model.cancelSend()
+			}
+		}
+		#else
 		NavigationStack {
 			ScrollView {
 				TargetedSendComposer(model: model, deviceName: deviceName)
@@ -776,6 +785,7 @@ private struct TargetedSendSheet: View {
 			}
 		}
 		.sheetSize(windowClass: windowClass, minWidth: 460, minHeight: 480)
+		#endif
 	}
 }
 

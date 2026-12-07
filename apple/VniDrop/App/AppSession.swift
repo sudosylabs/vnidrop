@@ -77,12 +77,17 @@ final class AppSession: ObservableObject {
 		sendModel.state.isComposerOpen || receiveModel.state.isAcquisitionOpen
 	}
 
-	/// Asks for files or a folder, then opens the review sheet (Send menu, toolbar,
-	/// File menu, empty state).
+	/// Starts a new transfer (Send menu, toolbar, File menu, empty state). The Mac
+	/// opens the New Transfer sheet first, which asks for files or a folder; the
+	/// phone goes straight to the picker of that kind.
 	func startSending(_ kind: ShareSourceKind) {
 		guard !isComposingOrReceiving else { return }
 		appModel.selectDestination(.transfers)
+		#if os(macOS)
+		sendModel.openComposer()
+		#else
 		sendModel.startNewTransfer(kind)
+		#endif
 	}
 
 	/// Opens a saved device and its send composer (Send menu).

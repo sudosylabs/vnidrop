@@ -201,9 +201,13 @@ private struct ReceiveTransferPage: View {
 	/// Stop (or Remove) as round buttons, the status, the files and the facts.
 	private var page: some View {
 		MacInspectorPage(
-			icon: NSWorkspace.shared.icon(for: MacFileIcon.contentType(name: transfer.transferName, fileCount: transfer.fileCount)),
+			thumbnail: thumbnail,
+			glyph: TransferGlyph(name: transfer.transferName, fileCount: transfer.fileCount),
 			title: name,
-			subtitle: sizeSummary,
+			subtitle: L10n.Format.separatedPair(
+				first: sizeSummary,
+				second: MacTransferDate.label(Date(timeIntervalSince1970: TimeInterval(transfer.createdAt) / 1000))
+			),
 			actions: quickActions
 		) {
 			macStatus
@@ -224,9 +228,6 @@ private struct ReceiveTransferPage: View {
 							Image(nsImage: NSWorkspace.shared.icon(for: .folder)).resizable().frame(width: 16, height: 16)
 						}
 					}
-				}
-				MacInspectorFact(label: String(localized: L10n.Macos.infoCreated)) {
-					Text(MacTransferDate.label(Date(timeIntervalSince1970: TimeInterval(transfer.createdAt) / 1000)))
 				}
 			}
 		}

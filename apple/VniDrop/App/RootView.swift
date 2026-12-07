@@ -330,9 +330,7 @@ private struct ApprovalLayer: View {
 				approvalAwaitingSheetDismiss = false
 				return
 			}
-			let wasShowingSheet = sendModel.state.isInviteOpen
-				|| sendModel.state.shareTargetId != nil
-			sendModel.dismissShareSheets()
+			let wasShowingSheet = sendModel.dismissShareSheets()
 			#if os(macOS)
 			// macOS silently drops a sheet presented while another is still dismissing,
 			// so wait for that sheet's real dismissal completion before presenting.

@@ -51,6 +51,24 @@ final class SendModelTests: XCTestCase {
 		XCTAssertFalse(model.canAcceptNewTransferFiles)
 	}
 
+	func testOpenComposerStartsEmptyAndNamesTheFirstPick() {
+		let model = makeModel(FakeCoreGateway())
+		model.openComposer()
+		XCTAssertTrue(model.state.isComposerOpen)
+		XCTAssertEqual(model.state.selectedFiles, [])
+		XCTAssertNil(model.pendingNewTransferPick, "the sheet asks first; no panel opens by itself")
+
+		model.addPickedFiles([PickedShareFile(value: "/tmp/a.txt", displayName: "a.txt")])
+		XCTAssertEqual(model.state.transferName, "a.txt")
+	}
+
+	func testOpenComposerKeepsAnOpenReview() {
+		let model = makeModel(FakeCoreGateway())
+		model.onFilesPicked([PickedShareFile(value: "/tmp/a.txt", displayName: "a.txt")])
+		model.openComposer()
+		XCTAssertEqual(model.state.selectedFiles.map(\.value), ["/tmp/a.txt"])
+	}
+
 	func testStartNewTransferIsIgnoredWhileReviewing() {
 		let model = makeModel(FakeCoreGateway())
 		model.onFilesPicked([PickedShareFile(value: "/tmp/a.txt", displayName: "a.txt")])
@@ -75,16 +93,13 @@ final class SendModelTests: XCTestCase {
 		XCTAssertEqual(model.state.transferName, "Trip")
 	}
 
-	func testInviteOpensAndClosesOverDetails() {
+	func testDismissShareSheetsReportsOnlyAnOpenInvitation() {
 		let model = makeModel(FakeCoreGateway())
 		model.openTransfer(3)
-		model.openInvite()
-		XCTAssertTrue(model.state.isInviteOpen)
-		model.dismissShareSheets()
-		XCTAssertFalse(model.state.isInviteOpen)
-		model.openInvite()
-		model.closeTransferDetails()
-		XCTAssertFalse(model.state.isInviteOpen)
+		XCTAssertFalse(model.dismissShareSheets(), "no sheet is open, so nothing to wait for")
+		model.openShareTarget(3)
+		XCTAssertTrue(model.dismissShareSheets())
+		XCTAssertNil(model.state.shareTargetId)
 	}
 
 	func testOpenAndCloseTransferDetails() {
@@ -95,7 +110,7 @@ final class SendModelTests: XCTestCase {
 		XCTAssertNil(model.state.selectedTransferId)
 	}
 
-	func testCreatedShareOpensTheInvitationWithoutAToast() async {
+	func testCreatedShareIsSelectedWithoutAToast() async {
 		let core = FakeCoreGateway()
 		_ = await core.initialize(appDataDir: "", networkConfiguration: Fixtures.preferences().preferences.relayConfiguration)
 		core.shareResult = .success(Share(
@@ -107,10 +122,12 @@ final class SendModelTests: XCTestCase {
 		model.onFilesPicked([PickedShareFile(value: "/tmp/a.txt", displayName: "a.txt")])
 
 		model.createShare()
-		await waitUntil { model.state.isInviteOpen }
+		await waitUntil { model.state.selectedTransferId == 5 }
 
-		XCTAssertEqual(model.state.selectedTransferId, 5)
 		XCTAssertNil(messages.current)
+		// Regression: a new share used to mark an invitation sheet as open that no
+		// screen presents, so the next approval waited forever for it to close.
+		XCTAssertFalse(model.dismissShareSheets())
 	}
 
 	func testDeleteTransferConfirmationFlow() async {

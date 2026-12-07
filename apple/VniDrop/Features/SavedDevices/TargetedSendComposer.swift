@@ -237,3 +237,90 @@ extension View {
 		modifier(SavedDeviceSendPickers(model: model))
 	}
 }
+
+#if os(macOS)
+/// The Mac send-to-device sheet, on the shared sheet layout: it asks for files
+/// or a folder first, then shows them with the name before Send.
+struct MacTargetedSendSheet: View {
+	@ObservedObject var model: SavedDevicesModel
+	let deviceName: String
+	let onClose: () -> Void
+
+	private var state: SavedDevicesState { model.state }
+	private var recipientLine: String { L10n.Saved.devicesTransferDirectionOutgoing(device: deviceName) }
+
+	var body: some View {
+		Group {
+			if state.sendFiles.isEmpty {
+				MacSheet(title: String(localized: L10n.Send.chooseFileTitle), message: recipientLine) {
+					MacSheetSymbol(symbol: .docOnDoc)
+				} content: {
+					EmptyView()
+				} actions: {
+					cancelButton
+					Button(String(localized: L10n.Button.chooseFolder), action: model.selectSendFolder)
+					Button(String(localized: L10n.Button.chooseFiles), action: model.selectSendFiles)
+						.prominentButtonStyle()
+						.keyboardShortcut(.defaultAction)
+				}
+			} else {
+				MacSheet(title: String(localized: L10n.Send.reviewTitle), message: recipientLine, width: 460) {
+					EmptyView()
+				} content: {
+					review.padding(.horizontal, 20)
+				} actions: {
+					cancelButton
+					Button(String(localized: L10n.Saved.devicesSendAction), action: model.createTargetedTransfer)
+						.prominentButtonStyle()
+						.keyboardShortcut(.defaultAction)
+						.disabled(!state.canCreateTargetedTransfer || state.isCreatingSend)
+				}
+			}
+		}
+		.savedDeviceSendPickers(model: model)
+	}
+
+	/// Never disabled: reaching an unavailable device can take minutes, and
+	/// leaving then abandons the send.
+	private var cancelButton: some View {
+		Button(String(localized: L10n.Button.cancel), action: onClose)
+			.keyboardShortcut(.cancelAction)
+	}
+
+	private var review: some View {
+		VStack(alignment: .leading, spacing: 12) {
+			ForEach(state.sendFiles) { file in
+				TargetedSourceCard(
+					file: file,
+					canRemove: state.sendFiles.count > 1 && !state.isCreatingSend,
+					onRemove: { model.removeSendFile(file.value) }
+				)
+			}
+			HStack(spacing: 8) {
+				Button(String(localized: L10n.Button.changeFiles), action: model.selectSendFiles)
+				Button(String(localized: L10n.Button.chooseFolder), action: model.selectSendFolder)
+				Button(String(localized: L10n.Button.clear), action: model.clearSendFiles)
+			}
+			.controlSize(.small)
+			.disabled(state.isCreatingSend)
+			Field(
+				label: String(localized: L10n.Field.transferName),
+				value: Binding(get: { state.sendTransferName }, set: { model.setSendTransferName($0) }),
+				enabled: !state.isCreatingSend
+			)
+			if state.isCreatingSend {
+				HStack(spacing: 8) {
+					ProgressView().controlSize(.small)
+					Text(String(localized: L10n.Saved.devicesSendWaiting))
+				}
+				.font(.callout)
+				.foregroundStyle(.secondary)
+			} else {
+				Label(String(localized: L10n.Send.accessApprovalDescription), systemSymbol: .checkmarkShield)
+					.font(.caption)
+					.foregroundStyle(.secondary)
+			}
+		}
+	}
+}
+#endif

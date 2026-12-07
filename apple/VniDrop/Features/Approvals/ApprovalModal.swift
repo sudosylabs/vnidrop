@@ -33,7 +33,7 @@ private struct ApprovalDetents: ViewModifier {
 		#if os(iOS)
 		content.presentationDetents([.medium])
 		#else
-		content.frame(width: 300)
+		content
 		#endif
 	}
 }
@@ -54,46 +54,42 @@ private struct ApprovalSheet: View {
 	var body: some View {
 		let busy = state.respondingIds.contains(request.id)
 		#if os(macOS)
-		VStack(spacing: 0) {
+		MacSheet(
+			title: L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName),
+			message: String(localized: L10n.Approval.sheetWarning),
+			width: 360
+		) {
 			Image(nsImage: NSApp.applicationIconImage)
 				.resizable()
-				.frame(width: 64, height: 64)
+				.frame(width: 56, height: 56)
 				.accessibilityHidden(true)
-				.padding(.bottom, 10)
-			Text(L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName))
-				.font(.headline)
-				.multilineTextAlignment(.center)
-				.fixedSize(horizontal: false, vertical: true)
-			warning
-				.font(.caption)
-				.foregroundStyle(.primary)
-				.multilineTextAlignment(.center)
-				.padding(.top, 6)
-			GroupBox {
-				HStack(alignment: .firstTextBaseline) {
+		} content: {
+			VStack(spacing: 8) {
+				// The whole ID: the name is the peer's own claim, the ID is not.
+				VStack(alignment: .leading, spacing: 4) {
 					Text(String(localized: L10n.Device.idLabel))
-					Spacer(minLength: 12)
+						.font(.callout)
 					Text(verbatim: groupedEndpointId(request.remoteEndpointId))
 						.font(.system(size: 12).monospaced())
 						.foregroundStyle(.secondary)
-						.multilineTextAlignment(.trailing)
 						.textSelection(.enabled)
+						.fixedSize(horizontal: false, vertical: true)
 				}
-				.padding(.vertical, 2)
+				.frame(maxWidth: .infinity, alignment: .leading)
+				.padding(10)
+				.background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
+				Text(String(localized: L10n.Approval.scopeNote))
+					.font(.caption)
+					.foregroundStyle(.secondary)
+					.multilineTextAlignment(.center)
+					.fixedSize(horizontal: false, vertical: true)
+				pendingCount
 			}
-			.padding(.top, 14)
-			Text(String(localized: L10n.Approval.scopeNote))
-				.font(.caption)
-				.foregroundStyle(.secondary)
-				.multilineTextAlignment(.center)
-				.padding(.top, 8)
-			pendingCount
-			Spacer(minLength: 16)
-			buttons.disabled(busy)
+			.padding(.horizontal, 20)
+		} actions: {
+			buttons
 		}
-		.padding(.horizontal, 16)
-		.padding(.top, 20)
-		.padding(.bottom, 16)
+		.disabled(busy)
 		.overlay { if busy { ProgressView() } }
 		#else
 		VStack(alignment: .leading, spacing: 0) {
@@ -144,18 +140,13 @@ private struct ApprovalSheet: View {
 
 	private var buttons: some View {
 		#if os(macOS)
-		// A Tahoe alert stacks its buttons, the default on top.
-		VStack(spacing: 8) {
-			Button { onAccept(request.id) } label: {
-				Text(String(localized: L10n.Button.approve)).frame(maxWidth: .infinity)
-			}
-			.keyboardShortcut(.defaultAction)
-			Button { onRefuse(request.id) } label: {
-				Text(String(localized: L10n.Button.refuse)).frame(maxWidth: .infinity)
-			}
-			.keyboardShortcut(.cancelAction)
+		Group {
+			Button(String(localized: L10n.Button.refuse)) { onRefuse(request.id) }
+				.keyboardShortcut(.cancelAction)
+			Button(String(localized: L10n.Button.approve)) { onAccept(request.id) }
+				.prominentButtonStyle()
+				.keyboardShortcut(.defaultAction)
 		}
-		.controlSize(.large)
 		#else
 		HStack(spacing: 10) {
 			Button { onRefuse(request.id) } label: {

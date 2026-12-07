@@ -23,10 +23,7 @@ struct SendState: Equatable {
 	var isSharing = false
 	var selectedTransferId: UInt64?
 	var transferThumbnails: [UInt64: Data] = [:]
-	/// The invitation (QR, share, save) is open over the selected transfer's details.
-	var isInviteOpen = false
-	/// Transfer whose share panel is presented inline from the list context menu
-	/// (distinct from `isInviteOpen`, which shows it from the detail view).
+	/// Transfer whose invitation sheet is open, from Show Invitation.
 	/// Held in the model — not view @State — so the approval flow can dismiss
 	/// it centrally before presenting its modal.
 	var shareTargetId: UInt64?
@@ -155,6 +152,16 @@ final class SendModel: ObservableObject {
 		pendingNewTransferPick = kind
 	}
 
+	/// Opens the New Transfer sheet with nothing picked yet, so it asks for files
+	/// or a folder itself (macOS). No-op while one is open or sharing.
+	func openComposer() {
+		if state.isComposerOpen || state.isSharing { return }
+		state.isComposerOpen = true
+		state.selectedFiles = []
+		state.transferName = ""
+		state.accessPolicy = .requireApproval
+	}
+
 	/// Whether files picked for a new transfer can still open the review sheet.
 	var canAcceptNewTransferFiles: Bool { !state.isComposerOpen && !state.isSharing }
 
@@ -229,29 +236,27 @@ final class SendModel: ObservableObject {
 
 	func openTransfer(_ transferId: UInt64) {
 		state.selectedTransferId = transferId
-		state.isInviteOpen = false
 		refreshReceivers(transferId)
 	}
 
 	func closeTransferDetails() {
 		state.selectedTransferId = nil
-		state.isInviteOpen = false
 		state.receiverHistory = []
 		state.isDeleteConfirmationOpen = false
 	}
 
-	func openInvite() { state.isInviteOpen = true }
-	func closeInvite() { state.isInviteOpen = false }
-
 	func openShareTarget(_ transferId: UInt64) { state.shareTargetId = transferId }
 	func closeShareTarget() { state.shareTargetId = nil }
 
-	/// Dismisses every share/QR surface at once — the detail-view share panel and the
-	/// list-level share sheet. Used before presenting the receiver-approval modal, so
+	/// Closes the invitation sheet before the receiver-approval modal presents, so
 	/// no competing sheet is left open (macOS drops a sheet shown over another).
-	func dismissShareSheets() {
-		state.isInviteOpen = false
+	/// Returns whether one was actually open: only then must the approval wait for
+	/// its dismissal, which never comes for a sheet that was not there.
+	@discardableResult
+	func dismissShareSheets() -> Bool {
+		let wasOpen = state.shareTargetId != nil
 		state.shareTargetId = nil
+		return wasOpen
 	}
 
 	func requestDeleteTransfer() { state.isDeleteConfirmationOpen = true }
@@ -269,7 +274,6 @@ final class SendModel: ObservableObject {
 			case .success:
 				filePreviewRepository.remove(transferId: transferId)
 				state.selectedTransferId = nil
-				state.isInviteOpen = false
 				state.receiverHistory = []
 				state.isDeleteConfirmationOpen = false
 				state.isDeleting = false
@@ -293,7 +297,6 @@ final class SendModel: ObservableObject {
 				filePreviewRepository.remove(transferId: id)
 				if state.selectedTransferId == id {
 					state.selectedTransferId = nil
-					state.isInviteOpen = false
 					state.receiverHistory = []
 				}
 				state.isDeleting = false
@@ -402,7 +405,6 @@ final class SendModel: ObservableObject {
 				// so the transfer exists in state before it's selected.
 				_ = await repository.refresh()
 				state.selectedTransferId = share.transferId
-				state.isInviteOpen = true
 				// The invitation sheet confirms the share; a toast on top would repeat it.
 				refreshReceivers(share.transferId)
 			case .failure(let error):

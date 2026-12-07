@@ -11,6 +11,7 @@ struct TransferDetailsView: View {
 	let events: [CoreEventModel]
 	@State private var showStopConfirmation = false
 	@State private var actions: TransferShareActions = makePlatformShareActions()
+	@State private var showsAllReceivers = false
 
 	private var isActiveShare: Bool {
 		transfer.status == .sharing || transfer.status == .importing
@@ -20,6 +21,19 @@ struct TransferDetailsView: View {
 	private var downloading: [ReceiverRequestModel] {
 		model.downloadingReceivers(of: transfer, among: receivers).map(\.receiver)
 	}
+	#if os(macOS)
+	private static let collapsedReceiverCount = 5
+
+	/// The first few receivers, pending requests first so none hides behind
+	/// Show All; a long share can collect dozens.
+	private var shownReceivers: [ReceiverRequestModel] {
+		let ordered = receivers.filter { $0.status == .requested } + receivers.filter { $0.status != .requested }
+		return showsAllReceivers ? ordered : Array(ordered.prefix(Self.collapsedReceiverCount))
+	}
+	#else
+	private var shownReceivers: [ReceiverRequestModel] { receivers }
+	#endif
+
 	private var completed: [ReceiverRequestModel] { receivers.filter { $0.status == .completed } }
 
 	/// Bytes move only while someone downloads; a finished share reads as whole.
@@ -244,15 +258,22 @@ struct TransferDetailsView: View {
 	// MARK: - macOS
 
 	#if os(macOS)
-	/// The inspector, as Finder's preview pane: icon and name, then Share, Save
-	/// and Stop as round buttons, the status, receivers, the invitation and facts.
+	/// The inspector, as Finder's preview pane: artwork and name, the files,
+	/// size and date, who can receive, then the quick actions, the status and
+	/// the receivers.
 	private var page: some View {
 		MacInspectorPage(
-			icon: MacFileIcon.icon(for: transfer),
+			thumbnail: model.state.transferThumbnails[transfer.transferId],
+			glyph: TransferGlyph(name: transfer.transferName, fileCount: transfer.fileCount),
 			title: transfer.displayName,
-			subtitle: sizeSummary,
+			subtitle: L10n.Format.separatedPair(
+				first: sizeSummary,
+				second: MacTransferDate.label(Date(timeIntervalSince1970: TimeInterval(transfer.createdAt) / 1000))
+			),
 			actions: quickActions
 		) {
+			accessMenu
+		} content: {
 			MacInspectorStatus(
 				title: { Text(macStatusTitle) },
 				percent: macFraction.map { L10n.Format.percent(percent: Int(($0 * 100).rounded(.down))) },
@@ -267,44 +288,41 @@ struct TransferDetailsView: View {
 			) {
 				receiverRows
 			}
-			if case .ready(let ticket) = transfer.invitationPresentation {
-				MacInspectorSection(title: String(localized: L10n.Linux.invitation)) {
-					HStack(spacing: 12) {
-						qrCode(ticket: ticket, side: 104, corner: 6)
-						Text(String(localized: L10n.Invitation.scanOrSend))
-							.font(.caption)
-							.foregroundStyle(.secondary)
-							.fixedSize(horizontal: false, vertical: true)
+		}
+	}
+
+	/// Who can receive, changeable while the share is live: the core applies a
+	/// new mode to the next request. A menu sized to the current choice, since a
+	/// pop-up would take the width of its longest option.
+	@ViewBuilder
+	private var accessMenu: some View {
+		let label = Label(
+			accessPolicyLabel(transfer.accessPolicy),
+			systemSymbol: transfer.accessPolicy == .requireApproval ? .checkmarkShield : .person2
+		)
+		.font(.caption)
+		if isActiveShare {
+			Menu {
+				Picker(String(localized: L10n.Transfer.accessHeader), selection: Binding(
+					get: { transfer.accessPolicy },
+					set: { model.changeAccessPolicy(transferId: transfer.transferId, to: $0) }
+				)) {
+					ForEach([ShareAccessPolicy.requireApproval, .anyoneWithTransfer], id: \.self) {
+						Text(accessPolicyLabel($0)).tag($0)
 					}
-					.padding(.vertical, 2)
 				}
+				.pickerStyle(.inline)
+				.labelsHidden()
+			} label: {
+				label
 			}
-			MacInspectorSection(title: String(localized: L10n.Macos.sectionInformation)) {
-				MacInspectorFact(label: String(localized: L10n.Transfer.accessHeader)) {
-					// A menu sized to the current choice: a pop-up would take the width of
-					// its longest option and squeeze the label.
-					Menu {
-						Picker(String(localized: L10n.Transfer.accessHeader), selection: Binding(
-							get: { transfer.accessPolicy },
-							set: { model.changeAccessPolicy(transferId: transfer.transferId, to: $0) }
-						)) {
-							ForEach([ShareAccessPolicy.requireApproval, .anyoneWithTransfer], id: \.self) {
-								Text(accessPolicyLabel($0)).tag($0)
-							}
-						}
-						.pickerStyle(.inline)
-						.labelsHidden()
-					} label: {
-						Text(accessPolicyLabel(transfer.accessPolicy))
-					}
-					.menuStyle(.button)
-					.fixedSize()
-					.disabled(!isActiveShare)
-				}
-				MacInspectorFact(label: String(localized: L10n.Macos.infoCreated)) {
-					Text(MacTransferDate.label(Date(timeIntervalSince1970: TimeInterval(transfer.createdAt) / 1000)))
-				}
-			}
+			.menuStyle(.button)
+			.buttonStyle(.borderless)
+			.fixedSize()
+			.help(String(localized: L10n.Transfer.accessHeader))
+			.accessibilityLabel(String(localized: L10n.Transfer.accessHeader))
+		} else {
+			label.foregroundStyle(.secondary)
 		}
 	}
 
@@ -322,26 +340,28 @@ struct TransferDetailsView: View {
 
 	private var pendingCount: Int { receivers.filter { $0.status == .requested }.count }
 
-	/// Share and Save while the invitation is live, and Stop; a share that has
-	/// ended can only be removed from the list.
+	/// QR Code, Share and Stop while the invitation is live, and Delete always:
+	/// deleting a live share stops it first, so it needs no Stop beforehand. The
+	/// QR code opens in the invitation sheet, which also keeps Save for the file.
 	private var quickActions: [MacQuickAction] {
-		guard isActiveShare else {
-			return [MacQuickAction(
-				title: String(localized: L10n.Macos.actionRemove), symbol: .trash, run: model.requestDeleteTransfer)]
-		}
+		let delete = MacQuickAction(
+			title: String(localized: L10n.Macos.actionDelete), symbol: .trash, isDestructive: true,
+			run: model.requestDeleteTransfer)
+		guard isActiveShare else { return [delete] }
 		let ticket: String? = if case .ready(let ticket) = transfer.invitationPresentation { ticket } else { nil }
 		return [
+			MacQuickAction(
+				title: String(localized: L10n.Macos.actionQrCode), symbol: .qrcode,
+				isEnabled: ticket != nil,
+				run: { model.openShareTarget(transfer.transferId) }),
 			MacQuickAction(
 				title: String(localized: L10n.Macos.actionShare), symbol: .squareAndArrowUp,
 				isEnabled: ticket != nil && actions.canUseNativeShare,
 				run: { if let ticket { share(ticket: ticket) } }),
 			MacQuickAction(
-				title: String(localized: L10n.Macos.actionSave), symbol: .squareAndArrowDown,
-				isEnabled: ticket != nil,
-				run: { if let ticket { save(ticket: ticket) } }),
-			MacQuickAction(
 				title: String(localized: L10n.Macos.actionStop), symbol: .xmarkCircle, isDestructive: true,
 				run: { showStopConfirmation = true }),
+			delete,
 		]
 	}
 	#endif
@@ -359,7 +379,7 @@ struct TransferDetailsView: View {
 				.frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
 				#endif
 		} else {
-			ForEach(receivers) { receiver in
+			ForEach(shownReceivers) { receiver in
 				ReceiverRow(
 					receiver: receiver,
 					sendProgress: sendProgress(for: receiver),
@@ -367,6 +387,15 @@ struct TransferDetailsView: View {
 					onAccept: model.acceptReceiver
 				)
 			}
+			#if os(macOS)
+			if receivers.count > Self.collapsedReceiverCount {
+				Button(String(localized: showsAllReceivers ? L10n.Macos.showLess : L10n.Macos.showAll)) {
+					showsAllReceivers.toggle()
+				}
+				.buttonStyle(.link)
+				.frame(minHeight: 28)
+			}
+			#endif
 		}
 	}
 

@@ -15,10 +15,6 @@ struct TransfersScreen: View {
 	var column: SplitColumn = .whole
 	/// macOS: opens the inspector, for the Show Details command.
 	var onShowDetails: () -> Void = {}
-	/// macOS: false while the inspector is open, which hides Size and Date.
-	var showsAllColumns = true
-	/// macOS: the toolbar search; filters the table by transfer name.
-	var searchText = ""
 
 	/// Outgoing transfer pending a list-level delete confirmation.
 	@State private var sendDeleteTarget: Transfer?
@@ -50,13 +46,16 @@ struct TransfersScreen: View {
 				emptyState
 			} else {
 				#if os(macOS)
-				macTable
+				macList
 				#else
 				list
 				#endif
 			}
 		}
 		#if os(macOS)
+		// Fills the column even when the empty state is short, so the footer stays
+		// on the window's bottom edge.
+		.frame(maxWidth: .infinity, maxHeight: .infinity)
 		.safeAreaInset(edge: .bottom, spacing: 0) { macFooter }
 		#endif
 		.overlay { if isDropTargeted { dropOutline } }
@@ -78,6 +77,9 @@ struct TransfersScreen: View {
 		.stopSharingConfirmation(target: $stopSharingTarget, model: sendModel)
 		.modifier(ReceiveSheets(model: receiveModel))
 		#if os(macOS)
+		// Hosts the invitation sheet that Show Invitation opens; the phone layout
+		// attaches it inside its own NavigationStack.
+		.modifier(SendTransferNavigation(model: sendModel, pushesDetails: false, zoom: zoom))
 		.focusedSceneValue(\.transferMenuActions, selectedTransfer.map { menuActions(for: $0) })
 		#endif
 	}
@@ -352,16 +354,16 @@ struct TransfersScreen: View {
 	}
 
 	#if os(macOS)
-	private var macTable: some View {
-		MacTransfersTable(
-			transfers: (sections.now + sections.earlier).filter(matchesSearch),
+	private var macList: some View {
+		MacTransferList(
+			sections: sections,
 			presentation: {
 				TransferPresenter.present(
 					$0, sendModel: sendModel, receiveModel: receiveModel,
 					savedDevices: savedDevicesModel.state.savedDevices)
 			},
+			thumbnail: { sendModel.state.transferThumbnails[$0.transferId] },
 			selection: selectionBinding,
-			showsAllColumns: showsAllColumns,
 			onOpen: { transfer in
 				select(transfer)
 				onShowDetails()
@@ -374,11 +376,6 @@ struct TransfersScreen: View {
 			},
 			rowMenu: { contextMenu($0) }
 		)
-	}
-
-	private func matchesSearch(_ transfer: Transfer) -> Bool {
-		let query = searchText.trimmingCharacters(in: .whitespaces)
-		return query.isEmpty || (transfer.transferName ?? "").localizedStandardContains(query)
 	}
 
 	/// Where received files land, as AirDrop's window footer says it.
@@ -508,6 +505,7 @@ struct TransfersScreen: View {
 				Button(String(localized: L10n.Button.sendFilesEllipsis)) { onSend(.files) }
 					.keyboardShortcut(.defaultAction)
 			}
+			.fixedSize()
 		}
 		#else
 		ContentUnavailableView {
@@ -635,14 +633,14 @@ struct TransferRow: View {
 			[.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)
 		).day ?? 0
 		if days == 1 {
-			let formatter = DateFormatter()
+			// Not DateFormatter's relative formatting: it measures from the real
+			// clock, so a label for another `now` came out as a plain date.
+			let formatter = RelativeDateTimeFormatter()
 			formatter.calendar = calendar
 			formatter.locale = calendar.locale ?? .current
-			formatter.timeZone = calendar.timeZone
-			formatter.dateStyle = .medium
-			formatter.timeStyle = .none
-			formatter.doesRelativeDateFormatting = true
-			return formatter.string(from: date)
+			formatter.dateTimeStyle = .named
+			formatter.formattingContext = .beginningOfSentence
+			return formatter.localizedString(from: DateComponents(day: -1))
 		}
 		if days > 1 && days < 7 {
 			return date.formatted(style.weekday(.abbreviated))

@@ -20,7 +20,7 @@ protocol ReceiveInvitationActions: AnyObject {
 struct ReceiveSheet: View {
 	@ObservedObject var model: ReceiveModel
 	let actions: ReceiveInvitationActions
-	/// Opens the file picker; on macOS it is the only way in.
+	/// Opens the file picker; on macOS it is the only method in the chooser.
 	let pickInvitation: () -> Void
 
 	private var state: ReceiveState { model.state }
@@ -53,51 +53,50 @@ struct ReceiveSheet: View {
 		}
 		.presentationDetents(state.ticket.isEmpty && state.failure == nil ? [.medium] : [.large])
 		#else
-		VStack(alignment: .leading, spacing: 0) {
-			if isReviewing {
-				macReviewHeader.padding([.horizontal, .top], 20)
-			} else if state.failure == nil {
-				Text(String(localized: title))
-					.font(.headline)
-					.padding([.horizontal, .top], 20)
+		if let failure = state.failure {
+			failureView(failure)
+		} else if state.ticket.isEmpty {
+			MacSheet(
+				title: String(localized: L10n.Nav.receive),
+				message: String(localized: L10n.Macos.receiveMethodBody)
+			) {
+				MacSheetSymbol(symbol: .trayAndArrowDown)
+			} content: {
+				EmptyView()
+			} actions: {
+				Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
+					.keyboardShortcut(.cancelAction)
+				Button(String(localized: L10n.Button.openInvitationEllipsis), action: pickInvitation)
+					.prominentButtonStyle()
+					.keyboardShortcut(.defaultAction)
 			}
-			content
-			if isReviewing {
-				HStack(spacing: 8) {
-					Spacer()
-					Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
-						.keyboardShortcut(.cancelAction)
-					Button(String(localized: L10n.Button.receiveFiles), action: model.receive)
-						.prominentButtonStyle()
-						.keyboardShortcut(.defaultAction)
-						.disabled(!state.canReceive(coreInitialized: model.coreState.isInitialized))
-				}
-				.controlSize(.large)
-				.padding([.horizontal, .bottom], 20)
+		} else {
+			MacSheet(title: reviewTitle, message: reviewSubline) {
+				MacSheetSymbol(symbol: .arrowDownCircle)
+			} content: {
+				InvitationReview(model: model)
+			} actions: {
+				Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
+					.keyboardShortcut(.cancelAction)
+				Button(String(localized: L10n.Button.receiveFiles), action: model.receive)
+					.prominentButtonStyle()
+					.keyboardShortcut(.defaultAction)
+					.disabled(!state.canReceive(coreInitialized: model.coreState.isInitialized))
 			}
 		}
-		.frame(width: 460)
 		#endif
 	}
 
 	#if os(macOS)
-	/// “Receive “Thesis figures”?” and, under it, who sent it and how much it is.
-	@ViewBuilder
-	private var macReviewHeader: some View {
-		if let metadata = state.inspection?.metadata {
-			VStack(alignment: .leading, spacing: 4) {
-				Text(L10n.Receive.reviewQuestion(transferName: metadata.transferName))
-					.font(.headline)
-					.lineLimit(2)
-				Text(reviewSubline(metadata))
-					.foregroundStyle(.secondary)
-			}
-		} else {
-			Text(String(localized: title)).font(.headline)
-		}
+	/// “Receive “Thesis figures”?” once the invitation is read.
+	private var reviewTitle: String {
+		guard let metadata = state.inspection?.metadata else { return String(localized: L10n.Receive.reviewTitle) }
+		return L10n.Receive.reviewQuestion(transferName: metadata.transferName)
 	}
 
-	private func reviewSubline(_ metadata: TransferMetadataModel) -> String {
+	/// Who sent it and how much it is.
+	private var reviewSubline: String? {
+		guard let metadata = state.inspection?.metadata else { return nil }
 		let size = L10n.Format.separatedPair(
 			first: L10n.Transfer.fileCount(count: Int(metadata.fileCount)),
 			second: formatBytes(metadata.totalSize))
@@ -106,6 +105,24 @@ struct ReceiveSheet: View {
 	}
 	#endif
 
+	private func failureView(_ failure: ReceiveFailure) -> some View {
+		ReceiveFailureView(
+			failure: failure,
+			onRetry: model.retryFailedReceive,
+			onScanAgain: {
+				model.chooseAnotherInvitation()
+				actions.scanQrCode(onOpenFile: pickInvitation) { model.onInvitationResult(.qrCode, $0) }
+			},
+			onOpenAnother: {
+				model.chooseAnotherInvitation()
+				#if os(macOS)
+				pickInvitation()
+				#endif
+			},
+			onClose: model.dismissAcquisition
+		)
+	}
+
 	private var title: String.LocalizationValue {
 		state.ticket.isEmpty ? L10n.Nav.receive : L10n.Receive.reviewTitle
 	}
@@ -113,21 +130,7 @@ struct ReceiveSheet: View {
 	@ViewBuilder
 	private var content: some View {
 		if let failure = state.failure {
-			ReceiveFailureView(
-				failure: failure,
-				onRetry: model.retryFailedReceive,
-				onScanAgain: {
-					model.chooseAnotherInvitation()
-					actions.scanQrCode(onOpenFile: pickInvitation) { model.onInvitationResult(.qrCode, $0) }
-				},
-				onOpenAnother: {
-					model.chooseAnotherInvitation()
-					#if os(macOS)
-					pickInvitation()
-					#endif
-				},
-				onClose: model.dismissAcquisition
-			)
+			failureView(failure)
 		} else if state.ticket.isEmpty {
 			methods
 		} else {
@@ -150,11 +153,21 @@ struct ReceiveSheet: View {
 					action: pickInvitation
 				)
 			} header: {
+				// The Mac has no camera flow, so its line names only the file.
+				#if os(macOS)
+				Text(String(localized: L10n.Macos.receiveMethodBody))
+					.textCase(nil)
+				#else
 				Text(String(localized: L10n.Receive.chooseMethodBody))
 					.textCase(nil)
+				#endif
 			}
 		}
 		.formStyle(.grouped)
+		#if os(macOS)
+		.scrollDisabled(true)
+		.fixedSize(horizontal: false, vertical: true)
+		#endif
 	}
 }
 
@@ -341,26 +354,29 @@ private struct ReceiveFailureView: View {
 	}
 
 	var body: some View {
+		#if os(macOS)
+		MacSheet(title: title, message: failure.message.resolved()) {
+			Image(systemSymbol: isInvitation ? .exclamationmarkTriangle : .xmarkCircle)
+				.font(.system(size: 30))
+				.foregroundStyle(colors.danger)
+				.accessibilityHidden(true)
+		} content: {
+			tipsBox.padding(.horizontal, 20)
+		} actions: {
+			Button(String(localized: L10n.Button.close), action: onClose)
+				.keyboardShortcut(.cancelAction)
+			primaryAction
+		}
+		#else
 		VStack(spacing: 14) {
 			Image(systemSymbol: isInvitation ? .exclamationmarkTriangle : .xmarkCircle)
 				.font(.system(size: 40, weight: .regular))
 				.foregroundStyle(colors.danger)
-			Text(String(localized: isInvitation ? L10n.Receive.invitationUnusableTitle : L10n.Notifications.receiveFailedTitle))
+			Text(title)
 				.font(VniType.titleLarge)
 			Text(failure.message.resolved())
 				.multilineTextAlignment(.center)
-			VStack(alignment: .leading, spacing: 6) {
-				Text(String(localized: L10n.Receive.failureTipsTitle)).font(VniType.rowTitle)
-				ForEach(Array(tips.enumerated()), id: \.offset) { _, tip in
-					Label(String(localized: tip), systemSymbol: .circleFill)
-						.labelStyle(TipLabelStyle())
-				}
-			}
-			.font(VniType.rowDetail)
-			.foregroundStyle(.secondary)
-			.frame(maxWidth: .infinity, alignment: .leading)
-			.padding(14)
-			.background(colors.neutralFill, in: RoundedRectangle(cornerRadius: 12))
+			tipsBox
 			VStack(spacing: 8) {
 				primaryAction
 				Button(String(localized: L10n.Button.close), action: onClose)
@@ -371,6 +387,26 @@ private struct ReceiveFailureView: View {
 		}
 		.padding(24)
 		.frame(maxWidth: .infinity)
+		#endif
+	}
+
+	private var title: String {
+		String(localized: isInvitation ? L10n.Receive.invitationUnusableTitle : L10n.Notifications.receiveFailedTitle)
+	}
+
+	private var tipsBox: some View {
+		VStack(alignment: .leading, spacing: 6) {
+			Text(String(localized: L10n.Receive.failureTipsTitle)).font(VniType.rowTitle)
+			ForEach(Array(tips.enumerated()), id: \.offset) { _, tip in
+				Label(String(localized: tip), systemSymbol: .circleFill)
+					.labelStyle(TipLabelStyle())
+			}
+		}
+		.font(VniType.rowDetail)
+		.foregroundStyle(.secondary)
+		.frame(maxWidth: .infinity, alignment: .leading)
+		.padding(14)
+		.background(colors.neutralFill, in: RoundedRectangle(cornerRadius: 12))
 	}
 
 	@ViewBuilder

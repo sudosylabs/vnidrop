@@ -4,8 +4,9 @@ import SFSafeSymbols
 import AppKit
 #endif
 
-/// The New transfer sheet, shown once files are picked: the files, the name, and
-/// who can receive it. Nothing is shared until Create.
+/// The New transfer sheet: the files, the name, and who can receive it. On the
+/// Mac it opens empty and asks for files or a folder first. Nothing is shared
+/// until Create.
 struct TransferComposer: View {
 	@ObservedObject var model: SendModel
 
@@ -39,94 +40,98 @@ struct TransferComposer: View {
 		}
 		.sendPickers(model: model)
 		#else
-		VStack(alignment: .leading, spacing: 0) {
-			Text(String(localized: L10n.Send.newTransferTitle))
-				.font(.headline)
-				.padding([.horizontal, .top], 20)
-			macForm
-			HStack(spacing: 8) {
-				Spacer()
-				Button(String(localized: L10n.Button.cancel), action: model.dismissComposer)
-					.keyboardShortcut(.cancelAction)
-					.disabled(state.isSharing)
-				Button(String(localized: L10n.Button.create), action: model.createShare)
-					.prominentButtonStyle()
-					.keyboardShortcut(.defaultAction)
-					.disabled(!canShare)
+		Group {
+			if state.selectedFiles.isEmpty {
+				// Asks what to send before any panel opens.
+				MacSheet(
+					title: String(localized: L10n.Send.chooseFileTitle),
+					message: String(localized: L10n.Send.chooseFileBody)
+				) {
+					MacSheetSymbol(symbol: .docOnDoc)
+				} content: {
+					EmptyView()
+				} actions: {
+					Button(String(localized: L10n.Button.cancel), action: model.dismissComposer)
+						.keyboardShortcut(.cancelAction)
+					Button(String(localized: L10n.Button.chooseFolder), action: model.selectFolder)
+					Button(String(localized: L10n.Button.chooseFiles), action: model.selectFile)
+						.prominentButtonStyle()
+						.keyboardShortcut(.defaultAction)
+				}
+			} else {
+				MacSheet(title: String(localized: L10n.Send.newTransferTitle), width: 480) {
+					EmptyView()
+				} content: {
+					macForm
+				} actions: {
+					Button(String(localized: L10n.Button.cancel), action: model.dismissComposer)
+						.keyboardShortcut(.cancelAction)
+						.disabled(state.isSharing)
+					Button(String(localized: L10n.Button.create), action: model.createShare)
+						.prominentButtonStyle()
+						.keyboardShortcut(.defaultAction)
+						.disabled(!canShare)
+				}
 			}
-			.padding([.horizontal, .bottom], 20)
 		}
-		.frame(width: 480)
 		.sendPickers(model: model)
 		#endif
 	}
 
 	#if os(macOS)
-	/// Name and files in one group, who can receive in the next, as label–control rows.
+	/// The name, every picked file in a list that scrolls past a few rows (each
+	/// removable), then who can receive as two cards.
 	private var macForm: some View {
-		Form {
-			Section {
-				HStack(spacing: 0) {
-					Text(String(localized: L10n.Field.name)).frame(width: 110, alignment: .leading)
-					TextField(
-						String(localized: L10n.Field.name),
-						text: Binding(get: { state.transferName }, set: { model.setTransferName($0) })
-					)
-					.labelsHidden()
-					.textFieldStyle(.roundedBorder)
-				}
+		VStack(alignment: .leading, spacing: 18) {
+			VStack(alignment: .leading, spacing: 6) {
+				Text(String(localized: L10n.Field.name)).fontWeight(.semibold)
+				TextField(
+					String(localized: L10n.Field.name),
+					text: Binding(get: { state.transferName }, set: { model.setTransferName($0) })
+				)
+				.labelsHidden()
+				.textFieldStyle(.roundedBorder)
+				.controlSize(.large)
 			}
-			Section {
-				ForEach(state.selectedFiles.prefix(Self.macShownFiles)) { file in
-					MacInspectorRow(label: file.displayName) {
-						Image(nsImage: NSWorkspace.shared.icon(for: MacFileIcon.contentType(
-							name: file.displayName, fileCount: file.isDirectory ? 0 : 1)))
-							.resizable()
-							.frame(width: 16, height: 16)
-					} trailing: {
-						if let size = file.sizeBytes { Text(formatBytes(size)).monospacedDigit() }
-					}
-				}
-				if state.selectedFiles.count > Self.macShownFiles {
-					Text(L10n.Send.moreCount(count: state.selectedFiles.count - Self.macShownFiles))
-						.foregroundStyle(.secondary)
-				}
-			} header: {
-				HStack {
-					Text(selectionSummary)
-					Spacer()
+			VStack(alignment: .leading, spacing: 6) {
+				HStack(alignment: .firstTextBaseline) {
+					Text(selectionSummary).fontWeight(.semibold)
+					Spacer(minLength: 8)
 					addFilesMenu.fixedSize().controlSize(.small)
 				}
+				MacPickedFileList(
+					files: state.selectedFiles,
+					canRemove: state.selectedFiles.count > 1 && !state.isSharing,
+					onRemove: { value in withAnimation(.snappy) { model.removeSelectedFile(value) } }
+				)
 			}
-			Section {
-				HStack(alignment: .top, spacing: 0) {
-					Text(String(localized: L10n.Send.accessTitle)).frame(width: 110, alignment: .leading)
-					// The title sits in its own column; a hidden label would make the Form
-					// lay the radio options out side by side.
-					Picker(selection: Binding(get: { state.accessPolicy }, set: { model.setAccessPolicy($0) })) {
-						policyLabel(.requireApproval).tag(ShareAccessPolicy.requireApproval)
-						policyLabel(.anyoneWithTransfer).tag(ShareAccessPolicy.anyoneWithTransfer)
-					} label: {
-						EmptyView()
+			VStack(alignment: .leading, spacing: 6) {
+				Text(String(localized: L10n.Send.accessTitle)).fontWeight(.semibold)
+				HStack(spacing: 10) {
+					ForEach([ShareAccessPolicy.requireApproval, .anyoneWithTransfer], id: \.self) { policy in
+						MacAccessCard(
+							policy: policy,
+							isSelected: state.accessPolicy == policy,
+							select: { withAnimation(.snappy) { model.setAccessPolicy(policy) } }
+						)
 					}
-					.pickerStyle(.radioGroup)
-					.accessibilityLabel(Text(String(localized: L10n.Send.accessTitle)))
-					.frame(maxWidth: .infinity, alignment: .leading)
 				}
-			} footer: {
+				// Both cards take the taller one's height.
+				.fixedSize(horizontal: false, vertical: true)
 				if state.accessPolicy == .anyoneWithTransfer {
 					HStack(alignment: .firstTextBaseline, spacing: 6) {
 						Image(systemSymbol: .exclamationmarkTriangleFill).foregroundStyle(.orange)
-						Text(String(localized: L10n.Send.accessAnyoneWarning)).foregroundStyle(.secondary)
+						Text(String(localized: L10n.Send.accessAnyoneWarning))
+							.foregroundStyle(.secondary)
+							.fixedSize(horizontal: false, vertical: true)
 					}
-					.font(.subheadline)
+					.font(.callout)
+					.padding(.top, 2)
 					.transition(.opacity)
 				}
 			}
 		}
-		.formStyle(.grouped)
-		.scrollDisabled(true)
-		.fixedSize(horizontal: false, vertical: true)
+		.padding(.horizontal, 20)
 		.disabled(state.isSharing)
 	}
 	#endif
@@ -219,10 +224,6 @@ struct TransferComposer: View {
 		}
 	}
 
-	#if os(macOS)
-	private static let macShownFiles = 4
-	#endif
-
 	private var canShare: Bool { state.canCreateShare(coreInitialized: model.coreState.isInitialized) }
 
 	private var selectionSummary: String {
@@ -274,3 +275,125 @@ private struct SelectedFileRow: View {
 		return String(localized: L10n.Send.fileSizeUnknown)
 	}
 }
+
+#if os(macOS)
+/// Every picked file, in a box that grows to about six rows and then scrolls,
+/// so a large pick never pushes the buttons off the sheet.
+private struct MacPickedFileList: View {
+	let files: [PickedShareFile]
+	let canRemove: Bool
+	let onRemove: (String) -> Void
+
+	private static let rowHeight: CGFloat = 40
+	private static let visibleRows: CGFloat = 6
+
+	var body: some View {
+		ScrollView {
+			LazyVStack(spacing: 0) {
+				ForEach(files) { file in
+					MacPickedFileRow(file: file, canRemove: canRemove, onRemove: { onRemove(file.value) })
+						.frame(height: Self.rowHeight)
+					if file.id != files.last?.id {
+						Divider().padding(.leading, 48)
+					}
+				}
+			}
+			.padding(.vertical, 4)
+		}
+		.scrollBounceBehavior(.basedOnSize)
+		.frame(height: min(CGFloat(files.count), Self.visibleRows) * Self.rowHeight + 8)
+		.background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+		.overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
+	}
+}
+
+private struct MacPickedFileRow: View {
+	let file: PickedShareFile
+	let canRemove: Bool
+	let onRemove: () -> Void
+	@State private var isHovering = false
+
+	var body: some View {
+		HStack(spacing: 10) {
+			TransferArtwork(
+				thumbnail: file.thumbnailData,
+				glyph: file.isDirectory ? .folder : TransferGlyph(name: file.displayName, fileCount: 1),
+				size: 28,
+				cornerRadius: 6
+			)
+			Text(file.displayName)
+				.lineLimit(1)
+				.truncationMode(.middle)
+				.frame(maxWidth: .infinity, alignment: .leading)
+				.help(file.displayName)
+			Text(subtitle)
+				.foregroundStyle(.secondary)
+				.monospacedDigit()
+			if canRemove {
+				Button(action: onRemove) {
+					Image(systemSymbol: .xmarkCircleFill)
+						.font(.system(size: 14))
+						.foregroundStyle(isHovering ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tertiary))
+				}
+				.buttonStyle(.borderless)
+				.help(String(localized: L10n.Button.removeFile))
+				.accessibilityLabel(Text(String(localized: L10n.Button.removeFile)))
+			}
+		}
+		.padding(.horizontal, 10)
+		.contentShape(Rectangle())
+		.onHover { isHovering = $0 }
+		.transition(.opacity)
+	}
+
+	private var subtitle: String {
+		if file.isDirectory { return String(localized: L10n.Send.folderLabel) }
+		if let size = file.sizeBytes { return formatBytes(size) }
+		return String(localized: L10n.Send.fileSizeUnknown)
+	}
+}
+
+/// One way to let people receive: an icon, the choice and what it means, in a
+/// card that takes the accent when chosen, as the transfer list marks a selection.
+private struct MacAccessCard: View {
+	@Environment(\.vniColors) private var colors
+	let policy: ShareAccessPolicy
+	let isSelected: Bool
+	let select: () -> Void
+
+	private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 12, style: .continuous) }
+
+	var body: some View {
+		Button(action: select) {
+			VStack(alignment: .leading, spacing: 6) {
+				HStack {
+					Image(systemSymbol: policy == .requireApproval ? .checkmarkShield : .person2)
+						.font(.system(size: 16, weight: .medium))
+						.foregroundStyle(isSelected ? AnyShapeStyle(colors.accent) : AnyShapeStyle(.secondary))
+					Spacer(minLength: 4)
+					Image(systemSymbol: isSelected ? .checkmarkCircleFill : .circle)
+						.font(.system(size: 14))
+						.foregroundStyle(isSelected ? AnyShapeStyle(colors.accent) : AnyShapeStyle(.tertiary))
+				}
+				Text(accessPolicyLabel(policy))
+					.fontWeight(.medium)
+					.foregroundStyle(.primary)
+				Text(String(localized: policy == .requireApproval
+					? L10n.Send.accessApprovalDescription
+					: L10n.Send.accessAnyoneDescription))
+					.font(.caption)
+					.foregroundStyle(.secondary)
+					.fixedSize(horizontal: false, vertical: true)
+			}
+			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+			.padding(12)
+			.background(isSelected ? colors.accentFill : Color.primary.opacity(0.03), in: shape)
+			.overlay(shape.strokeBorder(isSelected ? colors.accent.opacity(0.6) : Color.primary.opacity(0.08),
+				lineWidth: isSelected ? 1.5 : 1))
+			.contentShape(shape)
+		}
+		.buttonStyle(.plain)
+		.accessibilityAddTraits(isSelected ? [.isSelected] : [])
+	}
+}
+#endif

@@ -15029,23 +15029,6 @@
         "ru": "Поделиться"
       }
     },
-    "macos_action_save": {
-      "context": "macOS inspector: label under a round quick-action button that saves the invitation as a file. Keep it one short word.",
-      "targets": [
-        "apple"
-      ],
-      "translations": {
-        "en": "Save",
-        "fr": "Enregistrer",
-        "es": "Guardar",
-        "it": "Salva",
-        "de": "Sichern",
-        "pt": "Guardar",
-        "pl": "Zapisz",
-        "nl": "Bewaar",
-        "ru": "Сохранить"
-      }
-    },
     "macos_action_stop": {
       "context": "macOS inspector: label under a round quick-action button that stops sharing or stops receiving the transfer. Keep it one short word.",
       "targets": [
@@ -15095,23 +15078,6 @@
         "pl": "Informacje",
         "nl": "Informatie",
         "ru": "Информация"
-      }
-    },
-    "macos_info_created": {
-      "context": "macOS inspector: label for when the transfer was created.",
-      "targets": [
-        "apple"
-      ],
-      "translations": {
-        "en": "Created",
-        "fr": "Créé",
-        "es": "Creado",
-        "it": "Creato",
-        "de": "Erstellt",
-        "pt": "Criado",
-        "pl": "Utworzono",
-        "nl": "Aangemaakt",
-        "ru": "Создан"
       }
     },
     "macos_info_from": {
@@ -15214,6 +15180,57 @@
         "pl": "Szczegóły",
         "nl": "Details",
         "ru": "Подробности"
+      }
+    },
+    "macos_receive_method_body": {
+      "context": "macOS Receive sheet: line above the one way to receive on a Mac, opening the invitation file (.vnd) the sender shared. No QR scanning on Mac.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Open the invitation file the sender shared with you.",
+        "fr": "Ouvrez le fichier d’invitation que l’expéditeur vous a envoyé.",
+        "es": "Abre el archivo de invitación que te compartió el remitente.",
+        "it": "Apri il file di invito che il mittente ha condiviso con te.",
+        "de": "Öffne die Einladungsdatei, die der Absender mit dir geteilt hat.",
+        "pt": "Abra o ficheiro de convite que o remetente partilhou consigo.",
+        "pl": "Otwórz plik zaproszenia udostępniony przez nadawcę.",
+        "nl": "Open het uitnodigingsbestand dat de afzender met je heeft gedeeld.",
+        "ru": "Откройте файл приглашения, которым поделился отправитель."
+      }
+    },
+    "macos_action_qr_code": {
+      "context": "macOS inspector: label under a round quick-action button that opens the transfer's QR code in a window, for the receiver to scan. Keep it short.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "QR Code",
+        "fr": "Code QR",
+        "es": "Código QR",
+        "it": "Codice QR",
+        "de": "QR-Code",
+        "pt": "Código QR",
+        "pl": "Kod QR",
+        "nl": "QR-code",
+        "ru": "QR-код"
+      }
+    },
+    "macos_action_delete": {
+      "context": "macOS inspector: label under a round quick-action button that deletes an outgoing transfer, stopping it first if it is still being shared.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Delete",
+        "fr": "Supprimer",
+        "es": "Eliminar",
+        "it": "Elimina",
+        "de": "Löschen",
+        "pt": "Eliminar",
+        "pl": "Usuń",
+        "nl": "Verwijder",
+        "ru": "Удалить"
       }
     }
   }

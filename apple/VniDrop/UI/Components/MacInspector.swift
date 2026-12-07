@@ -8,21 +8,22 @@ import SwiftUI
 // hairlines. Every inspector page is built from these, so sizes cannot drift.
 
 /// The inspector page: hero and actions on top, sections below, scrolling as one.
-struct MacInspectorPage<Content: View>: View {
-	let icon: NSImage
+struct MacInspectorPage<Accessory: View, Content: View>: View {
+	/// The same artwork the transfer list shows, so the two always match.
+	let thumbnail: Data?
+	let glyph: TransferGlyph
 	let title: String
 	let subtitle: String
 	let actions: [MacQuickAction]
+	/// A control that belongs to the transfer as a whole, under the subtitle.
+	@ViewBuilder let accessory: Accessory
 	@ViewBuilder let content: Content
 
 	var body: some View {
 		ScrollView {
 			VStack(spacing: 0) {
 				VStack(spacing: 0) {
-					Image(nsImage: icon)
-						.resizable()
-						.frame(width: 64, height: 64)
-						.accessibilityHidden(true)
+					TransferArtwork(thumbnail: thumbnail, glyph: glyph, size: 64, cornerRadius: 14)
 					Text(title)
 						.font(.system(size: 15, weight: .semibold))
 						.multilineTextAlignment(.center)
@@ -32,6 +33,8 @@ struct MacInspectorPage<Content: View>: View {
 						.font(.caption)
 						.foregroundStyle(.secondary)
 						.padding(.top, 2)
+					accessory
+						.padding(.top, 6)
 				}
 				.frame(maxWidth: .infinity)
 				.padding(.horizontal, 16)
@@ -48,6 +51,21 @@ struct MacInspectorPage<Content: View>: View {
 			}
 		}
 		.scrollBounceBehavior(.basedOnSize)
+	}
+}
+
+extension MacInspectorPage where Accessory == EmptyView {
+	init(
+		thumbnail: Data?,
+		glyph: TransferGlyph,
+		title: String,
+		subtitle: String,
+		actions: [MacQuickAction],
+		@ViewBuilder content: () -> Content
+	) {
+		self.init(
+			thumbnail: thumbnail, glyph: glyph, title: title, subtitle: subtitle,
+			actions: actions, accessory: { EmptyView() }, content: content)
 	}
 }
 

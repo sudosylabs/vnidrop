@@ -47,6 +47,12 @@ private struct ApprovalSheet: View {
 	let onAccept: (String) -> Void
 	let onRefuse: (String) -> Void
 
+	#if os(macOS)
+	/// Keyboard focus starts on Approve, the default button, rather than on the
+	/// first control in the sheet.
+	@Namespace private var focusNamespace
+	#endif
+
 	private var receiver: String {
 		request.receiverName ?? request.receiverDeviceName ?? String(localized: L10n.Approval.nearbyDevice)
 	}
@@ -57,32 +63,17 @@ private struct ApprovalSheet: View {
 		MacSheet(
 			title: L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName),
 			message: String(localized: L10n.Approval.sheetWarning),
-			width: 360
+			width: 380
 		) {
+			// A macOS alert's icon: the app asking for the decision.
 			Image(nsImage: NSApp.applicationIconImage)
 				.resizable()
-				.frame(width: 56, height: 56)
+				.frame(width: 48, height: 48)
 				.accessibilityHidden(true)
 		} content: {
-			VStack(spacing: 8) {
+			VStack(spacing: 0) {
 				// The whole ID: the name is the peer's own claim, the ID is not.
-				VStack(alignment: .leading, spacing: 4) {
-					Text(String(localized: L10n.Device.idLabel))
-						.font(.callout)
-					Text(verbatim: groupedEndpointId(request.remoteEndpointId))
-						.font(.system(size: 12).monospaced())
-						.foregroundStyle(.secondary)
-						.textSelection(.enabled)
-						.fixedSize(horizontal: false, vertical: true)
-				}
-				.frame(maxWidth: .infinity, alignment: .leading)
-				.padding(10)
-				.background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 8))
-				Text(String(localized: L10n.Approval.scopeNote))
-					.font(.caption)
-					.foregroundStyle(.secondary)
-					.multilineTextAlignment(.center)
-					.fixedSize(horizontal: false, vertical: true)
+				MacCopyableId(label: String(localized: L10n.Device.idLabel), value: request.remoteEndpointId)
 				pendingCount
 			}
 			.padding(.horizontal, 20)
@@ -91,6 +82,7 @@ private struct ApprovalSheet: View {
 		}
 		.disabled(busy)
 		.overlay { if busy { ProgressView() } }
+		.focusScope(focusNamespace)
 		#else
 		VStack(alignment: .leading, spacing: 0) {
 			Text(String(localized: L10n.Approval.connectionRequest))
@@ -146,6 +138,7 @@ private struct ApprovalSheet: View {
 			Button(String(localized: L10n.Button.approve)) { onAccept(request.id) }
 				.prominentButtonStyle()
 				.keyboardShortcut(.defaultAction)
+				.prefersDefaultFocus(in: focusNamespace)
 		}
 		#else
 		HStack(spacing: 10) {
@@ -173,3 +166,51 @@ func groupedEndpointId(_ endpointId: String) -> String {
 		return String(endpointId[from..<to])
 	}.joined(separator: " · ")
 }
+
+#if os(macOS)
+/// A long identifier shown whole, unbroken and selectable, with a button that
+/// copies it, so it can be pasted and compared instead of read out.
+struct MacCopyableId: View {
+	let label: String
+	let value: String
+	@State private var copied = false
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 4) {
+			Text(label)
+				.font(.caption)
+				.foregroundStyle(.secondary)
+			HStack(alignment: .firstTextBaseline, spacing: 8) {
+				Text(verbatim: value)
+					.font(.system(size: 12).monospaced())
+					.textSelection(.enabled)
+					.fixedSize(horizontal: false, vertical: true)
+					.frame(maxWidth: .infinity, alignment: .leading)
+				Button(action: copy) {
+					Image(systemSymbol: copied ? .checkmark : .docOnDoc)
+						.contentTransition(.symbolEffect(.replace))
+						.foregroundStyle(copied ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
+				}
+				.buttonStyle(.borderless)
+				// A secondary control: Tab should not stop here before the answer.
+				.focusable(false)
+				.help(String(localized: L10n.Button.copy))
+				.accessibilityLabel(String(localized: L10n.Button.copy))
+			}
+		}
+		.padding(.horizontal, 12)
+		.padding(.vertical, 10)
+		.background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+	}
+
+	private func copy() {
+		NSPasteboard.general.clearContents()
+		NSPasteboard.general.setString(value, forType: .string)
+		copied = true
+		Task {
+			try? await Task.sleep(for: .seconds(1.5))
+			copied = false
+		}
+	}
+}
+#endif

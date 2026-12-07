@@ -446,6 +446,29 @@ struct TransferDetailsView: View {
 /// One receiver: who it is and how its download stands. A pending request can be
 /// answered here too (inline on the Mac, by swiping on iOS) when the request sheet
 /// was dismissed.
+/// Why a receiver's request ended, as the sender should read it, or nil when
+/// the status already says it all (the sender declined it themselves) or the
+/// core's reason means nothing to a person. Delivery failures come from the
+/// receiver and use the shared error wording.
+func senderSideReceiverReason(status: ReceiverDeliveryStatus, reason: String?) -> String? {
+	guard let reason, !reason.isEmpty else { return nil }
+	switch status {
+	case .refused:
+		return reason == "share-stopped" ? String(localized: L10n.Receiver.reasonShareStopped) : nil
+	case .expired:
+		switch reason {
+		case "approval timed out": return String(localized: L10n.Receiver.reasonTimedOut)
+		case "receiver withdrew the request": return String(localized: L10n.Receiver.reasonWithdrew)
+		case "application restarted before approval": return String(localized: L10n.Receiver.reasonRestarted)
+		default: return nil
+		}
+	case .failed:
+		return receiverReasonUiText(reason).resolved()
+	case .requested, .accepted, .completed, .unknown:
+		return nil
+	}
+}
+
 private struct ReceiverRow: View {
 	@Environment(\.vniColors) private var colors
 	let receiver: ReceiverRequestModel
@@ -470,10 +493,27 @@ private struct ReceiverRow: View {
 				second: L10n.Format.percent(percent: Int((fraction * 100).rounded(.down)))
 			)
 		}
-		if let reason = receiver.reason, !reason.isEmpty {
-			return L10n.Format.separatedPair(first: status, second: receiverReasonUiText(reason).resolved())
+		if let reason = senderSideReceiverReason(status: receiver.status, reason: receiver.reason) {
+			return L10n.Format.separatedPair(first: status, second: reason)
 		}
 		return status
+	}
+
+	/// The state alone, for the Mac row's trailing column; the reason goes on
+	/// its own line underneath so it is never cut off.
+	private var shortStatus: String {
+		if isInterrupted { return String(localized: L10n.Progress.interrupted) }
+		if receiver.status == .accepted, let fraction = sendProgress?.progress {
+			return L10n.Format.separatedPair(
+				first: String(localized: L10n.Progress.downloading),
+				second: L10n.Format.percent(percent: Int((fraction * 100).rounded(.down)))
+			)
+		}
+		return String(localized: receiver.status.statusTextKey)
+	}
+
+	private var reasonText: String? {
+		isInterrupted ? nil : senderSideReceiverReason(status: receiver.status, reason: receiver.reason)
 	}
 
 	private var subtitleColor: Color {
@@ -491,26 +531,39 @@ private struct ReceiverRow: View {
 	#endif
 
 	#if os(macOS)
-	/// One 28 pt line: the device, its name, then its state or the two answers.
+	/// A 28 pt line with the device, its name, then its state or the two
+	/// answers; why a request ended goes on a wrapped line beneath, in full.
 	var body: some View {
-		MacInspectorRow(label: receiver.displayName) {
-			Image(systemSymbol: DeviceSymbol.forName(receiver.displayName))
-				.foregroundStyle(.secondary)
-				.frame(width: 16)
-		} trailing: {
-			if isPending {
-				HStack(spacing: 6) {
-					Button(String(localized: L10n.Button.refuse)) { onCancel(receiver.id) }
-					Button(String(localized: L10n.Button.approve)) { onAccept(receiver.id) }
-						.keyboardShortcut(.defaultAction)
+		VStack(alignment: .leading, spacing: 0) {
+			MacInspectorRow(label: receiver.displayName) {
+				Image(systemSymbol: DeviceSymbol.forName(receiver.displayName))
+					.foregroundStyle(.secondary)
+					.frame(width: 16)
+			} trailing: {
+				if isPending {
+					HStack(spacing: 6) {
+						Button(String(localized: L10n.Button.refuse)) { onCancel(receiver.id) }
+						Button(String(localized: L10n.Button.approve)) { onAccept(receiver.id) }
+							.keyboardShortcut(.defaultAction)
+					}
+					.controlSize(.small)
+				} else {
+					Text(shortStatus)
+						.foregroundStyle(subtitleColor)
+						.contentTransition(.numericText())
 				}
-				.controlSize(.small)
-			} else {
-				Text(subtitle)
-					.foregroundStyle(subtitleColor)
-					.contentTransition(.numericText())
+			}
+			if let reasonText {
+				Text(reasonText)
+					.font(.caption)
+					.foregroundStyle(.secondary)
+					.fixedSize(horizontal: false, vertical: true)
+					.frame(maxWidth: .infinity, alignment: .leading)
+					.padding(.leading, 24)
+					.padding(.bottom, 6)
 			}
 		}
+		.accessibilityElement(children: .combine)
 	}
 	#else
 	var body: some View {

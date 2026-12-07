@@ -15215,6 +15215,74 @@
         "nl": "Kan het bestand niet openen. Het is mogelijk verplaatst of verwijderd.",
         "ru": "Не удалось открыть файл. Возможно, он был перемещён или удалён."
       }
+    },
+    "receiver_reason_share_stopped": {
+      "context": "Sender's receivers list: why a request was declined, when the sender stopped sharing before answering.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "You stopped sharing before answering.",
+        "fr": "Vous avez arrêté le partage avant de répondre.",
+        "es": "Dejaste de compartir antes de responder.",
+        "it": "Hai interrotto la condivisione prima di rispondere.",
+        "de": "Du hast das Teilen beendet, bevor du geantwortet hast.",
+        "pt": "Deixou de partilhar antes de responder.",
+        "pl": "Zatrzymano udostępnianie przed odpowiedzią.",
+        "nl": "Je bent gestopt met delen voordat je antwoordde.",
+        "ru": "Вы прекратили отправку, не ответив на запрос."
+      }
+    },
+    "receiver_reason_timed_out": {
+      "context": "Sender's receivers list: why a request expired, when nobody answered within two minutes.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "No answer within 2 minutes.",
+        "fr": "Aucune réponse en 2 minutes.",
+        "es": "Sin respuesta en 2 minutos.",
+        "it": "Nessuna risposta entro 2 minuti.",
+        "de": "Keine Antwort innerhalb von 2 Minuten.",
+        "pt": "Sem resposta em 2 minutos.",
+        "pl": "Brak odpowiedzi w ciągu 2 minut.",
+        "nl": "Geen antwoord binnen 2 minuten.",
+        "ru": "Нет ответа в течение 2 минут."
+      }
+    },
+    "receiver_reason_withdrew": {
+      "context": "Sender's receivers list: why a request expired, when the receiver cancelled while waiting for approval.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "They cancelled before you answered.",
+        "fr": "L’autre appareil a annulé avant votre réponse.",
+        "es": "El otro dispositivo canceló antes de que respondieras.",
+        "it": "L’altro dispositivo ha annullato prima della tua risposta.",
+        "de": "Das andere Gerät hat vor deiner Antwort abgebrochen.",
+        "pt": "O outro dispositivo cancelou antes de responder.",
+        "pl": "Drugie urządzenie anulowało przed Twoją odpowiedzią.",
+        "nl": "Het andere apparaat annuleerde voordat je antwoordde.",
+        "ru": "Другое устройство отменило запрос до вашего ответа."
+      }
+    },
+    "receiver_reason_restarted": {
+      "context": "Sender's receivers list: why a request expired, when VniDrop quit before the sender answered.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "VniDrop quit before you answered.",
+        "fr": "VniDrop a quitté avant votre réponse.",
+        "es": "VniDrop se cerró antes de que respondieras.",
+        "it": "VniDrop è stato chiuso prima della tua risposta.",
+        "de": "VniDrop wurde vor deiner Antwort beendet.",
+        "pt": "O VniDrop fechou antes de responder.",
+        "pl": "VniDrop zamknął się przed Twoją odpowiedzią.",
+        "nl": "VniDrop werd afgesloten voordat je antwoordde.",
+        "ru": "VniDrop закрылся до вашего ответа."
+      }
     }
   }
 }

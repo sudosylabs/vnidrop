@@ -176,6 +176,13 @@ pub(crate) trait SecureSecretStore: Send + Sync {
     fn get(&self, handle: &SecretHandle) -> Result<SecretMaterial, SecureSecretStoreError>;
     fn delete(&self, handle: &SecretHandle) -> Result<(), SecureSecretStoreError>;
     fn list_handles(&self) -> Result<Vec<SecretHandle>, SecureSecretStoreError>;
+
+    /// Called before reconciliation with every handle the profile's metadata
+    /// names, so a store whose physical names depend on where the profile
+    /// lives can find them again after the profile folder moved.
+    fn recover_scope(&self, _known: &[SecretHandle]) -> Result<(), SecureSecretStoreError> {
+        Ok(())
+    }
 }
 
 pub(crate) struct SecretCustody {
@@ -204,6 +211,9 @@ impl SecretCustody {
         store: Arc<dyn SecureSecretStore>,
     ) -> Result<(Self, ReconciliationSummary), VnidropError> {
         let custody = Self::from_parts(metadata, store);
+        // Before reconciliation, which would otherwise disable every secret it
+        // cannot find under the current scope.
+        custody.recover_store_scope().await?;
         let summary = custody.reconcile().await?;
         Ok((custody, summary))
     }
@@ -605,6 +615,21 @@ impl SecretCustody {
         tokio::task::spawn_blocking(move || store.delete(&handle))
             .await
             .map_err(VnidropError::internal)
+    }
+
+    async fn recover_store_scope(&self) -> Result<(), VnidropError> {
+        let known = self
+            .metadata
+            .list()
+            .await?
+            .into_iter()
+            .map(|entry| entry.handle)
+            .collect::<Vec<_>>();
+        let store = Arc::clone(&self.store);
+        tokio::task::spawn_blocking(move || store.recover_scope(&known))
+            .await
+            .map_err(VnidropError::internal)?
+            .map_err(map_store_error)
     }
 
     async fn store_list_handles(&self) -> Result<Vec<SecretHandle>, VnidropError> {

@@ -253,76 +253,23 @@ private struct SavedDeviceDetailsView: View {
 
 	@ViewBuilder
 	private func content(_ device: SavedDeviceModel) -> some View {
+		#if os(macOS)
+		MacSavedDevicePage(
+			model: model,
+			device: device,
+			busy: busy,
+			nameDraft: $nameDraft,
+			nameFocused: $nameFocused,
+			onCommitName: { commitName(device) },
+			onForget: { confirming = .forget },
+			onBlock: { confirming = .block }
+		)
+		.navigationTitle(Text(device.displayName))
+		.overlay(alignment: .top) {
+			if busy { ProgressView().controlSize(.small).padding(.top, 6) }
+		}
+		#else
 		Form {
-			#if os(macOS)
-			Section {
-				HStack(spacing: 12) {
-					DeviceHeader(device: device)
-					Button(String(localized: L10n.Button.sendFilesEllipsis)) { model.beginSend(to: peerEndpointId) }
-						.keyboardShortcut(.defaultAction)
-						.disabled(busy)
-					// Forget and Block change what this device may do, so they sit
-					// behind the menu beside the page's one everyday action.
-					Menu {
-						Button(String(localized: L10n.Saved.devicesForgetAction) + "…") { confirming = .forget }
-						Button(String(localized: L10n.Saved.devicesBlockAction) + "…", role: .destructive) {
-							confirming = .block
-						}
-					} label: {
-						Image(systemSymbol: .ellipsisCircle)
-					}
-					.menuStyle(.borderlessButton)
-					.menuIndicator(.hidden)
-					.fixedSize()
-					.help(L10n.Saved.devicesMoreActions(device: device.displayName))
-					.accessibilityLabel(L10n.Saved.devicesMoreActions(device: device.displayName))
-					.disabled(busy)
-				}
-			}
-			Section {
-				LabeledContent {
-					TextField(
-						device.remoteDisplayName ?? String(localized: L10n.Saved.devicesLabelPlaceholder),
-						text: $nameDraft
-					)
-					.labelsHidden()
-					.textFieldStyle(.roundedBorder)
-					.multilineTextAlignment(.leading)
-					.frame(width: 200)
-					.focused($nameFocused)
-					.onSubmit { commitName(device) }
-					.disabled(busy)
-				} label: {
-					Text(String(localized: L10n.Field.name))
-					Text(String(localized: L10n.Macos.deviceNameFooter))
-				}
-				// The whole ID, unbroken and copyable: it is what two people compare
-				// to tell a device from an impostor with the same name.
-				MacCopyableId(label: String(localized: L10n.Device.idLabel), value: device.endpointId, boxed: false)
-			}
-			Section {
-				if transfers.isEmpty {
-					Text(String(localized: L10n.Saved.devicesTransferEmpty))
-						.foregroundStyle(.secondary)
-				} else {
-					ForEach(transfers) { transfer in
-						MacTargetedTransferRow(
-							transfer: transfer,
-							busy: state.busyTransferIds.contains(transfer.id) || state.pullingTransferIds.contains(transfer.id),
-							cancelEnabled: !state.busyTransferIds.contains(transfer.id),
-							onReceive: { model.receiveTargetedTransfer(transfer.id) },
-							onResume: { model.resumeTargetedTransfer(transfer.id) },
-							onCancel: { model.cancelTargetedTransfer(transfer.id) },
-							onDelete: { model.deleteTargetedTransfer(transfer.id) }
-						)
-					}
-				}
-			} header: {
-				Text(String(localized: L10n.Saved.devicesTransfersTitle))
-			} footer: {
-				Text(String(localized: L10n.Saved.devicesApprovalNote))
-			}
-			#else
 			Section {
 				DeviceHeader(device: device)
 				sendButton
@@ -354,20 +301,10 @@ private struct SavedDeviceDetailsView: View {
 			Section {
 				TechnicalDetails(endpointId: device.endpointId)
 			}
-			#endif
 		}
 		.formStyle(.grouped)
-		#if os(macOS)
-		// A device page fills the window, as System Settings' panes do, without
-		// stretching its rows across a wide window.
-		.frame(maxWidth: 680)
-		.frame(maxWidth: .infinity)
-		.navigationTitle(Text(device.displayName))
-		#else
 		.navigationTitle(Text(device.displayName))
 		.navigationBarTitleDisplayMode(.inline)
-		#endif
-		#if os(iOS)
 		.toolbar {
 			ToolbarItem(placement: .primaryAction) {
 				Menu {
@@ -393,10 +330,10 @@ private struct SavedDeviceDetailsView: View {
 				.disabled(busy)
 			}
 		}
-		#endif
 		.overlay(alignment: .top) {
 			if busy { ProgressView().controlSize(.small).padding(.top, 6) }
 		}
+		#endif
 	}
 }
 
@@ -407,22 +344,10 @@ private struct DeviceHeader: View {
 
 	var body: some View {
 		HStack(spacing: 14) {
-			#if os(macOS)
-			Image(systemSymbol: device.remotePlatform.symbol)
-				.font(.system(size: 32, weight: .light))
-				.foregroundStyle(.secondary)
-				.frame(width: 40)
-				.accessibilityHidden(true)
-			#else
 			StatusTile(symbol: .macbookAndIphone, tone: .brand, size: 48)
-			#endif
 			VStack(alignment: .leading, spacing: 3) {
 				Text(device.displayName)
-					#if os(macOS)
-					.font(.system(size: 15, weight: .semibold))
-					#else
 					.font(VniType.titleLarge)
-					#endif
 					.lineLimit(2)
 				if let lastSeen = device.lastSeenText() {
 					Text(lastSeen)
@@ -552,79 +477,6 @@ private struct TargetedTransferRow: View {
 		return actions
 	}
 }
-
-#if os(macOS)
-/// A direct transfer on the Mac device page: one compact row with the file
-/// icon, and the state and date where Finder puts a value.
-private struct MacTargetedTransferRow: View {
-	let transfer: SavedDeviceTransferItem
-	let busy: Bool
-	let cancelEnabled: Bool
-	let onReceive: () -> Void
-	let onResume: () -> Void
-	let onCancel: () -> Void
-	let onDelete: () -> Void
-
-	var body: some View {
-		VStack(alignment: .leading, spacing: 4) {
-			HStack(spacing: 8) {
-				Image(nsImage: NSWorkspace.shared.icon(for: MacFileIcon.contentType(
-					name: transfer.transferName, fileCount: transfer.fileCount)))
-					.resizable()
-					.frame(width: 16, height: 16)
-					.accessibilityHidden(true)
-				Text(transfer.transferName.isEmpty ? String(localized: L10n.Saved.devicesUnnamed) : transfer.transferName)
-					.lineLimit(1)
-					.truncationMode(.middle)
-					.frame(maxWidth: .infinity, alignment: .leading)
-				if busy {
-					ProgressView().controlSize(.small)
-				} else {
-					Text(verbatim: "\(transfer.state.label) · \(MacTransferDate.label(Date(timeIntervalSince1970: TimeInterval(transfer.updatedAt) / 1000)))")
-						.foregroundStyle(.secondary)
-						.lineLimit(1)
-				}
-				if transfer.availableActions.contains(.receive) {
-					Button(String(localized: L10n.Saved.devicesTransferReceive), action: onReceive)
-						.controlSize(.small)
-						.disabled(busy)
-				} else if transfer.availableActions.contains(.resume) {
-					Button(String(localized: L10n.Saved.devicesTransferResume), action: onResume)
-						.controlSize(.small)
-						.disabled(busy)
-				}
-				if hasOverflow {
-					Menu { overflowItems } label: { Image(systemSymbol: .ellipsisCircle) }
-						.menuStyle(.borderlessButton)
-						.menuIndicator(.hidden)
-						.fixedSize()
-						.foregroundStyle(.secondary)
-				}
-			}
-			if let progress = transfer.progressFraction {
-				ProgressView(value: progress).controlSize(.small)
-			}
-		}
-		.contextMenu { overflowItems }
-	}
-
-	private var hasOverflow: Bool {
-		transfer.availableActions.contains(.cancel) || transfer.availableActions.contains(.delete)
-	}
-
-	@ViewBuilder
-	private var overflowItems: some View {
-		if transfer.availableActions.contains(.cancel) {
-			Button(String(localized: L10n.Saved.devicesTransferCancel), role: .destructive, action: onCancel)
-				.disabled(!cancelEnabled)
-		}
-		if transfer.availableActions.contains(.delete) {
-			Button(String(localized: L10n.Saved.devicesTransferDelete), role: .destructive, action: onDelete)
-				.disabled(busy)
-		}
-	}
-}
-#endif
 
 // MARK: - Sheets
 

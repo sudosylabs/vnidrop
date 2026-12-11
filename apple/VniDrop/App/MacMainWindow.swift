@@ -15,6 +15,8 @@ struct MacMainWindow: View {
 	@ObservedObject var savedDevicesModel: SavedDevicesModel
 
 	@State private var showsInspector = false
+	@FocusState private var sidebarFocused: Bool
+	@Environment(\.vniColors) private var colors
 
 	var body: some View {
 		NavigationSplitView {
@@ -57,11 +59,15 @@ struct MacMainWindow: View {
 
 	private var devices: SavedDevicesState { savedDevicesModel.state }
 
+	/// The board's selection, not the system's: a soft neutral fill with the
+	/// icon in the accent, so the sidebar reads like the transfer cards. The
+	/// List keeps no selection of its own, as that would draw the solid accent.
 	private var sidebar: some View {
-		List(selection: sidebarBinding) {
-			Label(String(localized: L10n.Linux.transfers), systemSymbol: .arrowUpArrowDown)
-				.badge(sendModel.coreState.transfers.filter { $0.status.isActive }.count)
-				.tag(SidebarItem.transfers)
+		List {
+			sidebarRow(.transfers) {
+				Label(String(localized: L10n.Linux.transfers), systemSymbol: .arrowUpArrowDown)
+					.badge(sendModel.coreState.transfers.filter { $0.status.isActive }.count)
+			}
 			if !devices.pendingRelationships.isEmpty || !devices.pendingEligibilities.isEmpty || !devices.savedDevices.isEmpty {
 				Section(String(localized: L10n.Nav.savedDevices)) {
 					ForEach(devices.pendingRelationships) { relationship in
@@ -74,26 +80,67 @@ struct MacMainWindow: View {
 							id: eligibility.peerEndpointId, showsTag: true)
 					}
 					ForEach(devices.savedDevices) { device in
-						Label(device.displayName, systemSymbol: device.remotePlatform.symbol)
-							.lineLimit(1)
-							.tag(SidebarItem.device(device.endpointId))
-							.contextMenu {
-								Button(String(localized: L10n.Saved.devicesSendAction)) {
-									session.startSending(toDevice: device.endpointId)
-								}
+						sidebarRow(.device(device.endpointId)) {
+							Label(device.displayName, systemSymbol: device.remotePlatform.symbol)
+								.lineLimit(1)
+						}
+						.contextMenu {
+							Button(String(localized: L10n.Saved.devicesSendAction)) {
+								session.startSending(toDevice: device.endpointId)
 							}
+						}
 					}
 				}
 			}
 		}
+		.focusable()
+		.focusEffectDisabled()
+		.focused($sidebarFocused)
+		.onKeyPress(.downArrow) { moveSidebarSelection(by: 1) }
+		.onKeyPress(.upArrow) { moveSidebarSelection(by: -1) }
 		.navigationSplitViewColumnWidth(min: 180, ideal: 212, max: 280)
 	}
 
 	private func requestRow(name: String?, platform: DevicePlatformModel, id: String, showsTag: Bool) -> some View {
-		Label(name ?? String(localized: L10n.Saved.devicesUnnamed), systemSymbol: platform.symbol)
-			.lineLimit(1)
-			.badge(showsTag ? Text(String(localized: L10n.Macos.sidebarRequest)).foregroundStyle(.orange) : nil)
-			.tag(SidebarItem.device(id))
+		sidebarRow(.device(id)) {
+			Label(name ?? String(localized: L10n.Saved.devicesUnnamed), systemSymbol: platform.symbol)
+				.lineLimit(1)
+				.badge(showsTag ? Text(String(localized: L10n.Macos.sidebarRequest)).foregroundStyle(.orange) : nil)
+		}
+	}
+
+	private func sidebarRow<Content: View>(_ item: SidebarItem, @ViewBuilder content: () -> Content) -> some View {
+		let isSelected = sidebarBinding.wrappedValue == item
+		return content()
+			.listItemTint(isSelected ? .fixed(colors.accent) : .monochrome)
+			.frame(maxWidth: .infinity, alignment: .leading)
+			.contentShape(Rectangle())
+			.onTapGesture {
+				sidebarFocused = true
+				sidebarBinding.wrappedValue = item
+			}
+			.listRowBackground(
+				RoundedRectangle(cornerRadius: 8, style: .continuous)
+					.fill(isSelected ? Color.primary.opacity(0.1) : .clear)
+					.padding(.horizontal, 10)
+			)
+			.accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+			.accessibilityAction { sidebarBinding.wrappedValue = item }
+	}
+
+	/// Every row in sidebar order, for the arrow keys.
+	private var sidebarItems: [SidebarItem] {
+		[.transfers]
+			+ devices.pendingRelationships.map { .device($0.remoteEndpointId) }
+			+ devices.pendingEligibilities.map { .device($0.peerEndpointId) }
+			+ devices.savedDevices.map { .device($0.endpointId) }
+	}
+
+	private func moveSidebarSelection(by step: Int) -> KeyPress.Result {
+		let items = sidebarItems
+		let index = items.firstIndex { $0 == sidebarBinding.wrappedValue }.map { $0 + step } ?? 0
+		sidebarBinding.wrappedValue = items[min(max(index, 0), items.count - 1)]
+		return .handled
 	}
 
 	private var sidebarBinding: Binding<SidebarItem?> {

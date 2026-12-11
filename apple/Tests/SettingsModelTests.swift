@@ -57,6 +57,24 @@ final class SettingsModelTests: XCTestCase {
 		XCTAssertFalse(model.state.isSubmittingBugReport)
 	}
 
+	func testRelayFooterNamesRelayPrivacyOnlyWhenRelaysCanBeUsed() {
+		let followUp = String(localized: L10n.Relay.privacyFollowUp)
+		XCTAssertEqual(relayModeFooter(.localOnly), String(localized: L10n.Relay.modeLocalOnlyDescription))
+		for mode in [RelayPreferenceMode.automatic, .strictCustom, .customWithDirectFallback] {
+			XCTAssertTrue(relayModeFooter(mode).hasSuffix(" " + followUp), "\(mode)")
+		}
+	}
+
+	func testSendIsAvailableOnlyWithBothRequiredAnswers() {
+		var state = SettingsState()
+		XCTAssertFalse(state.hasRequiredBugAnswers)
+		state.bugWhatHappened = "The transfer failed"
+		state.bugExpected = "  \n"
+		XCTAssertFalse(state.hasRequiredBugAnswers)
+		state.bugExpected = "It finishes"
+		XCTAssertTrue(state.hasRequiredBugAnswers)
+	}
+
 	func testBugReportDoesNotSubmitTwiceAndClearsOnlyAfterSuccess() async {
 		let service = FakeBugReportService()
 		service.suspend = true

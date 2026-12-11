@@ -150,7 +150,6 @@ struct RootView: View {
 			}
 		}
 		.tabViewStyle(.sidebarAdaptable)
-		.tabBarMinimizeBehavior(.onScrollDown)
 		.modifier(LiveTransferAccessory(
 			sendModel: sendModel,
 			receiveModel: receiveModel,

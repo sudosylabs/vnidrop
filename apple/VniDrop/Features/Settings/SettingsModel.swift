@@ -620,3 +620,11 @@ final class SettingsModel: ObservableObject {
 		state.isValidatingFolder = false
 	}
 }
+
+extension SettingsState {
+	/// Send stays off until both required questions have an answer.
+	var hasRequiredBugAnswers: Bool {
+		!bugWhatHappened.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+			&& !bugExpected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+	}
+}

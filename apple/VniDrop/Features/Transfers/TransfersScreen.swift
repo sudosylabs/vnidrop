@@ -219,8 +219,6 @@ struct TransfersScreen: View {
 			} label: {
 				Label(String(localized: L10n.Nav.send), systemSymbol: .plus)
 					.labelStyle(.titleAndIcon)
-			} primaryAction: {
-				onSend(.files)
 			}
 			.menuStyle(.button)
 			.glassProminentButtonStyle()

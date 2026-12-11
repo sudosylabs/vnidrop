@@ -294,6 +294,16 @@ func relayModeDescription(_ mode: RelayPreferenceMode) -> String.LocalizationVal
 	}
 }
 
+func relayModeFooter(_ mode: RelayPreferenceMode) -> String {
+	let description = String(localized: relayModeDescription(mode))
+	switch mode {
+	case .localOnly:
+		return description
+	case .automatic, .strictCustom, .customWithDirectFallback:
+		return description + " " + String(localized: L10n.Relay.privacyFollowUp)
+	}
+}
+
 func themeModeLabel(_ mode: ThemeMode) -> String {
 	switch mode {
 	case .system: return String(localized: L10n.Appearance.systemMode)

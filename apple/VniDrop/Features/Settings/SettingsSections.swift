@@ -171,9 +171,7 @@ struct NetworkSettings: View {
 			.pickerStyle(.menu)
 			.disabled(model.state.isApplyingRelayConfiguration)
 		} footer: {
-			// What relays do and what they can see, read together under the choice.
-			Text(String(localized: relayModeDescription(model.state.relayMode))
-				+ " " + String(localized: L10n.Relay.privacyDescription))
+			Text(relayModeFooter(model.state.relayMode))
 				.font(.subheadline)
 				.foregroundStyle(.secondary)
 				.fixedSize(horizontal: false, vertical: true)
@@ -198,20 +196,8 @@ struct NetworkSettings: View {
 			.pickerStyle(.inline)
 			.labelsHidden()
 			.disabled(model.state.isApplyingRelayConfiguration)
-		} header: {
-			Text(String(localized: L10n.Settings.networkTitle))
 		} footer: {
-			Text(String(localized: relayModeDescription(model.state.relayMode)))
-		}
-
-		Section {
-			Label {
-				Text(String(localized: L10n.Relay.privacyDescription))
-					.fixedSize(horizontal: false, vertical: true)
-			} icon: {
-				Image(systemSymbol: .lockShield)
-			}
-			.foregroundStyle(.secondary)
+			Text(relayModeFooter(model.state.relayMode))
 		}
 
 		if let endpointId = model.state.endpointId, !endpointId.isEmpty {
@@ -304,34 +290,37 @@ struct NetworkSettings: View {
 		#if os(macOS)
 		macApply
 		#else
-		if model.state.hasActiveNetworkWork || model.state.relayApplyErrorKey != nil {
+		// Apply only once there is a change to apply, with one line under it:
+		// why it cannot run yet in red, or otherwise what applying does.
+		if model.state.relayConfigurationIsDirty || model.state.isApplyingRelayConfiguration
+			|| model.state.relayApplyErrorKey != nil {
 			Section {
-				Label {
-					Text(String(localized: model.state.hasActiveNetworkWork ? L10n.Relay.applyActiveTransfers : (model.state.relayApplyErrorKey ?? L10n.Relay.applyFailed)))
-				} icon: {
-					Image(systemSymbol: .exclamationmarkTriangleFill)
-				}
-				.foregroundStyle(.red)
-			}
-		}
-
-		Section {
-			Button(action: model.applyRelayConfiguration) {
-				HStack {
-					Text(String(localized: model.state.isApplyingRelayConfiguration ? L10n.Relay.applying : L10n.Relay.apply))
-					if model.state.isApplyingRelayConfiguration {
-						Spacer()
-						ProgressView()
+				Button(action: model.applyRelayConfiguration) {
+					HStack {
+						Text(String(localized: model.state.isApplyingRelayConfiguration ? L10n.Relay.applying : L10n.Relay.apply))
+						if model.state.isApplyingRelayConfiguration {
+							Spacer()
+							ProgressView()
+						}
 					}
 				}
+				.disabled(
+					!model.state.relayConfigurationIsDirty
+						|| model.state.isApplyingRelayConfiguration
+						|| model.state.hasActiveNetworkWork
+				)
+			} footer: {
+				if let problem = applyProblem {
+					Label {
+						Text(String(localized: problem))
+					} icon: {
+						Image(systemSymbol: .exclamationmarkTriangleFill)
+					}
+					.foregroundStyle(.red)
+				} else {
+					Text(String(localized: L10n.Relay.applyRestartDescription))
+				}
 			}
-			.disabled(
-				!model.state.relayConfigurationIsDirty
-					|| model.state.isApplyingRelayConfiguration
-					|| model.state.hasActiveNetworkWork
-			)
-		} footer: {
-			Text(String(localized: L10n.Relay.applyRestartDescription))
 		}
 		#endif
 	}
@@ -372,11 +361,12 @@ struct NetworkSettings: View {
 		}
 	}
 
+	#endif
+
 	private var applyProblem: String.LocalizationValue? {
 		if model.state.hasActiveNetworkWork { return L10n.Relay.applyActiveTransfers }
 		return model.state.relayApplyErrorKey
 	}
-	#endif
 }
 
 private func relayValidationMessage(_ error: RelayConfigurationValidationError) -> String {
@@ -577,7 +567,11 @@ struct AboutSettings: View {
 
 	var body: some View {
 		Section {
-			Text(String(localized: L10n.About.tagline)).font(.headline)
+			// The app's own name heads the page, as in Apple's About panels.
+			VStack(alignment: .leading, spacing: 4) {
+				Text(verbatim: "VniDrop").font(.title2.weight(.bold))
+				Text(String(localized: L10n.About.tagline))
+			}
 			Text(String(localized: L10n.About.description)).foregroundStyle(.secondary)
 		}
 
@@ -602,7 +596,7 @@ struct AboutSettings: View {
 			AboutPoint(L10n.About.privacyLocal, .internaldrive)
 		}
 
-		Section(String(localized: L10n.About.title)) {
+		Section {
 			LabeledContent(String(localized: L10n.Version.title), value: model.state.appVersion)
 			if let device = model.state.deviceInfo {
 				LabeledContent(String(localized: L10n.Device.modelTitle), value: device.deviceModel ?? "—")
@@ -610,7 +604,7 @@ struct AboutSettings: View {
 			}
 			LabeledContent(String(localized: L10n.About.licenseLabel), value: "Apache 2.0")
 			Link(destination: Self.privacyPolicyURL) {
-				Label(String(localized: L10n.About.privacyPolicyLabel), systemSymbol: .handRaised)
+				Label(String(localized: L10n.About.privacyPolicyLabel), systemSymbol: .docText)
 			}
 		}
 	}
@@ -640,10 +634,25 @@ struct BugReportSheet: View {
 			#endif
 			.toolbar {
 				ToolbarItem(placement: .cancellationAction) {
-					Button(String(localized: L10n.Button.cancel)) {
+					Button(role: .cancel) {
 						model.cancelBugReport()
 						dismiss()
+					} label: {
+						Label(String(localized: L10n.Button.cancel), systemSymbol: .xmark)
 					}
+				}
+				ToolbarItem(placement: .confirmationAction) {
+					Button {
+						model.submitBugReport(onSuccess: { dismiss() })
+					} label: {
+						if model.state.isSubmittingBugReport {
+							ProgressView()
+						} else {
+							Label(String(localized: L10n.Bug.reportSubmit), systemSymbol: .checkmark)
+						}
+					}
+					.glassProminentButtonStyle()
+					.disabled(model.state.isSubmittingBugReport || !model.state.hasRequiredBugAnswers)
 				}
 			}
 		}
@@ -715,9 +724,6 @@ struct BugReportSettings: View {
 				Toggle(isOn: Binding(get: { model.state.bugIncludeLogs }, set: { model.setBugIncludeLogs($0) })) {
 					Text(String(localized: L10n.Bug.reportIncludeLogs))
 				}
-				Text(String(localized: L10n.Bug.reportIncludeLogsDescription))
-					.font(.footnote)
-					.foregroundStyle(.secondary)
 				if model.state.bugIncludeLogs {
 					LabeledContent(String(localized: L10n.Bug.reportLogsSize)) {
 						Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(model.state.bugLogPreviewBytes), countStyle: .file))
@@ -725,10 +731,6 @@ struct BugReportSettings: View {
 				}
 				if let error = model.state.bugReportError {
 					Text(error.resolved()).foregroundStyle(.red)
-				}
-				Button(action: { model.submitBugReport(onSuccess: onSubmitted) }) {
-					Text(model.state.isSubmittingBugReport
-						 ? String(localized: L10n.Bug.reportSubmitting) : String(localized: L10n.Bug.reportSubmit))
 				}
 			}
 		}
@@ -783,14 +785,9 @@ struct BugReportSettings: View {
 				}
 				.prominentButtonStyle()
 				.keyboardShortcut(.return, modifiers: .command)
-				.disabled(busy || !macHasRequiredAnswers)
+				.disabled(busy || !model.state.hasRequiredBugAnswers)
 			}
 		}
-	}
-
-	private var macHasRequiredAnswers: Bool {
-		!model.state.bugWhatHappened.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-			&& !model.state.bugExpected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 	}
 
 	/// What gets sent besides the answers, said once, next to the only choice

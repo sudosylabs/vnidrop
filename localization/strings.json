@@ -3409,6 +3409,23 @@
         "ru": "Серверы-ретрансляторы передают зашифрованные данные и не могут прочитать ваши файлы, но их владелец видит, когда и откуда устанавливаются соединения."
       }
     },
+    "relay_privacy_follow_up": {
+      "context": "Network settings: follows the selected relay mode's description, so it starts from the relays that sentence already named.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "They can’t read your files, but whoever runs them can see when and where connections happen.",
+        "fr": "Ils ne peuvent pas lire vos fichiers, mais leur exploitant peut voir quand et d’où se font les connexions.",
+        "es": "No pueden leer sus archivos, pero quien los gestiona puede ver cuándo y desde dónde se producen las conexiones.",
+        "it": "Non possono leggere i file, ma chi li gestisce può vedere quando e da dove avvengono le connessioni.",
+        "de": "Sie können Ihre Dateien nicht lesen, doch ihr Betreiber kann sehen, wann und wo Verbindungen stattfinden.",
+        "pt": "Não conseguem ler os seus ficheiros, mas quem os gere pode ver quando e de onde ocorrem as ligações.",
+        "pl": "Nie mogą odczytać Twoich plików, ale ich operator widzi, kiedy i skąd następują połączenia.",
+        "nl": "Ze kunnen uw bestanden niet lezen, maar wie ze beheert ziet wanneer en waar verbindingen plaatsvinden.",
+        "ru": "Они не могут прочитать ваши файлы, но их владелец видит, когда и откуда устанавливаются соединения."
+      }
+    },
     "relay_remove_url": {
       "context": "Apple Network settings accessibility label for removing one custom relay URL field.",
       "translations": {
@@ -13445,6 +13462,23 @@
         "ru": "Поделитесь приглашением. Вы одобрите каждое устройство перед получением."
       }
     },
+    "progress_waiting_receivers_anyone_hint": {
+      "context": "Transfer page: hint under the progress while a share open to anyone with the invitation waits for its first receiver.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Share the invitation. Anyone who has it can receive these files.",
+        "fr": "Partagez l’invitation. Toute personne qui la possède peut recevoir ces fichiers.",
+        "es": "Comparta la invitación. Cualquier persona que la tenga puede recibir estos archivos.",
+        "it": "Condivida l’invito. Chiunque lo abbia può ricevere questi file.",
+        "de": "Teilen Sie die Einladung. Jeder, der sie hat, kann diese Dateien empfangen.",
+        "pt": "Partilhe o convite. Qualquer pessoa que o tenha pode receber estes ficheiros.",
+        "pl": "Udostępnij zaproszenie. Każdy, kto je ma, może odebrać te pliki.",
+        "nl": "Deel de uitnodiging. Iedereen die hem heeft, kan deze bestanden ontvangen.",
+        "ru": "Поделитесь приглашением. Любой, у кого оно есть, может получить эти файлы."
+      }
+    },
     "button_create": {
       "context": "New transfer dialog: confirm action in the top app bar.",
       "targets": [
@@ -13796,15 +13830,15 @@
         "apple"
       ],
       "translations": {
-        "en": "Received files stay where they were saved.",
-        "fr": "Les fichiers reçus restent là où ils ont été enregistrés.",
-        "es": "Los archivos recibidos permanecen donde se guardaron.",
-        "it": "I file ricevuti restano dove sono stati salvati.",
-        "de": "Empfangene Dateien bleiben dort, wo sie gesichert wurden.",
-        "pt": "Os ficheiros recebidos ficam onde foram guardados.",
-        "pl": "Odebrane pliki pozostaną tam, gdzie zostały zapisane.",
-        "nl": "Ontvangen bestanden blijven waar ze zijn bewaard.",
-        "ru": "Полученные файлы останутся там, где были сохранены."
+        "en": "Removes finished receives from your list. Received files stay where they were saved.",
+        "fr": "Retire les réceptions terminées de votre liste. Les fichiers reçus restent là où ils ont été enregistrés.",
+        "es": "Quita las recepciones terminadas de su lista. Los archivos recibidos permanecen donde se guardaron.",
+        "it": "Rimuove dall’elenco le ricezioni terminate. I file ricevuti restano dove sono stati salvati.",
+        "de": "Entfernt abgeschlossene Empfänge aus Ihrer Liste. Empfangene Dateien bleiben dort, wo sie gesichert wurden.",
+        "pt": "Remove da lista as receções terminadas. Os ficheiros recebidos ficam onde foram guardados.",
+        "pl": "Usuwa zakończone odbiory z listy. Odebrane pliki pozostaną tam, gdzie zostały zapisane.",
+        "nl": "Verwijdert afgeronde ontvangsten uit uw lijst. Ontvangen bestanden blijven waar ze zijn bewaard.",
+        "ru": "Удаляет завершённые получения из списка. Полученные файлы останутся там, где были сохранены."
       }
     },
     "settings_network_default_relays": {

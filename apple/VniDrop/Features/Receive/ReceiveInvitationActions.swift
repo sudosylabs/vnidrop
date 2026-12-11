@@ -34,7 +34,9 @@ struct ReceiveSheet: View {
 				.navigationBarTitleDisplayMode(.inline)
 				.toolbar {
 					ToolbarItem(placement: .cancellationAction) {
-						Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
+						Button(role: .cancel, action: model.dismissAcquisition) {
+							Label(String(localized: L10n.Button.cancel), systemSymbol: .xmark)
+						}
 					}
 				}
 				.safeAreaInset(edge: .bottom) {
@@ -158,8 +160,12 @@ struct ReceiveSheet: View {
 				Text(String(localized: L10n.Macos.receiveMethodBody))
 					.textCase(nil)
 				#else
+				// The sheet's message, so it reads as text rather than a heading.
 				Text(String(localized: L10n.Receive.chooseMethodBody))
 					.textCase(nil)
+					.font(.subheadline)
+					.fontWeight(.regular)
+					.foregroundStyle(.secondary)
 				#endif
 			}
 		}

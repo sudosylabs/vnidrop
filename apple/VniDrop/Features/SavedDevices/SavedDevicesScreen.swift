@@ -230,7 +230,7 @@ struct SavedDevicesScreen: View {
 			Label {
 				Text(String(localized: L10n.Saved.devicesEmptyTitle))
 			} icon: {
-				Image(systemSymbol: .macbookAndIphone).foregroundStyle(.tint)
+				Image(systemSymbol: .macbookAndIphone)
 			}
 		} description: {
 			Text(String(localized: L10n.Saved.devicesEmpty))

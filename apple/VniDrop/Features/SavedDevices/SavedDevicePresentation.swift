@@ -69,8 +69,6 @@ struct TechnicalDetails: View {
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.foregroundStyle(.secondary)
 		}
-		.font(.subheadline)
-		.foregroundStyle(.secondary)
 	}
 }
 

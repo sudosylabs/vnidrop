@@ -162,7 +162,15 @@ struct TransferArtwork: View {
 		let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 		Group {
 			if let thumbnail, let image = PlatformImage.from(data: thumbnail) {
-				image.resizable().aspectRatio(contentMode: .fill)
+				switch glyph {
+				case .image, .movie:
+					image.resizable().aspectRatio(contentMode: .fill)
+				case .folder, .pdf, .archive, .document:
+					// A page preview is mostly white: cropped to the square it vanishes
+					// on a white row, so show the whole page with an edge.
+					image.resizable().scaledToFit()
+						.overlay { Rectangle().strokeBorder(.separator, lineWidth: 0.5) }
+				}
 			} else {
 				switch glyph {
 				case .folder:

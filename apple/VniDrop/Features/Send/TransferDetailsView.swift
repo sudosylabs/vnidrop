@@ -103,24 +103,25 @@ struct TransferDetailsView: View {
 						Button(role: .destructive, action: model.requestDeleteTransfer) {
 							Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
 						}
+						// The app's tint would otherwise colour the icon and leave only the words red.
+						.tint(.red)
 					} label: {
 						Label(String(localized: L10n.Button.moreActions), systemSymbol: .ellipsis)
 					}
 				}
 			}
 			#endif
-			.confirmationDialog(
-				Text(String(localized: L10n.Send.stopSharingTitle)),
-				isPresented: $showStopConfirmation,
-				titleVisibility: .visible
-			) {
-				Button(String(localized: L10n.Send.stopSharing), role: .destructive) {
-					model.stopSharing(transferId: transfer.transferId)
-				}
-				Button(String(localized: L10n.Button.cancel), role: .cancel) {}
-			} message: {
-				Text(String(localized: L10n.Send.stopSharingDescription))
-			}
+			#if os(macOS)
+			.modifier(stopConfirmation)
+			#endif
+	}
+
+	/// On iOS this sits on the Stop Sharing button itself, so the dialog
+	/// points at what was tapped instead of the middle of the page.
+	private var stopConfirmation: StopSharingConfirmation {
+		StopSharingConfirmation(isPresented: $showStopConfirmation) {
+			model.stopSharing(transferId: transfer.transferId)
+		}
 	}
 
 	// MARK: - iOS
@@ -146,7 +147,7 @@ struct TransferDetailsView: View {
 			Section {
 				accessRows
 			} header: {
-				Text(String(localized: L10n.Access.sectionTitle))
+				Text(String(localized: L10n.Send.accessTitle))
 			} footer: {
 				Text(String(localized: transfer.accessPolicy == .requireApproval
 					? L10n.Send.accessApprovalDescription
@@ -158,6 +159,7 @@ struct TransferDetailsView: View {
 						showStopConfirmation = true
 					}
 					.frame(maxWidth: .infinity)
+					.modifier(stopConfirmation)
 				} footer: {
 					Text(String(localized: L10n.Apple.keepOpenIos))
 				}
@@ -221,13 +223,22 @@ struct TransferDetailsView: View {
 			if let fraction {
 				ProgressView(value: fraction).animation(.smooth, value: fraction)
 			}
-			if showsWaitingHint {
-				Text(String(localized: L10n.Progress.waitingReceiversHint))
+			if let waitingHint {
+				Text(String(localized: waitingHint))
 					.font(.subheadline)
 					.foregroundStyle(.secondary)
 			}
 		}
 		.padding(.vertical, 6)
+	}
+
+	/// What to do next while nobody has started, for either access mode, so
+	/// the card never holds only the file count.
+	private var waitingHint: String.LocalizationValue? {
+		guard transfer.status == .sharing, downloading.isEmpty, completed.isEmpty else { return nil }
+		return transfer.accessPolicy == .requireApproval
+			? L10n.Progress.waitingReceiversHint
+			: L10n.Progress.waitingReceiversAnyoneHint
 	}
 
 	@ViewBuilder
@@ -652,3 +663,21 @@ import UIKit
 #else
 import AppKit
 #endif
+
+private struct StopSharingConfirmation: ViewModifier {
+	@Binding var isPresented: Bool
+	let onStop: () -> Void
+
+	func body(content: Content) -> some View {
+		content.confirmationDialog(
+			Text(String(localized: L10n.Send.stopSharingTitle)),
+			isPresented: $isPresented,
+			titleVisibility: .visible
+		) {
+			Button(String(localized: L10n.Send.stopSharing), role: .destructive, action: onStop)
+			Button(String(localized: L10n.Button.cancel), role: .cancel) {}
+		} message: {
+			Text(String(localized: L10n.Send.stopSharingDescription))
+		}
+	}
+}

@@ -75,7 +75,7 @@ public sealed partial class DevicesPage : Page
             .Where(relationship => relationship.state is DeviceRelationshipState.PendingIncoming or DeviceRelationshipState.PendingOutgoing)
             .Select(relationship => DeviceActionRowItem.Pending(
                 relationship,
-                DeviceName(snapshot, relationship.remoteEndpointId),
+                DeviceNames.For(snapshot, relationship.remoteEndpointId, relationship.remoteDisplayName),
                 busy.Contains($"relationship:{relationship.remoteEndpointId}")))
             .ToArray();
         var eligible = snapshot.EligibleDevices
@@ -83,7 +83,7 @@ public sealed partial class DevicesPage : Page
             .Select(candidate => DeviceActionRowItem.Eligible(
                 candidate,
                 string.IsNullOrWhiteSpace(candidate.remoteDisplayName)
-                    ? DeviceName(snapshot, candidate.peerEndpointId)
+                    ? DeviceNames.For(snapshot, candidate.peerEndpointId)
                     : candidate.remoteDisplayName,
                 busy.Contains($"eligibility:{candidate.peerEndpointId}")))
             .ToArray();
@@ -275,26 +275,6 @@ public sealed partial class DevicesPage : Page
         {
             DispatcherQueue.TryEnqueue(Update);
         }
-    }
-
-    private static string DeviceName(CoreSnapshot snapshot, string endpointId)
-    {
-        if (snapshot.Devices.FirstOrDefault(device => device.endpointId == endpointId) is { } saved)
-        {
-            if (!string.IsNullOrWhiteSpace(saved.localLabel))
-            {
-                return saved.localLabel!;
-            }
-            if (!string.IsNullOrWhiteSpace(saved.remoteDisplayName))
-            {
-                return saved.remoteDisplayName;
-            }
-        }
-
-        var eligibleName = snapshot.EligibleDevices
-            .FirstOrDefault(candidate => candidate.peerEndpointId == endpointId)
-            ?.remoteDisplayName;
-        return string.IsNullOrWhiteSpace(eligibleName) ? endpointId : eligibleName;
     }
 
     private static string PeerId(TargetedTransfer transfer)

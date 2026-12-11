@@ -29,7 +29,8 @@ public static class PairingPromptPolicy
                 PairingPromptKind.IncomingRequest,
                 relationship.remoteEndpointId,
                 eligibilityRows.FirstOrDefault(eligibility =>
-                    eligibility.peerEndpointId == relationship.remoteEndpointId)?.remoteDisplayName,
+                    eligibility.peerEndpointId == relationship.remoteEndpointId)?.remoteDisplayName
+                    ?? relationship.remoteDisplayName,
                 IncomingKey(relationship)))
             .ToArray();
         var nextIncoming = incoming.FirstOrDefault(candidate => !dismissedKeys.Contains(candidate.Key));

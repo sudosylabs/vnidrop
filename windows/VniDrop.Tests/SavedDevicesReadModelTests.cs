@@ -342,13 +342,13 @@ public class SavedDevicesReadModelTests
         targetedTransfers ?? []);
 
     private static PairingEligibilitySummary Eligibility(string peer, long createdAt, string? name = null) => new(
-        peer, name, "session-" + peer, 1, createdAt, createdAt + 10);
+        peer, name, DevicePlatform.Unknown, "session-" + peer, 1, createdAt, createdAt + 10);
 
     private static DeviceRelationship Relationship(string peer, DeviceRelationshipState state, long updatedAt) =>
-        new(peer, state, 1, 1, 0, updatedAt);
+        new(peer, state, 1, 1, 0, updatedAt, null, DevicePlatform.Unknown);
 
     private static SavedDevice Device(string id, string? label, string? remoteName, long createdAt) =>
-        new(id, label, remoteName, createdAt, createdAt);
+        new(id, label, remoteName, DevicePlatform.Unknown, createdAt, createdAt);
 
     private static PendingTargetedOffer Offer(string id, long receivedAt, string sender = "peer") => new(
         id, sender, "local", "manifest-" + id, "hash-" + id, id, 1, 100, 1, receivedAt);

@@ -67,6 +67,37 @@ public class PresentationTests
     }
 
     [Fact]
+    public void PendingDeviceNamePrefersSavedThenEligibleThenRequestName()
+    {
+        CoreSnapshot Snapshot(SavedDevice[] devices, PairingEligibilitySummary[] eligible) =>
+            new(null!, null!, [], devices, [], eligible, [], [], [], []);
+
+        Assert.Equal("Site laptop", DeviceNames.For(Snapshot([], []), "peer", "Site laptop"));
+        Assert.Equal("peer", DeviceNames.For(Snapshot([], []), "peer", null));
+        Assert.Equal("Market stall", DeviceNames.For(
+            Snapshot([], [new PairingEligibilitySummary("peer", "Market stall", DevicePlatform.Android, "session", 1, 1, 2)]),
+            "peer",
+            "Site laptop"));
+        Assert.Equal("Office", DeviceNames.For(
+            Snapshot([new SavedDevice("peer", "Office", "Site laptop", DevicePlatform.Linux, 1, 1)], []),
+            "peer",
+            "Site laptop"));
+    }
+
+    [Fact]
+    public void IncomingPairingPromptNamesThePeerFromItsRequestWhenNoEligibilityRemains()
+    {
+        var relationships = new[]
+        {
+            new DeviceRelationship("peer", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20, "Site laptop", DevicePlatform.Linux),
+        };
+
+        var prompt = PairingPromptPolicy.Next(relationships, [], new HashSet<string>());
+
+        Assert.Equal(new PairingPromptCandidate(PairingPromptKind.IncomingRequest, "peer", "Site laptop", "pairing:peer:1"), prompt);
+    }
+
+    [Fact]
     public void PairingPromptsPrioritizeIncomingRequestsAndKeepDismissedEligibilityPending()
     {
         var relationships = new[]

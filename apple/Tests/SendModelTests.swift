@@ -196,3 +196,17 @@ final class SendModelTests: XCTestCase {
 		XCTAssertNil(QRCode.generate(from: String(repeating: "x", count: 10_000)))
 	}
 }
+
+final class SenderProgressTests: XCTestCase {
+	func testFinishedShareIsDeliveredNotAFullBar() {
+		XCTAssertEqual(SenderProgress(live: nil, deliveredCount: 1), .delivered)
+	}
+
+	func testLiveDownloadShowsItsFraction() {
+		XCTAssertEqual(SenderProgress(live: 0.4, deliveredCount: 1), .live(0.4))
+	}
+
+	func testNothingSentYetIsIdle() {
+		XCTAssertEqual(SenderProgress(live: nil, deliveredCount: 0), .idle)
+	}
+}

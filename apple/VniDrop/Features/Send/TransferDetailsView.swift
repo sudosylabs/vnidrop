@@ -36,10 +36,13 @@ struct TransferDetailsView: View {
 
 	private var completed: [ReceiverRequestModel] { receivers.filter { $0.status == .completed } }
 
-	/// Bytes move only while someone downloads; a finished share reads as whole.
+	private var sendProgress: SenderProgress {
+		SenderProgress(live: model.listProgress(for: transfer)?.progress, deliveredCount: completed.count)
+	}
+
 	private var fraction: Double? {
-		if let live = model.listProgress(for: transfer)?.progress { return live }
-		return completed.isEmpty ? nil : 1
+		if case .live(let fraction) = sendProgress { return fraction }
+		return nil
 	}
 
 	private var progressTitle: String {
@@ -230,6 +233,14 @@ struct TransferDetailsView: View {
 						.font(.subheadline.monospacedDigit())
 						.foregroundStyle(.secondary)
 				}
+			} else if sendProgress == .delivered {
+				Label {
+					Text(sizeSummary)
+				} icon: {
+					Image(systemSymbol: .checkmarkCircleFill).foregroundStyle(.green)
+				}
+				.font(.subheadline.monospacedDigit())
+				.foregroundStyle(.secondary)
 			} else {
 				Text(bytesText)
 					.font(.subheadline.monospacedDigit())
@@ -700,6 +711,23 @@ private struct StopSharingConfirmation: ViewModifier {
 			Button(String(localized: L10n.Button.cancel), role: .cancel) {}
 		} message: {
 			Text(String(localized: L10n.Send.stopSharingDescription))
+		}
+	}
+}
+
+/// What the sender's progress card shows. A percentage and bar only while
+/// bytes are moving: a full bar left on a finished share read as a transfer
+/// still under way, though the heading and receivers already said it was sent.
+enum SenderProgress: Equatable {
+	case live(Double)
+	case delivered
+	case idle
+
+	init(live: Double?, deliveredCount: Int) {
+		if let live {
+			self = .live(live)
+		} else {
+			self = deliveredCount > 0 ? .delivered : .idle
 		}
 	}
 }

@@ -307,12 +307,13 @@ struct NetworkSettings: View {
 		}
 
 		#if os(macOS)
-		macApply
+		if model.state.showsRelayApply {
+			macApply
+		}
 		#else
-		// Apply only once there is a change to apply, with one line under it:
-		// why it cannot run yet in red, or otherwise what applying does.
-		if model.state.relayConfigurationIsDirty || model.state.isApplyingRelayConfiguration
-			|| model.state.relayApplyErrorKey != nil {
+		// One line under Apply: why it cannot run yet in red, or otherwise what
+		// applying does.
+		if model.state.showsRelayApply {
 			Section {
 				Button(action: model.applyRelayConfiguration) {
 					HStack {
@@ -698,7 +699,9 @@ private struct AboutPoint: View {
 				.font(.subheadline)
 				.fixedSize(horizontal: false, vertical: true)
 		} icon: {
+			// One column for every symbol, so the text lines up whatever each is wide.
 			Image(systemSymbol: symbol).foregroundStyle(.tint)
+				.frame(width: 22)
 		}
 	}
 }
@@ -745,7 +748,7 @@ struct BugReportSettings: View {
 				}
 				if model.state.bugIncludeLogs {
 					LabeledContent(String(localized: L10n.Bug.reportLogsSize)) {
-						Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(model.state.bugLogPreviewBytes), countStyle: .file))
+						Text(verbatim: formatBytes(UInt64(model.state.bugLogPreviewBytes)))
 					}
 				}
 				if let error = model.state.bugReportError {
@@ -814,7 +817,7 @@ struct BugReportSettings: View {
 	private var macLogsCaption: String {
 		let why = String(localized: L10n.Macos.bugLogsCaption)
 		guard model.state.bugIncludeLogs, model.state.bugLogPreviewBytes > 0 else { return why }
-		let size = ByteCountFormatter.string(fromByteCount: Int64(model.state.bugLogPreviewBytes), countStyle: .file)
+		let size = formatBytes(UInt64(model.state.bugLogPreviewBytes))
 		return why + " " + String(localized: L10n.Bug.reportLogsSize) + ": " + size
 	}
 	#endif

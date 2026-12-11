@@ -69,3 +69,11 @@ final class HardwareModelIdentifierTests: XCTestCase {
 		)
 	}
 }
+
+#if os(macOS)
+final class MacOSVersionLabelTests: XCTestCase {
+	func testDropsTheVersionAndBuildWords() {
+		XCTAssertEqual(macOSVersionLabel("Version 27.2.1 (Build 26B131)"), "macOS 27.2.1 (26B131)")
+	}
+}
+#endif

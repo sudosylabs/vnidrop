@@ -135,7 +135,7 @@ private struct MacTransferCard: View {
 						}
 						Text(L10n.Format.separatedPair(
 							first: presentation.status,
-							second: Int64(clamping: transfer.totalSize).formatted(.byteCount(style: .file))))
+							second: formatBytes(transfer.totalSize)))
 					}
 					.font(.subheadline)
 					.foregroundStyle(.secondary)
@@ -186,7 +186,7 @@ private struct MacTransferCard: View {
 	}
 
 	private var accessibilityStatus: String {
-		var parts = [presentation.status, Int64(clamping: transfer.totalSize).formatted(.byteCount(style: .file))]
+		var parts = [presentation.status, formatBytes(transfer.totalSize)]
 		if let percent = presentation.percentText { parts.append(percent) }
 		return parts.joined(separator: ", ")
 	}

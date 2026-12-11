@@ -375,3 +375,18 @@ final class SettingsModelTests: XCTestCase {
 		try? FileManager.default.removeItem(atPath: dataDir)
 	}
 }
+
+final class RelayApplyVisibilityTests: XCTestCase {
+	func testRunningShareAloneShowsNoApplyWarning() {
+		var state = SettingsState()
+		state.hasActiveNetworkWork = true
+		XCTAssertFalse(state.showsRelayApply)
+	}
+
+	func testAChangeShowsApply() {
+		var state = SettingsState()
+		state.hasActiveNetworkWork = true
+		state.relayConfigurationIsDirty = true
+		XCTAssertTrue(state.showsRelayApply)
+	}
+}

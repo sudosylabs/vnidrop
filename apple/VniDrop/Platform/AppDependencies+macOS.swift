@@ -8,7 +8,7 @@ func makeAppDependencies(externalInvitations: ExternalInvitationController) -> A
 	let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown"
 	let host = Host.current().localizedName ?? "Mac"
 	let env = PlatformEnvironment(
-		name: "macOS " + ProcessInfo.processInfo.operatingSystemVersionString,
+		name: macOSVersionLabel(ProcessInfo.processInfo.operatingSystemVersionString),
 		appVersion: version,
 		defaultCoreDataDir: applicationDataDirectory(),
 		defaultUsername: host
@@ -22,6 +22,14 @@ func makeAppDependencies(externalInvitations: ExternalInvitationController) -> A
 	)
 }
 
+/// "Version 27.2.1 (Build 26B131)" as people read it: "macOS 27.2.1 (26B131)".
+func macOSVersionLabel(_ versionString: String) -> String {
+	let trimmed = versionString
+		.replacingOccurrences(of: "Version ", with: "")
+		.replacingOccurrences(of: "Build ", with: "")
+	return "macOS " + trimmed
+}
+
 private func applicationDataDirectory() -> String {
 	let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
 	return base.appendingPathComponent("VniDrop").path
@@ -32,7 +40,7 @@ private struct MacDeviceInfoProvider: DeviceInfoProvider {
 		DeviceInfo(
 			deviceName: Host.current().localizedName,
 			deviceModel: modelIdentifier(),
-			operatingSystem: "macOS " + ProcessInfo.processInfo.operatingSystemVersionString,
+			operatingSystem: macOSVersionLabel(ProcessInfo.processInfo.operatingSystemVersionString),
 			network: nil,
 			batteryLevel: nil
 		)

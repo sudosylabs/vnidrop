@@ -158,19 +158,23 @@ struct TransferArtwork: View {
 	let size: CGFloat
 	let cornerRadius: CGFloat
 
+	/// Only a photo or video fills the tile. A group's cover may be a page, and
+	/// a page rendered mostly white filled the tile as an empty white square, so
+	/// it sits whole on the tile like a single document.
+	static func fillsTile(_ glyph: TransferGlyph) -> Bool {
+		switch glyph {
+		case .image, .movie: true
+		case .folder, .pdf, .archive, .document: false
+		}
+	}
+
 	var body: some View {
 		let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 		Group {
 			if let thumbnail, let image = PlatformImage.from(data: thumbnail) {
-				switch glyph {
-				case .image, .movie:
+				if Self.fillsTile(glyph) {
 					image.resizable().aspectRatio(contentMode: .fill)
-				case .folder:
-					// A group's cover may be a photo or a page; filling the tile keeps
-					// its corners, and the edge keeps a white page from vanishing.
-					image.resizable().aspectRatio(contentMode: .fill)
-						.overlay { shape.strokeBorder(.separator, lineWidth: 0.5) }
-				case .pdf, .archive, .document:
+				} else {
 					// A page preview is mostly white: cropped to the square it vanishes
 					// on a white row, so the whole page sits on the same tile as a glyph.
 					ZStack {

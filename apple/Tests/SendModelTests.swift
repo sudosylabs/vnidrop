@@ -210,3 +210,15 @@ final class SenderProgressTests: XCTestCase {
 		XCTAssertEqual(SenderProgress(live: nil, deliveredCount: 0), .idle)
 	}
 }
+
+final class TransferArtworkTests: XCTestCase {
+	func testAGroupCoverSitsWholeOnTheTile() {
+		XCTAssertFalse(TransferArtwork.fillsTile(.folder))
+		XCTAssertFalse(TransferArtwork.fillsTile(.document))
+	}
+
+	func testAPhotoFillsTheTile() {
+		XCTAssertTrue(TransferArtwork.fillsTile(.image))
+		XCTAssertTrue(TransferArtwork.fillsTile(.movie))
+	}
+}

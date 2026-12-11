@@ -289,7 +289,7 @@ private struct MacDirectTransferCard: View {
 						}
 						Text(L10n.Format.separatedPair(
 							first: transfer.state.label,
-							second: Int64(clamping: transfer.totalSize).formatted(.byteCount(style: .file))))
+							second: formatBytes(transfer.totalSize)))
 					}
 					.font(.subheadline)
 					.foregroundStyle(.secondary)

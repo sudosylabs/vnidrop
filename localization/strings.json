@@ -13842,7 +13842,7 @@
         "apple"
       ],
       "translations": {
-        "en": "Removes finished receives from your list. Received files stay where they were saved.",
+        "en": "Removes transfers you’ve received from your list. The files stay where they were saved.",
         "fr": "Retire les réceptions terminées de votre liste. Les fichiers reçus restent là où ils ont été enregistrés.",
         "es": "Quita las recepciones terminadas de su lista. Los archivos recibidos permanecen donde se guardaron.",
         "it": "Rimuove dall’elenco le ricezioni terminate. I file ricevuti restano dove sono stati salvati.",

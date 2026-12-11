@@ -6,11 +6,13 @@ import XCTest
 final class ProgressDerivationTests: XCTestCase {
 
 	func testFormatBytes() {
-		XCTAssertEqual(formatBytes(0), "0 B")
-		XCTAssertEqual(formatBytes(1023), "1023 B")
-		XCTAssertEqual(formatBytes(1024), "1.0 KB")
-		XCTAssertEqual(formatBytes(1536), "1.5 KB")
-		XCTAssertEqual(formatBytes(1024 * 1024), "1.0 MB")
+		// One format for every size on screen, so a list and an inspector agree.
+		let english = Locale(identifier: "en_US")
+		XCTAssertEqual(formatBytes(0, locale: english), "0 bytes")
+		XCTAssertEqual(formatBytes(27, locale: english), "27 bytes")
+		XCTAssertEqual(formatBytes(7_500, locale: english), "8 kB")
+		XCTAssertEqual(formatBytes(1_500_000, locale: english), "1.5 MB")
+		XCTAssertEqual(formatBytes(1_500_000, locale: Locale(identifier: "pt_PT")), "1,5 MB")
 	}
 
 	func testWindowClassThresholds() {

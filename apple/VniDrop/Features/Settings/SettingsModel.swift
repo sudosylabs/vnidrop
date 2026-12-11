@@ -69,6 +69,13 @@ struct SettingsState: Equatable {
 	var isDeletingTransfers = false
 	var isCleaningStorage = false
 
+	/// Apply, and the line on why it cannot run yet, appear only once there is
+	/// a change to apply: a share left running is no reason to warn someone
+	/// who is only reading the page.
+	var showsRelayApply: Bool {
+		relayConfigurationIsDirty || isApplyingRelayConfiguration || relayApplyErrorKey != nil
+	}
+
 	static func == (lhs: SettingsState, rhs: SettingsState) -> Bool {
 		lhs.selectedSection == rhs.selectedSection && lhs.username == rhs.username
 			&& lhs.receiveFolder == rhs.receiveFolder && lhs.folderAccessStatus == rhs.folderAccessStatus

@@ -95,19 +95,10 @@ func progressForReceiver(
 	)
 }
 
-func formatBytes(_ size: UInt64) -> String {
-	var scaled = Double(size)
-	let units = ["B", "KB", "MB", "GB", "TB"]
-	var unitIndex = 0
-	while scaled >= 1024 && unitIndex < units.count - 1 {
-		scaled /= 1024
-		unitIndex += 1
-	}
-	if unitIndex == 0 {
-		return "\(size) \(units[unitIndex])"
-	}
-	let rounded = (scaled * 10).rounded() / 10
-	return "\(rounded) \(units[unitIndex])"
+/// The one size format, as Finder shows it: decimal units in the reader's
+/// locale, so a list, an inspector and Settings never disagree on a file.
+func formatBytes(_ size: UInt64, locale: Locale = .autoupdatingCurrent) -> String {
+	Int64(clamping: size).formatted(.byteCount(style: .file, spellsOutZero: false).locale(locale))
 }
 
 // MARK: - Internals (ported literally from AppUiModels.kt)

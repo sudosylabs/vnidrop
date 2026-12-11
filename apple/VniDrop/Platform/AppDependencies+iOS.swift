@@ -40,11 +40,20 @@ private struct IosDeviceInfoProvider: DeviceInfoProvider {
 		}()
 		return DeviceInfo(
 			deviceName: device.name,
-			deviceModel: device.model,
+			// `UIDevice.model` is only "iPhone" or "iPad", which says nothing in a bug report.
+			deviceModel: hardwareModelIdentifier(machine: Self.machine(), environment: ProcessInfo.processInfo.environment),
 			operatingSystem: "\(device.systemName) \(device.systemVersion)",
 			network: nil,
 			batteryLevel: battery
 		)
+	}
+
+	private static func machine() -> String {
+		var info = utsname()
+		uname(&info)
+		return withUnsafeBytes(of: info.machine) { bytes in
+			String(decoding: bytes.prefix(while: { $0 != 0 }), as: UTF8.self)
+		}
 	}
 }
 #endif

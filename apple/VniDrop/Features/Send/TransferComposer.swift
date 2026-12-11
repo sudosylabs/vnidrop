@@ -236,7 +236,8 @@ struct TransferComposer: View {
 }
 
 #if os(iOS)
-private struct SelectedFileRow: View {
+/// One picked file in a composer form, shared with the send-to-device sheet.
+struct SelectedFileRow: View {
 	let file: PickedShareFile
 	let canRemove: Bool
 	let onRemove: () -> Void

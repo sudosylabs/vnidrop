@@ -252,7 +252,7 @@ private struct SavedDeviceRow: View {
 
 	var body: some View {
 		HStack(spacing: 12) {
-			DeviceGlyph(symbol: .laptopcomputer, tone: needsAction ? .orange : .secondary)
+			DeviceGlyph(symbol: device.remotePlatform.symbol, tone: needsAction ? .orange : .secondary)
 			VStack(alignment: .leading, spacing: 2) {
 				Text(device.displayName)
 					.font(DeviceRowType.title)

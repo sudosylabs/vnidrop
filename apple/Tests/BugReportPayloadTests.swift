@@ -56,3 +56,16 @@ final class BugReportPayloadTests: XCTestCase {
 		XCTAssertEqual(config.submissionURL.absoluteString, "https://reports.example.test/prefix/v1/bugs")
 	}
 }
+
+final class HardwareModelIdentifierTests: XCTestCase {
+	func testDeviceReportsItsOwnMachine() {
+		XCTAssertEqual(hardwareModelIdentifier(machine: "iPhone18,1", environment: [:]), "iPhone18,1")
+	}
+
+	func testSimulatorReportsTheSimulatedModel() {
+		XCTAssertEqual(
+			hardwareModelIdentifier(machine: "arm64", environment: ["SIMULATOR_MODEL_IDENTIFIER": "iPhone18,2"]),
+			"iPhone18,2"
+		)
+	}
+}

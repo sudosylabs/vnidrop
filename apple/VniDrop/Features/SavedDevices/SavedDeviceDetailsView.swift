@@ -244,10 +244,13 @@ private struct SavedDeviceDetailsView: View {
 			model.beginSend(to: peerEndpointId)
 		} label: {
 			Label(String(localized: L10n.Saved.devicesSendAction), systemSymbol: .arrowUp)
+				.font(.headline)
 				.frame(maxWidth: .infinity)
 		}
+		// Solid, not glass: glass inside a card spills a purple glow around it.
 		.prominentButtonStyle()
-		.controlSize(.large)
+		.buttonBorderShape(.capsule)
+		.controlSize(.extraLarge)
 		.disabled(busy)
 	}
 
@@ -272,6 +275,7 @@ private struct SavedDeviceDetailsView: View {
 		Form {
 			Section {
 				DeviceHeader(device: device)
+					.listRowSeparator(.hidden)
 				sendButton
 			}
 
@@ -297,6 +301,7 @@ private struct SavedDeviceDetailsView: View {
 			} footer: {
 				Text(String(localized: L10n.Saved.devicesApprovalNote))
 			}
+			.headerProminence(.increased)
 
 			Section {
 				TechnicalDetails(endpointId: device.endpointId)
@@ -344,7 +349,11 @@ private struct DeviceHeader: View {
 
 	var body: some View {
 		HStack(spacing: 14) {
-			StatusTile(symbol: .macbookAndIphone, tone: .brand, size: 48)
+			Image(systemSymbol: device.remotePlatform.symbol)
+				.font(.system(size: 36, weight: .light))
+				.foregroundStyle(.secondary)
+				.frame(width: 48, height: 48)
+				.accessibilityHidden(true)
 			VStack(alignment: .leading, spacing: 3) {
 				Text(device.displayName)
 					.font(VniType.titleLarge)
@@ -404,17 +413,6 @@ private struct TargetedTransferRow: View {
 				} else {
 					StatusPill(label: transfer.state.label, tone: transfer.state.tone)
 				}
-			}
-
-			HStack(spacing: 8) {
-				Spacer(minLength: 0)
-
-				if let primary = primaryAction {
-					Button(String(localized: primary.title), action: primary.run)
-						.prominentButtonStyle()
-						.controlSize(.small)
-						.disabled(busy)
-				}
 				if !overflowActions.isEmpty {
 					Menu {
 						ForEach(overflowActions, id: \.id) { action in
@@ -428,6 +426,14 @@ private struct TargetedTransferRow: View {
 					.fixedSize()
 					.disabled(transfer.availableActions.contains(.cancel) ? !cancelEnabled : busy)
 				}
+			}
+
+			if let primary = primaryAction {
+				Button(String(localized: primary.title), action: primary.run)
+					.prominentButtonStyle()
+					.controlSize(.small)
+					.disabled(busy)
+					.frame(maxWidth: .infinity, alignment: .trailing)
 			}
 
 			if let progress = transfer.progressFraction {
@@ -609,28 +615,11 @@ private struct TargetedSendSheet: View {
 		}
 		#else
 		NavigationStack {
-			ScrollView {
-				TargetedSendComposer(model: model, deviceName: deviceName)
-			}
-			#if os(iOS)
-			.navigationBarTitleDisplayMode(.inline)
-			#endif
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					// Never disabled: a create in flight can take minutes against an
-					// unavailable device, and a dead Close left no way out at all.
-					// It reads "Cancel" while waiting, because that is what leaving
-					// now does — abandoning keeps the sources alive for the core's
-					// import and cleans them up once the call lands.
-					Button(String(localized: model.state.isCreatingSend
-						? L10n.Button.cancel
-						: L10n.Button.close)) {
-						if model.state.isCreatingSend {
-							model.abandonSend()
-						} else {
-							model.cancelSend()
-						}
-					}
+			TargetedSendComposer(model: model, deviceName: deviceName) {
+				if model.state.isCreatingSend {
+					model.abandonSend()
+				} else {
+					model.cancelSend()
 				}
 			}
 		}

@@ -39,11 +39,11 @@ struct MacSavedDevicePage: View {
 
 	private var header: some View {
 		HStack(alignment: .top, spacing: 16) {
+			// A plain glyph, as on the request page: a coloured tile here read as decoration.
 			Image(systemSymbol: device.remotePlatform.symbol)
-				.font(.system(size: 28, weight: .regular))
-				.foregroundStyle(colors.accent)
+				.font(.system(size: 40, weight: .light))
+				.foregroundStyle(.secondary)
 				.frame(width: 64, height: 64)
-				.background(colors.accentFill, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 				.accessibilityHidden(true)
 
 			VStack(alignment: .leading, spacing: 4) {

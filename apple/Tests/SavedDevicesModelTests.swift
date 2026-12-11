@@ -529,6 +529,32 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertFalse(model.state.canCreateTargetedTransfer, "a blank name is not a name")
 	}
 
+	func testSeveralFilesAreNamedLikeAnInvitation() async {
+		gateway.savedDevices = [savedDevice()]
+		let model = await makeModel()
+		model.beginSend(to: Self.peer)
+
+		model.onSendFilesPicked([picked("a.txt"), picked("b.txt")])
+
+		XCTAssertEqual(model.state.sendTransferName, L10n.Transfer.fileCount(count: 2))
+	}
+
+	func testAddingFilesKeepsTheSelectionAndAnEditedName() async {
+		gateway.savedDevices = [savedDevice()]
+		let model = await makeModel()
+		model.beginSend(to: Self.peer)
+
+		model.addSendFiles([picked("a.txt")])
+		model.addSendFiles([picked("b.txt"), picked("a.txt")])
+		XCTAssertEqual(model.state.sendFiles.map(\.displayName), ["a.txt", "b.txt"])
+		XCTAssertEqual(model.state.sendTransferName, L10n.Transfer.fileCount(count: 2))
+
+		model.setSendTransferName("Site visit")
+		model.addSendFiles([picked("c.txt")])
+		XCTAssertEqual(model.state.sendFiles.count, 3)
+		XCTAssertEqual(model.state.sendTransferName, "Site visit")
+	}
+
 	func testSendCreatesTargetedTransferAndClosesComposition() async {
 		gateway.savedDevices = [savedDevice()]
 		gateway.createTargetedTransferResult = .success(transfer())

@@ -389,6 +389,18 @@ final class SavedDevicesModel: ObservableObject {
 		discardPickedFiles(discarded)
 	}
 
+	/// Adds files to the ones already chosen, as the phone's Add Files does. A
+	/// file picked twice is kept once, and a name the person has not edited
+	/// follows the new selection.
+	func addSendFiles(_ files: [PickedShareFile]) {
+		let known = Set(state.sendFiles.map(\.value))
+		let added = files.filter { !known.contains($0.value) }
+		if added.isEmpty { return }
+		let wasDefault = state.sendTransferName == defaultTransferName(state.sendFiles)
+		state.sendFiles += added
+		if wasDefault { state.sendTransferName = defaultTransferName(state.sendFiles) }
+	}
+
 	func onSendFilePickFailed(_ reason: String) {
 		messages.error(reason.isEmpty ? InvitationError.selectionFailed : InvitationError.raw(reason))
 	}
@@ -462,7 +474,7 @@ final class SavedDevicesModel: ObservableObject {
 			switch result {
 			case .success:
 				messages.tryShow(
-					UiMessage(text: .resource(L10n.Saved.devicesSendStarted), tone: .success)
+					UiMessage(text: .resource(L10n.Saved.devicesSendWaitingApproval), tone: .success)
 				)
 				state.sendTargetPeerId = nil
 				state.sendFiles = []
@@ -491,13 +503,6 @@ final class SavedDevicesModel: ObservableObject {
 		preparation.close()
 		discardPickedFiles(files)
 		await refresh()
-	}
-
-	private func defaultTransferName(_ files: [PickedShareFile]) -> String {
-		guard let first = files.first else { return "" }
-		return files.count == 1
-			? first.displayName
-			: L10n.Send.selectedFilesCount(count: files.count)
 	}
 
 	private func discardPickedFiles(_ files: [PickedShareFile]) {

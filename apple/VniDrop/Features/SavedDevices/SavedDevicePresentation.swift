@@ -59,15 +59,19 @@ struct TechnicalDetails: View {
 
 	var body: some View {
 		DisclosureGroup(String(localized: L10n.Device.technicalDetails)) {
+			#if os(iOS)
+			IOSCopyableId(value: endpointId)
+			#else
 			VStack(alignment: .leading, spacing: 4) {
 				Text(String(localized: L10n.Device.idLabel))
 					.font(.footnote)
-				Text(verbatim: groupedEndpointId(endpointId))
+				Text(verbatim: endpointId)
 					.font(.footnote.monospaced())
 					.textSelection(.enabled)
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.foregroundStyle(.secondary)
+			#endif
 		}
 		#if os(iOS)
 		.disclosureGroupStyle(GreyChevronDisclosureStyle())
@@ -76,6 +80,71 @@ struct TechnicalDetails: View {
 }
 
 #if os(iOS)
+/// The whole ID, unbroken, as on the Mac: people paste and compare it rather than
+/// read it out, so grouping it adds nothing and breaks a search for it.
+private struct IOSCopyableId: View {
+	let value: String
+	@State private var copied = false
+
+	var body: some View {
+		HStack(alignment: .top, spacing: 12) {
+			VStack(alignment: .leading, spacing: 4) {
+				Text(String(localized: L10n.Device.idLabel))
+					.font(.footnote)
+					.foregroundStyle(.secondary)
+				CharacterWrappedText(value: value)
+			}
+			.frame(maxWidth: .infinity, alignment: .leading)
+			Button(action: copy) {
+				Image(systemSymbol: copied ? .checkmark : .docOnDoc)
+					.contentTransition(.symbolEffect(.replace))
+					.foregroundStyle(copied ? AnyShapeStyle(.green) : AnyShapeStyle(.tint))
+					.frame(minWidth: 44, minHeight: 44)
+			}
+			.buttonStyle(.plain)
+			.accessibilityLabel(String(localized: L10n.Button.copy))
+		}
+	}
+
+	private func copy() {
+		UIPasteboard.general.string = value
+		copied = true
+		Task {
+			try? await Task.sleep(for: .seconds(1.5))
+			copied = false
+		}
+	}
+}
+
+/// Breaks a long ID at any character. `Text` would hyphenate it, and a hyphen
+/// that is not in the ID makes two copies look different when compared.
+private struct CharacterWrappedText: UIViewRepresentable {
+	let value: String
+
+	func makeUIView(context: Context) -> UILabel {
+		let label = UILabel()
+		label.numberOfLines = 0
+		label.lineBreakMode = .byCharWrapping
+		label.font = UIFont.monospacedSystemFont(
+			ofSize: UIFont.preferredFont(forTextStyle: .footnote).pointSize, weight: .regular)
+		label.adjustsFontForContentSizeCategory = true
+		label.textColor = .label
+		label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+		return label
+	}
+
+	func updateUIView(_ label: UILabel, context: Context) {
+		label.text = value
+		label.accessibilityLabel = value
+	}
+
+	func sizeThatFits(_ proposal: ProposedViewSize, uiView label: UILabel, context: Context) -> CGSize? {
+		let width = proposal.width ?? UIView.layoutFittingExpandedSize.width
+		let height = label.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
+		return CGSize(width: width, height: height)
+	}
+}
+
 /// The system arrow ignores `.tint` and draws in the label colour; a grey one
 /// matches the navigation arrows in the rows around it.
 private struct GreyChevronDisclosureStyle: DisclosureGroupStyle {

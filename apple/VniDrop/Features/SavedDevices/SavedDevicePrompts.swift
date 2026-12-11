@@ -42,7 +42,7 @@ private struct PairingPromptHost: ViewModifier {
 		) { prompt in
 			Button(String(localized: acceptLabel(prompt)), action: model.acceptPairingPrompt)
 			Button(String(localized: L10n.Saved.devicesDeclineAction), role: .destructive, action: model.declinePairingPrompt)
-			Button(String(localized: L10n.Button.cancel), role: .cancel, action: model.dismissPairingPrompt)
+			Button(String(localized: L10n.Pairing.decline), role: .cancel, action: model.dismissPairingPrompt)
 		} message: { prompt in
 			messageText(prompt)
 		}
@@ -107,7 +107,9 @@ private struct TargetedOfferPromptHost: ViewModifier {
 			Button(String(localized: L10n.Button.approve)) {
 				model.acceptTargetedOffer(offer.transferId)
 			}
-			Button(String(localized: L10n.Button.refuse), role: .destructive) {
+			// The cancel role: the Mac adds its own Cancel beside a destructive
+			// button, and dismissing declines anyway.
+			Button(String(localized: L10n.Button.refuse), role: .cancel) {
 				model.declineTargetedOffer(offer.transferId)
 			}
 		} message: { offer in

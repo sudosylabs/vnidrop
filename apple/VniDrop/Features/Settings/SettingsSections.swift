@@ -11,9 +11,11 @@ struct PreferencesSettings: View {
 		#if os(macOS)
 		macBody
 		#else
-		Section(String(localized: L10n.Field.username)) {
-			TextField(String(localized: L10n.Field.username),
+		Section {
+			TextField(String(localized: L10n.Device.nameTitle),
 					  text: Binding(get: { model.state.username }, set: { model.setUsername($0) }))
+		} footer: {
+			Text(String(localized: L10n.Settings.deviceNameFooter))
 		}
 		if model.state.supportsCustomReceiveFolders {
 			Section(String(localized: L10n.Preferences.receiveFolderTitle)) {
@@ -121,25 +123,42 @@ struct NotificationSettings: View {
 		}
 		.onAppear { model.refreshNotificationPermission() }
 		#else
+		// The rows are the state and its one action; what it means sits in the footer.
 		Section {
-			Text(String(localized: L10n.Notifications.description)).foregroundStyle(.secondary)
 			switch model.state.notificationPermission {
 			case .notDetermined:
 				Button(String(localized: L10n.Notifications.localTitle), action: model.requestNotifications)
-			case .granted:
-				// Allowed — the OS Settings app is where you disable or fine-tune.
-				Text(String(localized: L10n.Notifications.enabledMessage)).foregroundStyle(.secondary)
-				Button(String(localized: L10n.Button.openSettings), action: model.openNotificationSettings)
-			case .denied:
-				Text(String(localized: L10n.Notifications.permissionDenied)).foregroundStyle(.secondary)
+			case .granted, .denied:
+				LabeledContent(String(localized: L10n.Notifications.title),
+					value: String(localized: model.state.notificationPermission == .granted ? L10n.Windows.on : L10n.Windows.off))
 				Button(String(localized: L10n.Button.openSettings), action: model.openNotificationSettings)
 			case .unsupported:
 				Text(String(localized: L10n.Notifications.unsupported)).foregroundStyle(.secondary)
+			}
+		} footer: {
+			VStack(alignment: .leading, spacing: 12) {
+				if let message = iosFooter {
+					Text(String(localized: message))
+				}
+				// iOS suspends the app in the background, so serving and receiving
+				// stop there; saying so keeps the platform limit from reading as a bug.
+				Text(String(localized: L10n.Settings.iosBackgroundNoticeBody))
 			}
 		}
 		.onAppear { model.refreshNotificationPermission() }
 		#endif
 	}
+
+	#if os(iOS)
+	private var iosFooter: String.LocalizationValue? {
+		switch model.state.notificationPermission {
+		case .notDetermined: return L10n.Notifications.description
+		case .granted: return nil
+		case .denied: return L10n.Notifications.permissionDenied
+		case .unsupported: return nil
+		}
+	}
+	#endif
 
 	#if os(macOS)
 	private var macStatus: String.LocalizationValue {
@@ -577,7 +596,7 @@ struct AboutSettings: View {
 
 		Section(String(localized: L10n.About.isTitle)) {
 			AboutPoint(L10n.About.isDirect, .paperplane)
-			AboutPoint(L10n.About.isNoAccount, .personCropCircleBadgeXmark)
+			AboutPoint(L10n.About.isNoAccount, .personSlash)
 			AboutPoint(L10n.About.isInControl, .checkmarkShield)
 			AboutPoint(L10n.About.isEncrypted, .lock)
 			AboutPoint(L10n.About.isOpen, .chevronLeftForwardslashChevronRight)

@@ -158,15 +158,6 @@ private struct ApprovalSheet: View {
 	}
 }
 
-/// The endpoint ID in groups of four, so two people can read it out to each other.
-func groupedEndpointId(_ endpointId: String) -> String {
-	stride(from: 0, to: endpointId.count, by: 4).map { start -> String in
-		let from = endpointId.index(endpointId.startIndex, offsetBy: start)
-		let to = endpointId.index(from, offsetBy: 4, limitedBy: endpointId.endIndex) ?? endpointId.endIndex
-		return String(endpointId[from..<to])
-	}.joined(separator: " · ")
-}
-
 #if os(macOS)
 /// A long identifier shown whole, unbroken and selectable, with a button that
 /// copies it, so it can be pasted and compared instead of read out.

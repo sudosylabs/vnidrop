@@ -158,8 +158,7 @@ private struct SettingsList: View {
 						.foregroundStyle(.primary)
 						.disabled(!receiveModel.canShowReceivedFiles)
 					}
-					link(.notifications, L10n.Notifications.title,
-						value: model.state.notificationPermission == .granted ? String(localized: L10n.Windows.on) : nil)
+					link(.notifications, L10n.Notifications.title, value: notificationsValue)
 					link(.network, L10n.Settings.networkTitle, value: model.state.relayMode == .automatic
 						? String(localized: L10n.Settings.networkDefaultRelays) : relayModeLabel(model.state.relayMode))
 					link(.appearance, L10n.Appearance.title, value: themeModeLabel(model.state.themeMode))
@@ -190,7 +189,8 @@ private struct SettingsList: View {
 					SettingsSectionContent(model: model, section: section)
 				}
 				.formStyle(.grouped)
-				.navigationTitle(Text(String(localized: section.titleKey)))
+				// The row that opens the name page is "Device Name"; "Preferences" is the Mac tab.
+				.navigationTitle(Text(String(localized: section == .preferences ? L10n.Device.nameTitle : section.titleKey)))
 				.navigationBarTitleDisplayMode(.inline)
 			}
 			.sheet(isPresented: $showBugReport) {
@@ -208,6 +208,14 @@ private struct SettingsList: View {
 			} message: {
 				Text(String(localized: L10n.Receive.clearHistoryDescription))
 			}
+		}
+	}
+
+	private var notificationsValue: String? {
+		switch model.state.notificationPermission {
+		case .granted: return String(localized: L10n.Windows.on)
+		case .notDetermined, .denied: return String(localized: L10n.Windows.off)
+		case .unsupported: return nil
 		}
 	}
 
@@ -232,15 +240,6 @@ private struct SettingsSectionContent: View {
 			AppearanceSettings(model: model)
 		case .notifications:
 			NotificationSettings(model: model)
-			// iOS suspends the app in the background, so serving and receiving
-			// stop there; saying so keeps the platform limit from reading as a bug.
-			Section {
-				Text(String(localized: L10n.Settings.iosBackgroundNoticeBody))
-					.font(.footnote)
-					.foregroundStyle(.secondary)
-			} header: {
-				Text(String(localized: L10n.Settings.iosBackgroundNoticeTitle))
-			}
 		case .network:
 			NetworkSettings(model: model)
 		case .storage:

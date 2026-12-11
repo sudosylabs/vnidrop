@@ -416,13 +416,6 @@ final class SendModel: ObservableObject {
 
 	// MARK: - Internals
 
-	private func defaultTransferName(_ files: [PickedShareFile]) -> String {
-		if files.isEmpty { return "" }
-		if files.count == 1 { return files[0].displayName }
-		if files.allSatisfy(\.isDirectory) { return L10n.Send.defaultFolderCount(count: files.count) }
-		return L10n.Transfer.fileCount(count: files.count)
-	}
-
 	private func discardPickedFiles(_ files: [PickedShareFile]) {
 		if files.isEmpty { return }
 		Task { await fileSystemService.discardPickedFiles(files) }
@@ -457,4 +450,13 @@ final class SendModel: ObservableObject {
 			}
 		}
 	}
+}
+
+/// The name a new transfer starts with, for both the invitation composer and
+/// sending to a saved device: one file keeps its own name, several are counted.
+func defaultTransferName(_ files: [PickedShareFile]) -> String {
+	if files.isEmpty { return "" }
+	if files.count == 1 { return files[0].displayName }
+	if files.allSatisfy(\.isDirectory) { return L10n.Send.defaultFolderCount(count: files.count) }
+	return L10n.Transfer.fileCount(count: files.count)
 }

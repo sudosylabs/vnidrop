@@ -4021,28 +4021,6 @@
         "ru": "iPhone и iPad ограничивают работу приложений в фоне. Уже идущая передача успеет завершиться и уведомить вас, но через некоторое время в фоне VniDrop не сможет продолжать отправку или получение. Для долгих передач держите VniDrop открытым. На Mac передачи продолжаются в фоне."
       }
     },
-    "settings_ios_background_notice_title": {
-      "context": "Settings overview: title of the iOS/iPadOS background-limits notice. Apple platforms only.",
-      "targets": [
-        "apple"
-      ],
-      "translations": {
-        "en": "Background limits on iPhone and iPad",
-        "fr": "Limites en arrière-plan sur iPhone et iPad",
-        "es": "Límites en segundo plano en iPhone y iPad",
-        "it": "Limiti in background su iPhone e iPad",
-        "de": "Hintergrund-Grenzen auf iPhone & iPad",
-        "pt": "Limites em segundo plano no iPhone e iPad",
-        "pl": "Ograniczenia w tle na iPhonie i iPadzie",
-        "nl": "Achtergrondlimieten op iPhone en iPad",
-        "ru": "Ограничения фона на iPhone и iPad"
-      },
-      "targetTranslations": {
-        "apple": {
-          "en": "Background Limits on iPhone and iPad"
-        }
-      }
-    },
     "settings_network_title": {
       "context": "Settings overview row and Network settings screen title.",
       "translations": {
@@ -6281,6 +6259,23 @@
         "pl": "Wysłano propozycję.",
         "nl": "Aanbod verstuurd.",
         "ru": "Предложение отправлено."
+      }
+    },
+    "saved_devices_send_waiting_approval": {
+      "context": "Toast after sending files to a saved device; the receiving device must still approve.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Sent. Waiting for approval.",
+        "fr": "Envoyé. En attente d’approbation.",
+        "es": "Enviado. Esperando aprobación.",
+        "it": "Inviato. In attesa di approvazione.",
+        "de": "Gesendet. Warten auf Bestätigung.",
+        "pt": "Enviado. A aguardar aprovação.",
+        "pl": "Wysłano. Oczekiwanie na zatwierdzenie.",
+        "nl": "Verstuurd. Wachten op goedkeuring.",
+        "ru": "Отправлено. Ожидание подтверждения."
       }
     },
     "saved_devices_send_waiting": {

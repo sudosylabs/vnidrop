@@ -319,7 +319,7 @@ struct TransferDetailsView: View {
 			accessMenu
 		} content: {
 			MacInspectorStatus(
-				title: { Text(macStatusTitle) },
+				title: { Text(progressTitle) },
 				percent: macFraction.map { L10n.Format.percent(percent: Int(($0 * 100).rounded(.down))) },
 				fraction: macFraction,
 				detail: showsWaitingHint
@@ -370,13 +370,6 @@ struct TransferDetailsView: View {
 		}
 	}
 
-	/// While the share is live the status says what the table row says: sending
-	/// with a bar, or ready for the next receiver once a download has finished.
-	private var macStatusTitle: String {
-		guard transfer.status == .sharing else { return progressTitle }
-		if !downloading.isEmpty { return L10n.Progress.sendingToCount(count: downloading.count) }
-		return String(localized: completed.isEmpty ? L10n.Progress.waitingReceivers : L10n.Progress.shareReady)
-	}
 
 	private var macFraction: Double? {
 		transfer.status == .sharing ? model.listProgress(for: transfer)?.progress : fraction

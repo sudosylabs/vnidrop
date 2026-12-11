@@ -55,16 +55,9 @@ private struct PairingPromptHost: ViewModifier {
 		}
 	}
 
-	/// The incoming-request copy names the asking device; the eligibility copy is
-	/// a fixed explanation of what remembering allows.
-	@ViewBuilder
 	private func messageText(_ prompt: PairingPrompt) -> some View {
-		switch prompt {
-		case .incomingRequest:
-			Text(L10n.Pairing.requestBody(device: deviceName(prompt)))
-		case .eligibility:
-			Text(String(localized: L10n.Pairing.allowBody))
-		}
+		// One Text: an alert shows only the first view of its message.
+		Text(prompt.message)
 	}
 
 	private func acceptLabel(_ prompt: PairingPrompt) -> String.LocalizationValue {
@@ -72,12 +65,6 @@ private struct PairingPromptHost: ViewModifier {
 		case .incomingRequest: return L10n.Pairing.accept
 		case .eligibility: return L10n.Saved.devicesRememberAction
 		}
-	}
-
-	/// Falls back to a neutral placeholder: an unsaved peer's name is an untrusted
-	/// hint, and there may be none at all.
-	private func deviceName(_ prompt: PairingPrompt) -> String {
-		prompt.remoteDisplayName ?? String(localized: L10n.Saved.devicesUnnamed)
 	}
 }
 

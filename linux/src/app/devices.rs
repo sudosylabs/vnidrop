@@ -305,7 +305,7 @@ impl DevicesView {
         clear(app, &self.details);
         if devices.is_empty() && offers.is_empty() {
             let empty = adw::StatusPage::builder()
-                .title(text("saved_devices_empty_title"))
+                .title(text("linux_no_saved_devices"))
                 .description(text("saved_devices_empty"))
                 .icon_name("computer-symbolic")
                 .vexpand(true)
@@ -375,12 +375,30 @@ impl DevicesView {
         offers: &[vnidrop::PendingTargetedOffer],
         busy: &BTreeSet<String>,
     ) {
-        let review: Vec<_> = devices.iter().filter(|d| d.needs_attention()).collect();
-        if !review.is_empty() || !offers.is_empty() {
-            let group = adw::PreferencesGroup::builder()
-                .title(text("linux_device_requests"))
-                .build();
-            for device in review {
+        // Requests involve this device in either direction; a device from a recent transfer
+        // that could be remembered is an offer, not a request.
+        let review: Vec<_> = devices
+            .iter()
+            .filter(|d| {
+                matches!(
+                    d.state,
+                    DeviceState::Incoming { .. } | DeviceState::Outgoing { .. }
+                )
+            })
+            .collect();
+        let recent: Vec<_> = devices
+            .iter()
+            .filter(|d| matches!(d.state, DeviceState::Eligible { .. }))
+            .collect();
+        for (title, group_devices, with_offers) in [
+            ("linux_device_requests", review, true),
+            ("linux_recent_devices", recent, false),
+        ] {
+            if group_devices.is_empty() && !(with_offers && !offers.is_empty()) {
+                continue;
+            }
+            let group = adw::PreferencesGroup::builder().title(text(title)).build();
+            for device in group_devices {
                 let row = self.device_row(app, device, busy);
                 if matches!(device.state, DeviceState::Incoming { .. }) {
                     row.set_subtitle(&text("linux_device_wants_remember"));
@@ -403,7 +421,7 @@ impl DevicesView {
                 }
                 group.add(&row);
             }
-            for offer in offers {
+            for offer in offers.iter().filter(|_| with_offers) {
                 let sender = devices.iter().find(|d| d.peer == offer.sender_endpoint_id);
                 let row = adw::ActionRow::builder()
                     .title(glib::markup_escape_text(&offer.transfer_name))
@@ -434,7 +452,12 @@ impl DevicesView {
         }
         let saved: Vec<_> = devices
             .iter()
-            .filter(|d| !d.needs_attention() && !matches!(d.state, DeviceState::Blocked))
+            .filter(|d| {
+                matches!(
+                    d.state,
+                    DeviceState::Saved { .. } | DeviceState::Unavailable
+                )
+            })
             .collect();
         if !saved.is_empty() {
             let group = adw::PreferencesGroup::builder()
@@ -524,7 +547,7 @@ impl DevicesView {
             .subtitle(text(device.status_key()))
             .activatable(true)
             .build();
-        row.add_prefix(&gtk::Image::from_icon_name(device_icon(device)));
+        row.add_prefix(&gtk::Image::from_icon_name(device.icon_name()));
         row.set_sensitive(!busy.contains(&device.peer));
         let (weak, weak_app, target) = (Rc::downgrade(self), Rc::downgrade(app), device.clone());
         row.connect_activated(move |_| {
@@ -556,7 +579,7 @@ impl DevicesView {
                 .spacing(6)
                 .halign(gtk::Align::Center)
                 .build();
-            let picture = avatar(device_icon(&target), 72);
+            let picture = avatar(target.icon_name(), 72);
             picture.set_halign(gtk::Align::Center);
             header.append(&picture);
             let title = gtk::Label::builder()
@@ -690,7 +713,7 @@ impl DevicesView {
                 ));
             }
             DeviceState::Saved { .. } => {
-                let send = gtk::Button::with_label(&text("saved_devices_send_action"));
+                let send = gtk::Button::with_label(&text("linux_send_files_ellipsis"));
                 send.add_css_class("suggested-action");
                 send.add_css_class("pill");
                 let (weak, target) = (Rc::downgrade(app), target.clone());
@@ -751,7 +774,7 @@ impl DevicesView {
 fn decisions(state: &DeviceState) -> Vec<(&'static str, DeviceAction, bool)> {
     match state {
         DeviceState::Eligible { .. } => vec![
-            ("pairing_decline", DeviceAction::Decline, false),
+            ("linux_not_now", DeviceAction::Decline, false),
             ("pairing_accept", DeviceAction::Remember, true),
         ],
         DeviceState::Incoming { .. } => vec![
@@ -762,14 +785,6 @@ fn decisions(state: &DeviceState) -> Vec<(&'static str, DeviceAction, bool)> {
         | DeviceState::Saved { .. }
         | DeviceState::Blocked
         | DeviceState::Unavailable => Vec::new(),
-    }
-}
-
-fn device_icon(device: &Device) -> &'static str {
-    if matches!(device.state, DeviceState::Blocked) {
-        "action-unavailable-symbolic"
-    } else {
-        "computer-symbolic"
     }
 }
 
@@ -791,14 +806,16 @@ fn identity(target: &Device) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title(text("linux_device_identity"))
         .build();
-    if let Some(name) = &target.remote_name {
-        group.add(&dialogs::fact("device_name_title", name));
+    // The page title already shows the name; repeat it only when a local label hides it.
+    if let (Some(name), Some(_)) = (&target.remote_name, &target.label) {
+        group.add(&dialogs::fact("linux_original_name", name));
     }
-    let row = adw::ActionRow::builder()
-        .title(vnidrop_gnome::devices::grouped_id(&target.peer))
-        .title_selectable(true)
-        .build();
-    row.add_css_class("monospace");
+    let row = dialogs::fact(
+        "device_id_label",
+        &vnidrop_gnome::devices::grouped_id(&target.peer),
+    );
+    row.set_subtitle_lines(0);
+    row.add_css_class("device-id");
     let copy = gtk::Button::builder()
         .label(text("button_copy"))
         .valign(gtk::Align::Center)

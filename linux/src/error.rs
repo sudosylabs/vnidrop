@@ -31,3 +31,19 @@ pub fn message_key(error: VnidropError) -> &'static str {
         VnidropError::Internal { .. } => "error_generic",
     }
 }
+
+/// The message for a core error code carried in a failure event.
+pub fn code_key(code: &str) -> &'static str {
+    match code {
+        "invalid_ticket" => "error_invalid_ticket",
+        "filesystem" | "filesystem_permission_denied" => "error_filesystem",
+        "destination_exists" => "error_destination_exists",
+        "storage_full" => "error_storage_full",
+        "network" | "device_unavailable" | "offer_timeout" => "error_network",
+        "relay_policy_incompatible" | "protocol_incompatible" | "transfer" => "error_transfer",
+        "permission_denied" => "error_permission",
+        "repository" => "error_repository",
+        "cancelled" => "progress_cancelled",
+        _ => "error_generic",
+    }
+}

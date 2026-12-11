@@ -107,12 +107,11 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     app.review_device_request();
     assert_review_visible(app, &allow);
     capture(&app.window, "devices-page-wide");
-    assert!(
-        action_row(
-            &view.device_details,
-            &vnidrop_gnome::devices::grouped_id(peer)
-        )
-        .is_some(),
+    assert_eq!(
+        action_row(&view.device_details, &text("device_id_label"))
+            .and_then(|row| row.subtitle())
+            .as_deref(),
+        Some(vnidrop_gnome::devices::grouped_id(peer).as_str()),
         "the device page shows its grouped identity"
     );
     assert!(button(&view.device_details, &|b| b.label().as_deref()
@@ -176,7 +175,7 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
         .first_child()
         .and_downcast::<adw::StatusPage>()
         .expect("empty Devices page");
-    assert_eq!(empty.title(), text("saved_devices_empty_title"));
+    assert_eq!(empty.title(), text("linux_no_saved_devices"));
     assert_eq!(
         empty.width(),
         view.details.width(),

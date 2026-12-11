@@ -12,7 +12,7 @@
   <data name="about_is_open" xml:space="preserve"><value>Código aberto, publicado sob a licença Apache 2.0.</value></data>
   <data name="about_is_title" xml:space="preserve"><value>O que o VniDrop é</value></data>
   <data name="about_isnt_cloud" xml:space="preserve"><value>Nenhum servidor guarda os seus ficheiros e nada fica na nuvem após uma transferência.</value></data>
-  <data name="about_isnt_public" xml:space="preserve"><value>Um convite funciona como uma ligação privada. Não é anunciado a todos os que estão por perto.</value></data>
+  <data name="about_isnt_public" xml:space="preserve"><value>Não é anunciado a todos os que estão por perto.</value></data>
   <data name="about_isnt_sync" xml:space="preserve"><value>Não é um serviço de sincronização ou de cópia de segurança.</value></data>
   <data name="about_isnt_title" xml:space="preserve"><value>O que o VniDrop não é</value></data>
   <data name="about_license_label" xml:space="preserve"><value>Licença</value></data>

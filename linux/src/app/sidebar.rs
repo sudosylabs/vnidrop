@@ -129,6 +129,22 @@ fn transfer_row(key: (u64, String)) -> TransferRow {
     }
 }
 
+/// The time alone today, else the short date followed by the time.
+pub(super) fn date_and_time(milliseconds: i64) -> String {
+    let Ok(then) = glib::DateTime::from_unix_local(milliseconds / 1000) else {
+        return text("value_unavailable");
+    };
+    let time = then.format("%R").map(String::from).unwrap_or_default();
+    let date = short_date(milliseconds);
+    if date == time {
+        return time;
+    }
+    super::i18n::format(
+        "format_separated_pair",
+        &[("first", &date), ("second", &time)],
+    )
+}
+
 /// Time today, "Yesterday", a weekday within the week, else day and month.
 fn short_date(milliseconds: i64) -> String {
     let (Ok(then), Ok(now)) = (

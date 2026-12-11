@@ -5,10 +5,10 @@ fn offer_files(app: &Rc<App>, peer: &vnidrop_gnome::devices::Device, source: &st
     app.show_devices();
     let view = app.devices.borrow().clone().unwrap();
     view.show_device(app, peer.clone());
-    activate_button(&view.device_details, "saved_devices_send_action");
+    activate_button(&view.device_details, "linux_send_files_ellipsis");
     let dialog = app.window.visible_dialog().unwrap();
     assert!(
-        entry(&dialog, &text("field_sender_name")).is_none(),
+        entry(&dialog, &text("linux_device_name")).is_none(),
         "Direct sending must not expose invitation sender controls"
     );
     app.compose(vec![gio::File::for_path(source)]);

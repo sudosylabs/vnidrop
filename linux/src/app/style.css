@@ -65,3 +65,7 @@ button.qr-tile {
   border-radius: 999px;
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
+
+.device-id .subtitle {
+  font-family: monospace;
+}

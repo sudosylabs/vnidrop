@@ -16,7 +16,7 @@
     <string name="about_is_open">Открытый исходный код, распространяется по лицензии Apache 2.0.</string>
     <string name="about_is_title">Что такое VniDrop</string>
     <string name="about_isnt_cloud">Ни один сервер не хранит ваши файлы, и после передачи в облаке ничего не остаётся.</string>
-    <string name="about_isnt_public">Приглашение работает как частная ссылка. Оно не показывается всем, кто рядом.</string>
+    <string name="about_isnt_public">Не показывается всем, кто рядом.</string>
     <string name="about_isnt_sync">Это не служба синхронизации или резервного копирования.</string>
     <string name="about_isnt_title">Чем VniDrop не является</string>
     <string name="about_license_label">Лицензия</string>

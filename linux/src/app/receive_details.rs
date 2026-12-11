@@ -17,7 +17,7 @@ use super::{
 fn receive_status(status: InvitationStatus) -> &'static str {
     match status {
         InvitationStatus::Done => "status_received",
-        InvitationStatus::Failed => "status_failed",
+        InvitationStatus::Failed => "notifications_receive_failed_title",
         InvitationStatus::Cancelled => "status_cancelled",
         InvitationStatus::Stopped => "status_stopped",
         InvitationStatus::Importing
@@ -99,8 +99,11 @@ impl App {
                 .get(&transfer.transfer_id)
                 .map(|d| d.ticket.clone())
         });
+        // The heading already says it failed; the banner says why and offers a retry.
         let failure = match transfer.lifecycle {
-            InvitationStatus::Failed => Some("notifications_receive_failed_title"),
+            InvitationStatus::Failed => {
+                Some(progress::failure_key(&snapshot.events, transfer).unwrap_or("error_generic"))
+            }
             InvitationStatus::Cancelled => Some("status_cancelled"),
             _ => None,
         };
@@ -110,19 +113,13 @@ impl App {
             banner.set_revealed(true);
             self.banner_ticket.replace(Some(ticket));
         }
-        let summary = format(
-            "format_separated_pair",
-            &[
-                (
-                    "first",
-                    &format(
-                        "transfer_file_count",
-                        &[("count", &transfer.file_count.to_string())],
-                    ),
-                ),
-                ("second", &glib::format_size(transfer.total_size)),
-            ],
-        );
+        let summary =
+            receiving::contents(transfer.file_count, &glib::format_size(transfer.total_size));
+        let artifacts = snapshot
+            .artifacts
+            .iter()
+            .filter(|artifact| artifact.transfer_local_id == transfer.local_id)
+            .collect::<Vec<_>>();
         let live = progress::for_transfer(&snapshot.events, transfer);
         let fraction = live.as_ref().and_then(progress::Progress::fraction);
         let hint = match transfer.lifecycle {
@@ -130,22 +127,27 @@ impl App {
                 "transfer_finished_in",
                 &[(
                     "duration",
-                    &receiving::duration(transfer.updated_at - transfer.created_at),
+                    &receiving::duration(
+                        transfer.updated_at - progress::attempt_started(&snapshot.events, transfer),
+                    ),
                 )],
             ),
             InvitationStatus::Failed | InvitationStatus::Cancelled => {
-                match fraction.map(|f| ((f * 100.0).floor() as u32).to_string()) {
-                    Some(percent) => format(
+                let stopped = fraction.filter(|f| *f > 0.0).map(|f| {
+                    format(
+                        "transfer_stopped_at",
+                        &[("percent", &((f * 100.0).floor() as u32).to_string())],
+                    )
+                });
+                // Only claim files are kept when some actually arrived.
+                let kept = (!artifacts.is_empty()).then(|| text("linux_files_kept"));
+                match (stopped, kept) {
+                    (Some(first), Some(second)) => format(
                         "format_separated_pair",
-                        &[
-                            (
-                                "first",
-                                &format("transfer_stopped_at", &[("percent", &percent)]),
-                            ),
-                            ("second", &text("linux_files_kept")),
-                        ],
+                        &[("first", &first), ("second", &second)],
                     ),
-                    None => text("linux_files_kept"),
+                    (Some(only), None) | (None, Some(only)) => only,
+                    (None, None) => String::new(),
                 }
             }
             _ => String::new(),
@@ -175,11 +177,6 @@ impl App {
         }
         self.details.append(&view.root);
         self.detail_progress.replace(Some(view));
-        let artifacts = snapshot
-            .artifacts
-            .iter()
-            .filter(|artifact| artifact.transfer_local_id == transfer.local_id)
-            .collect::<Vec<_>>();
         if !artifacts.is_empty() {
             let files = super::send_details::boxed_list();
             for artifact in artifacts {
@@ -187,7 +184,6 @@ impl App {
                     .title(glib::markup_escape_text(&artifact.relative_path))
                     .activatable(true)
                     .build();
-                row.add_suffix(&gtk::Image::from_icon_name("document-open-symbolic"));
                 let (content_type, _) =
                     gio::content_type_guess(Some(&artifact.relative_path), None);
                 row.add_prefix(&gtk::Image::from_gicon(
@@ -240,8 +236,19 @@ impl App {
         if let Some(folder) = folder {
             let row = adw::ActionRow::builder()
                 .title(text("linux_save_to"))
-                .subtitle(glib::markup_escape_text(&folder.display().to_string()))
+                .subtitle(glib::markup_escape_text(&receiving::display_folder(
+                    &folder,
+                    &glib::home_dir(),
+                )))
                 .build();
+            let list = super::send_details::boxed_list();
+            list.append(&row);
+            self.details.append(&list);
+            // A finished receive already offers Open Folder beside its heading.
+            if transfer.lifecycle == InvitationStatus::Done {
+                self.append_transfer_action(transfer);
+                return;
+            }
             let open = gtk::Button::builder()
                 .icon_name("folder-open-symbolic")
                 .tooltip_text(text("linux_open_folder"))
@@ -255,9 +262,6 @@ impl App {
                 }
             });
             row.add_suffix(&open);
-            let list = super::send_details::boxed_list();
-            list.append(&row);
-            self.details.append(&list);
         }
         self.append_transfer_action(transfer);
     }

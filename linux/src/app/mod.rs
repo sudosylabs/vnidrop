@@ -83,6 +83,7 @@ pub(super) struct App {
     reviewing: Cell<bool>,
     pending: RefCell<VecDeque<gio::File>>,
     receive_drafts: RefCell<HashMap<u64, dialogs::ReceiveDraft>>,
+    transfer_files: RefCell<HashMap<u64, Vec<vnidrop::TransferFile>>>,
     rows: RefCell<Vec<sidebar::TransferRow>>,
     sidebar_layout: RefCell<String>,
     detail_fingerprint: RefCell<String>,
@@ -240,7 +241,13 @@ impl App {
             profile,
             preferences: RefCell::new(Preferences::defaults(
                 downloads,
-                glib::host_name().to_string(),
+                vnidrop_gnome::settings::device_name(
+                    &["/run/host/etc/machine-info", "/etc/machine-info"]
+                        .iter()
+                        .find_map(|path| std::fs::read_to_string(path).ok())
+                        .unwrap_or_default(),
+                    &glib::host_name(),
+                ),
             )),
             report: RefCell::new(Default::default()),
             session: RefCell::new(None),
@@ -263,6 +270,7 @@ impl App {
             reviewing: Cell::new(false),
             pending: RefCell::new(VecDeque::new()),
             receive_drafts: RefCell::new(HashMap::new()),
+            transfer_files: RefCell::new(HashMap::new()),
             rows: RefCell::new(Vec::new()),
             sidebar_layout: RefCell::new(String::new()),
             detail_fingerprint: RefCell::new(String::new()),
@@ -467,7 +475,7 @@ impl App {
             let title = match *action {
                 "send" => "linux_send_files",
                 "send-folder" => "linux_send_folder",
-                "open" => "linux_open_invitation",
+                "open" => "button_receive",
                 "preferences" => "preferences_title",
                 "keyboard-shortcuts" => "linux_keyboard_shortcuts",
                 _ => "linux_quit",

@@ -287,3 +287,74 @@ fn receivers_progress_sums_only_receivers_that_are_sending() {
     );
     assert_eq!(for_receivers(&[], &requests, &transfer), None);
 }
+
+fn receiving_transfer(created_at: i64) -> InvitationTransfer {
+    StoredTransfer {
+        local_id: "receive:7".into(),
+        transfer_id: 7,
+        peer_id: None,
+        direction: "receive".into(),
+        status: "receiving".into(),
+        transfer_name: None,
+        content_hash: None,
+        ticket: None,
+        file_count: 1,
+        total_size: 100,
+        access_mode: TransferAccessMode::ApprovalRequired,
+        created_at,
+        updated_at: created_at,
+    }
+    .into()
+}
+
+fn received(revision: u64, phase: &str, kind: &str, data: Value) -> CoreEvent {
+    CoreEvent {
+        direction: Some("receive".into()),
+        ..event(revision, phase, kind, data)
+    }
+}
+
+#[test]
+fn a_receiver_waiting_for_approval_asks_the_sender_instead_of_connecting() {
+    let transfer = receiving_transfer(0);
+    let mut events = vec![
+        received(2, "handshake", "approval-requesting", json!({})),
+        received(1, "network", "connected", json!({})),
+    ];
+    assert_eq!(
+        for_transfer(&events, &transfer).map(|progress| progress.label),
+        Some("progress_requesting_access")
+    );
+    events.insert(0, received(3, "handshake", "approval-granted", json!({})));
+    assert_eq!(
+        for_transfer(&events, &transfer).map(|progress| progress.label),
+        Some("progress_getting_ready")
+    );
+}
+
+#[test]
+fn a_failed_receive_reports_the_reason_of_its_latest_attempt() {
+    let transfer = receiving_transfer(0);
+    let events = vec![
+        received(3, "error", "failed", json!({"code": "storage_full"})),
+        received(2, "error", "failed", json!({"code": "network"})),
+        event(1, "error", "failed", json!({"code": "permission_denied"})),
+    ];
+    assert_eq!(failure_key(&events, &transfer), Some("error_storage_full"));
+    assert_eq!(failure_key(&events[1..], &transfer), Some("error_network"));
+    assert_eq!(failure_key(&events[2..], &transfer), None);
+    let unknown = [received(4, "error", "failed", json!({"code": "new-code"}))];
+    assert_eq!(failure_key(&unknown, &transfer), Some("error_generic"));
+}
+
+#[test]
+fn a_retried_receive_is_timed_from_its_latest_attempt() {
+    let transfer = receiving_transfer(1_000);
+    assert_eq!(attempt_started(&[], &transfer), 1_000);
+    let events = vec![
+        received(9_000, "network", "connecting", json!({})),
+        received(5_000, "error", "failed", json!({"code": "network"})),
+        received(1_000, "network", "connecting", json!({})),
+    ];
+    assert_eq!(attempt_started(&events, &transfer), 9_000);
+}

@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use vnidrop::{
-    DeviceRelationship, DeviceRelationshipState, PairingEligibilitySummary, SavedDevice,
-    VnidropCore,
+    DevicePlatform, DeviceRelationship, DeviceRelationshipState, PairingEligibilitySummary,
+    SavedDevice, VnidropCore,
 };
 
 use crate::error::{message_key, Result};
@@ -32,6 +32,7 @@ pub struct Device {
     pub name: Option<String>,
     pub remote_name: Option<String>,
     pub label: Option<String>,
+    pub platform: DevicePlatform,
     pub state: DeviceState,
 }
 
@@ -113,12 +114,25 @@ impl Devices {
                 let label = saved.and_then(|d| nonblank(d.local_label.as_deref()));
                 let remote_name = saved
                     .and_then(|d| nonblank(d.remote_display_name.as_deref()))
-                    .or_else(|| eligible.and_then(|d| nonblank(d.remote_display_name.as_deref())));
+                    .or_else(|| eligible.and_then(|d| nonblank(d.remote_display_name.as_deref())))
+                    .or_else(|| {
+                        relationship.and_then(|d| nonblank(d.remote_display_name.as_deref()))
+                    });
+                let platform = [
+                    saved.map(|d| d.remote_platform),
+                    eligible.map(|d| d.remote_platform),
+                    relationship.map(|d| d.remote_platform),
+                ]
+                .into_iter()
+                .flatten()
+                .find(|platform| *platform != DevicePlatform::Unknown)
+                .unwrap_or_default();
                 Some(Device {
                     peer: peer.clone(),
                     name: label.clone().or_else(|| remote_name.clone()),
                     remote_name,
                     label,
+                    platform,
                     state,
                 })
             })
@@ -150,9 +164,16 @@ impl Device {
             DeviceState::Incoming { .. } => "saved_devices_pending_incoming",
             DeviceState::Outgoing { .. } => "saved_devices_pending_outgoing",
             DeviceState::Eligible { .. } => "saved_devices_eligibility_title",
-            DeviceState::Saved { .. } => "saved_devices_list_title",
+            DeviceState::Saved { .. } => "saved_devices_section_saved",
             DeviceState::Blocked => "saved_devices_blocked",
             DeviceState::Unavailable => "linux_device_unavailable",
+        }
+    }
+
+    pub fn icon_name(&self) -> &'static str {
+        match self.state {
+            DeviceState::Blocked => "action-unavailable-symbolic",
+            _ => platform_icon(self.platform),
         }
     }
 
@@ -161,6 +182,17 @@ impl Device {
             self.state,
             DeviceState::Incoming { .. } | DeviceState::Eligible { .. }
         )
+    }
+}
+
+/// A phone for Android and iOS, a computer for every other platform.
+pub fn platform_icon(platform: DevicePlatform) -> &'static str {
+    match platform {
+        DevicePlatform::Android | DevicePlatform::Ios => "phone-symbolic",
+        DevicePlatform::Macos
+        | DevicePlatform::Linux
+        | DevicePlatform::Windows
+        | DevicePlatform::Unknown => "computer-symbolic",
     }
 }
 

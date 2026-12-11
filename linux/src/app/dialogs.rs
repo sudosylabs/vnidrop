@@ -231,18 +231,9 @@ impl App {
             .build();
         title.add_css_class("title-2");
         heading.append(&title);
-        let contents = format(
-            "format_separated_pair",
-            &[
-                (
-                    "first",
-                    &format(
-                        "transfer_file_count",
-                        &[("count", &metadata.file_count.to_string())],
-                    ),
-                ),
-                ("second", &glib::format_size(metadata.total_size)),
-            ],
+        let contents = vnidrop_gnome::receiving::contents(
+            metadata.file_count,
+            &glib::format_size(metadata.total_size),
         );
         let summary = gtk::Label::builder()
             .label(match &metadata.sender_name {
@@ -269,7 +260,7 @@ impl App {
         rows.append(&heading);
 
         let receiver_name = adw::EntryRow::builder()
-            .title(text("field_username"))
+            .title(text("linux_device_name"))
             .text(
                 previous
                     .as_ref()
@@ -277,11 +268,20 @@ impl App {
                     .unwrap_or_else(|| app.preferences.borrow().username.clone()),
             )
             .build();
-        let receiver_group = adw::PreferencesGroup::builder()
-            .description(text("receive_name_hint"))
-            .build();
+        let receiver_group = adw::PreferencesGroup::new();
         receiver_group.add(&receiver_name);
-        rows.append(&receiver_group);
+        let name_hint = gtk::Label::builder()
+            .label(text("receive_name_hint"))
+            .wrap(true)
+            .xalign(0.0)
+            .margin_top(6)
+            .build();
+        name_hint.add_css_class("caption");
+        name_hint.add_css_class("dim-label");
+        let name_column = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        name_column.append(&receiver_group);
+        name_column.append(&name_hint);
+        rows.append(&name_column);
 
         let folder: Rc<RefCell<PathBuf>> = Rc::new(RefCell::new(
             previous
@@ -289,13 +289,12 @@ impl App {
                 .map(|d| d.folder.clone())
                 .unwrap_or_else(|| app.preferences.borrow().receive_directory.clone()),
         ));
-        let destination = adw::PreferencesGroup::builder()
-            .title(text("linux_destination"))
+        let destination = adw::PreferencesGroup::new();
+        let row = adw::ActionRow::builder()
+            .title(text("linux_save_to"))
             .build();
-        let row = adw::ActionRow::new();
-        row.add_prefix(&gtk::Image::from_icon_name("folder-symbolic"));
         let choose = gtk::Button::builder()
-            .label(text("linux_choose_destination"))
+            .label(text("button_choose_ellipsis"))
             .valign(gtk::Align::Center)
             .build();
         row.add_suffix(&choose);
@@ -348,8 +347,9 @@ impl App {
             );
             Rc::new(move || {
                 let path = folder.borrow().clone();
-                row.set_title(&glib::markup_escape_text(&path.display().to_string()));
-                row.set_subtitle(&text("linux_destination_hint"));
+                row.set_subtitle(&glib::markup_escape_text(
+                    &vnidrop_gnome::receiving::display_folder(&path, &glib::home_dir()),
+                ));
                 row.remove_css_class("error");
                 reset_row.set_visible(path != downloads_folder());
                 receive.set_sensitive(false);

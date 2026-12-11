@@ -14,7 +14,7 @@ use vnidrop_gnome::{
 use super::{
     dialogs::content,
     i18n::{format, text},
-    widgets::{icon_button, set_icon_button_label},
+    widgets::icon_button,
     App,
 };
 
@@ -32,10 +32,11 @@ pub(super) struct Composer {
     warning: gtk::Label,
     sources: gtk::ListBox,
     selection: adw::PreferencesGroup,
+    details: adw::PreferencesGroup,
+    pickers: gtk::Box,
     files: gtk::Button,
     folder: gtk::Button,
     add: gtk::Button,
-    clear: gtk::Button,
     submit: gtk::Button,
     cancel: gtk::Button,
     progress: adw::Spinner,
@@ -97,13 +98,14 @@ impl Composer {
         header.set_show_start_title_buttons(false);
         header.set_show_end_title_buttons(false);
         dialog.set_content_width(540);
-        dialog.set_content_height(600);
+        // Natural height: an empty draft is only the pickers, not a tall blank sheet.
+        dialog.set_content_height(-1);
 
         let name = adw::EntryRow::builder()
             .title(text("field_transfer_name"))
             .build();
         let sender = adw::EntryRow::builder()
-            .title(text("field_sender_name"))
+            .title(text("linux_device_name"))
             .build();
         let details = adw::PreferencesGroup::new();
         details.add(&name);
@@ -119,13 +121,9 @@ impl Composer {
                     .unwrap_or(&text("saved_devices_unnamed")),
             ));
         }
-        rows.append(&details);
         let selection = adw::PreferencesGroup::builder()
             .title(text("metadata_files"))
             .build();
-        let clear = gtk::Button::builder().label(text("button_clear")).build();
-        clear.add_css_class("flat");
-        selection.set_header_suffix(Some(&clear));
         let sources = gtk::ListBox::builder()
             .selection_mode(gtk::SelectionMode::None)
             .build();
@@ -140,14 +138,16 @@ impl Composer {
         add.add_css_class("flat");
         add.add_css_class("accent");
         selection.add(&add);
-        rows.append(&selection);
         let pickers = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         pickers.set_homogeneous(true);
-        let files = icon_button("button_choose_files", "document-open-symbolic");
-        let folder = icon_button("button_choose_folder", "folder-open-symbolic");
+        pickers.set_margin_bottom(12);
+        let files = icon_button("linux_choose_files_ellipsis", "document-open-symbolic");
+        let folder = icon_button("linux_choose_folder_ellipsis", "folder-open-symbolic");
         pickers.append(&files);
         pickers.append(&folder);
         rows.append(&pickers);
+        rows.append(&selection);
+        rows.append(&details);
 
         let access = adw::PreferencesGroup::builder()
             .title(text("linux_who_can_receive"))
@@ -210,10 +210,11 @@ impl Composer {
             warning,
             sources,
             selection,
+            details,
+            pickers,
             files,
             folder,
             add,
-            clear,
             submit,
             cancel,
             progress,
@@ -276,13 +277,6 @@ impl Composer {
             });
         }
         let weak = Rc::downgrade(self);
-        self.clear.connect_clicked(move |_| {
-            if let Some(composer) = weak.upgrade() {
-                composer.state.borrow_mut().clear_sources();
-                composer.sync(true);
-            }
-        });
-        let weak = Rc::downgrade(self);
         self.submit.connect_clicked(move |_| {
             if let Some(composer) = weak.upgrade() {
                 composer.submit();
@@ -328,19 +322,14 @@ impl Composer {
         self.files.set_sensitive(state.editable());
         self.folder.set_sensitive(state.editable());
         self.add.set_sensitive(state.editable());
-        self.clear.set_sensitive(state.editable());
         self.sources.set_sensitive(state.editable());
-        self.selection.set_visible(!state.sources().is_empty());
+        // Pick first; once something is chosen, the list's own controls add or remove.
+        let empty = state.sources().is_empty();
+        self.pickers.set_visible(empty);
+        self.selection.set_visible(!empty);
+        self.details.set_visible(!empty || self.target.is_some());
         self.add
             .set_visible(!state.sources().iter().any(|item| item.source.is_directory));
-        set_icon_button_label(
-            &self.files,
-            if state.sources().is_empty() {
-                "button_choose_files"
-            } else {
-                "button_change_files"
-            },
-        );
         self.submit.set_sensitive(state.can_submit());
         self.submit.set_label(&text(if state.is_submitting() {
             "button_sharing_file"

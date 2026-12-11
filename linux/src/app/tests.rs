@@ -462,7 +462,11 @@ fn native_draft_approval_receive_and_shutdown() {
     })
     .unwrap();
     let file_content = files.child().and_downcast::<adw::ButtonContent>().unwrap();
-    assert_eq!(file_content.label(), text("button_choose_files"));
+    assert_eq!(file_content.label(), text("linux_choose_files_ellipsis"));
+    assert!(
+        entry(&draft, &text("field_transfer_name")).is_none_or(|name| !name.is_mapped()),
+        "an empty draft asks for files before a name"
+    );
     assert!(button(&draft, &|button| {
         button
             .child()
@@ -483,10 +487,12 @@ fn native_draft_approval_receive_and_shutdown() {
         vnidrop_gnome::composer::SelectionMode::Replace,
     );
     until("selected source ready", || submit.is_sensitive());
-    assert_eq!(file_content.icon_name(), "document-open-symbolic");
-    assert_eq!(file_content.label(), text("button_change_files"));
+    assert!(
+        !files.parent().unwrap().is_visible(),
+        "once files are chosen, the list's own controls add or remove them"
+    );
     let name = entry(&draft, &text("field_transfer_name")).unwrap();
-    let sender = entry(&draft, &text("field_sender_name")).unwrap();
+    let sender = entry(&draft, &text("linux_device_name")).unwrap();
     assert_eq!(name.text(), "résumé.txt");
     name.set_text("Research notes");
     sender.set_text("Native Sender");
@@ -505,11 +511,15 @@ fn native_draft_approval_receive_and_shutdown() {
     .emit_clicked();
     assert_eq!(name.text(), "Research notes");
     button(&draft, &|button| {
-        button.label().as_deref() == Some(&text("button_clear"))
+        button.tooltip_text().as_deref() == Some(&text("button_remove_file"))
     })
     .unwrap()
     .emit_clicked();
     assert!(!submit.is_sensitive());
+    assert!(
+        files.parent().unwrap().is_visible(),
+        "an emptied draft offers the pickers again"
+    );
     assert_eq!(name.text(), "");
     composer.load_files(
         vec![gio::File::for_path(&source)],

@@ -6,10 +6,10 @@ use super::{
 };
 use adw::prelude::*;
 use gtk::{gio, glib};
-use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
+use std::{rc::Rc, sync::Arc, time::Duration};
 use vnidrop::{CoreRelayMode as Mode, CoreStorageUsage};
 use vnidrop_gnome::reconfiguration::Maintenance;
-use vnidrop_gnome::{preferences::Preferences, presentation, session::Session};
+use vnidrop_gnome::{preferences::Preferences, presentation, receiving, session::Session};
 
 impl App {
     pub(super) fn attach_session(self: &Rc<Self>, session: Arc<Session>) {
@@ -206,11 +206,37 @@ impl App {
             app.save_preferences(move |prefs| prefs.theme = theme.into());
         });
         page.add(&appearance);
-        let group = adw::PreferencesGroup::new();
-        let folder_path = Rc::new(RefCell::new(preferences.receive_directory.clone()));
+        // Each General setting saves as soon as it changes, as the style switch does.
+        let identity = adw::PreferencesGroup::builder()
+            .title(text("linux_this_device"))
+            .description(text("settings_display_name_description"))
+            .build();
+        let username = adw::EntryRow::builder()
+            .title(text("linux_device_name"))
+            .text(&preferences.username)
+            .show_apply_button(true)
+            .build();
+        identity.add(&username);
+        page.add(&identity);
+        let weak = Rc::downgrade(self);
+        username.connect_apply(move |entry| {
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
+            let name = entry.text().trim().to_owned();
+            if name.is_empty() {
+                entry.set_text(&app.preferences.borrow().username);
+                app.error("error_invalid_input");
+                return;
+            }
+            app.save_preferences(move |prefs| prefs.username = name);
+        });
+        let received = adw::PreferencesGroup::builder()
+            .title(text("linux_received_files"))
+            .build();
         let folder = fact(
-            "preferences_receive_folder_title",
-            &preferences.receive_directory.display().to_string(),
+            "linux_save_to",
+            &receiving::display_folder(&preferences.receive_directory, &glib::home_dir()),
         );
         let choose = gtk::Button::builder()
             .label(text("button_choose_ellipsis"))
@@ -220,37 +246,53 @@ impl App {
             .icon_name("edit-undo-symbolic")
             .tooltip_text(text("linux_reset_receive_folder"))
             .valign(gtk::Align::Center)
+            .visible(preferences.receive_directory != dialogs::downloads_folder())
             .build();
         reset.add_css_class("flat");
         folder.add_suffix(&reset);
         folder.add_suffix(&choose);
-        group.add(&folder);
-        let (weak, path, row) = (Rc::downgrade(self), folder_path.clone(), folder.clone());
+        received.add(&folder);
+        page.add(&received);
+        let save_folder = {
+            let (weak, row, reset) = (Rc::downgrade(self), folder.clone(), reset.clone());
+            Rc::new(move |path: std::path::PathBuf| {
+                let Some(app) = weak.upgrade() else {
+                    return;
+                };
+                let (row, reset) = (row.clone(), reset.clone());
+                glib::spawn_future_local(async move {
+                    let probe = path.clone();
+                    let result = gio::spawn_blocking(move || {
+                        vnidrop_gnome::settings::validate_folder(&probe)
+                    })
+                    .await
+                    .unwrap_or(Err("error_filesystem"));
+                    if let Err(key) = result {
+                        app.error(key);
+                        return;
+                    }
+                    row.set_subtitle(&glib::markup_escape_text(&receiving::display_folder(
+                        &path,
+                        &glib::home_dir(),
+                    )));
+                    reset.set_visible(path != dialogs::downloads_folder());
+                    app.save_preferences(move |prefs| prefs.receive_directory = path);
+                });
+            })
+        };
+        let (weak, save) = (Rc::downgrade(self), save_folder.clone());
         choose.connect_clicked(move |_| {
             let Some(app) = weak.upgrade() else {
                 return;
             };
-            let (path, row) = (path.clone(), row.clone());
+            let save = save.clone();
             glib::spawn_future_local(async move {
                 if let Some(folder) = app.choose_folder().await {
-                    row.set_subtitle(&glib::markup_escape_text(&folder.display().to_string()));
-                    path.replace(folder);
+                    save(folder);
                 }
             });
         });
-        let (path, row) = (folder_path.clone(), folder.clone());
-        reset.connect_clicked(move |_| {
-            let folder = super::dialogs::downloads_folder();
-            row.set_subtitle(&glib::markup_escape_text(&folder.display().to_string()));
-            path.replace(folder);
-        });
-        let username = adw::EntryRow::builder()
-            .title(text("field_username"))
-            .text(&preferences.username)
-            .build();
-        username.set_tooltip_text(Some(&text("settings_display_name_description")));
-        group.add(&username);
-        page.add(&group);
+        reset.connect_clicked(move |_| save_folder(dialogs::downloads_folder()));
         let alerts = adw::PreferencesGroup::builder()
             .title(text("notifications_title"))
             .build();
@@ -261,50 +303,19 @@ impl App {
             .build();
         alerts.add(&notifications);
         page.add(&alerts);
-        let save = icon_button("linux_save_preferences", "document-save-symbolic");
-        save.add_css_class("suggested-action");
-        save.add_css_class("pill");
-        save.set_halign(gtk::Align::Center);
-        let actions = adw::PreferencesGroup::new();
-        actions.add(&save);
-        page.add(&actions);
-        let (weak, close) = (Rc::downgrade(self), dialog.clone());
-        save.connect_clicked(move |button| {
+        let weak = Rc::downgrade(self);
+        notifications.connect_active_notify(move |row| {
             let Some(app) = weak.upgrade() else {
                 return;
             };
-            let username = username.text().trim().to_owned();
-            let receive_directory = folder_path.borrow().clone();
-            let notifications = notifications.is_active();
-            if username.is_empty() {
-                app.error("error_invalid_input");
-                return;
-            }
-            let (app, close, button) = (app.clone(), close.clone(), button.clone());
-            button.set_sensitive(false);
+            let (enabled, row) = (row.is_active(), row.clone());
             glib::spawn_future_local(async move {
-                if notifications && !super::notifications::available().await {
+                if enabled && !super::notifications::available().await {
                     app.error("notifications_unsupported");
-                    button.set_sensitive(true);
+                    row.set_active(false);
                     return;
                 }
-                let path = receive_directory.clone();
-                let result =
-                    gio::spawn_blocking(move || vnidrop_gnome::settings::validate_folder(&path))
-                        .await
-                        .unwrap_or(Err("error_filesystem"));
-                match result {
-                    Ok(()) => {
-                        app.save_preferences(move |prefs| {
-                            prefs.username = username;
-                            prefs.receive_directory = receive_directory;
-                            prefs.notifications = notifications;
-                        });
-                        close.close();
-                    }
-                    Err(key) => app.error(key),
-                }
-                button.set_sensitive(true);
+                app.save_preferences(move |prefs| prefs.notifications = enabled);
             });
         });
         dialog.add(&page);
@@ -367,7 +378,44 @@ impl App {
         scroll.set_overflow(gtk::Overflow::Hidden);
         urls.set_accepts_tab(false);
         relays.add(&scroll);
+        let strict = gtk::Label::builder()
+            .label(text("relay_strict_warning"))
+            .wrap(true)
+            .xalign(0.0)
+            .margin_top(12)
+            .build();
+        strict.add_css_class("caption");
+        strict.add_css_class("dim-label");
+        relays.add(&strict);
         page.add(&relays);
+        let privacy = adw::PreferencesGroup::builder()
+            .description(text("relay_privacy_description"))
+            .build();
+        let identity = fact("network_this_device_id", "");
+        identity.set_subtitle_lines(0);
+        identity.add_css_class("device-id");
+        let copy = gtk::Button::builder()
+            .label(text("button_copy"))
+            .valign(gtk::Align::Center)
+            .sensitive(false)
+            .build();
+        copy.add_css_class("flat");
+        identity.add_suffix(&copy);
+        privacy.add(&identity);
+        page.add(&privacy);
+        let (row, button) = (identity.clone(), copy.clone());
+        self.settings_reads.set(self.settings_reads.get() + 1);
+        self.dispatch(
+            |session| session.call(|core| Ok(core.status().endpoint_id)),
+            move |app, result| {
+                app.settings_reads.set(app.settings_reads.get() - 1);
+                if let Ok(id) = result {
+                    row.set_subtitle(&vnidrop_gnome::devices::grouped_id(&id));
+                    button.set_sensitive(true);
+                    button.connect_clicked(move |button| button.clipboard().set_text(&id));
+                }
+            },
+        );
         let modes = Rc::new(modes);
         let selected = {
             let modes = modes.clone();
@@ -379,13 +427,29 @@ impl App {
                     .unwrap_or(Mode::Automatic)
             }
         };
+        let apply = icon_button("relay_apply", "network-transmit-receive-symbolic");
+        // Apply restarts the connection, so it is offered only for an actual change.
         let update_mode = {
-            let (relays, selected) = (relays.clone(), selected.clone());
+            let (relays, selected, apply, urls) = (
+                relays.clone(),
+                selected.clone(),
+                apply.clone(),
+                urls.clone(),
+            );
+            let saved = preferences.network.clone();
             move || {
-                relays.set_visible(matches!(
-                    selected(),
-                    Mode::StrictCustom | Mode::CustomWithDirectFallback
-                ));
+                let mode = selected();
+                let custom = matches!(mode, Mode::StrictCustom | Mode::CustomWithDirectFallback);
+                relays.set_visible(custom);
+                strict.set_visible(mode == Mode::StrictCustom);
+                let buffer = urls.buffer();
+                let input = buffer.text(&buffer.start_iter(), &buffer.end_iter(), false);
+                let entered: Vec<_> = input
+                    .lines()
+                    .map(str::trim)
+                    .filter(|line| !line.is_empty())
+                    .collect();
+                apply.set_sensitive(mode != saved.mode || (custom && entered != saved.relay_urls));
             }
         };
         update_mode();
@@ -393,7 +457,8 @@ impl App {
             let update_mode = update_mode.clone();
             check.connect_active_notify(move |_| update_mode());
         }
-        let apply = icon_button("relay_apply", "network-transmit-receive-symbolic");
+        let changed = update_mode.clone();
+        urls.buffer().connect_changed(move |_| changed());
         apply.add_css_class("suggested-action");
         apply.add_css_class("pill");
         apply.set_halign(gtk::Align::Center);
@@ -612,12 +677,19 @@ impl App {
                             row.add_suffix(&size);
                             group.add(&row);
                         }
-                        group.add(&fact(
-                            "storage_temporary",
-                            &temporary
-                                .map(|bytes| glib::format_size(bytes).to_string())
-                                .unwrap_or_else(|_| text("storage_unavailable")),
-                        ));
+                        let row = adw::ActionRow::builder()
+                            .title(text("storage_temporary"))
+                            .build();
+                        match temporary {
+                            Ok(bytes) => {
+                                let size = gtk::Label::new(Some(&glib::format_size(bytes)));
+                                size.add_css_class("dim-label");
+                                size.set_selectable(true);
+                                row.add_suffix(&size);
+                            }
+                            Err(_) => row.set_subtitle(&text("storage_unavailable")),
+                        }
+                        group.add(&row);
                         rows.append(&group);
                     }
                     Err(key) => app.error(key),
@@ -627,7 +699,7 @@ impl App {
     }
 }
 
-/// Canvas order: the recommended mode first, local-only last.
+/// The order and wording the other apps use: recommended first, local-only last.
 const RELAY_MODES: [(Mode, &str, &str); 4] = [
     (
         Mode::Automatic,
@@ -635,14 +707,14 @@ const RELAY_MODES: [(Mode, &str, &str); 4] = [
         "relay_mode_automatic_description",
     ),
     (
+        Mode::StrictCustom,
+        "relay_mode_custom",
+        "relay_mode_custom_description",
+    ),
+    (
         Mode::CustomWithDirectFallback,
         "relay_mode_custom_direct_fallback",
         "relay_mode_custom_direct_fallback_description",
-    ),
-    (
-        Mode::StrictCustom,
-        "relay_mode_custom",
-        "relay_strict_warning",
     ),
     (
         Mode::LocalOnly,

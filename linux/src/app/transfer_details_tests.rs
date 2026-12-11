@@ -107,8 +107,8 @@ pub(super) fn histories_remain_bounded(app: &Rc<App>) {
     app.render();
     assert_eq!(
         app.receiver_progress.borrow().len(),
-        3,
-        "Only ongoing or unknown receiver states stay on the page"
+        8,
+        "Ongoing receivers and the five newest finished ones stay on the page"
     );
     assert_eq!(
         app.review_actions.borrow().len(),
@@ -350,10 +350,18 @@ pub(super) fn receive_details_layout(app: &Rc<App>) {
     capture(&app.window, "receive-done");
 
     let found = show("failed");
-    assert!(found.contains(&text("status_failed")));
+    assert!(found.contains(&text("notifications_receive_failed_title")));
+    assert!(
+        !found.contains(&text("status_failed")),
+        "one heading says the receive failed: {found:?}"
+    );
     assert!(found.contains(&text("linux_files_kept")));
     assert!(banner.is_revealed(), "a failed receive offers Try Again");
-    assert_eq!(banner.title(), text("notifications_receive_failed_title"));
+    assert_eq!(
+        banner.title(),
+        text("error_generic"),
+        "without a recorded reason the banner still explains, not repeats the heading"
+    );
     assert_eq!(app.banner_ticket.borrow().as_deref(), Some("layout-ticket"));
     assert!(
         button(&app.details, &|b| {

@@ -1,7 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
 use adw::prelude::*;
-use gtk::glib;
 use vnidrop::CoreEvent;
 use vnidrop_gnome::{events::EventHistory, presentation::activity_key};
 
@@ -95,10 +94,7 @@ impl Activity {
             self.rows.remove(&child);
         }
         for (event, key) in events {
-            let time = glib::DateTime::from_unix_local(event.timestamp.div_euclid(1000))
-                .and_then(|date| date.format("%x %X"))
-                .map(|time| time.to_string())
-                .unwrap_or_else(|_| text("value_unavailable"));
+            let time = super::sidebar::date_and_time(event.timestamp);
             let row = adw::ActionRow::builder()
                 .title(text(key))
                 .subtitle(time)

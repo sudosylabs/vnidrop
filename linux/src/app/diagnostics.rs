@@ -31,11 +31,11 @@ impl App {
             .title(text("bug_report_device_section"))
             .build();
         device.add(&dialogs::fact(
-            "field_username",
+            "device_name_title",
             &self.preferences.borrow().username,
         ));
         device.add(&dialogs::fact(
-            "linux_about",
+            "version_title",
             &format!(
                 "VniDrop {} · Linux · {}",
                 diagnostics::version(),

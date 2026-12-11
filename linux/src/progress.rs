@@ -44,6 +44,8 @@ pub fn for_transfer(events: &[CoreEvent], transfer: &InvitationTransfer) -> Opti
                     | "found-collection"
                     | "connecting"
                     | "connected"
+                    | "approval-requesting"
+                    | "approval-granted"
                     | "done"
                     | "completed"
                     | "failed"
@@ -75,6 +77,7 @@ pub fn for_transfer(events: &[CoreEvent], transfer: &InvitationTransfer) -> Opti
         "import" => "progress_preparing",
         "network" if latest.kind == "connected" => "progress_connected",
         "network" => "progress_connecting",
+        "handshake" if latest.kind == "approval-granted" => "progress_getting_ready",
         "handshake" => "progress_requesting_access",
         "download" if latest.kind == "found-collection" => "progress_getting_ready",
         "download" => "progress_downloading",
@@ -86,6 +89,34 @@ pub fn for_transfer(events: &[CoreEvent], transfer: &InvitationTransfer) -> Opti
         bytes,
         total,
     })
+}
+
+/// The reason the latest receive attempt failed, from the core's failure event.
+pub fn failure_key(events: &[CoreEvent], transfer: &InvitationTransfer) -> Option<&'static str> {
+    events
+        .iter()
+        .filter(|event| event.transfer_id == Some(transfer.transfer_id))
+        .filter(|event| event.direction.as_deref() == Some(transfer.direction.as_str()))
+        .find(|event| event.kind == "failed")
+        .map(|event| {
+            let data: Value = serde_json::from_str(&event.data_json).unwrap_or(Value::Null);
+            crate::error::code_key(data["code"].as_str().unwrap_or_default())
+        })
+}
+
+/// When the latest attempt of a transfer began, so a retried receive is timed from its retry.
+pub fn attempt_started(events: &[CoreEvent], transfer: &InvitationTransfer) -> i64 {
+    events
+        .iter()
+        .find(|event| {
+            event.transfer_id == Some(transfer.transfer_id)
+                && event.direction.as_deref() == Some(transfer.direction.as_str())
+                && event.phase == "network"
+                && event.kind == "connecting"
+        })
+        .map(|event| event.timestamp)
+        .filter(|started| *started > transfer.created_at)
+        .unwrap_or(transfer.created_at)
 }
 
 pub fn for_receiver(

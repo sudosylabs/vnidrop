@@ -57,6 +57,58 @@ fn consent_state_overrides_eligibility_and_names_never_fall_back_to_identity() {
 }
 
 #[test]
+fn pending_request_keeps_the_peer_name_after_eligibility_expires() {
+    let data = Devices {
+        relationships: vec![DeviceRelationship {
+            remote_endpoint_id: "peer".into(),
+            state: DeviceRelationshipState::PendingOutgoing,
+            generation: 1,
+            minimum_protocol_version: 2,
+            created_at: 1,
+            updated_at: 2,
+            remote_display_name: Some("Site laptop".into()),
+            remote_platform: vnidrop::DevicePlatform::Linux,
+        }],
+        ..Default::default()
+    };
+
+    assert_eq!(data.list(2)[0].name.as_deref(), Some("Site laptop"));
+}
+
+#[test]
+fn devices_show_their_platform_and_a_saved_one_reads_as_saved() {
+    let mut data = Devices {
+        relationships: vec![DeviceRelationship {
+            remote_endpoint_id: "peer".into(),
+            state: DeviceRelationshipState::Saved,
+            generation: 1,
+            minimum_protocol_version: 2,
+            created_at: 1,
+            updated_at: 2,
+            remote_display_name: Some("Site phone".into()),
+            remote_platform: vnidrop::DevicePlatform::Unknown,
+        }],
+        saved: vec![SavedDevice {
+            endpoint_id: "peer".into(),
+            local_label: None,
+            remote_display_name: Some("Site phone".into()),
+            remote_platform: vnidrop::DevicePlatform::Android,
+            created_at: 1,
+            last_authenticated_at: None,
+        }],
+        ..Default::default()
+    };
+    let device = &data.list(2)[0];
+    assert_eq!(device.platform, vnidrop::DevicePlatform::Android);
+    assert_eq!(device.icon_name(), "phone-symbolic");
+    assert_eq!(device.status_key(), "saved_devices_section_saved");
+    data.saved[0].remote_platform = vnidrop::DevicePlatform::Macos;
+    assert_eq!(data.list(2)[0].icon_name(), "computer-symbolic");
+    data.blocked.push("peer".into());
+    assert_eq!(data.list(2)[0].icon_name(), "action-unavailable-symbolic");
+}
+
+#[test]
 fn grouped_id_splits_into_fours() {
     assert_eq!(grouped_id("7f3a91c2e04d5"), "7f3a · 91c2 · e04d · 5");
     assert_eq!(grouped_id(""), "");

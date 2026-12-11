@@ -12,7 +12,7 @@
   <data name="about_is_open" xml:space="preserve"><value>Открытый исходный код, распространяется по лицензии Apache 2.0.</value></data>
   <data name="about_is_title" xml:space="preserve"><value>Что такое VniDrop</value></data>
   <data name="about_isnt_cloud" xml:space="preserve"><value>Ни один сервер не хранит ваши файлы, и после передачи в облаке ничего не остаётся.</value></data>
-  <data name="about_isnt_public" xml:space="preserve"><value>Приглашение работает как частная ссылка. Оно не показывается всем, кто рядом.</value></data>
+  <data name="about_isnt_public" xml:space="preserve"><value>Не показывается всем, кто рядом.</value></data>
   <data name="about_isnt_sync" xml:space="preserve"><value>Это не служба синхронизации или резервного копирования.</value></data>
   <data name="about_isnt_title" xml:space="preserve"><value>Чем VniDrop не является</value></data>
   <data name="about_license_label" xml:space="preserve"><value>Лицензия</value></data>

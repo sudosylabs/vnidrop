@@ -67,26 +67,17 @@ impl App {
         transfer: &InvitationTransfer,
         snapshot: &Snapshot,
     ) {
-        let summary = std::format!(
-            "{} · {}",
-            format(
-                "transfer_file_count",
-                &[("count", &transfer.file_count.to_string())]
-            ),
-            glib::format_size(transfer.total_size),
+        let summary = vnidrop_gnome::receiving::contents(
+            transfer.file_count,
+            &glib::format_size(transfer.total_size),
         );
-        let sharing = transfer.lifecycle == InvitationStatus::Sharing;
-        let waiting = sharing
-            && !snapshot
-                .requests
-                .iter()
-                .any(|request| request.transfer_id == transfer.transfer_id);
+        let (heading, count) = presentation::share_heading(transfer, &snapshot.requests);
+        let waiting = heading == "linux_waiting_for_receivers";
         let live = ProgressView::headline(Idle {
-            heading: text(if waiting {
-                "linux_waiting_for_receivers"
-            } else {
-                presentation::status_key(transfer.lifecycle)
-            }),
+            heading: match count {
+                Some(count) => format(heading, &[("count", &count.to_string())]),
+                None => text(heading),
+            },
             detail: summary,
             hint: if waiting {
                 text("linux_share_hint")
@@ -102,6 +93,7 @@ impl App {
         if let Some(ticket) = presentation::invitation(transfer) {
             self.append_invitation(transfer, ticket);
         }
+        self.append_files(transfer);
         self.append_receivers(transfer, snapshot);
         self.append_access(transfer);
         self.append_transfer_action(transfer);
@@ -164,6 +156,53 @@ impl App {
                 .build(),
         );
         self.details.append(&group(Some("linux_invitation"), &list));
+    }
+
+    /// The shared files, read once per share: the list never changes after import.
+    fn append_files(self: &Rc<Self>, transfer: &InvitationTransfer) {
+        let id = transfer.transfer_id;
+        let Some(files) = self.transfer_files.borrow().get(&id).cloned() else {
+            self.dispatch(
+                move |session| session.call(|core| core.list_transfer_files(id)),
+                move |app, result| {
+                    if let Ok(files) = result {
+                        app.transfer_files.borrow_mut().insert(id, files);
+                        app.detail_fingerprint.borrow_mut().clear();
+                        app.render_details();
+                    }
+                },
+            );
+            return;
+        };
+        if files.is_empty() {
+            return;
+        }
+        const SHOWN: usize = 5;
+        let list = boxed_list();
+        for file in files.iter().take(SHOWN) {
+            let row = adw::ActionRow::builder()
+                .title(glib::markup_escape_text(&file.relative_path))
+                .build();
+            let (content_type, _) = gio::content_type_guess(Some(&file.relative_path), None);
+            row.add_prefix(&gtk::Image::from_gicon(
+                &gio::content_type_get_symbolic_icon(&content_type),
+            ));
+            let size = gtk::Label::new(Some(&glib::format_size(file.size)));
+            size.add_css_class("dim-label");
+            row.add_suffix(&size);
+            list.append(&row);
+        }
+        if files.len() > SHOWN {
+            let more = adw::ActionRow::builder()
+                .title(format(
+                    "send_more_count",
+                    &[("count", &(files.len() - SHOWN).to_string())],
+                ))
+                .build();
+            more.add_css_class("dim-label");
+            list.append(&more);
+        }
+        self.details.append(&group(Some("metadata_files"), &list));
     }
 
     fn append_access(self: &Rc<Self>, transfer: &InvitationTransfer) {
@@ -230,7 +269,7 @@ impl App {
                         )
                         .await;
                     match result {
-                        Ok(_) => app.error("transfer_invitation_saved"),
+                        Ok(_) => app.error("linux_invitation_saved"),
                         Err(_) => app.error("error_filesystem"),
                     }
                 }
@@ -255,10 +294,23 @@ impl App {
             row.add_css_class("dim-label");
             list.append(&row);
         }
-        for request in requests
+        // Finished receivers stay in view so the page shows who got the files;
+        // only an overflow of older ones moves to the history dialog.
+        const FINISHED_SHOWN: usize = 5;
+        let finished = requests
             .iter()
-            .filter(|request| !super::receivers::is_finished(request.delivery))
-        {
+            .filter(|request| super::receivers::is_finished(request.delivery))
+            .count();
+        let hidden = finished.saturating_sub(FINISHED_SHOWN);
+        // Requests arrive newest first, so the oldest finished ones are the ones left out.
+        let mut shown = 0;
+        for request in requests.iter().filter(|request| {
+            if !super::receivers::is_finished(request.delivery) {
+                return true;
+            }
+            shown += 1;
+            shown <= FINISHED_SHOWN
+        }) {
             let receiver = request
                 .receiver_name
                 .as_deref()
@@ -273,7 +325,9 @@ impl App {
                 .subtitle_lines(2)
                 .build();
             row.add_css_class("review-target");
-            row.add_prefix(&gtk::Image::from_icon_name("computer-symbolic"));
+            row.add_prefix(&gtk::Image::from_icon_name(
+                vnidrop_gnome::devices::platform_icon(request.receiver_platform),
+            ));
             let live = ProgressView::row(
                 &row,
                 Idle {
@@ -359,11 +413,7 @@ impl App {
                 .borrow_mut()
                 .push((request.id.clone(), live));
         }
-        let finished = requests
-            .iter()
-            .filter(|request| super::receivers::is_finished(request.delivery))
-            .count();
-        if finished > 0 {
+        if hidden > 0 {
             let history = adw::ActionRow::builder()
                 .title(text("linux_receiver_history"))
                 .subtitle(format(

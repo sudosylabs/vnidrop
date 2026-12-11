@@ -271,15 +271,15 @@
     "about_isnt_public": {
       "context": "About screen, 'What VniDrop isn't' list: point about invitations not being public broadcasts.",
       "translations": {
-        "en": "An invitation works like a private link. It isn’t announced to everyone nearby.",
-        "fr": "Une invitation fonctionne comme un lien privé. Elle n’est pas annoncée à tous les appareils à proximité.",
-        "es": "Una invitación funciona como un enlace privado. No se anuncia a todos los que están cerca.",
-        "it": "Un invito funziona come un link privato. Non viene annunciato a tutti quelli nelle vicinanze.",
-        "de": "Eine Einladung funktioniert wie ein privater Link. Sie wird nicht an alle in der Nähe angekündigt.",
-        "pt": "Um convite funciona como uma ligação privada. Não é anunciado a todos os que estão por perto.",
-        "pl": "Zaproszenie działa jak prywatny link. Nie jest ogłaszane wszystkim w pobliżu.",
-        "nl": "Een uitnodiging werkt als een privélink. Ze wordt niet aangekondigd aan iedereen in de buurt.",
-        "ru": "Приглашение работает как частная ссылка. Оно не показывается всем, кто рядом."
+        "en": "Not announced to everyone nearby.",
+        "fr": "Pas annoncé à tous les appareils à proximité.",
+        "es": "No se anuncia a todos los que están cerca.",
+        "it": "Non viene annunciato a tutti quelli nelle vicinanze.",
+        "de": "Wird nicht an alle in der Nähe angekündigt.",
+        "pt": "Não é anunciado a todos os que estão por perto.",
+        "pl": "Nie jest ogłaszane wszystkim w pobliżu.",
+        "nl": "Wordt niet aangekondigd aan iedereen in de buurt.",
+        "ru": "Не показывается всем, кто рядом."
       }
     },
     "about_isnt_sync": {
@@ -6992,15 +6992,15 @@
         "linux"
       ],
       "translations": {
-        "en": "Add files",
-        "fr": "Ajouter des fichiers",
-        "es": "Añadir archivos",
-        "it": "Aggiungi file",
-        "de": "Dateien hinzufügen",
-        "pt": "Adicionar ficheiros",
-        "pl": "Dodaj pliki",
-        "nl": "Bestanden toevoegen",
-        "ru": "Добавить файлы"
+        "en": "Add Files…",
+        "fr": "Ajouter des fichiers…",
+        "es": "Añadir archivos…",
+        "it": "Aggiungi file…",
+        "de": "Dateien hinzufügen…",
+        "pt": "Adicionar ficheiros…",
+        "pl": "Dodaj pliki…",
+        "nl": "Bestanden toevoegen…",
+        "ru": "Добавить файлы…"
       }
     },
     "linux_send_files": {
@@ -7616,15 +7616,15 @@
         "linux"
       ],
       "translations": {
-        "en": "No Receivers Yet",
-        "fr": "Aucun destinataire pour le moment",
-        "es": "Aún no hay destinatarios",
-        "it": "Ancora nessun destinatario",
-        "de": "Noch keine Empfänger",
-        "pt": "Ainda não há destinatários",
-        "pl": "Brak odbiorców",
-        "nl": "Nog geen ontvangers",
-        "ru": "Получателей пока нет"
+        "en": "No one has asked yet",
+        "fr": "Personne n’a encore demandé",
+        "es": "Nadie lo ha pedido todavía",
+        "it": "Nessuno l’ha ancora chiesto",
+        "de": "Noch keine Anfragen",
+        "pt": "Ainda ninguém pediu",
+        "pl": "Nikt jeszcze nie poprosił",
+        "nl": "Nog niemand heeft erom gevraagd",
+        "ru": "Пока никто не запросил"
       }
     },
     "linux_create_invitation": {
@@ -10894,15 +10894,15 @@
         "linux"
       ],
       "translations": {
-        "en": "The sender approves each receiving device. You will see “Requesting access” until they do.",
-        "fr": "L’expéditeur approuve chaque appareil destinataire. Vous verrez « Demande d’accès » jusqu’à son approbation.",
-        "es": "El remitente aprueba cada dispositivo receptor. Verás «Solicitando acceso» hasta que lo haga.",
-        "it": "Il mittente approva ogni dispositivo ricevente. Vedrai «Richiesta di accesso» finché non lo farà.",
-        "de": "Der Absender bestätigt jedes empfangende Gerät. Bis dahin sehen Sie „Zugriff wird angefragt“.",
-        "pt": "O remetente aprova cada dispositivo recetor. Verá «A pedir acesso» até que o faça.",
-        "pl": "Nadawca zatwierdza każde urządzenie odbierające. Do tego czasu zobaczysz „Prośba o dostęp”.",
-        "nl": "De afzender keurt elk ontvangend apparaat goed. Tot die tijd zie je ‘Toegang aanvragen’.",
-        "ru": "Отправитель одобряет каждое получающее устройство. До этого Вы будете видеть «Запрос доступа»."
+        "en": "The sender approves each device that receives. You’ll see “Asking the sender” until they do.",
+        "fr": "L’expéditeur approuve chaque appareil destinataire. Vous verrez « Demande à l’expéditeur » jusqu’à son approbation.",
+        "es": "El remitente aprueba cada dispositivo receptor. Verás «Preguntando al remitente» hasta que lo haga.",
+        "it": "Il mittente approva ogni dispositivo ricevente. Vedrai «Richiesta al mittente» finché non lo farà.",
+        "de": "Der Absender bestätigt jedes empfangende Gerät. Bis dahin sehen Sie „Absender wird gefragt“.",
+        "pt": "O remetente aprova cada dispositivo recetor. Verá «A perguntar ao remetente» até que o faça.",
+        "pl": "Nadawca zatwierdza każde urządzenie odbierające. Do tego czasu zobaczysz „Pytanie nadawcy”.",
+        "nl": "De afzender keurt elk ontvangend apparaat goed. Tot die tijd zie je ‘Afzender vragen’.",
+        "ru": "Отправитель одобряет каждое получающее устройство. До этого Вы будете видеть «Запрос отправителю»."
       }
     },
     "receive_existing_files_label": {
@@ -15328,6 +15328,247 @@
         "pl": "Dzienniki pomagają znaleźć przyczynę. Szczegóły urządzenia są zawsze dołączane, a poufne informacje są wcześniej usuwane.",
         "nl": "Logboeken helpen de oorzaak te vinden. Apparaatgegevens worden altijd bijgevoegd en gevoelige informatie wordt eerst verwijderd.",
         "ru": "Журналы помогают найти причину. Сведения об устройстве прикладываются всегда, а конфиденциальные данные сначала удаляются."
+      }
+    },
+    "linux_device_name": {
+      "context": "Linux preferences, receive review and composer: label for the name other devices see.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Device Name",
+        "fr": "Nom de l’appareil",
+        "es": "Nombre del dispositivo",
+        "it": "Nome del dispositivo",
+        "de": "Gerätename",
+        "pt": "Nome do dispositivo",
+        "pl": "Nazwa urządzenia",
+        "nl": "Apparaatnaam",
+        "ru": "Имя устройства"
+      }
+    },
+    "linux_no_saved_devices": {
+      "context": "Linux Devices page empty state title.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "No Saved Devices",
+        "fr": "Aucun appareil enregistré",
+        "es": "No hay dispositivos guardados",
+        "it": "Nessun dispositivo salvato",
+        "de": "Keine gespeicherten Geräte",
+        "pt": "Nenhum dispositivo guardado",
+        "pl": "Brak zapisanych urządzeń",
+        "nl": "Geen opgeslagen apparaten",
+        "ru": "Нет сохранённых устройств"
+      }
+    },
+    "linux_not_now": {
+      "context": "Linux button declining to remember a device for now.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Not Now",
+        "fr": "Pas maintenant",
+        "es": "Ahora no",
+        "it": "Non ora",
+        "de": "Jetzt nicht",
+        "pt": "Agora não",
+        "pl": "Nie teraz",
+        "nl": "Niet nu",
+        "ru": "Не сейчас"
+      }
+    },
+    "linux_received_files": {
+      "context": "Linux preferences group heading for where received files are saved.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Received Files",
+        "fr": "Fichiers reçus",
+        "es": "Archivos recibidos",
+        "it": "File ricevuti",
+        "de": "Empfangene Dateien",
+        "pt": "Ficheiros recebidos",
+        "pl": "Odebrane pliki",
+        "nl": "Ontvangen bestanden",
+        "ru": "Полученные файлы"
+      }
+    },
+    "linux_choose_files_ellipsis": {
+      "context": "Linux composer button that opens the file picker.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Choose Files…",
+        "fr": "Choisir des fichiers…",
+        "es": "Elegir archivos…",
+        "it": "Scegli file…",
+        "de": "Dateien auswählen…",
+        "pt": "Escolher ficheiros…",
+        "pl": "Wybierz pliki…",
+        "nl": "Bestanden kiezen…",
+        "ru": "Выбрать файлы…"
+      }
+    },
+    "linux_choose_folder_ellipsis": {
+      "context": "Linux composer button that opens the folder picker.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Choose Folder…",
+        "fr": "Choisir un dossier…",
+        "es": "Elegir carpeta…",
+        "it": "Scegli cartella…",
+        "de": "Ordner auswählen…",
+        "pt": "Escolher pasta…",
+        "pl": "Wybierz folder…",
+        "nl": "Map kiezen…",
+        "ru": "Выбрать папку…"
+      }
+    },
+    "linux_invitation_saved": {
+      "context": "Linux toast after saving an invitation file.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Invitation saved",
+        "fr": "Invitation enregistrée",
+        "es": "Invitación guardada",
+        "it": "Invito salvato",
+        "de": "Einladung gesichert",
+        "pt": "Convite guardado",
+        "pl": "Zaproszenie zapisane",
+        "nl": "Uitnodiging bewaard",
+        "ru": "Приглашение сохранено"
+      }
+    },
+    "linux_sent_to_devices": {
+      "context": "Linux share page heading once {count} receivers have their files and none are still receiving.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "Sent to {count} Device",
+          "other": "Sent to {count} Devices"
+        },
+        "fr": {
+          "one": "Envoyé à {count} appareil",
+          "other": "Envoyé à {count} appareils"
+        },
+        "es": {
+          "one": "Enviado a {count} dispositivo",
+          "other": "Enviado a {count} dispositivos"
+        },
+        "it": {
+          "one": "Inviato a {count} dispositivo",
+          "other": "Inviato a {count} dispositivi"
+        },
+        "de": {
+          "one": "An {count} Gerät gesendet",
+          "other": "An {count} Geräte gesendet"
+        },
+        "pt": {
+          "one": "Enviado para {count} dispositivo",
+          "other": "Enviado para {count} dispositivos"
+        },
+        "pl": {
+          "one": "Wysłano do {count} urządzenia",
+          "few": "Wysłano do {count} urządzeń",
+          "many": "Wysłano do {count} urządzeń",
+          "other": "Wysłano do {count} urządzenia"
+        },
+        "nl": {
+          "one": "Verzonden naar {count} apparaat",
+          "other": "Verzonden naar {count} apparaten"
+        },
+        "ru": {
+          "one": "Отправлено на {count} устройство",
+          "few": "Отправлено на {count} устройства",
+          "many": "Отправлено на {count} устройств",
+          "other": "Отправлено на {count} устройства"
+        }
+      }
+    },
+    "linux_approval_needed": {
+      "context": "Linux share page heading while a receiver waits for the user to approve it.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Waiting for Your Approval",
+        "fr": "En attente de votre approbation",
+        "es": "Esperando su aprobación",
+        "it": "In attesa della sua approvazione",
+        "de": "Wartet auf Ihre Genehmigung",
+        "pt": "A aguardar a sua aprovação",
+        "pl": "Oczekiwanie na Twoje zatwierdzenie",
+        "nl": "Wachten op uw goedkeuring",
+        "ru": "Ожидание вашего одобрения"
+      }
+    },
+    "linux_recent_devices": {
+      "context": "Linux Devices page group of devices from recent transfers that can be remembered.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Recently Connected",
+        "fr": "Connectés récemment",
+        "es": "Conectados recientemente",
+        "it": "Connessi di recente",
+        "de": "Kürzlich verbunden",
+        "pt": "Ligados recentemente",
+        "pl": "Ostatnio połączone",
+        "nl": "Recent verbonden",
+        "ru": "Недавно подключённые"
+      }
+    },
+    "linux_original_name": {
+      "context": "Linux device page: row showing the name the other device chose, when the user renamed it locally.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Original Name",
+        "fr": "Nom d’origine",
+        "es": "Nombre original",
+        "it": "Nome originale",
+        "de": "Ursprünglicher Name",
+        "pt": "Nome original",
+        "pl": "Oryginalna nazwa",
+        "nl": "Oorspronkelijke naam",
+        "ru": "Исходное имя"
+      }
+    },
+    "linux_this_device": {
+      "context": "Linux preferences group heading for this computer’s own settings, such as its name.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "This Device",
+        "fr": "Cet appareil",
+        "es": "Este dispositivo",
+        "it": "Questo dispositivo",
+        "de": "Dieses Gerät",
+        "pt": "Este dispositivo",
+        "pl": "To urządzenie",
+        "nl": "Dit apparaat",
+        "ru": "Это устройство"
       }
     }
   }

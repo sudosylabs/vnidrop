@@ -29,6 +29,16 @@ enum PairingPrompt: Equatable, Identifiable {
 		case .incomingRequest(let id, _): return "incoming-\(id)"
 		}
 	}
+
+	/// The alert message. Both prompts name the device, as Android does; an
+	/// unsaved peer's name is an untrusted hint, so a missing one stays generic.
+	var message: String {
+		let device = remoteDisplayName ?? String(localized: L10n.Saved.devicesUnnamed)
+		switch self {
+		case .incomingRequest: return L10n.Pairing.requestBody(device: device)
+		case .eligibility: return [device, String(localized: L10n.Pairing.allowBody)].joined(separator: "\n")
+		}
+	}
 }
 
 struct PairingPromptState: Equatable {

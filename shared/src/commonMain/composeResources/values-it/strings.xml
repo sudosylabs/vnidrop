@@ -16,7 +16,7 @@
     <string name="about_is_open">Open source, rilasciato con licenza Apache 2.0.</string>
     <string name="about_is_title">Cos’è VniDrop</string>
     <string name="about_isnt_cloud">Non è un’archiviazione cloud: nessun server conserva i suoi file e nulla resta nel cloud dopo un trasferimento.</string>
-    <string name="about_isnt_public">Un invito funziona come un link privato. Non viene annunciato a tutti quelli nelle vicinanze.</string>
+    <string name="about_isnt_public">Non viene annunciato a tutti quelli nelle vicinanze.</string>
     <string name="about_isnt_sync">Non è un servizio di sincronizzazione o di backup.</string>
     <string name="about_isnt_title">Cosa non è VniDrop</string>
     <string name="about_license_label">Licenza</string>

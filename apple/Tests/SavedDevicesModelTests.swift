@@ -700,6 +700,15 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertEqual(fileSystem.targetedSends.first?.files.first?.isDirectory, true)
 	}
 
+	// MARK: - Prompts
+
+	func testRememberPromptNamesTheDeviceItWouldRemember() {
+		let named = PairingPrompt.eligibility(peerEndpointId: Self.peer, remoteDisplayName: "Site laptop")
+		XCTAssertEqual(named.message, "Site laptop\n" + String(localized: L10n.Pairing.allowBody))
+		let unnamed = PairingPrompt.eligibility(peerEndpointId: Self.peer, remoteDisplayName: nil)
+		XCTAssertTrue(unnamed.message.hasPrefix(String(localized: L10n.Saved.devicesUnnamed) + "\n"))
+	}
+
 	// MARK: - Signals
 
 	func testPairingSignalTriggersRefresh() async {

@@ -25,6 +25,16 @@ struct ReceiveSheet: View {
 
 	private var state: ReceiveState { model.state }
 	private var isReviewing: Bool { state.failure == nil && !state.ticket.isEmpty }
+	#if os(iOS)
+	/// The chooser's measured height, so the sheet ends under its two rows
+	/// instead of at half the screen; it follows Dynamic Type.
+	@State private var methodsHeight: CGFloat?
+
+	private var detents: Set<PresentationDetent> {
+		guard state.ticket.isEmpty && state.failure == nil else { return [.large] }
+		return [methodsHeight.map { .height($0) } ?? .medium]
+	}
+	#endif
 
 	var body: some View {
 		#if os(iOS)
@@ -53,7 +63,7 @@ struct ReceiveSheet: View {
 					}
 				}
 		}
-		.presentationDetents(state.ticket.isEmpty && state.failure == nil ? [.medium] : [.large])
+		.presentationDetents(detents)
 		#else
 		if let failure = state.failure {
 			failureView(failure)
@@ -173,6 +183,13 @@ struct ReceiveSheet: View {
 		#if os(macOS)
 		.scrollDisabled(true)
 		.fixedSize(horizontal: false, vertical: true)
+		#else
+		.onScrollGeometryChange(for: CGFloat.self) { geometry in
+			// The bottom inset is the home indicator's, which the detent height already includes.
+			geometry.contentSize.height + geometry.contentInsets.top
+		} action: { _, height in
+			methodsHeight = height.rounded(.up)
+		}
 		#endif
 	}
 }

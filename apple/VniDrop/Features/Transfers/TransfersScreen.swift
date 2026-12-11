@@ -230,6 +230,8 @@ struct TransfersScreen: View {
 			.glassProminentButtonStyle()
 			#endif
 		}
+		// The button brings its own glass; the bar's shared capsule would wrap it in a second one.
+		.sharedBackgroundVisibility(.hidden)
 	}
 
 	private var list: some View {

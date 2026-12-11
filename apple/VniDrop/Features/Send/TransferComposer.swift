@@ -26,14 +26,15 @@ struct TransferComposer: View {
 						.disabled(state.isSharing)
 					}
 					ToolbarItem(placement: .confirmationAction) {
-						Button(action: model.createShare) {
+						// The confirm role gets the system's prominent glass with a white glyph;
+						// a custom glass style in this slot draws the glyph lilac.
+						Button(role: .confirm, action: model.createShare) {
 							if state.isSharing {
 								ProgressView()
 							} else {
 								Label(String(localized: L10n.Button.create), systemSymbol: .checkmark)
 							}
 						}
-						.glassProminentButtonStyle()
 						.disabled(!canShare)
 					}
 				}
@@ -234,6 +235,7 @@ struct TransferComposer: View {
 	}
 }
 
+#if os(iOS)
 private struct SelectedFileRow: View {
 	let file: PickedShareFile
 	let canRemove: Bool
@@ -256,11 +258,17 @@ private struct SelectedFileRow: View {
 					.foregroundStyle(.secondary)
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
+			// The list starts the divider at a row's first text, which for a PDF
+			// tile is its badge; pin it to the file name instead.
+			.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
 			if canRemove {
-				Button(role: .destructive, action: onRemove) {
+				// Not destructive: it only drops the file from this draft, and the
+				// destructive role would tint the grey symbol red.
+				Button(action: onRemove) {
 					Image(systemSymbol: .xmarkCircleFill)
 						.font(.title3)
-						.foregroundStyle(.tertiary)
+						// A plain `.tertiary` would derive from the app tint and turn lilac.
+						.foregroundStyle(Color(.tertiaryLabel))
 				}
 				.buttonStyle(.borderless)
 				.accessibilityLabel(Text(String(localized: L10n.Button.removeFile)))
@@ -275,6 +283,7 @@ private struct SelectedFileRow: View {
 		return String(localized: L10n.Send.fileSizeUnknown)
 	}
 }
+#endif
 
 #if os(macOS)
 /// Every picked file, in a box that grows to about six rows and then scrolls,

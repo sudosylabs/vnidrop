@@ -5040,6 +5040,23 @@
         "ru": "Пока никто не запросил получение."
       }
     },
+    "transfer_no_receivers_ended": {
+      "context": "iOS transfer page: Receivers section of a transfer that has ended without anyone asking for it.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "No one received this transfer.",
+        "fr": "Personne n’a reçu ce transfert.",
+        "es": "Nadie recibió esta transferencia.",
+        "it": "Nessuno ha ricevuto questo trasferimento.",
+        "de": "Niemand hat diese Übertragung empfangen.",
+        "pt": "Ninguém recebeu esta transferência.",
+        "pl": "Nikt nie odebrał tego transferu.",
+        "nl": "Niemand heeft deze overdracht ontvangen.",
+        "ru": "Никто не получил эту передачу."
+      }
+    },
     "transfer_receiver_accepted": {
       "context": "Receiver status: approved, waiting for the download to complete.",
       "translations": {
@@ -13462,21 +13479,21 @@
         "ru": "Поделитесь приглашением. Вы одобрите каждое устройство перед получением."
       }
     },
-    "progress_waiting_receivers_anyone_hint": {
-      "context": "Transfer page: hint under the progress while a share open to anyone with the invitation waits for its first receiver.",
+    "progress_share_or_scan_hint": {
+      "context": "iOS transfer page: line under the size before anyone has asked, telling the sender how receivers get the invitation. The access mode is explained in its own section.",
       "targets": [
         "apple"
       ],
       "translations": {
-        "en": "Share the invitation. Anyone who has it can receive these files.",
-        "fr": "Partagez l’invitation. Toute personne qui la possède peut recevoir ces fichiers.",
-        "es": "Comparta la invitación. Cualquier persona que la tenga puede recibir estos archivos.",
-        "it": "Condivida l’invito. Chiunque lo abbia può ricevere questi file.",
-        "de": "Teilen Sie die Einladung. Jeder, der sie hat, kann diese Dateien empfangen.",
-        "pt": "Partilhe o convite. Qualquer pessoa que o tenha pode receber estes ficheiros.",
-        "pl": "Udostępnij zaproszenie. Każdy, kto je ma, może odebrać te pliki.",
-        "nl": "Deel de uitnodiging. Iedereen die hem heeft, kan deze bestanden ontvangen.",
-        "ru": "Поделитесь приглашением. Любой, у кого оно есть, может получить эти файлы."
+        "en": "Share the invitation, or have them scan the code above.",
+        "fr": "Partagez l’invitation, ou faites scanner le code ci-dessus.",
+        "es": "Comparta la invitación o pida que escaneen el código de arriba.",
+        "it": "Condivida l’invito o faccia scansionare il codice qui sopra.",
+        "de": "Teilen Sie die Einladung oder lassen Sie den Code oben scannen.",
+        "pt": "Partilhe o convite ou peça que leiam o código acima.",
+        "pl": "Udostępnij zaproszenie albo poproś o zeskanowanie kodu powyżej.",
+        "nl": "Deel de uitnodiging of laat de code hierboven scannen.",
+        "ru": "Поделитесь приглашением или попросите отсканировать код выше."
       }
     },
     "button_create": {

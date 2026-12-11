@@ -236,6 +236,10 @@ struct SavedDevicesScreen: View {
 			Text(String(localized: L10n.Saved.devicesEmpty))
 			Text(String(localized: L10n.Saved.devicesEmptyApprovalNote))
 		}
+		#if os(iOS)
+		// The other tabs are grouped lists; without this the page turns white on switching.
+		.background(Color(.systemGroupedBackground))
+		#endif
 	}
 }
 

@@ -69,8 +69,37 @@ struct TechnicalDetails: View {
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.foregroundStyle(.secondary)
 		}
+		#if os(iOS)
+		.disclosureGroupStyle(GreyChevronDisclosureStyle())
+		#endif
 	}
 }
+
+#if os(iOS)
+/// The system arrow ignores `.tint` and draws in the label colour; a grey one
+/// matches the navigation arrows in the rows around it.
+private struct GreyChevronDisclosureStyle: DisclosureGroupStyle {
+	func makeBody(configuration: Configuration) -> some View {
+		Button {
+			withAnimation { configuration.isExpanded.toggle() }
+		} label: {
+			HStack {
+				configuration.label
+				Spacer()
+				Image(systemSymbol: .chevronRight)
+					.font(.footnote.weight(.semibold))
+					.foregroundStyle(Color(.tertiaryLabel))
+					.rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+			}
+			.contentShape(.rect)
+		}
+		.buttonStyle(.plain)
+		if configuration.isExpanded {
+			configuration.content
+		}
+	}
+}
+#endif
 
 /// The SF Symbol for a device, from the platform its app reported. Phones and
 /// computers get their own shapes; a peer too old to say gets a generic one,

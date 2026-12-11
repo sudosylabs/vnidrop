@@ -165,11 +165,20 @@ struct TransferArtwork: View {
 				switch glyph {
 				case .image, .movie:
 					image.resizable().aspectRatio(contentMode: .fill)
-				case .folder, .pdf, .archive, .document:
+				case .folder:
+					// A group's cover may be a photo or a page; filling the tile keeps
+					// its corners, and the edge keeps a white page from vanishing.
+					image.resizable().aspectRatio(contentMode: .fill)
+						.overlay { shape.strokeBorder(.separator, lineWidth: 0.5) }
+				case .pdf, .archive, .document:
 					// A page preview is mostly white: cropped to the square it vanishes
-					// on a white row, so show the whole page with an edge.
-					image.resizable().scaledToFit()
-						.overlay { Rectangle().strokeBorder(.separator, lineWidth: 0.5) }
+					// on a white row, so the whole page sits on the same tile as a glyph.
+					ZStack {
+						tileBackground
+						image.resizable().scaledToFit()
+							.overlay { Rectangle().strokeBorder(.separator, lineWidth: 0.5) }
+							.padding(size * 0.12)
+					}
 				}
 			} else {
 				switch glyph {
@@ -196,14 +205,18 @@ struct TransferArtwork: View {
 		.accessibilityHidden(true)
 	}
 
+	private var tileBackground: some View {
+		RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+			.fill(.background.secondary)
+			.overlay {
+				RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+					.strokeBorder(.separator, lineWidth: 0.5)
+			}
+	}
+
 	private func documentTile(symbol: SFSymbol? = nil, badge: String? = nil, badgeColor: Color = .clear) -> some View {
 		ZStack {
-			RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-				.fill(.background.secondary)
-				.overlay {
-					RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-						.strokeBorder(.separator, lineWidth: 0.5)
-				}
+			tileBackground
 			if let symbol {
 				Image(systemSymbol: symbol)
 					.font(.system(size: size * 0.42, weight: .regular))

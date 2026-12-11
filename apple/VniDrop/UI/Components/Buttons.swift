@@ -22,11 +22,18 @@ struct ProminentButtonModifier: ViewModifier {
 }
 
 /// `.glassProminent` on the filled accent, for the one primary action of a bar or sheet.
+/// The glass style tints the label toward the fill, so it is forced white like
+/// `ProminentButtonModifier`, and likewise only while enabled.
 struct GlassProminentButtonModifier: ViewModifier {
 	@Environment(\.vniColors) private var colors
+	@Environment(\.isEnabled) private var isEnabled
 
 	func body(content: Content) -> some View {
-		content.buttonStyle(.glassProminent).tint(colors.accentFilled)
+		if isEnabled {
+			content.buttonStyle(.glassProminent).tint(colors.accentFilled).foregroundStyle(colors.onAccent)
+		} else {
+			content.buttonStyle(.glassProminent).tint(colors.accentFilled)
+		}
 	}
 }
 

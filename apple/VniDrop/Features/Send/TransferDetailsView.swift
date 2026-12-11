@@ -98,15 +98,11 @@ struct TransferDetailsView: View {
 			#if os(iOS)
 			// The Mac removes a transfer from the inspector's actions and the Transfer menu.
 			.toolbar {
+				// Delete is the only page action, so it is a button rather than a
+				// one-item menu; it asks for confirmation before removing anything.
 				ToolbarItem(placement: .primaryAction) {
-					Menu {
-						Button(role: .destructive, action: model.requestDeleteTransfer) {
-							Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
-						}
-						// The app's tint would otherwise colour the icon and leave only the words red.
-						.tint(.red)
-					} label: {
-						Label(String(localized: L10n.Button.moreActions), systemSymbol: .ellipsis)
+					Button(role: .destructive, action: model.requestDeleteTransfer) {
+						Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
 					}
 				}
 			}
@@ -130,9 +126,16 @@ struct TransferDetailsView: View {
 	private var page: some View {
 		List {
 			if case .ready(let ticket) = transfer.invitationPresentation {
-				Section { invitation(ticket: ticket) }
-					.listRowBackground(Color.clear)
-					.listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+				// A header, not a row: the list clips each row to its rounded card,
+				// which cut the buttons' glass shadow into a grey band.
+				Section {
+				} header: {
+					invitation(ticket: ticket)
+						.textCase(nil)
+						// Headers are inset to the text column; the buttons line up with the cards.
+						.padding(.horizontal, -16)
+						.padding(.bottom, 4)
+				}
 			}
 			Section {
 				progressCard
@@ -149,9 +152,15 @@ struct TransferDetailsView: View {
 			} header: {
 				Text(String(localized: L10n.Send.accessTitle))
 			} footer: {
-				Text(String(localized: transfer.accessPolicy == .requireApproval
-					? L10n.Send.accessApprovalDescription
-					: L10n.Send.accessAnyoneWarning))
+				// As in the composer: each row explains itself, and only open access
+				// gets the extra warning.
+				if transfer.accessPolicy == .anyoneWithTransfer && isActiveShare {
+					Label {
+						Text(String(localized: L10n.Send.accessAnyoneWarning)).foregroundStyle(.primary)
+					} icon: {
+						Image(systemSymbol: .exclamationmarkTriangleFill).foregroundStyle(.orange)
+					}
+				}
 			}
 			if isActiveShare {
 				Section {
@@ -176,28 +185,34 @@ struct TransferDetailsView: View {
 				.font(.subheadline)
 				.foregroundStyle(.secondary)
 				.multilineTextAlignment(.center)
-			HStack(spacing: 12) {
-				Button {
-					share(ticket: ticket)
-				} label: {
-					Label(String(localized: L10n.Button.nativeShare), systemSymbol: .squareAndArrowUp)
-						.font(.headline)
-						.frame(maxWidth: .infinity)
+			// One container so both buttons are drawn as the same glass and blend
+			// as a pair, instead of a solid fill beside a separate glass circle.
+			GlassEffectContainer(spacing: 12) {
+				HStack(spacing: 12) {
+					Button {
+						share(ticket: ticket)
+					} label: {
+						Label(String(localized: L10n.Button.nativeShare), systemSymbol: .squareAndArrowUp)
+							.font(.headline)
+							.frame(maxWidth: .infinity)
+					}
+					.glassProminentButtonStyle()
+					.disabled(!actions.canUseNativeShare)
+					Button {
+						save(ticket: ticket)
+					} label: {
+						Label(String(localized: L10n.Button.saveInvitationFile), systemSymbol: .arrowDownToLine)
+							.labelStyle(.iconOnly)
+							.font(.headline)
+							// The section header would otherwise grey it.
+							.foregroundStyle(.tint)
+					}
+					.buttonStyle(.glass)
+					.buttonBorderShape(.circle)
 				}
-				.prominentButtonStyle()
-				.disabled(!actions.canUseNativeShare)
-				Button {
-					save(ticket: ticket)
-				} label: {
-					Label(String(localized: L10n.Button.saveInvitationFile), systemSymbol: .arrowDownToLine)
-						.labelStyle(.iconOnly)
-						.font(.headline)
-				}
-				.buttonStyle(.glass)
-				.buttonBorderShape(.circle)
+				.buttonBorderShape(.capsule)
+				.controlSize(.extraLarge)
 			}
-			.buttonBorderShape(.capsule)
-			.controlSize(.extraLarge)
 		}
 		.frame(maxWidth: .infinity)
 	}
@@ -232,13 +247,11 @@ struct TransferDetailsView: View {
 		.padding(.vertical, 6)
 	}
 
-	/// What to do next while nobody has started, for either access mode, so
-	/// the card never holds only the file count.
+	/// What to do next while nobody has started, so the card never holds only
+	/// the file count. The access rows below already say who may receive.
 	private var waitingHint: String.LocalizationValue? {
 		guard transfer.status == .sharing, downloading.isEmpty, completed.isEmpty else { return nil }
-		return transfer.accessPolicy == .requireApproval
-			? L10n.Progress.waitingReceiversHint
-			: L10n.Progress.waitingReceiversAnyoneHint
+		return L10n.Progress.shareOrScanHint
 	}
 
 	@ViewBuilder
@@ -248,18 +261,27 @@ struct TransferDetailsView: View {
 				guard transfer.accessPolicy != policy else { return }
 				model.changeAccessPolicy(transferId: transfer.transferId, to: policy)
 			} label: {
-				HStack {
-					Text(accessPolicyLabel(policy))
-						.foregroundStyle(isActiveShare ? Color.primary : Color.secondary)
-					Spacer()
+				HStack(spacing: 12) {
+					VStack(alignment: .leading, spacing: 2) {
+						Text(accessPolicyLabel(policy))
+							.foregroundStyle(isActiveShare ? Color.primary : Color.secondary)
+						Text(String(localized: policy == .requireApproval
+							? L10n.Send.accessApprovalDescription
+							: L10n.Send.accessAnyoneDescription))
+							.font(.subheadline)
+							.foregroundStyle(.secondary)
+					}
+					Spacer(minLength: 8)
 					if transfer.accessPolicy == policy {
+						// Dimmed with the row once the share has ended.
 						Image(systemSymbol: .checkmark)
 							.font(.body.weight(.semibold))
-							.foregroundStyle(.tint)
+							.foregroundStyle(isActiveShare ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
 					}
 				}
 				.contentShape(Rectangle())
 			}
+			.buttonStyle(.plain)
 			.disabled(!isActiveShare)
 			.accessibilityAddTraits(transfer.accessPolicy == policy ? .isSelected : [])
 		}
@@ -384,7 +406,7 @@ struct TransferDetailsView: View {
 		if model.state.isLoadingReceivers && receivers.isEmpty {
 			ProgressView().frame(maxWidth: .infinity)
 		} else if receivers.isEmpty {
-			Text(String(localized: L10n.Transfer.noRequestsYet))
+			Text(String(localized: isActiveShare ? L10n.Transfer.noRequestsYet : L10n.Transfer.noReceiversEnded))
 				.foregroundStyle(.secondary)
 				#if os(macOS)
 				.frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)

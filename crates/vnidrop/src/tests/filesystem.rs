@@ -159,23 +159,66 @@ fn directory_sources_preserve_safe_relative_names() {
 }
 
 #[test]
-fn atomic_output_commits_without_overwriting() {
+fn atomic_output_takes_a_numbered_name_instead_of_overwriting() {
     let output = tempfile::tempdir().unwrap();
-    let (pending, mut file) = AtomicOutputFile::create(output.path(), "nested/file.txt").unwrap();
-    std::io::Write::write_all(&mut file, b"complete").unwrap();
-    file.sync_all().unwrap();
-    drop(file);
-    pending.commit().unwrap();
+    for (content, expected) in [
+        (&b"first"[..], "nested/file.txt"),
+        (&b"second"[..], "nested/file 2.txt"),
+        (&b"third"[..], "nested/file 3.txt"),
+    ] {
+        let (pending, mut file) =
+            AtomicOutputFile::create(output.path(), "nested/file.txt").unwrap();
+        std::io::Write::write_all(&mut file, content).unwrap();
+        drop(file);
+        assert_eq!(pending.commit().unwrap(), output.path().join(expected));
+    }
 
     assert_eq!(
         std::fs::read(output.path().join("nested/file.txt")).unwrap(),
-        b"complete"
+        b"first"
     );
-    assert!(AtomicOutputFile::create(output.path(), "nested/file.txt").is_err());
     assert_eq!(
-        std::fs::read(output.path().join("nested/file.txt")).unwrap(),
-        b"complete"
+        std::fs::read(output.path().join("nested/file 2.txt")).unwrap(),
+        b"second"
     );
+}
+
+#[test]
+fn atomic_output_fails_once_every_numbered_name_is_taken() {
+    let output = tempfile::tempdir().unwrap();
+    std::fs::write(output.path().join("full.txt"), b"held").unwrap();
+    for attempt in 2..=1000 {
+        std::fs::write(output.path().join(format!("full {attempt}.txt")), b"held").unwrap();
+    }
+
+    let (pending, file) = AtomicOutputFile::create(output.path(), "full.txt").unwrap();
+    drop(file);
+    let error = pending.commit().unwrap_err();
+
+    assert!(error
+        .downcast_ref::<std::io::Error>()
+        .is_some_and(|error| error.kind() == std::io::ErrorKind::AlreadyExists));
+    assert!(!output.path().join("full 1001.txt").exists());
+}
+
+#[test]
+fn numbered_output_names_keep_the_extension() {
+    use crate::filesystem::numbered_output_path;
+    use std::path::Path;
+
+    let cases = [
+        ("dir/photo.jpg", 1, "dir/photo.jpg"),
+        ("dir/photo.jpg", 2, "dir/photo 2.jpg"),
+        ("README", 3, "README 3"),
+        ("archive.tar.gz", 2, "archive.tar 2.gz"),
+        (".env", 2, ".env 2"),
+    ];
+    for (path, attempt, expected) in cases {
+        assert_eq!(
+            numbered_output_path(Path::new(path), attempt),
+            Path::new(expected)
+        );
+    }
 }
 
 #[test]
@@ -236,8 +279,19 @@ fn atomic_output_never_replaces_symlink_destination() {
     std::fs::write(outside.path(), b"outside").unwrap();
     symlink(outside.path(), output.path().join("target.txt")).unwrap();
 
-    assert!(AtomicOutputFile::create(output.path(), "target.txt").is_err());
+    let (pending, mut file) = AtomicOutputFile::create(output.path(), "target.txt").unwrap();
+    std::io::Write::write_all(&mut file, b"received").unwrap();
+    drop(file);
+
+    assert_eq!(
+        pending.commit().unwrap(),
+        output.path().join("target 2.txt")
+    );
     assert_eq!(std::fs::read(outside.path()).unwrap(), b"outside");
+    assert!(std::fs::symlink_metadata(output.path().join("target.txt"))
+        .unwrap()
+        .file_type()
+        .is_symlink());
 }
 
 #[test]

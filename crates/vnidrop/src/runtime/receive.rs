@@ -29,7 +29,7 @@ use crate::{
     },
     error::VnidropError,
     filesystem::{
-        output_file_identity, safe_output_path, validated_relative_string, verify_published_output,
+        find_published_output, output_file_identity, safe_output_path, validated_relative_string,
         wait_for_writer, write_stream_to_blocking_writer, AtomicOutputFile,
     },
     handshake::{DeliveryReceipt, HandshakeResponse, HandshakeService},

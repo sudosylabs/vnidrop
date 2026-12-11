@@ -6,7 +6,7 @@ use std::{
 };
 
 use support::{receive_with_response, share_path, CoreGuard, RecordingSink, TestNode};
-use vnidrop::{CoreEvent, CoreLimits, TransferFile, VnidropError};
+use vnidrop::{CoreEvent, CoreLimits, TransferFile};
 
 fn wait_for_sender_transfer_event(sender: &TestNode, transfer_id: u64, kind: &str) -> CoreEvent {
     let started = Instant::now();
@@ -22,30 +22,6 @@ fn wait_for_sender_transfer_event(sender: &TestNode, transfer_id: u64, kind: &st
         assert!(
             started.elapsed() < Duration::from_secs(5),
             "timed out waiting for sender transfer event {kind}"
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
-}
-
-fn wait_for_receiver_status(
-    sender: &TestNode,
-    transfer_id: u64,
-    status: &str,
-) -> vnidrop::ReceiverRequest {
-    let started = Instant::now();
-    loop {
-        if let Some(request) = sender
-            .core
-            .list_receiver_requests(transfer_id)
-            .unwrap()
-            .into_iter()
-            .find(|request| request.status == status)
-        {
-            return request;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(5),
-            "timed out waiting for receiver status {status}"
         );
         std::thread::sleep(Duration::from_millis(10));
     }
@@ -259,7 +235,7 @@ fn both_sides_list_the_files_of_a_transfer() {
 }
 
 #[test]
-fn receive_refuses_to_overwrite_existing_destination() {
+fn receive_keeps_an_existing_file_and_saves_under_a_numbered_name() {
     let source_dir = tempfile::tempdir().unwrap();
     let output_dir = tempfile::tempdir().unwrap();
     let source_path = source_dir.path().join("existing.txt");
@@ -270,7 +246,7 @@ fn receive_refuses_to_overwrite_existing_destination() {
     let receiver = TestNode::new();
     let share = share_path(&sender.core, &source_path, 27, "existing.txt", false);
 
-    let error = receive_with_response(
+    receive_with_response(
         &sender.core,
         share.transfer_id,
         receiver.core.arc(),
@@ -278,9 +254,11 @@ fn receive_refuses_to_overwrite_existing_destination() {
         output_dir.path(),
         true,
     )
-    .unwrap_err();
-    assert!(matches!(error, VnidropError::DestinationExists { .. }));
+    .unwrap();
+
+    let renamed = output_dir.path().join("existing 2.txt");
     assert_eq!(std::fs::read(&output_path).unwrap(), b"keep content");
+    assert_eq!(std::fs::read(&renamed).unwrap(), b"new content");
     assert!(std::fs::read_dir(output_dir.path())
         .unwrap()
         .all(|entry| !entry
@@ -288,6 +266,10 @@ fn receive_refuses_to_overwrite_existing_destination() {
             .file_name()
             .to_string_lossy()
             .contains(".part")));
+    let artifacts = receiver.core.list_received_artifacts().unwrap();
+    assert_eq!(artifacts.len(), 1);
+    assert_eq!(artifacts[0].relative_path, "existing.txt");
+    assert_eq!(artifacts[0].locator, renamed.to_string_lossy());
     let transfer = receiver
         .core
         .list_transfers()
@@ -295,24 +277,7 @@ fn receive_refuses_to_overwrite_existing_destination() {
         .into_iter()
         .find(|transfer| transfer.transfer_id == 27)
         .unwrap();
-    assert_eq!(transfer.status, "failed");
-    assert!(receiver
-        .core
-        .list_events(Some(27))
-        .unwrap()
-        .iter()
-        .any(|event| {
-            event.phase == "error"
-                && event.kind == "failed"
-                && event.data_json.contains("\"code\":\"destination_exists\"")
-        }));
-    let failed = wait_for_receiver_status(&sender, share.transfer_id, "failed");
-    assert_eq!(failed.reason.as_deref(), Some("destination_exists"));
-    assert!(sender.sink.events().iter().any(|event| {
-        event.transfer_id == Some(share.transfer_id)
-            && event.phase == "delivery"
-            && event.kind == "receiver-failed"
-    }));
+    assert_eq!(transfer.status, "done");
 }
 
 #[test]

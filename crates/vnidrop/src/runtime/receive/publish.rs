@@ -335,15 +335,15 @@ impl CoreInner {
             None
         };
         if let Some(identity) = previous {
-            let verified = tokio::task::spawn_blocking(move || {
-                verify_published_output(&path, &identity, hash)
-            })
-            .await
-            .map_err(VnidropError::internal)?
-            .map_err(VnidropError::filesystem)?;
-            if verified {
+            let published =
+                tokio::task::spawn_blocking(move || find_published_output(&path, &identity, hash))
+                    .await
+                    .map_err(VnidropError::internal)?
+                    .map_err(VnidropError::filesystem)?;
+            if let Some(published) = published {
+                let published = published.to_string_lossy().into_owned();
                 return self
-                    .record_path_artifact(transfer, relative_path, &locator, expected_size)
+                    .record_path_artifact(transfer, relative_path, &published, expected_size)
                     .await;
             }
         }
@@ -386,19 +386,21 @@ impl CoreInner {
                 .checkpoint_output(id, &locator, &identity)
                 .await?;
         }
-        let published_locator = pending_file.target().to_string_lossy().to_string();
-        if let Err(error) = pending_file.commit().map_err(VnidropError::filesystem) {
-            if matches!(error, VnidropError::DestinationExists { .. }) {
-                if let Some(id) = transfer.targeted_id {
-                    self.targeted_transfers
-                        .forget_receive_output(id, &locator)
-                        .await?;
-                } else if let Some(id) = transfer.local_id {
-                    self.repository.forget_output(id, &locator).await?;
+        let published_locator = match pending_file.commit().map_err(VnidropError::filesystem) {
+            Ok(published) => published.to_string_lossy().into_owned(),
+            Err(error) => {
+                if matches!(error, VnidropError::DestinationExists { .. }) {
+                    if let Some(id) = transfer.targeted_id {
+                        self.targeted_transfers
+                            .forget_receive_output(id, &locator)
+                            .await?;
+                    } else if let Some(id) = transfer.local_id {
+                        self.repository.forget_output(id, &locator).await?;
+                    }
                 }
+                return Err(error.into());
             }
-            return Err(error.into());
-        }
+        };
         self.record_path_artifact(transfer, relative_path, &published_locator, exported_size)
             .await
     }

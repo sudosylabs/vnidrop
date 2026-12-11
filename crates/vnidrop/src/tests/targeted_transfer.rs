@@ -1952,6 +1952,49 @@ fn targeted_completion_waits_for_the_senders_protected_authorization() {
     }
 }
 
+/// Holds every numbered name a clash on `name` could move to, so publication
+/// has nowhere left and fails. The caller writes `name` itself.
+fn occupy_every_numbered_name(dir: &Path, name: &str) {
+    for attempt in 2..=1000 {
+        let path = crate::filesystem::numbered_output_path(&dir.join(name), attempt);
+        std::fs::write(path, b"held").unwrap();
+    }
+}
+
+#[test]
+fn targeted_path_receive_saves_beside_an_existing_file() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    establish_saved(&alice, &bob, 11_029);
+    let transfer = approve_one(&alice, &bob, b"new payload", "payload.txt");
+    let output = tempfile::tempdir().unwrap();
+    std::fs::write(output.path().join("payload.txt"), b"keep me").unwrap();
+
+    bob.core()
+        .receive_targeted_transfer(
+            transfer.id.clone(),
+            output.path().to_string_lossy().into_owned(),
+        )
+        .unwrap();
+
+    assert_eq!(
+        std::fs::read(output.path().join("payload.txt")).unwrap(),
+        b"keep me"
+    );
+    assert_eq!(
+        std::fs::read(output.path().join("payload 2.txt")).unwrap(),
+        b"new payload"
+    );
+    assert_eq!(
+        bob.core()
+            .get_targeted_transfer(transfer.id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TargetedTransferState::Completed
+    );
+}
+
 #[test]
 fn targeted_path_receive_preserves_no_overwrite_and_resumes_elsewhere() {
     let alice = ProtectedNode::new();
@@ -1960,6 +2003,7 @@ fn targeted_path_receive_preserves_no_overwrite_and_resumes_elsewhere() {
     let transfer = approve_one(&alice, &bob, b"new payload", "payload.txt");
     let occupied = tempfile::tempdir().unwrap();
     std::fs::write(occupied.path().join("payload.txt"), b"keep me").unwrap();
+    occupy_every_numbered_name(occupied.path(), "payload.txt");
 
     assert!(bob
         .core()
@@ -2046,6 +2090,7 @@ fn targeted_path_receive_recovers_after_partial_publication_and_restart() {
     let output = tempfile::tempdir().unwrap();
     let destination = output.path().to_string_lossy().into_owned();
     std::fs::write(output.path().join("b.txt"), b"existing").unwrap();
+    occupy_every_numbered_name(output.path(), "b.txt");
     assert!(bob
         .core()
         .receive_targeted_transfer(transfer.id.clone(), destination.clone())
@@ -3471,18 +3516,28 @@ fn invitation_retry_after_restart_reuses_its_verified_output() {
         )
         .unwrap();
     let destination = output.path().to_string_lossy().into_owned();
+    // "a" clashes once and is published as "a 2"; every name "b" could take is
+    // held, so the first attempt fails after "a" is out.
+    std::fs::write(output.path().join("a"), b"previous a").unwrap();
     std::fs::write(output.path().join("b"), b"previous").unwrap();
+    occupy_every_numbered_name(output.path(), "b");
     let first = receiver
         .core()
         .receive(shared.ticket.clone(), destination.clone(), None);
     assert!(matches!(first, Err(VnidropError::DestinationExists { .. })));
-    assert_eq!(std::fs::read(output.path().join("a")).unwrap(), b"a");
+    assert_eq!(
+        std::fs::read(output.path().join("a")).unwrap(),
+        b"previous a"
+    );
+    assert_eq!(std::fs::read(output.path().join("a 2")).unwrap(), b"a");
     assert_eq!(std::fs::read(output.path().join("b")).unwrap(), b"previous");
     std::fs::remove_file(output.path().join("b")).unwrap();
     let receiver = receiver.restart();
     let retry = receiver.core().receive(shared.ticket, destination, None);
     retry.unwrap();
-    assert_eq!(std::fs::read(output.path().join("a")).unwrap(), b"a");
+    // The retry finds "a" where the clash put it instead of saving it again.
+    assert_eq!(std::fs::read(output.path().join("a 2")).unwrap(), b"a");
+    assert!(!output.path().join("a 3").exists());
     assert_eq!(std::fs::read(output.path().join("b")).unwrap(), b"b");
     let receiver = receiver.restart();
     assert_eq!(receiver.core().list_transfers().unwrap()[0].status, "done");

@@ -90,14 +90,6 @@ impl AtomicOutputFile {
                 }
             }
         }
-        if std::fs::symlink_metadata(&target).is_ok() {
-            return Err(io::Error::new(
-                io::ErrorKind::AlreadyExists,
-                format!("destination already exists: {}", target.display()),
-            )
-            .into());
-        }
-
         let canonical_target =
             canonical_parent.join(target.file_name().context("missing output filename")?);
         let (staging, file) = OutputStaging::create(&canonical_parent, profile)?;
@@ -115,7 +107,12 @@ impl AtomicOutputFile {
         ))
     }
 
-    pub(crate) fn commit(self) -> Result<()> {
+    /// Publishes under the requested name, or the first free numbered name
+    /// ("name 2.ext", "name 3.ext", ...) when something already holds it, and
+    /// returns where the file landed. The no-clobber link or rename decides
+    /// which name is free, so an existing file is never replaced and a file
+    /// appearing meanwhile only moves us on to the next name.
+    pub(crate) fn commit(self) -> Result<PathBuf> {
         let parent = self
             .canonical_target
             .parent()
@@ -123,13 +120,64 @@ impl AtomicOutputFile {
         if std::fs::canonicalize(parent)? != parent {
             anyhow::bail!("output directory changed before publication");
         }
-        publish_temp_as_final(&self.staging.path, &self.canonical_target)
-            .with_context(|| format!("failed to commit {}", self.target.display()))
+        for attempt in 1..=MAX_OUTPUT_NAME_ATTEMPTS {
+            let candidate = numbered_output_path(&self.canonical_target, attempt);
+            match publish_temp_as_final(&self.staging.path, &candidate) {
+                Ok(()) => return Ok(numbered_output_path(&self.target, attempt)),
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+                Err(error) => {
+                    return Err(anyhow::Error::new(error)
+                        .context(format!("failed to commit {}", self.target.display())))
+                }
+            }
+        }
+        Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            format!("destination already exists: {}", self.target.display()),
+        )
+        .into())
     }
+}
 
-    pub(crate) fn target(&self) -> &Path {
-        &self.target
+/// How many names a received file may try before publication gives up.
+const MAX_OUTPUT_NAME_ATTEMPTS: u32 = 1000;
+
+/// The requested path for attempt 1, then "stem N.ext" beside it.
+pub(crate) fn numbered_output_path(path: &Path, attempt: u32) -> PathBuf {
+    if attempt <= 1 {
+        return path.to_path_buf();
     }
+    let stem = path
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let name = match path.extension() {
+        Some(extension) => format!("{stem} {attempt}.{}", extension.to_string_lossy()),
+        None => format!("{stem} {attempt}"),
+    };
+    path.with_file_name(name)
+}
+
+/// Finds a file an earlier attempt published for this checkpoint, under its
+/// requested name or the numbered name a clash moved it to. The search stops
+/// at the first free name, because publication never skips one.
+pub(crate) fn find_published_output(
+    path: &Path,
+    identity: &str,
+    hash: Hash,
+) -> io::Result<Option<PathBuf>> {
+    for attempt in 1..=MAX_OUTPUT_NAME_ATTEMPTS {
+        let candidate = numbered_output_path(path, attempt);
+        match std::fs::symlink_metadata(&candidate) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error),
+            Ok(_) => {}
+        }
+        if verify_published_output(&candidate, identity, hash)? {
+            return Ok(Some(candidate));
+        }
+    }
+    Ok(None)
 }
 
 #[cfg(windows)]

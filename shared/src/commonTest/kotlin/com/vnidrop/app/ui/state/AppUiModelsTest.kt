@@ -49,8 +49,13 @@ class AppUiModelsTest {
 
 	@Test
 	fun byteFormattingKeepsTransferCardsReadable() {
-		assertEquals("58 B", formatBytes(58UL))
-		assertEquals("1.5 KB", formatBytes(1536UL))
+		assertEquals("58 B", formatBytes(58UL, '.'))
+		assertEquals("0 B", formatBytes(0UL, '.'))
+		assertEquals("8 kB", formatBytes(8_000UL, '.'))
+		assertEquals("990 kB", formatBytes(990_000UL, '.'))
+		assertEquals("1.5 MB", formatBytes(1_536_000UL, '.'))
+		assertEquals("1,5 MB", formatBytes(1_536_000UL, ','))
+		assertEquals("1 MB", formatBytes(999_960UL, '.'))
 	}
 
 	@Test

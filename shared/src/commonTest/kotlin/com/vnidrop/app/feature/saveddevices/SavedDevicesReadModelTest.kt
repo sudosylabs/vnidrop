@@ -199,6 +199,13 @@ class SavedDevicesReadModelTest {
 		assertEquals(readModel.derive(inputs), SavedDevicesReadModel().derive(inputs))
 	}
 
+	@Test
+	fun incomingPromptNamesThePeerFromItsRequestWhenNoEligibilityRemains() {
+		val incoming = relationship("phone", DeviceRelationshipStateModel.PendingIncoming, 1).copy(remoteDisplayName = "Ana’s phone")
+		val snapshot = readModel.derive(SavedDevicesReadInputs(relationships = listOf(incoming)))
+		assertEquals(PairingPrompt.IncomingRequest("phone", "Ana’s phone"), snapshot.nextPairingPrompt)
+	}
+
 	private fun item(state: TargetedTransferStateModel, role: TargetedTransferRoleModel) = readModel.derive(
 		SavedDevicesReadInputs(targetedTransfers = listOf(transfer("id", role, state, updatedAt = 1))),
 	).targetedTransfers.single()

@@ -797,7 +797,7 @@ class FoundationComposeTest {
 			}
 		}
 
-		onNodeWithText("1.5 KB").assertIsDisplayed()
+		onNodeWithText("1.5 kB").assertIsDisplayed()
 		onNodeWithText(Res.string.send_access_anyone.value).performClick()
 		runOnIdle { assertEquals(ShareAccessPolicy.AnyoneWithTransfer, selectedPolicy) }
 	}
@@ -815,7 +815,7 @@ class FoundationComposeTest {
 
 		// A shared transfer nobody is downloading yet reads as ready, with no progress bar.
 		val titleBounds = onNodeWithText("Photos", useUnmergedTree = true).getUnclippedBoundsInRoot()
-		val statusBounds = onNodeWithText(Res.string.progress_share_ready.value, useUnmergedTree = true).getUnclippedBoundsInRoot()
+		val statusBounds = onNodeWithText(Res.string.progress_share_ready.value, substring = true, useUnmergedTree = true).getUnclippedBoundsInRoot()
 		assertTrue(statusBounds.top >= titleBounds.bottom && statusBounds.left == titleBounds.left)
 		onAllNodesWithTag("transfer-row-progress").assertCountEquals(0)
 		onNodeWithText("Photos").performClick()

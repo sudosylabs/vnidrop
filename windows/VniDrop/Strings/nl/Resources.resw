@@ -60,7 +60,7 @@
   <data name="blocked_devices_count_other" xml:space="preserve"><value>{count} apparaten</value></data>
   <data name="bug_report_contact_hint" xml:space="preserve"><value>naam@voorbeeld.com</value></data>
   <data name="bug_report_contact_label" xml:space="preserve"><value>E-mail (optioneel)</value></data>
-  <data name="bug_report_description" xml:space="preserve"><value>Vertel ons wat er misging. Apparaatgegevens worden bijgevoegd, en desgewenst recente logboeken. Gevoelige informatie wordt eerst verwijderd.</value></data>
+  <data name="bug_report_description" xml:space="preserve"><value>Vertel ons wat er misging. Apparaatgegevens worden bijgevoegd, en desgewenst recente logboeken.</value></data>
   <data name="bug_report_device_section" xml:space="preserve"><value>Apparaatgegevens</value></data>
   <data name="bug_report_expected_hint" xml:space="preserve"><value>Beschrijf wat u verwachtte</value></data>
   <data name="bug_report_expected_label" xml:space="preserve"><value>Wat verwachtte u?</value></data>
@@ -229,7 +229,7 @@
   <data name="receive_clear_history" xml:space="preserve"><value>Geschiedenis wissen</value></data>
   <data name="receive_clear_history_description" xml:space="preserve"><value>Voltooide, mislukte en geannuleerde ontvangsten worden uit de lijst verwijderd. Ontvangen bestanden blijven op dit apparaat.</value></data>
   <data name="receive_clear_history_title" xml:space="preserve"><value>Ontvangstgeschiedenis wissen?</value></data>
-  <data name="receive_completed" xml:space="preserve"><value>Ontvangen.</value></data>
+  <data name="receive_completed" xml:space="preserve"><value>Ontvangen</value></data>
   <data name="receive_delete_history_description" xml:space="preserve"><value>‘{transferName}’ wordt uit de lijst verwijderd. Het ontvangen bestand blijft op dit apparaat.</value></data>
   <data name="receive_delete_history_item" xml:space="preserve"><value>Uit lijst verwijderen</value></data>
   <data name="receive_delete_history_title" xml:space="preserve"><value>Uit lijst verwijderen?</value></data>

@@ -77,6 +77,7 @@ internal class SavedDevicesReadModel {
 		val incoming = relationships.firstOrNull { it.state == DeviceRelationshipStateModel.PendingIncoming }
 		if (incoming != null) {
 			val name = eligibilities.firstOrNull { it.peerEndpointId == incoming.remoteEndpointId }?.remoteDisplayName
+				?: incoming.remoteDisplayName
 				?: savedNames[incoming.remoteEndpointId]
 			return PairingPrompt.IncomingRequest(incoming.remoteEndpointId, name)
 		}

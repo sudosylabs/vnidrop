@@ -43,7 +43,7 @@
     <string name="battery_level_title">Nivel de batería</string>
     <string name="bug_report_contact_hint">nombre@ejemplo.com</string>
     <string name="bug_report_contact_label">Correo electrónico (opcional)</string>
-    <string name="bug_report_description">Cuéntenos qué ha fallado. Se adjuntan los detalles del dispositivo y, si lo desea, los registros recientes. Antes se eliminan los datos sensibles.</string>
+    <string name="bug_report_description">Cuéntenos qué ha fallado. Se adjuntan los detalles del dispositivo y, si lo desea, los registros recientes.</string>
     <string name="bug_report_device_section">Información del dispositivo</string>
     <string name="bug_report_expected_hint">Describa lo que esperaba que ocurriera</string>
     <string name="bug_report_expected_label">¿Qué esperaba?</string>
@@ -167,7 +167,7 @@
     <string name="receive_clear_history">Borrar historial</string>
     <string name="receive_clear_history_description">Las recepciones terminadas, fallidas y canceladas se quitan de la lista. Los archivos recibidos permanecen en este dispositivo.</string>
     <string name="receive_clear_history_title">¿Borrar el historial de recepción?</string>
-    <string name="receive_completed">Recibido.</string>
+    <string name="receive_completed">Recibido</string>
     <string name="receive_delete_history_description">«%1$s» se quita de la lista. El archivo recibido permanece en este dispositivo.</string>
     <string name="receive_delete_history_item">Quitar de la lista</string>
     <string name="receive_delete_history_title">¿Quitar de la lista?</string>

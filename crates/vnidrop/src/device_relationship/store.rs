@@ -199,7 +199,8 @@ impl DeviceRelationshipStore {
     pub(super) async fn list(&self) -> Result<Vec<DeviceRelationship>, VnidropError> {
         let rows = sqlx::query(
             r#"
-            SELECT remote_endpoint_id, state, generation, minimum_protocol_version, created_at, updated_at
+            SELECT remote_endpoint_id, state, generation, minimum_protocol_version, created_at, updated_at,
+                remote_display_name, remote_platform
             FROM device_relationships
             ORDER BY updated_at DESC
             "#,
@@ -744,6 +745,8 @@ fn row_to_relationship(row: sqlx::sqlite::SqliteRow) -> Result<DeviceRelationshi
         minimum_protocol_version: row.get::<i64, _>("minimum_protocol_version") as u16,
         created_at: row.get("created_at"),
         updated_at: row.get("updated_at"),
+        remote_display_name: row.get("remote_display_name"),
+        remote_platform: DevicePlatform::from_stored(row.get("remote_platform")),
     })
 }
 

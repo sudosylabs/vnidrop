@@ -159,6 +159,7 @@ internal fun AndroidSavedDevicesList(
 
 private fun SavedDevicesState.remoteNameOf(relationship: DeviceRelationshipModel): String? =
 	eligibilities.firstOrNull { it.peerEndpointId == relationship.remoteEndpointId }?.remoteDisplayName
+		?: relationship.remoteDisplayName
 
 @Composable
 private fun deviceName(name: String?): String = name?.takeIf(String::isNotBlank) ?: stringResource(Res.string.saved_devices_unnamed)

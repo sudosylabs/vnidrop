@@ -60,7 +60,7 @@
   <data name="blocked_devices_count_other" xml:space="preserve"><value>{count} dispositivi</value></data>
   <data name="bug_report_contact_hint" xml:space="preserve"><value>nome@esempio.com</value></data>
   <data name="bug_report_contact_label" xml:space="preserve"><value>E-mail (facoltativa)</value></data>
-  <data name="bug_report_description" xml:space="preserve"><value>Ci dica cosa non ha funzionato. Vengono allegati i dettagli del dispositivo e, se lo desidera, i log recenti. Le informazioni sensibili vengono rimosse prima.</value></data>
+  <data name="bug_report_description" xml:space="preserve"><value>Ci dica cosa non ha funzionato. Vengono allegati i dettagli del dispositivo e, se lo desidera, i log recenti.</value></data>
   <data name="bug_report_device_section" xml:space="preserve"><value>Informazioni sul dispositivo</value></data>
   <data name="bug_report_expected_hint" xml:space="preserve"><value>Descriva cosa si aspettava che accadesse</value></data>
   <data name="bug_report_expected_label" xml:space="preserve"><value>Cosa si aspettava?</value></data>
@@ -229,7 +229,7 @@
   <data name="receive_clear_history" xml:space="preserve"><value>Cancella cronologia</value></data>
   <data name="receive_clear_history_description" xml:space="preserve"><value>Le ricezioni completate, non riuscite e annullate vengono rimosse dall’elenco. I file ricevuti restano su questo dispositivo.</value></data>
   <data name="receive_clear_history_title" xml:space="preserve"><value>Cancellare la cronologia di ricezione?</value></data>
-  <data name="receive_completed" xml:space="preserve"><value>Ricevuto.</value></data>
+  <data name="receive_completed" xml:space="preserve"><value>Ricevuto</value></data>
   <data name="receive_delete_history_description" xml:space="preserve"><value>«{transferName}» viene rimosso dall’elenco. Il file ricevuto resta su questo dispositivo.</value></data>
   <data name="receive_delete_history_item" xml:space="preserve"><value>Rimuovi dall’elenco</value></data>
   <data name="receive_delete_history_title" xml:space="preserve"><value>Rimuovere dall’elenco?</value></data>

@@ -96,6 +96,7 @@ internal fun TransfersRoute(
 				onStopSharing = sendViewModel::requestStopSharing,
 				onDeleteSentTransfer = { sendViewModel.requestDeleteTransfer(it) },
 				onDeleteReceivedTransfer = receiveViewModel::requestDeleteHistoryItem,
+				onOpenReceivedTransfer = receiveViewModel::openReceivedTransfer.takeIf { receiveViewModel.canOpenReceivedFiles },
 				activeReceiveTransferId = receiveState.activeReceiveTransferId,
 				onOpenReceive = receiveViewModel::openAcquisition,
 				interruptedTransfers = interruptedTransfers,

@@ -12,16 +12,12 @@ import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.theme.LocalVniDropColors
 import com.vnidrop.app.ui.theme.ThemeMode
-import com.vnidrop.app.ui.theme.supportsDynamicColors
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.appearance_auto_description
 import vnidrop.shared.generated.resources.appearance_dark_mode
-import vnidrop.shared.generated.resources.appearance_dynamic_colors
-import vnidrop.shared.generated.resources.appearance_dynamic_colors_description
 import vnidrop.shared.generated.resources.appearance_light_mode
 import vnidrop.shared.generated.resources.appearance_system_mode
-import vnidrop.shared.generated.resources.appearance_title
 
 @Composable
 internal fun AppearanceSettings(
@@ -29,33 +25,21 @@ internal fun AppearanceSettings(
 	onModeChanged: (ThemeMode) -> Unit,
 	onBack: () -> Unit,
 	showBack: Boolean,
-	useDynamicColors: Boolean = true,
-	onDynamicColorsChanged: (Boolean) -> Unit = {},
 ) {
 	Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-		SettingsTopBar(stringResource(Res.string.appearance_title), onBack, showBack)
+		SettingsTopBar(SettingsSection.Appearance.title(), onBack, showBack)
 		SettingsGroup {
 			ThemeSettingsRow(AppIcon.SystemTheme, stringResource(Res.string.appearance_system_mode), mode == ThemeMode.System) {
 				onModeChanged(ThemeMode.System)
 			}
 			SettingsDivider()
-			ThemeSettingsRow(AppIcon.Moon, stringResource(Res.string.appearance_dark_mode), mode == ThemeMode.Dark) {
-				onModeChanged(ThemeMode.Dark)
-			}
-			SettingsDivider()
 			ThemeSettingsRow(AppIcon.Sun, stringResource(Res.string.appearance_light_mode), mode == ThemeMode.Light) {
 				onModeChanged(ThemeMode.Light)
 			}
-		}
-		if (supportsDynamicColors()) {
-			SettingsToggleRow(
-				title = stringResource(Res.string.appearance_dynamic_colors),
-				icon = AppIcon.SystemTheme,
-				enabled = true,
-				description = stringResource(Res.string.appearance_dynamic_colors_description),
-				checked = useDynamicColors,
-				onCheckedChange = onDynamicColorsChanged,
-			)
+			SettingsDivider()
+			ThemeSettingsRow(AppIcon.Moon, stringResource(Res.string.appearance_dark_mode), mode == ThemeMode.Dark) {
+				onModeChanged(ThemeMode.Dark)
+			}
 		}
 		if (mode == ThemeMode.System) {
 			Text(

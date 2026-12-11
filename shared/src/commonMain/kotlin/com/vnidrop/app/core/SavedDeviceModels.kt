@@ -29,6 +29,8 @@ data class DeviceRelationshipModel(
 	val minimumProtocolVersion: UShort,
 	val createdAt: Long,
 	val updatedAt: Long,
+	/** Untrusted hint kept from the transfer that allowed pairing; a pending peer's only name. */
+	val remoteDisplayName: String? = null,
 )
 
 data class PairingEligibilityModel(

@@ -227,6 +227,7 @@ class CoreRepository internal constructor(
 		activeCore.listReceivedArtifacts().map { artifact ->
 			ReceivedArtifactModel(
 				id = artifact.id,
+				transferLocalId = artifact.transferLocalId,
 				locator = artifact.locator,
 				locatorKind = artifact.locatorKind,
 				logicalSize = artifact.logicalSize,
@@ -633,6 +634,7 @@ private fun ReceiverRequest.toModel(): ReceiverRequestModel = ReceiverRequestMod
 	transferName = transferName,
 	receiverName = receiverName,
 	receiverDeviceName = receiverDeviceName,
+	receiverPlatform = receiverPlatform,
 	appVersion = appVersion,
 	status = when (status) {
 		"requested" -> ReceiverDeliveryStatus.Requested
@@ -665,6 +667,7 @@ private fun DeviceRelationship.toModel(): DeviceRelationshipModel = DeviceRelati
 	minimumProtocolVersion = minimumProtocolVersion,
 	createdAt = createdAt,
 	updatedAt = updatedAt,
+	remoteDisplayName = remoteDisplayName,
 )
 
 private fun DeviceRelationshipState.toModel(): DeviceRelationshipStateModel = when (this) {

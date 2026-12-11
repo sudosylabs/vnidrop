@@ -45,6 +45,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
+import com.vnidrop.app.ui.theme.LocalUsesDynamicColors
+import com.vnidrop.app.ui.theme.VniDropTheme
 import com.vnidrop.app.ui.theme.VniDropThemeTokens
 import com.vnidrop.app.ui.platform.FullscreenDialog
 import java.util.concurrent.Executors
@@ -77,32 +79,35 @@ internal fun QrScanner(
 	var camera by remember { mutableStateOf<Camera?>(null) }
 	var torch by remember { mutableStateOf(false) }
 	FullscreenDialog(onDismiss) {
-		Column(Modifier.fillMaxSize().background(VniDropThemeTokens.scannerBackground).systemBarsPadding().testTag("qr-scanner")) {
-			Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-				IconButton(onClick = onDismiss) { PlatformIcon(AppIcon.Close, stringResource(Res.string.button_close), tint = VniDropThemeTokens.scannerContent) }
-				Spacer(Modifier.weight(1f))
-				if (granted && camera?.cameraInfo?.hasFlashUnit() == true) {
-					IconToggleButton(checked = torch, onCheckedChange = { torch = it; camera?.cameraControl?.enableTorch(it) }) {
-						PlatformIcon(
-							AppIcon.Flashlight,
-							stringResource(if (torch) Res.string.scanner_flash_off else Res.string.scanner_flash_on),
-							tint = if (torch) VniDropThemeTokens.scannerAccent else VniDropThemeTokens.scannerContent,
-						)
+		// Always dark as a viewfinder, but in the same accent as the rest of the app.
+		VniDropTheme(isDarkTheme = true, useDynamicColors = LocalUsesDynamicColors.current) {
+			Column(Modifier.fillMaxSize().background(VniDropThemeTokens.scannerBackground).systemBarsPadding().testTag("qr-scanner")) {
+				Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+					IconButton(onClick = onDismiss) { PlatformIcon(AppIcon.Close, stringResource(Res.string.button_close), tint = VniDropThemeTokens.scannerContent) }
+					Spacer(Modifier.weight(1f))
+					if (granted && camera?.cameraInfo?.hasFlashUnit() == true) {
+						IconToggleButton(checked = torch, onCheckedChange = { torch = it; camera?.cameraControl?.enableTorch(it) }) {
+							PlatformIcon(
+								AppIcon.Flashlight,
+								stringResource(if (torch) Res.string.scanner_flash_off else Res.string.scanner_flash_on),
+								tint = if (torch) MaterialTheme.colorScheme.primary else VniDropThemeTokens.scannerContent,
+							)
+						}
 					}
 				}
-			}
-			Box(Modifier.weight(1f).fillMaxWidth()) {
-				if (granted) CameraScanner(activity, onResult, onCameraChanged = { camera = it; torch = false })
-				else CameraPermissionNeeded(activity, onRequest = { permission.launch(Manifest.permission.CAMERA) }, onOpenFileInstead = onOpenFileInstead)
-			}
-			if (granted && onOpenFileInstead != null) {
-				Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp), contentAlignment = Alignment.Center) {
-					Button(
-						onClick = onOpenFileInstead,
-						colors = ButtonDefaults.buttonColors(containerColor = VniDropThemeTokens.scannerControl, contentColor = VniDropThemeTokens.scannerContent),
-					) {
-						PlatformIcon(AppIcon.File, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-						Text(stringResource(Res.string.scanner_open_file_instead), Modifier.padding(start = ButtonDefaults.IconSpacing))
+				Box(Modifier.weight(1f).fillMaxWidth()) {
+					if (granted) CameraScanner(activity, onResult, onCameraChanged = { camera = it; torch = false })
+					else CameraPermissionNeeded(activity, onRequest = { permission.launch(Manifest.permission.CAMERA) }, onOpenFileInstead = onOpenFileInstead)
+				}
+				if (granted && onOpenFileInstead != null) {
+					Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp), contentAlignment = Alignment.Center) {
+						Button(
+							onClick = onOpenFileInstead,
+							colors = ButtonDefaults.buttonColors(containerColor = VniDropThemeTokens.scannerControl, contentColor = VniDropThemeTokens.scannerContent),
+						) {
+							PlatformIcon(AppIcon.File, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+							Text(stringResource(Res.string.scanner_open_file_instead), Modifier.padding(start = ButtonDefaults.IconSpacing))
+						}
 					}
 				}
 			}
@@ -133,10 +138,10 @@ private fun CameraPermissionNeeded(activity: ComponentActivity, onRequest: () ->
 				if (canRequest) onRequest()
 				else activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}")))
 			},
-			colors = ButtonDefaults.buttonColors(containerColor = VniDropThemeTokens.scannerAccent, contentColor = VniDropThemeTokens.scannerOnAccent),
+			colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
 		) { Text(stringResource(if (canRequest) Res.string.scanner_allow_camera else Res.string.scanner_open_settings)) }
 		if (onOpenFileInstead != null) {
-			TextButton(onClick = onOpenFileInstead, colors = ButtonDefaults.textButtonColors(contentColor = VniDropThemeTokens.scannerAccent)) {
+			TextButton(onClick = onOpenFileInstead, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary)) {
 				Text(stringResource(Res.string.scanner_open_file_instead))
 			}
 		}

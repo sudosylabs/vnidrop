@@ -183,9 +183,10 @@ private fun AndroidPairingSheet(
 				Modifier.semantics { heading() },
 				style = MaterialTheme.typography.titleLarge,
 			)
+			if (!incoming) Text(deviceLabel, style = MaterialTheme.typography.bodyLarge)
 			Text(
 				if (incoming) "${stringResource(Res.string.pairing_request_body, deviceLabel)} ${stringResource(Res.string.pairing_allow_body)}"
-				else "$deviceLabel · ${stringResource(Res.string.pairing_allow_body)}",
+				else stringResource(Res.string.pairing_allow_body),
 				style = MaterialTheme.typography.bodyMedium,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)

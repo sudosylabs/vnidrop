@@ -86,6 +86,9 @@ data class VniDropColors(
 
 val LocalVniDropColors = staticCompositionLocalOf { VniDropThemeTokens.light }
 
+/** Whether the app follows the wallpaper colours, for surfaces that force their own light or dark theme. */
+internal val LocalUsesDynamicColors = staticCompositionLocalOf { false }
+
 object VniDropThemeTokens {
 	val cameraOverlay = Color.White
 	val filledButtonContent = Color.White
@@ -97,8 +100,6 @@ object VniDropThemeTokens {
 	val scannerContent = Color(0xFFF3EEF6)
 	val scannerContentVariant = Color(0xFFCDC4D2)
 	val scannerControl = Color(0xFF2D2932)
-	val scannerAccent = Color(0xFFDCB8FF)
-	val scannerOnAccent = Color(0xFF45007A)
 	val scannerScrim = Color(0x73000000)
 
 	// These values are a direct Compose port of the legacy Tauri theme tokens.
@@ -230,7 +231,7 @@ fun VniDropTheme(
 	} else {
 		base
 	}
-	androidx.compose.runtime.CompositionLocalProvider(LocalVniDropColors provides tokens) {
+	androidx.compose.runtime.CompositionLocalProvider(LocalVniDropColors provides tokens, LocalUsesDynamicColors provides useDynamicColors) {
 		if (LocalUiPlatform.current == UiPlatform.Android) {
 			MaterialExpressiveTheme(
 				colorScheme = scheme,

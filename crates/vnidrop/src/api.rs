@@ -153,6 +153,10 @@ pub struct DeviceRelationship {
     pub minimum_protocol_version: u16,
     pub created_at: i64,
     pub updated_at: i64,
+    /// Untrusted name hint the peer sent, kept from the transfer that made pairing
+    /// possible. A pending request has no saved device yet, so this is its only name.
+    pub remote_display_name: Option<String>,
+    pub remote_platform: DevicePlatform,
 }
 
 /// Rust-owned lifecycle for an immutable one-sender, one-receiver transfer.

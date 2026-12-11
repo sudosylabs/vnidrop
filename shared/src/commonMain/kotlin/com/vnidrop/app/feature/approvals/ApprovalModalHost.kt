@@ -14,7 +14,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.Button
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextAlign
 import com.vnidrop.app.UiPlatform
 import com.vnidrop.app.ui.components.emphasizedValueText
 import com.vnidrop.app.ui.platform.LocalUiPlatform
@@ -177,15 +176,14 @@ private fun AndroidApprovalDialog(
 				style = MaterialTheme.typography.headlineSmall,
 			)
 			HorizontalDivider(Modifier.padding(top = 20.dp), color = scheme.outlineVariant)
-			Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+			Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
 				Text(stringResource(Res.string.device_id_label), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-				// Display names are peer-provided; the endpoint id is the trusted identity, so show all of it.
+				// Display names are peer-provided; the endpoint id is the trusted identity, so show
+				// all of it as one string, wrapped wherever the line ends, as on the other platforms.
 				Text(
-					groupedEndpointId(request.remoteEndpointId),
-					modifier = Modifier.weight(1f),
+					request.remoteEndpointId,
 					fontFamily = FontFamily.Monospace,
 					style = MaterialTheme.typography.bodyMedium,
-					textAlign = TextAlign.End,
 				)
 			}
 			HorizontalDivider(color = scheme.outlineVariant)
@@ -214,4 +212,3 @@ private fun AndroidApprovalDialog(
 	}
 }
 
-private fun groupedEndpointId(endpointId: String): String = endpointId.chunked(4).joinToString(" ")

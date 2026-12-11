@@ -62,6 +62,7 @@ import com.vnidrop.app.ui.platform.FullscreenDialog
 import com.vnidrop.app.ui.state.WindowClass
 import com.vnidrop.app.ui.state.percentLabel
 import com.vnidrop.app.ui.state.formatBytes
+import com.vnidrop.app.ui.state.transferSizeSummary
 import com.vnidrop.app.ui.state.progressForTransfer
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -228,7 +229,7 @@ private fun ReviewPage(core: CoreState, state: ReceiveState, callbacks: ReceiveA
 						}
 					}
 					Text(
-						transferSummary(metadata.fileCount, metadata.totalSize),
+						transferSizeSummary(metadata.fileCount, metadata.totalSize),
 						style = MaterialTheme.typography.bodyMedium,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
@@ -281,7 +282,8 @@ private fun ReviewPage(core: CoreState, state: ReceiveState, callbacks: ReceiveA
 private fun FolderStatusChip(state: ReceiveState) {
 	val (label, tone) = when {
 		state.isRequestingFolderPermission -> Res.string.folder_status_validating to PillTone.Neutral
-		state.folderAccessStatus == FolderAccessStatus.Writable -> Res.string.folder_status_writable to PillTone.Success
+		// A usable folder needs no badge; only a problem earns one.
+		state.folderAccessStatus == FolderAccessStatus.Writable -> return
 		state.needsFolderPermission || state.folderAccessStatus == FolderAccessStatus.PermissionRequired ->
 			Res.string.folder_status_permission_required to PillTone.Warning
 		else -> Res.string.folder_status_unavailable to PillTone.Destructive
@@ -408,7 +410,7 @@ private fun OutcomePage(
 					}
 					Text(stringResource(Res.string.receive_completed), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
 					Text(
-						"“${outcome.transferName}” · ${transferSummary(outcome.fileCount, outcome.totalSize)}\n" +
+						"“${outcome.transferName}” · ${transferSizeSummary(outcome.fileCount, outcome.totalSize)}\n" +
 							stringResource(Res.string.receive_saved_to, outcome.folder.displayName),
 						style = MaterialTheme.typography.bodyMedium,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -474,12 +476,6 @@ private fun FailurePage(
 			}
 		}
 	}
-}
-
-@Composable
-private fun transferSummary(fileCount: ULong, totalSize: ULong): String {
-	val count = fileCount.coerceAtMost(Int.MAX_VALUE.toULong()).toInt()
-	return "${pluralStringResource(Res.plurals.transfer_file_count, count, count)} · ${formatBytes(totalSize)}"
 }
 
 @Composable

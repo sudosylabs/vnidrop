@@ -221,21 +221,30 @@ fun summarizeProgress(events: List<CoreEventModel>): List<TransferProgress> =
 /** File-count plural resource for transfer subtitles (resolve with [pluralStringResource]). */
 fun transferFileCountResource(): PluralStringResource = Res.plurals.transfer_file_count
 
-fun formatBytes(size: ULong): String {
-	val value = size.toDouble()
-	val units = listOf("B", "KB", "MB", "GB", "TB")
-	var scaled = value
+/**
+ * Sizes in decimal units with the locale's decimal mark, as Android's own Files and Settings
+ * show them (1 kB = 1000 B): "27 B", "8 kB", "1,5 MB". A binary "990.0 KB" disagreed with the
+ * size the system reports for the same file.
+ */
+fun formatBytes(size: ULong, decimalSeparator: Char = platformDecimalSeparator()): String {
+	if (size < 1000UL) return "$size B"
+	val units = listOf("kB", "MB", "GB", "TB", "PB")
+	var scaled = size.toDouble() / 1000.0
 	var unitIndex = 0
-	while (scaled >= 1024.0 && unitIndex < units.lastIndex) {
-		scaled /= 1024.0
+	while (unitIndex < units.lastIndex && (if (scaled < 10.0) (scaled * 10).roundToInt() / 10.0 else scaled.roundToInt().toDouble()) >= 1000.0) {
+		scaled /= 1000.0
 		unitIndex += 1
 	}
-	return if (unitIndex == 0) {
-		"${size} ${units[unitIndex]}"
+	val text = if (scaled < 10.0) {
+		val tenths = (scaled * 10).roundToInt()
+		if (tenths % 10 == 0) "${tenths / 10}" else "${tenths / 10}$decimalSeparator${tenths % 10}"
 	} else {
-		"${(scaled * 10).roundToInt() / 10.0} ${units[unitIndex]}"
+		"${scaled.roundToInt()}"
 	}
+	return "$text ${units[unitIndex]}"
 }
+
+internal expect fun platformDecimalSeparator(): Char
 
 private val progressPhases = setOf(
 	"import", "ticket", "access", "transfer", "download", "export",

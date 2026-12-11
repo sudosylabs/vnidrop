@@ -24,6 +24,8 @@ fn consent_state_overrides_eligibility_and_names_never_fall_back_to_identity() {
         minimum_protocol_version: 2,
         created_at: 1,
         updated_at: 2,
+        remote_display_name: None,
+        remote_platform: vnidrop::DevicePlatform::Unknown,
     });
     assert_eq!(
         data.list(2)[0].state,

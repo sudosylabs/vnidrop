@@ -43,7 +43,7 @@
     <string name="battery_level_title">Poziom baterii</string>
     <string name="bug_report_contact_hint">nazwa@przyklad.com</string>
     <string name="bug_report_contact_label">E-mail (opcjonalnie)</string>
-    <string name="bug_report_description">Opisz, co poszło nie tak. Dołączamy szczegóły urządzenia oraz, jeśli chcesz, najnowsze logi. Poufne informacje są wcześniej usuwane.</string>
+    <string name="bug_report_description">Opisz, co poszło nie tak. Dołączamy szczegóły urządzenia oraz, jeśli chcesz, najnowsze logi.</string>
     <string name="bug_report_device_section">Informacje o urządzeniu</string>
     <string name="bug_report_expected_hint">Opisz oczekiwane zachowanie</string>
     <string name="bug_report_expected_label">Czego oczekiwano?</string>
@@ -167,7 +167,7 @@
     <string name="receive_clear_history">Wyczyść historię</string>
     <string name="receive_clear_history_description">Zakończone, nieudane i anulowane odbiory zostaną usunięte z listy. Odebrane pliki pozostaną na tym urządzeniu.</string>
     <string name="receive_clear_history_title">Wyczyścić historię odbioru?</string>
-    <string name="receive_completed">Odebrano.</string>
+    <string name="receive_completed">Odebrano</string>
     <string name="receive_delete_history_description">„%1$s” zostanie usunięte z listy. Odebrany plik pozostanie na tym urządzeniu.</string>
     <string name="receive_delete_history_item">Usuń z listy</string>
     <string name="receive_delete_history_title">Usunąć z listy?</string>

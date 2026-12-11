@@ -847,7 +847,8 @@ private extension DeviceRelationship {
 	func toModel() -> DeviceRelationshipModel {
 		DeviceRelationshipModel(
 			remoteEndpointId: remoteEndpointId, state: state.toModel(), generation: generation,
-			minimumProtocolVersion: minimumProtocolVersion, createdAt: createdAt, updatedAt: updatedAt
+			minimumProtocolVersion: minimumProtocolVersion, createdAt: createdAt, updatedAt: updatedAt,
+			remoteDisplayName: remoteDisplayName, remotePlatform: remotePlatform.toModel()
 		)
 	}
 }

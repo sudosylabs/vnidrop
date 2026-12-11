@@ -74,6 +74,8 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
             minimum_protocol_version: 2,
             created_at: 1,
             updated_at: 1,
+            remote_display_name: None,
+            remote_platform: vnidrop::DevicePlatform::Unknown,
         });
     }
     app.review_device_request();

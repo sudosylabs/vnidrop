@@ -30,6 +30,25 @@ final class SavedDevicesReadModelTests: XCTestCase {
 		}
 	}
 
+	func testPendingPeerKeepsTheNameFromItsRequestAfterTheEligibilityIsUsed() {
+		var outgoing = relationship("emulator", .pendingOutgoing, 1)
+		outgoing.remoteDisplayName = "Pixel 9"
+		outgoing.remotePlatform = .android
+		var state = SavedDevicesState()
+		state.pendingRelationships = [outgoing]
+
+		XCTAssertEqual(state.pendingName(for: "emulator"), "Pixel 9")
+		XCTAssertEqual(state.pendingPlatform(for: "emulator"), .android)
+	}
+
+	func testIncomingPromptNamesThePeerFromItsRequest() {
+		var incoming = relationship("phone", .pendingIncoming, 1)
+		incoming.remoteDisplayName = "Ana’s phone"
+		let snapshot = readModel.derive(SavedDevicesReadInputs(relationships: [incoming]))
+
+		XCTAssertEqual(snapshot.nextPairingPrompt, .incomingRequest(peerEndpointId: "phone", remoteDisplayName: "Ana’s phone"))
+	}
+
 	func testDurableRoleOwnsDirectionEvenWhenEndpointIdentityHasChanged() {
 		let outgoing = transfer(
 			"outgoing", .sender, .completed, 1,

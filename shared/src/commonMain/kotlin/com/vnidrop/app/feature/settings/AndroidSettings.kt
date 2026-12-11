@@ -368,13 +368,15 @@ internal fun AndroidNetworkSettings(
 				TextButton(onClick = { clipboard.setText(AnnotatedString(endpointId)) }) { Text(stringResource(Res.string.button_copy)) }
 			}
 		}
-		NoteText(stringResource(Res.string.relay_apply_restart_description), Modifier.padding(top = 8.dp))
-		Button(
-			onClick = onApply,
-			modifier = Modifier.fillMaxWidth().height(56.dp),
-			enabled = state.hasRelaySettingsChanges && editable && !state.hasActiveNetworkWork,
-		) {
-			Text(stringResource(if (state.isApplyingRelaySettings) Res.string.relay_applying else Res.string.relay_apply), fontSize = 16.sp)
+		if (state.showsRelayApply) {
+			NoteText(stringResource(Res.string.relay_apply_restart_description), Modifier.padding(top = 8.dp))
+			Button(
+				onClick = onApply,
+				modifier = Modifier.fillMaxWidth().height(56.dp),
+				enabled = state.hasRelaySettingsChanges && editable && !state.hasActiveNetworkWork,
+			) {
+				Text(stringResource(if (state.isApplyingRelaySettings) Res.string.relay_applying else Res.string.relay_apply), fontSize = 16.sp)
+			}
 		}
 	}
 }

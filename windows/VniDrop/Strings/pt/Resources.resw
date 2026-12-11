@@ -60,7 +60,7 @@
   <data name="blocked_devices_count_other" xml:space="preserve"><value>{count} dispositivos</value></data>
   <data name="bug_report_contact_hint" xml:space="preserve"><value>nome@exemplo.com</value></data>
   <data name="bug_report_contact_label" xml:space="preserve"><value>E-mail (opcional)</value></data>
-  <data name="bug_report_description" xml:space="preserve"><value>Diga-nos o que correu mal. São anexados os detalhes do dispositivo e, se quiser, os registos recentes. As informações sensíveis são removidas antes.</value></data>
+  <data name="bug_report_description" xml:space="preserve"><value>Diga-nos o que correu mal. São anexados os detalhes do dispositivo e, se quiser, os registos recentes.</value></data>
   <data name="bug_report_device_section" xml:space="preserve"><value>Informações do dispositivo</value></data>
   <data name="bug_report_expected_hint" xml:space="preserve"><value>Descreva o que esperava que acontecesse</value></data>
   <data name="bug_report_expected_label" xml:space="preserve"><value>O que esperava?</value></data>
@@ -229,7 +229,7 @@
   <data name="receive_clear_history" xml:space="preserve"><value>Limpar histórico</value></data>
   <data name="receive_clear_history_description" xml:space="preserve"><value>As receções concluídas, falhadas e canceladas são removidas da lista. Os ficheiros recebidos permanecem neste dispositivo.</value></data>
   <data name="receive_clear_history_title" xml:space="preserve"><value>Limpar o histórico de receção?</value></data>
-  <data name="receive_completed" xml:space="preserve"><value>Recebido.</value></data>
+  <data name="receive_completed" xml:space="preserve"><value>Recebido</value></data>
   <data name="receive_delete_history_description" xml:space="preserve"><value>«{transferName}» é removido da lista. O ficheiro recebido permanece neste dispositivo.</value></data>
   <data name="receive_delete_history_item" xml:space="preserve"><value>Remover da lista</value></data>
   <data name="receive_delete_history_title" xml:space="preserve"><value>Remover da lista?</value></data>

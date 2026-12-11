@@ -172,7 +172,8 @@ class FakeCoreGateway : CoreGateway {
 		clearTransferCacheCount += 1
 		return clearTransferCacheResult
 	}
-	override suspend fun receivedArtifacts(): Result<List<ReceivedArtifactModel>> = Result.success(emptyList())
+	var receivedArtifactsResult: Result<List<ReceivedArtifactModel>> = Result.success(emptyList())
+	override suspend fun receivedArtifacts(): Result<List<ReceivedArtifactModel>> = receivedArtifactsResult
 	override suspend fun cancel(transferId: ULong): Result<Unit> {
 		cancelledTransfers += transferId
 		return Result.success(Unit)
@@ -478,6 +479,13 @@ class FakeFileSystemService(
 	var reclaimTemporaryStorageCount = 0
 	var revealFolderResult: Result<Unit> = Result.success(Unit)
 	val revealedFolders = mutableListOf<ReceiveFolder>()
+	var canOpenFiles = false
+	val openedArtifacts = mutableListOf<List<ReceivedArtifactModel>>()
+	override val canOpenReceivedFiles: Boolean get() = canOpenFiles
+	override suspend fun openReceivedFiles(artifacts: List<ReceivedArtifactModel>): Result<Unit> {
+		openedArtifacts += artifacts
+		return Result.success(Unit)
+	}
 	val validatedFolders = mutableListOf<ReceiveFolder>()
 	override val supportsCustomReceiveFolders: Boolean get() = supportsCustomFolders
 	override fun defaultReceiveFolder() = folder

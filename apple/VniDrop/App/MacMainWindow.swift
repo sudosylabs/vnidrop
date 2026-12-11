@@ -71,8 +71,8 @@ struct MacMainWindow: View {
 			if !devices.pendingRelationships.isEmpty || !devices.pendingEligibilities.isEmpty || !devices.savedDevices.isEmpty {
 				Section(String(localized: L10n.Nav.savedDevices)) {
 					ForEach(devices.pendingRelationships) { relationship in
-						let eligibility = devices.eligibilities.first { $0.peerEndpointId == relationship.remoteEndpointId }
-						requestRow(name: eligibility?.remoteDisplayName, platform: eligibility?.remotePlatform ?? .unknown,
+						requestRow(name: devices.pendingName(for: relationship.remoteEndpointId),
+							platform: devices.pendingPlatform(for: relationship.remoteEndpointId),
 							id: relationship.remoteEndpointId, showsTag: relationship.state == .pendingIncoming)
 					}
 					ForEach(devices.pendingEligibilities) { eligibility in

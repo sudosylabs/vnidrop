@@ -868,15 +868,15 @@
     "bug_report_description": {
       "context": "Bug report form: intro text explaining what gets attached.",
       "translations": {
-        "en": "Tell us what went wrong. Device details are attached, and recent logs if you choose. Sensitive information is removed first.",
-        "fr": "Dites-nous ce qui s’est passé. Les détails de l’appareil sont joints, ainsi que les journaux récents si vous le souhaitez. Les informations sensibles sont retirées au préalable.",
-        "es": "Cuéntenos qué ha fallado. Se adjuntan los detalles del dispositivo y, si lo desea, los registros recientes. Antes se eliminan los datos sensibles.",
-        "it": "Ci dica cosa non ha funzionato. Vengono allegati i dettagli del dispositivo e, se lo desidera, i log recenti. Le informazioni sensibili vengono rimosse prima.",
-        "de": "Beschreiben Sie, was schiefgelaufen ist. Gerätedetails werden angehängt, auf Wunsch auch aktuelle Protokolle. Vertrauliche Angaben werden vorher entfernt.",
-        "pt": "Diga-nos o que correu mal. São anexados os detalhes do dispositivo e, se quiser, os registos recentes. As informações sensíveis são removidas antes.",
-        "pl": "Opisz, co poszło nie tak. Dołączamy szczegóły urządzenia oraz, jeśli chcesz, najnowsze logi. Poufne informacje są wcześniej usuwane.",
-        "nl": "Vertel ons wat er misging. Apparaatgegevens worden bijgevoegd, en desgewenst recente logboeken. Gevoelige informatie wordt eerst verwijderd.",
-        "ru": "Расскажите, что пошло не так. Прилагаются сведения об устройстве и, по вашему желанию, последние журналы. Конфиденциальные данные предварительно удаляются."
+        "en": "Tell us what went wrong. Device details are attached, and recent logs if you choose.",
+        "fr": "Dites-nous ce qui s’est passé. Les détails de l’appareil sont joints, ainsi que les journaux récents si vous le souhaitez.",
+        "es": "Cuéntenos qué ha fallado. Se adjuntan los detalles del dispositivo y, si lo desea, los registros recientes.",
+        "it": "Ci dica cosa non ha funzionato. Vengono allegati i dettagli del dispositivo e, se lo desidera, i log recenti.",
+        "de": "Beschreiben Sie, was schiefgelaufen ist. Gerätedetails werden angehängt, auf Wunsch auch aktuelle Protokolle.",
+        "pt": "Diga-nos o que correu mal. São anexados os detalhes do dispositivo e, se quiser, os registos recentes.",
+        "pl": "Opisz, co poszło nie tak. Dołączamy szczegóły urządzenia oraz, jeśli chcesz, najnowsze logi.",
+        "nl": "Vertel ons wat er misging. Apparaatgegevens worden bijgevoegd, en desgewenst recente logboeken.",
+        "ru": "Расскажите, что пошло не так. Прилагаются сведения об устройстве и, по вашему желанию, последние журналы."
       }
     },
     "bug_report_device_section": {
@@ -2851,15 +2851,15 @@
     "receive_completed": {
       "context": "Receive flow: toast/message when a transfer finishes downloading.",
       "translations": {
-        "en": "Received.",
-        "fr": "Reçu.",
-        "es": "Recibido.",
-        "it": "Ricevuto.",
-        "de": "Empfangen.",
-        "pt": "Recebido.",
-        "pl": "Odebrano.",
-        "nl": "Ontvangen.",
-        "ru": "Получено."
+        "en": "Received",
+        "fr": "Reçu",
+        "es": "Recibido",
+        "it": "Ricevuto",
+        "de": "Empfangen",
+        "pt": "Recebido",
+        "pl": "Odebrano",
+        "nl": "Ontvangen",
+        "ru": "Получено"
       }
     },
     "receive_delete_history_description": {

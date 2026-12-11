@@ -180,7 +180,7 @@ class AndroidSettingsTest {
 		)
 		setContent { Android { ApprovalModalHost(approvals, onAccept = { calls += "approve:$it" }, onRefuse = { calls += "refuse:$it" }) } }
 		onNodeWithText(Res.string.device_id_label.value).assertExists()
-		onNodeWithText("7f3a 91c2 aa55 bb66 cc77 dd88 5d0e 04b1").assertExists()
+		onNodeWithText(endpoint).assertExists()
 		onNodeWithText("${Res.string.approval_sheet_warning.value} ${Res.string.approval_pending_count.value(2)}").assertExists()
 		onNodeWithText(Res.string.button_refuse.value).performClick()
 		onNodeWithText(Res.string.button_approve.value).performClick()

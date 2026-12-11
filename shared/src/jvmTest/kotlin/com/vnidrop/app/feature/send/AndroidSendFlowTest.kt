@@ -152,7 +152,7 @@ class AndroidSendFlowTest {
 			}
 		}
 		onNodeWithText("Photos").performClick()
-		onNodeWithText("1 file · 1.5 KB").assertIsDisplayed()
+		onNodeWithText("1.5 kB").assertIsDisplayed()
 		onNodeWithContentDescription(Res.string.button_back.value).performClick()
 		onNodeWithTag("transfers-fab").assertIsDisplayed()
 		onNodeWithText("Photos").performClick()

@@ -43,7 +43,7 @@
     <string name="battery_level_title">Batterijniveau</string>
     <string name="bug_report_contact_hint">naam@voorbeeld.com</string>
     <string name="bug_report_contact_label">E-mail (optioneel)</string>
-    <string name="bug_report_description">Vertel ons wat er misging. Apparaatgegevens worden bijgevoegd, en desgewenst recente logboeken. Gevoelige informatie wordt eerst verwijderd.</string>
+    <string name="bug_report_description">Vertel ons wat er misging. Apparaatgegevens worden bijgevoegd, en desgewenst recente logboeken.</string>
     <string name="bug_report_device_section">Apparaatgegevens</string>
     <string name="bug_report_expected_hint">Beschrijf wat u verwachtte</string>
     <string name="bug_report_expected_label">Wat verwachtte u?</string>
@@ -167,7 +167,7 @@
     <string name="receive_clear_history">Geschiedenis wissen</string>
     <string name="receive_clear_history_description">Voltooide, mislukte en geannuleerde ontvangsten worden uit de lijst verwijderd. Ontvangen bestanden blijven op dit apparaat.</string>
     <string name="receive_clear_history_title">Ontvangstgeschiedenis wissen?</string>
-    <string name="receive_completed">Ontvangen.</string>
+    <string name="receive_completed">Ontvangen</string>
     <string name="receive_delete_history_description">‘%1$s’ wordt uit de lijst verwijderd. Het ontvangen bestand blijft op dit apparaat.</string>
     <string name="receive_delete_history_item">Uit lijst verwijderen</string>
     <string name="receive_delete_history_title">Uit lijst verwijderen?</string>

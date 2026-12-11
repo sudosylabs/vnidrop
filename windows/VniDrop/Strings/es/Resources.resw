@@ -60,7 +60,7 @@
   <data name="blocked_devices_count_other" xml:space="preserve"><value>{count} dispositivos</value></data>
   <data name="bug_report_contact_hint" xml:space="preserve"><value>nombre@ejemplo.com</value></data>
   <data name="bug_report_contact_label" xml:space="preserve"><value>Correo electrónico (opcional)</value></data>
-  <data name="bug_report_description" xml:space="preserve"><value>Cuéntenos qué ha fallado. Se adjuntan los detalles del dispositivo y, si lo desea, los registros recientes. Antes se eliminan los datos sensibles.</value></data>
+  <data name="bug_report_description" xml:space="preserve"><value>Cuéntenos qué ha fallado. Se adjuntan los detalles del dispositivo y, si lo desea, los registros recientes.</value></data>
   <data name="bug_report_device_section" xml:space="preserve"><value>Información del dispositivo</value></data>
   <data name="bug_report_expected_hint" xml:space="preserve"><value>Describa lo que esperaba que ocurriera</value></data>
   <data name="bug_report_expected_label" xml:space="preserve"><value>¿Qué esperaba?</value></data>
@@ -229,7 +229,7 @@
   <data name="receive_clear_history" xml:space="preserve"><value>Borrar historial</value></data>
   <data name="receive_clear_history_description" xml:space="preserve"><value>Las recepciones terminadas, fallidas y canceladas se quitan de la lista. Los archivos recibidos permanecen en este dispositivo.</value></data>
   <data name="receive_clear_history_title" xml:space="preserve"><value>¿Borrar el historial de recepción?</value></data>
-  <data name="receive_completed" xml:space="preserve"><value>Recibido.</value></data>
+  <data name="receive_completed" xml:space="preserve"><value>Recibido</value></data>
   <data name="receive_delete_history_description" xml:space="preserve"><value>«{transferName}» se quita de la lista. El archivo recibido permanece en este dispositivo.</value></data>
   <data name="receive_delete_history_item" xml:space="preserve"><value>Quitar de la lista</value></data>
   <data name="receive_delete_history_title" xml:space="preserve"><value>¿Quitar de la lista?</value></data>

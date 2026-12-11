@@ -60,7 +60,7 @@
   <data name="blocked_devices_count_other" xml:space="preserve"><value>{count} Geräte</value></data>
   <data name="bug_report_contact_hint" xml:space="preserve"><value>name@beispiel.com</value></data>
   <data name="bug_report_contact_label" xml:space="preserve"><value>E-Mail (optional)</value></data>
-  <data name="bug_report_description" xml:space="preserve"><value>Beschreiben Sie, was schiefgelaufen ist. Gerätedetails werden angehängt, auf Wunsch auch aktuelle Protokolle. Vertrauliche Angaben werden vorher entfernt.</value></data>
+  <data name="bug_report_description" xml:space="preserve"><value>Beschreiben Sie, was schiefgelaufen ist. Gerätedetails werden angehängt, auf Wunsch auch aktuelle Protokolle.</value></data>
   <data name="bug_report_device_section" xml:space="preserve"><value>Geräteinformationen</value></data>
   <data name="bug_report_expected_hint" xml:space="preserve"><value>Beschreiben Sie, was Sie erwartet haben</value></data>
   <data name="bug_report_expected_label" xml:space="preserve"><value>Was haben Sie erwartet?</value></data>
@@ -229,7 +229,7 @@
   <data name="receive_clear_history" xml:space="preserve"><value>Verlauf löschen</value></data>
   <data name="receive_clear_history_description" xml:space="preserve"><value>Abgeschlossene, fehlgeschlagene und abgebrochene Empfänge werden aus der Liste entfernt. Empfangene Dateien bleiben auf diesem Gerät.</value></data>
   <data name="receive_clear_history_title" xml:space="preserve"><value>Empfangsverlauf löschen?</value></data>
-  <data name="receive_completed" xml:space="preserve"><value>Empfangen.</value></data>
+  <data name="receive_completed" xml:space="preserve"><value>Empfangen</value></data>
   <data name="receive_delete_history_description" xml:space="preserve"><value>„{transferName}“ wird aus der Liste entfernt. Die empfangene Datei bleibt auf diesem Gerät.</value></data>
   <data name="receive_delete_history_item" xml:space="preserve"><value>Aus Liste entfernen</value></data>
   <data name="receive_delete_history_title" xml:space="preserve"><value>Aus Liste entfernen?</value></data>

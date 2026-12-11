@@ -60,7 +60,7 @@
   <data name="blocked_devices_count_other" xml:space="preserve"><value>{count} urządzenia</value></data>
   <data name="bug_report_contact_hint" xml:space="preserve"><value>nazwa@przyklad.com</value></data>
   <data name="bug_report_contact_label" xml:space="preserve"><value>E-mail (opcjonalnie)</value></data>
-  <data name="bug_report_description" xml:space="preserve"><value>Opisz, co poszło nie tak. Dołączamy szczegóły urządzenia oraz, jeśli chcesz, najnowsze logi. Poufne informacje są wcześniej usuwane.</value></data>
+  <data name="bug_report_description" xml:space="preserve"><value>Opisz, co poszło nie tak. Dołączamy szczegóły urządzenia oraz, jeśli chcesz, najnowsze logi.</value></data>
   <data name="bug_report_device_section" xml:space="preserve"><value>Informacje o urządzeniu</value></data>
   <data name="bug_report_expected_hint" xml:space="preserve"><value>Opisz oczekiwane zachowanie</value></data>
   <data name="bug_report_expected_label" xml:space="preserve"><value>Czego oczekiwano?</value></data>
@@ -229,7 +229,7 @@
   <data name="receive_clear_history" xml:space="preserve"><value>Wyczyść historię</value></data>
   <data name="receive_clear_history_description" xml:space="preserve"><value>Zakończone, nieudane i anulowane odbiory zostaną usunięte z listy. Odebrane pliki pozostaną na tym urządzeniu.</value></data>
   <data name="receive_clear_history_title" xml:space="preserve"><value>Wyczyścić historię odbioru?</value></data>
-  <data name="receive_completed" xml:space="preserve"><value>Odebrano.</value></data>
+  <data name="receive_completed" xml:space="preserve"><value>Odebrano</value></data>
   <data name="receive_delete_history_description" xml:space="preserve"><value>„{transferName}” zostanie usunięte z listy. Odebrany plik pozostanie na tym urządzeniu.</value></data>
   <data name="receive_delete_history_item" xml:space="preserve"><value>Usuń z listy</value></data>
   <data name="receive_delete_history_title" xml:space="preserve"><value>Usunąć z listy?</value></data>

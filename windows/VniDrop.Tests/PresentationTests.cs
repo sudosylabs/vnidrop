@@ -71,8 +71,8 @@ public class PresentationTests
     {
         var relationships = new[]
         {
-            new DeviceRelationship("older", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20),
-            new DeviceRelationship("newer", DeviceRelationshipState.PendingIncoming, 3, 1, 10, 30),
+            new DeviceRelationship("older", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20, null, DevicePlatform.Unknown),
+            new DeviceRelationship("newer", DeviceRelationshipState.PendingIncoming, 3, 1, 10, 30, null, DevicePlatform.Unknown),
         };
         var eligibilities = new[]
         {

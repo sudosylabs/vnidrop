@@ -84,7 +84,7 @@ class AndroidReceiveFlowTest {
 			state.value = state.value.copy(ticket = "ticket", inspection = inspection, folderAccessStatus = FolderAccessStatus.Writable)
 		}
 		onNodeWithText("Studio Mac").assertExists()
-		onNodeWithText(Res.string.folder_status_writable.value).assertExists()
+		onAllNodesWithText(Res.string.folder_status_writable.value).assertCountEquals(0)
 		onNodeWithText(Res.string.button_change_folder.value).performClick()
 		onNodeWithText(Res.string.button_receive_files.value).performClick()
 

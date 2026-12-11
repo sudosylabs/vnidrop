@@ -635,6 +635,7 @@ fn missing_expired_replayed_and_fabricated_eligibility_are_silently_rejected() {
     )
     .unwrap();
     wait_for_eligibility(&sender.core, &receiver_id);
+    let eligibility = sender.core.list_pairing_eligibilities().unwrap().remove(0);
 
     // Consume once, then replay must not create a second prompt.
     assert!(sender
@@ -646,16 +647,17 @@ fn missing_expired_replayed_and_fabricated_eligibility_are_silently_rejected() {
         .core
         .request_saved_device_pairing(receiver_id)
         .unwrap());
-    assert_eq!(
-        sender
-            .core
-            .list_device_relationships()
-            .unwrap()
-            .iter()
-            .filter(|row| row.state == crate::DeviceRelationshipState::PendingOutgoing)
-            .count(),
-        1
-    );
+    let pending: Vec<_> = sender
+        .core
+        .list_device_relationships()
+        .unwrap()
+        .into_iter()
+        .filter(|row| row.state == crate::DeviceRelationshipState::PendingOutgoing)
+        .collect();
+    assert_eq!(pending.len(), 1);
+    // The eligibility is gone, so the request itself must keep the peer's name.
+    assert_eq!(pending[0].remote_display_name.as_deref(), Some("receiver"));
+    assert_eq!(pending[0].remote_platform, eligibility.remote_platform);
     assert!(receiver
         .core
         .list_device_relationships()

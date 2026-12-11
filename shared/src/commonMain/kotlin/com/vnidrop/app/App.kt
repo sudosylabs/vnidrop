@@ -281,6 +281,8 @@ fun App(
 						val details = appState.destination == AppDestination.Transfers && sendCoreState.transfers.any { it.transferId == sendState.selectedTransferId }
 						val settingsDetail = appState.destination == AppDestination.Settings && settingsState.selectedSection != SettingsSection.Overview
 						val draftOpen = invitationDraftState.isOpen || targetedDraftState.isOpen
+						// Messages rise above the Transfers + button instead of covering it, as a Scaffold FAB would.
+						val clearsActionButton = appState.destination == AppDestination.Transfers && !details && sendCoreState.transfers.isNotEmpty()
 						AndroidMainNavigation(
 							selected = appState.destination,
 							title = if (settingsDetail) settingsState.selectedSection.title() else stringResource(primaryNavigationItems.first { it.destination == appState.destination }.label),
@@ -307,7 +309,11 @@ fun App(
 									sendViewModel.openSendMenu()
 								})
 							},
-							snackbarHost = { if (!draftOpen && !receiveState.isAcquisitionOpen) VniDropSnackbarHost(graph.messages) },
+							snackbarHost = {
+								if (!draftOpen && !receiveState.isAcquisitionOpen) {
+									VniDropSnackbarHost(graph.messages, if (clearsActionButton) Modifier.padding(bottom = 72.dp) else Modifier)
+								}
+							},
 							content = page,
 						)
 					} else {

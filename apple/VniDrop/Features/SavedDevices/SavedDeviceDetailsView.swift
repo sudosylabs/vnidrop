@@ -39,13 +39,10 @@ private struct AttentionRequestInspector: View {
 	private var relationship: DeviceRelationshipModel? {
 		state.pendingRelationships.first { $0.remoteEndpointId == peerEndpointId }
 	}
-	private var eligibility: PairingEligibilityModel? {
-		state.eligibilities.first { $0.peerEndpointId == peerEndpointId }
-	}
 	/// The untrusted hint from the qualifying transfer: the only name an unsaved
 	/// peer has.
 	private var name: String {
-		eligibility?.remoteDisplayName ?? String(localized: L10n.Saved.devicesUnnamed)
+		state.pendingName(for: peerEndpointId) ?? String(localized: L10n.Saved.devicesUnnamed)
 	}
 
 	var body: some View {
@@ -53,7 +50,7 @@ private struct AttentionRequestInspector: View {
 			Section {
 				VStack(alignment: .leading, spacing: 12) {
 					HStack(spacing: 14) {
-						Image(systemSymbol: (eligibility?.remotePlatform ?? .unknown).symbol)
+						Image(systemSymbol: state.pendingPlatform(for: peerEndpointId).symbol)
 							.font(.system(size: 32, weight: .light))
 							.foregroundStyle(.secondary)
 							.frame(width: 40)

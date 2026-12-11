@@ -43,7 +43,7 @@
     <string name="battery_level_title">Уровень заряда</string>
     <string name="bug_report_contact_hint">имя@пример.com</string>
     <string name="bug_report_contact_label">Эл. почта (необязательно)</string>
-    <string name="bug_report_description">Расскажите, что пошло не так. Прилагаются сведения об устройстве и, по вашему желанию, последние журналы. Конфиденциальные данные предварительно удаляются.</string>
+    <string name="bug_report_description">Расскажите, что пошло не так. Прилагаются сведения об устройстве и, по вашему желанию, последние журналы.</string>
     <string name="bug_report_device_section">Сведения об устройстве</string>
     <string name="bug_report_expected_hint">Опишите, что вы ожидали</string>
     <string name="bug_report_expected_label">Что вы ожидали?</string>
@@ -167,7 +167,7 @@
     <string name="receive_clear_history">Очистить историю</string>
     <string name="receive_clear_history_description">Завершённые, неудачные и отменённые получения будут удалены из списка. Полученные файлы останутся на устройстве.</string>
     <string name="receive_clear_history_title">Очистить историю получения?</string>
-    <string name="receive_completed">Получено.</string>
+    <string name="receive_completed">Получено</string>
     <string name="receive_delete_history_description">«%1$s» будет удалено из списка. Полученный файл останется на устройстве.</string>
     <string name="receive_delete_history_item">Удалить из списка</string>
     <string name="receive_delete_history_title">Удалить из списка?</string>

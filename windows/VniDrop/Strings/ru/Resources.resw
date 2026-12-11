@@ -60,7 +60,7 @@
   <data name="blocked_devices_count_other" xml:space="preserve"><value>{count} устройства</value></data>
   <data name="bug_report_contact_hint" xml:space="preserve"><value>имя@пример.com</value></data>
   <data name="bug_report_contact_label" xml:space="preserve"><value>Эл. почта (необязательно)</value></data>
-  <data name="bug_report_description" xml:space="preserve"><value>Расскажите, что пошло не так. Прилагаются сведения об устройстве и, по вашему желанию, последние журналы. Конфиденциальные данные предварительно удаляются.</value></data>
+  <data name="bug_report_description" xml:space="preserve"><value>Расскажите, что пошло не так. Прилагаются сведения об устройстве и, по вашему желанию, последние журналы.</value></data>
   <data name="bug_report_device_section" xml:space="preserve"><value>Сведения об устройстве</value></data>
   <data name="bug_report_expected_hint" xml:space="preserve"><value>Опишите, что вы ожидали</value></data>
   <data name="bug_report_expected_label" xml:space="preserve"><value>Что вы ожидали?</value></data>
@@ -229,7 +229,7 @@
   <data name="receive_clear_history" xml:space="preserve"><value>Очистить историю</value></data>
   <data name="receive_clear_history_description" xml:space="preserve"><value>Завершённые, неудачные и отменённые получения будут удалены из списка. Полученные файлы останутся на устройстве.</value></data>
   <data name="receive_clear_history_title" xml:space="preserve"><value>Очистить историю получения?</value></data>
-  <data name="receive_completed" xml:space="preserve"><value>Получено.</value></data>
+  <data name="receive_completed" xml:space="preserve"><value>Получено</value></data>
   <data name="receive_delete_history_description" xml:space="preserve"><value>«{transferName}» будет удалено из списка. Полученный файл останется на устройстве.</value></data>
   <data name="receive_delete_history_item" xml:space="preserve"><value>Удалить из списка</value></data>
   <data name="receive_delete_history_title" xml:space="preserve"><value>Удалить из списка?</value></data>

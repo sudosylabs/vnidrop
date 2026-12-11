@@ -81,6 +81,19 @@ struct SavedDevicesState: Equatable {
 			|| pendingEligibilities.contains { $0.peerEndpointId == peerEndpointId }
 	}
 
+	/// The name hint for an unsaved peer: its eligibility while one exists, then the
+	/// one kept with its pending request.
+	func pendingName(for peerEndpointId: String) -> String? {
+		eligibilities.first { $0.peerEndpointId == peerEndpointId }?.remoteDisplayName
+			?? pendingRelationships.first { $0.remoteEndpointId == peerEndpointId }?.remoteDisplayName
+	}
+
+	func pendingPlatform(for peerEndpointId: String) -> DevicePlatformModel {
+		let eligible = eligibilities.first { $0.peerEndpointId == peerEndpointId }?.remotePlatform ?? .unknown
+		if eligible != .unknown { return eligible }
+		return pendingRelationships.first { $0.remoteEndpointId == peerEndpointId }?.remotePlatform ?? .unknown
+	}
+
 	func transfers(for peerEndpointId: String) -> [SavedDeviceTransferItem] {
 		targetedTransfers.filter { $0.peerEndpointId == peerEndpointId }
 	}

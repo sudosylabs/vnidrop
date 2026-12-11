@@ -72,6 +72,7 @@ import com.vnidrop.app.ui.state.TransferProgress
 import com.vnidrop.app.ui.state.activeSendProgress
 import com.vnidrop.app.ui.state.displayNameForStatus
 import com.vnidrop.app.ui.state.formatBytes
+import com.vnidrop.app.ui.state.transferSizeSummary
 import com.vnidrop.app.ui.state.percentLabel
 import com.vnidrop.app.ui.state.progressForTransfer
 import org.jetbrains.compose.resources.pluralStringResource
@@ -124,6 +125,7 @@ internal fun TransfersHome(
 	onDeleteSentTransfer: (ULong) -> Unit,
 	onDeleteReceivedTransfer: (ULong) -> Unit,
 	modifier: Modifier = Modifier,
+	onOpenReceivedTransfer: ((ULong) -> Unit)? = null,
 	activeReceiveTransferId: ULong? = null,
 	onOpenReceive: () -> Unit = {},
 	interruptedTransfers: List<SavedDeviceTransferItem> = emptyList(),
@@ -154,7 +156,11 @@ internal fun TransfersHome(
 					progress = progressForTransfer(events, transfer.transferId),
 					shape = shape,
 					modifier = rowModifier,
-					onOpen = onOpenReceive.takeIf { transfer.transferId == activeReceiveTransferId },
+					onOpen = when {
+						transfer.transferId == activeReceiveTransferId -> onOpenReceive
+						transfer.status == TransferStatus.Done && onOpenReceivedTransfer != null -> ({ onOpenReceivedTransfer(transfer.transferId) })
+						else -> null
+					},
 					onDelete = { onDeleteReceivedTransfer(transfer.transferId) },
 				)
 			}
@@ -217,10 +223,11 @@ private fun SentTransferRow(
 	val completed = receivers.filter { it.status == ReceiverDeliveryStatus.Completed }
 	val status = when (transfer.status) {
 		TransferStatus.Importing -> progress?.let { stringResource(it.label) } ?: displayNameForStatus(transfer.status)
-		TransferStatus.Sharing -> if (downloading.isNotEmpty()) {
-			stringResource(Res.string.progress_sending_to_count, downloading.size)
-		} else {
-			stringResource(Res.string.progress_share_ready)
+		TransferStatus.Sharing -> when {
+			downloading.isNotEmpty() -> stringResource(Res.string.progress_sending_to_count, downloading.size)
+			completed.size == 1 -> stringResource(Res.string.transfer_sent_to, completed.single().displayName())
+			completed.size > 1 -> pluralStringResource(Res.plurals.transfer_sent_to_count, completed.size, completed.size)
+			else -> "${stringResource(Res.string.progress_share_ready)} · ${transferSizeSummary(transfer.fileCount, transfer.totalSize)}"
 		}
 		TransferStatus.Done, TransferStatus.Stopped, TransferStatus.Cancelled -> when (completed.size) {
 			0 -> displayNameForStatus(transfer.status)
@@ -266,14 +273,13 @@ private fun ReceivedTransferRow(
 		transfer.status == TransferStatus.Done -> stringResource(Res.string.status_received)
 		else -> displayNameForStatus(transfer.status)
 	}
-	val count = transfer.fileCount.coerceAtMost(Int.MAX_VALUE.toULong()).toInt()
 	AndroidTransferRow(
 		transfer = transfer,
 		name = transfer.transferName ?: stringResource(Res.string.receive_unknown_transfer),
 		status = when {
 			fraction != null -> "$status ·"
 			receiving -> status
-			else -> "$status · ${pluralStringResource(Res.plurals.transfer_file_count, count, count)} · ${formatBytes(transfer.totalSize)}"
+			else -> "$status · ${transferSizeSummary(transfer.fileCount, transfer.totalSize)}"
 		},
 		thumbnailBytes = null,
 		shape = shape,

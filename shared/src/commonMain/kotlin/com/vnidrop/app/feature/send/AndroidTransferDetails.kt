@@ -72,17 +72,18 @@ import com.vnidrop.app.ui.state.TransferProgress
 import com.vnidrop.app.ui.state.activeSendProgress
 import com.vnidrop.app.ui.state.displayNameForStatus
 import com.vnidrop.app.ui.state.formatBytes
+import com.vnidrop.app.ui.state.transferSizeSummary
 import com.vnidrop.app.ui.state.percentLabel
 import com.vnidrop.app.ui.state.progressForReceiver
 import com.vnidrop.app.ui.state.progressForTransfer
 import com.vnidrop.app.ui.state.sendFractionAcrossReceivers
+import com.vnidrop.app.ui.theme.LocalVniDropColors
 import com.vnidrop.app.ui.theme.VniDropThemeTokens
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import uniffi.vnidrop.DevicePlatform
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.access_anyone
-import vnidrop.shared.generated.resources.access_ask_first
-import vnidrop.shared.generated.resources.access_section_title
 import vnidrop.shared.generated.resources.button_back
 import vnidrop.shared.generated.resources.button_delete_transfer
 import vnidrop.shared.generated.resources.button_more_actions
@@ -93,7 +94,9 @@ import vnidrop.shared.generated.resources.progress_sending_to_count
 import vnidrop.shared.generated.resources.progress_waiting_receivers
 import vnidrop.shared.generated.resources.progress_waiting_receivers_hint
 import vnidrop.shared.generated.resources.send_access_anyone_warning
+import vnidrop.shared.generated.resources.send_access_approval
 import vnidrop.shared.generated.resources.send_access_approval_description
+import vnidrop.shared.generated.resources.send_access_title
 import vnidrop.shared.generated.resources.send_new_transfer_title
 import vnidrop.shared.generated.resources.send_stop_sharing
 import vnidrop.shared.generated.resources.transfer_file_count
@@ -102,6 +105,8 @@ import vnidrop.shared.generated.resources.transfer_no_requests_yet
 import vnidrop.shared.generated.resources.transfer_qr_accessibility
 import vnidrop.shared.generated.resources.transfer_qr_unavailable
 import vnidrop.shared.generated.resources.transfer_receivers_title
+import vnidrop.shared.generated.resources.transfer_sent_to
+import vnidrop.shared.generated.resources.transfer_sent_to_count
 
 /**
  * The page a sent transfer opens into: invitation, progress, receivers and access on one scroll,
@@ -228,24 +233,33 @@ private fun LazyListScope.progressSection(transfer: Transfer, events: List<CoreE
 			TransferStatus.Sharing -> activeSendProgress(events, transfer.transferId, downloading.mapTo(mutableSetOf()) { it.progressKey }, transfer.totalSize)
 			else -> null
 		}
+		val delivered = receivers.filter { it.status == ReceiverDeliveryStatus.Completed }
 		val title = when {
 			transfer.status == TransferStatus.Importing -> progress?.let { stringResource(it.label) } ?: displayNameForStatus(transfer.status)
 			transfer.status == TransferStatus.Sharing && downloading.isNotEmpty() -> stringResource(Res.string.progress_sending_to_count, downloading.size)
+			transfer.status == TransferStatus.Failed || transfer.status == TransferStatus.Receiving -> displayNameForStatus(transfer.status)
+			delivered.size == 1 -> stringResource(Res.string.transfer_sent_to, delivered.single().let { it.receiverName ?: it.receiverDeviceName } ?: stringResource(Res.string.transfer_nearby_device))
+			delivered.size > 1 -> pluralStringResource(Res.plurals.transfer_sent_to_count, delivered.size, delivered.size)
 			transfer.status == TransferStatus.Sharing -> stringResource(Res.string.progress_waiting_receivers)
 			else -> displayNameForStatus(transfer.status)
 		}
-		val fraction = when (transfer.status) {
-			TransferStatus.Importing -> progress?.progress ?: 0f
-			TransferStatus.Sharing ->
-				sendFractionAcrossReceivers(events, transfer.transferId, downloading.map { it.progressKey }, transfer.totalSize) ?: 0f
-			TransferStatus.Done -> 1f
-			TransferStatus.Failed, TransferStatus.Cancelled, TransferStatus.Stopped, TransferStatus.Receiving -> null
-		}
-		val count = transfer.fileCount.coerceAtMost(Int.MAX_VALUE.toULong()).toInt()
-		val summary = "${pluralStringResource(Res.plurals.transfer_file_count, count, count)} · ${formatBytes(transfer.totalSize)}"
+		val display = senderProgressDisplay(
+			status = transfer.status,
+			liveFraction = when (transfer.status) {
+				TransferStatus.Importing -> progress?.progress ?: 0f
+				TransferStatus.Sharing ->
+					sendFractionAcrossReceivers(events, transfer.transferId, downloading.map { it.progressKey }, transfer.totalSize)
+						?: if (downloading.isNotEmpty()) 0f else null
+				else -> null
+			},
+			deliveredCount = delivered.size,
+		)
+		val fraction = (display as? SenderProgressDisplay.Live)?.fraction
+		val summary = transferSizeSummary(transfer.fileCount, transfer.totalSize)
 		val detail = when {
 			progress?.detail != null -> progress.detail
-			transfer.status == TransferStatus.Sharing && downloading.isEmpty() && transfer.accessPolicy == ShareAccessPolicy.RequireApproval ->
+			transfer.status == TransferStatus.Sharing && downloading.isEmpty() && delivered.isEmpty() &&
+				transfer.accessPolicy == ShareAccessPolicy.RequireApproval ->
 				stringResource(Res.string.progress_waiting_receivers_hint)
 			else -> null
 		}
@@ -261,7 +275,14 @@ private fun LazyListScope.progressSection(transfer: Transfer, events: List<CoreE
 						if (fraction != null) {
 							AnimatedDigits(percentLabel(fraction), MaterialTheme.typography.displaySmall, MaterialTheme.colorScheme.onSurface)
 						}
-						Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+						if (display == SenderProgressDisplay.Delivered) {
+							Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+								PlatformIcon(AppIcon.CheckCircle, contentDescription = null, tint = LocalVniDropColors.current.successDefault, modifier = Modifier.size(20.dp))
+								Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+							}
+						} else {
+							Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+						}
 					}
 					if (fraction != null) {
 						val animated by animateFloatAsState(fraction, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "page-progress")
@@ -319,7 +340,7 @@ private fun LazyListScope.receiverSection(
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.spacedBy(16.dp),
 			) {
-				PlatformIcon(AppIcon.Device, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+				PlatformIcon(deviceIcon(receiver.receiverPlatform), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
 				Column(Modifier.weight(1f)) {
 					Text(
 						receiver.receiverName ?: receiver.receiverDeviceName ?: stringResource(Res.string.transfer_nearby_device),
@@ -345,7 +366,7 @@ private fun LazyListScope.receiverSection(
 @Composable
 private fun AccessSection(policy: ShareAccessPolicy, onChange: (ShareAccessPolicy) -> Unit) {
 	Column {
-		SegmentHeader(stringResource(Res.string.access_section_title))
+		SegmentHeader(stringResource(Res.string.send_access_title))
 		ButtonGroup(
 			overflowIndicator = {},
 			modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("transfer-access"),
@@ -369,7 +390,7 @@ private fun AccessSection(policy: ShareAccessPolicy, onChange: (ShareAccessPolic
 						) {
 							if (checked) PlatformIcon(AppIcon.Check, contentDescription = null, modifier = Modifier.size(18.dp))
 							Text(
-								stringResource(if (option == ShareAccessPolicy.RequireApproval) Res.string.access_ask_first else Res.string.access_anyone),
+								stringResource(if (option == ShareAccessPolicy.RequireApproval) Res.string.send_access_approval else Res.string.access_anyone),
 								Modifier.padding(start = if (checked) 8.dp else 0.dp),
 							)
 						}
@@ -404,4 +425,27 @@ private fun DetailsOverflow(onDelete: () -> Unit) {
 			)
 		}
 	}
+}
+
+/**
+ * What the sender's progress card shows. A percentage and bar only while bytes move:
+ * "0%" and an empty bar before anyone asked, or once a device had already received,
+ * read as a transfer still under way.
+ */
+internal sealed interface SenderProgressDisplay {
+	data class Live(val fraction: Float) : SenderProgressDisplay
+	data object Delivered : SenderProgressDisplay
+	data object Idle : SenderProgressDisplay
+}
+
+internal fun senderProgressDisplay(status: TransferStatus, liveFraction: Float?, deliveredCount: Int): SenderProgressDisplay = when {
+	liveFraction != null && (status == TransferStatus.Importing || status == TransferStatus.Sharing) -> SenderProgressDisplay.Live(liveFraction)
+	deliveredCount > 0 -> SenderProgressDisplay.Delivered
+	else -> SenderProgressDisplay.Idle
+}
+
+internal fun deviceIcon(platform: DevicePlatform): AppIcon = when (platform) {
+	DevicePlatform.ANDROID, DevicePlatform.IOS -> AppIcon.Phone
+	DevicePlatform.MACOS, DevicePlatform.WINDOWS, DevicePlatform.LINUX -> AppIcon.Laptop
+	DevicePlatform.UNKNOWN -> AppIcon.Device
 }

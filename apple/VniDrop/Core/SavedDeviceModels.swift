@@ -60,6 +60,10 @@ struct DeviceRelationshipModel: Equatable, Identifiable, Sendable {
 	let minimumProtocolVersion: UInt16
 	let createdAt: Int64
 	let updatedAt: Int64
+	/// Untrusted hint kept from the transfer that allowed pairing; the only name a
+	/// pending peer has once its eligibility is used up.
+	var remoteDisplayName: String? = nil
+	var remotePlatform: DevicePlatformModel = .unknown
 
 	var id: String { remoteEndpointId }
 }

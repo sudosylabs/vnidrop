@@ -108,7 +108,7 @@ data class SettingsState(
 	val bugExpected: String = "",
 	val bugSteps: String = "",
 	val bugContact: String = "",
-	val bugIncludeLogs: Boolean = true,
+	val bugIncludeLogs: Boolean = false,
 	val isSubmittingBugReport: Boolean = false,
 	/** Set after a submit attempt found a required bug report field empty. */
 	val bugValidationShown: Boolean = false,
@@ -123,6 +123,10 @@ data class SettingsState(
 	val hasRelaySettingsChanges: Boolean
 		get() = relayMode != savedRelaySettings.mode ||
 			(relayMode.usesCustomRelayUrls && relayUrls != savedRelaySettings.relayUrls)
+
+	/** Apply and its restart note only matter once there is something to apply, or a result of applying. */
+	val showsRelayApply: Boolean
+		get() = hasRelaySettingsChanges || isApplyingRelaySettings || relayApplyError != null
 
 	val shouldOfferNotificationEnable: Boolean
 		get() = notificationPermission != NotificationPermission.Unsupported &&

@@ -271,6 +271,8 @@ mod tests {
                 minimum_protocol_version: 2,
                 created_at: 1,
                 updated_at: 1,
+                remote_display_name: None,
+                remote_platform: vnidrop::DevicePlatform::Unknown,
             }],
             ..Default::default()
         }

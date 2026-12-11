@@ -19,8 +19,11 @@ import vnidrop.shared.generated.resources.*
 @Composable
 internal fun SettingsSection.title(): String = stringResource(when (this) {
 	SettingsSection.Overview -> Res.string.settings_title
-	SettingsSection.Preferences -> Res.string.preferences_title
-	SettingsSection.Appearance -> Res.string.appearance_title
+	// On Android these pages open from rows named after the group and the setting, so the title repeats them.
+	SettingsSection.Preferences ->
+		if (LocalUiPlatform.current == UiPlatform.Android) Res.string.settings_group_this_device else Res.string.preferences_title
+	SettingsSection.Appearance ->
+		if (LocalUiPlatform.current == UiPlatform.Android) Res.string.settings_theme_title else Res.string.appearance_title
 	SettingsSection.Network -> Res.string.settings_network_title
 	SettingsSection.Notifications -> Res.string.notifications_title
 	SettingsSection.Storage -> Res.string.storage_title
@@ -192,7 +195,7 @@ private fun SettingsSectionContent(
 	when (section) {
 		SettingsSection.Overview -> Unit
 		SettingsSection.Preferences -> PreferencesSettings(state, onUsernameChanged, onChooseFolder, onResetFolder, onBack, showBack)
-		SettingsSection.Appearance -> AppearanceSettings(state.themeMode, onThemeModeChanged, onBack, showBack, state.useDynamicColors, onDynamicColorsChanged)
+		SettingsSection.Appearance -> AppearanceSettings(state.themeMode, onThemeModeChanged, onBack, showBack)
 		SettingsSection.Network -> NetworkSettings(
 			state = state,
 			onModeChanged = onRelayModeChanged,

@@ -49,6 +49,7 @@ internal enum class AppIcon(
 	Hand(Res.drawable.icon_material_hand, Res.drawable.icon_fluent_hand, Res.drawable.icon_lucide_hand),
 	Image(Res.drawable.icon_material_image, Res.drawable.icon_fluent_image, Res.drawable.icon_lucide_image),
 	Info(Res.drawable.icon_material_info, Res.drawable.icon_fluent_info, Res.drawable.icon_lucide_info),
+	Laptop(Res.drawable.icon_material_laptop, Res.drawable.icon_fluent_laptop, Res.drawable.icon_lucide_laptop),
 	Lock(Res.drawable.icon_material_lock, Res.drawable.icon_fluent_lock, Res.drawable.icon_lucide_lock),
 	Megaphone(Res.drawable.icon_material_megaphone, Res.drawable.icon_fluent_megaphone, Res.drawable.icon_lucide_megaphone),
 	MoreVertical(
@@ -58,6 +59,7 @@ internal enum class AppIcon(
 	),
 	Moon(Res.drawable.icon_material_moon, Res.drawable.icon_fluent_moon, Res.drawable.icon_lucide_moon),
 	Palette(Res.drawable.icon_material_palette, Res.drawable.icon_fluent_palette, Res.drawable.icon_lucide_palette),
+	Phone(Res.drawable.icon_material_phone, Res.drawable.icon_fluent_phone, Res.drawable.icon_lucide_phone),
 	QrCode(Res.drawable.icon_material_qr_code, Res.drawable.icon_fluent_qr_code, Res.drawable.icon_lucide_qr_code),
 	Radio(Res.drawable.icon_material_radio, Res.drawable.icon_fluent_radio, Res.drawable.icon_lucide_radio),
 	Refresh(Res.drawable.icon_material_refresh, Res.drawable.icon_fluent_refresh, Res.drawable.icon_lucide_refresh),

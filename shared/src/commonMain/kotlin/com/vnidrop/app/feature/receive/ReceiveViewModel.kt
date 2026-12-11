@@ -365,6 +365,25 @@ class ReceiveViewModel(
 		}
 	}
 
+	val canOpenReceivedFiles: Boolean get() = fileSystemService.canOpenReceivedFiles
+
+	fun openReceivedTransfer(transferId: ULong) {
+		val transfer = coreState.value.transfers.firstOrNull {
+			it.transferId == transferId && it.direction == TransferDirection.Receive && it.status == TransferStatus.Done
+		} ?: return
+		viewModelScope.launch {
+			val artifacts = repository.receivedArtifacts().getOrNull().orEmpty().filter { it.transferLocalId == transfer.localId }
+			val opened = if (artifacts.isEmpty()) {
+				Result.failure(NoSuchElementException("No saved files for this transfer"))
+			} else {
+				fileSystemService.openReceivedFiles(artifacts)
+			}
+			opened.onFailure {
+				messages.show(UiMessage(UiText.Resource(Res.string.receive_open_files_failed), UiMessageTone.Error))
+			}
+		}
+	}
+
 	private fun revealReceiveFolder(folder: ReceiveFolder) {
 		viewModelScope.launch {
 			fileSystemService.revealReceiveFolder(folder).onFailure {

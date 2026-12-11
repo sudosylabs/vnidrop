@@ -43,7 +43,7 @@
     <string name="battery_level_title">Batteriestand</string>
     <string name="bug_report_contact_hint">name@beispiel.com</string>
     <string name="bug_report_contact_label">E-Mail (optional)</string>
-    <string name="bug_report_description">Beschreiben Sie, was schiefgelaufen ist. Gerätedetails werden angehängt, auf Wunsch auch aktuelle Protokolle. Vertrauliche Angaben werden vorher entfernt.</string>
+    <string name="bug_report_description">Beschreiben Sie, was schiefgelaufen ist. Gerätedetails werden angehängt, auf Wunsch auch aktuelle Protokolle.</string>
     <string name="bug_report_device_section">Geräteinformationen</string>
     <string name="bug_report_expected_hint">Beschreiben Sie, was Sie erwartet haben</string>
     <string name="bug_report_expected_label">Was haben Sie erwartet?</string>
@@ -167,7 +167,7 @@
     <string name="receive_clear_history">Verlauf löschen</string>
     <string name="receive_clear_history_description">Abgeschlossene, fehlgeschlagene und abgebrochene Empfänge werden aus der Liste entfernt. Empfangene Dateien bleiben auf diesem Gerät.</string>
     <string name="receive_clear_history_title">Empfangsverlauf löschen?</string>
-    <string name="receive_completed">Empfangen.</string>
+    <string name="receive_completed">Empfangen</string>
     <string name="receive_delete_history_description">„%1$s“ wird aus der Liste entfernt. Die empfangene Datei bleibt auf diesem Gerät.</string>
     <string name="receive_delete_history_item">Aus Liste entfernen</string>
     <string name="receive_delete_history_title">Aus Liste entfernen?</string>

@@ -119,6 +119,7 @@ data class ReceiverRequestModel(
 	val transferName: String,
 	val receiverName: String?,
 	val receiverDeviceName: String?,
+	val receiverPlatform: uniffi.vnidrop.DevicePlatform = uniffi.vnidrop.DevicePlatform.UNKNOWN,
 	val appVersion: String,
 	val status: ReceiverDeliveryStatus,
 	val reason: String?,
@@ -159,6 +160,7 @@ data class CoreStorageUsageModel(
 
 data class ReceivedArtifactModel(
 	val id: String,
+	val transferLocalId: String,
 	val locator: String,
 	val locatorKind: uniffi.vnidrop.ReceivedLocatorKind,
 	val logicalSize: ULong,

@@ -76,6 +76,7 @@ struct SavedDevicesReadModel {
 			let name = eligibilities
 				.first { $0.peerEndpointId == incoming.remoteEndpointId }?
 				.remoteDisplayName
+				?? incoming.remoteDisplayName
 				?? savedNames[incoming.remoteEndpointId]
 			return .incomingRequest(
 				peerEndpointId: incoming.remoteEndpointId,

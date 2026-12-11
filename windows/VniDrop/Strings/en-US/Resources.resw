@@ -60,7 +60,7 @@
   <data name="blocked_devices_count_other" xml:space="preserve"><value>{count} devices</value></data>
   <data name="bug_report_contact_hint" xml:space="preserve"><value>name@example.com</value></data>
   <data name="bug_report_contact_label" xml:space="preserve"><value>Email (optional)</value></data>
-  <data name="bug_report_description" xml:space="preserve"><value>Tell us what went wrong. Device details are attached, and recent logs if you choose. Sensitive information is removed first.</value></data>
+  <data name="bug_report_description" xml:space="preserve"><value>Tell us what went wrong. Device details are attached, and recent logs if you choose.</value></data>
   <data name="bug_report_device_section" xml:space="preserve"><value>Device information</value></data>
   <data name="bug_report_expected_hint" xml:space="preserve"><value>Describe what you expected to happen</value></data>
   <data name="bug_report_expected_label" xml:space="preserve"><value>What did you expect?</value></data>
@@ -229,7 +229,7 @@
   <data name="receive_clear_history" xml:space="preserve"><value>Clear history</value></data>
   <data name="receive_clear_history_description" xml:space="preserve"><value>Finished, failed, and canceled receives are removed from the list. Received files stay on this device.</value></data>
   <data name="receive_clear_history_title" xml:space="preserve"><value>Clear receive history?</value></data>
-  <data name="receive_completed" xml:space="preserve"><value>Received.</value></data>
+  <data name="receive_completed" xml:space="preserve"><value>Received</value></data>
   <data name="receive_delete_history_description" xml:space="preserve"><value>“{transferName}” is removed from the list. The received file stays on this device.</value></data>
   <data name="receive_delete_history_item" xml:space="preserve"><value>Remove from list</value></data>
   <data name="receive_delete_history_title" xml:space="preserve"><value>Remove from list?</value></data>

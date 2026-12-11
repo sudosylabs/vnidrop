@@ -43,7 +43,7 @@
     <string name="battery_level_title">Battery level</string>
     <string name="bug_report_contact_hint">name@example.com</string>
     <string name="bug_report_contact_label">Email (optional)</string>
-    <string name="bug_report_description">Tell us what went wrong. Device details are attached, and recent logs if you choose. Sensitive information is removed first.</string>
+    <string name="bug_report_description">Tell us what went wrong. Device details are attached, and recent logs if you choose.</string>
     <string name="bug_report_device_section">Device information</string>
     <string name="bug_report_expected_hint">Describe what you expected to happen</string>
     <string name="bug_report_expected_label">What did you expect?</string>
@@ -167,7 +167,7 @@
     <string name="receive_clear_history">Clear history</string>
     <string name="receive_clear_history_description">Finished, failed, and canceled receives are removed from the list. Received files stay on this device.</string>
     <string name="receive_clear_history_title">Clear receive history?</string>
-    <string name="receive_completed">Received.</string>
+    <string name="receive_completed">Received</string>
     <string name="receive_delete_history_description">“%1$s” is removed from the list. The received file stays on this device.</string>
     <string name="receive_delete_history_item">Remove from list</string>
     <string name="receive_delete_history_title">Remove from list?</string>

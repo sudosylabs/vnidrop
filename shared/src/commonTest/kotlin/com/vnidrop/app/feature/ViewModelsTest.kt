@@ -8,6 +8,7 @@ import com.vnidrop.app.core.CoreSignal
 import com.vnidrop.app.core.CoreStorageUsageModel
 import com.vnidrop.app.core.ReceiveFolder
 import com.vnidrop.app.core.ReceiveFolderKind
+import com.vnidrop.app.core.ReceivedArtifactModel
 import com.vnidrop.app.core.ReceiverDeliveryStatus
 import com.vnidrop.app.core.ReceiverRequestModel
 import com.vnidrop.app.core.RelayMode
@@ -26,6 +27,7 @@ import com.vnidrop.app.feature.receive.ReceiveViewModel
 import com.vnidrop.app.feature.send.SendViewModel
 import com.vnidrop.app.feature.settings.SettingsSection
 import com.vnidrop.app.feature.settings.RelaySettingsApplyError
+import com.vnidrop.app.feature.settings.SettingsState
 import com.vnidrop.app.feature.settings.RelaySettingsInputError
 import com.vnidrop.app.feature.settings.SettingsViewModel
 import com.vnidrop.app.notifications.NotificationPermission
@@ -314,6 +316,15 @@ class ViewModelsTest {
 		assertEquals(listOf(expected), core.initializedRelaySettings)
 		assertEquals(expected, viewModel.state.value.savedRelaySettings)
 		assertFalse(viewModel.state.value.hasRelaySettingsChanges)
+	}
+
+	@Test
+	fun relayApplyShowsOnlyWhenThereIsSomethingToApply() {
+		val saved = SettingsState()
+		assertFalse(saved.showsRelayApply)
+		assertTrue(saved.copy(relayMode = RelayMode.LocalOnly).showsRelayApply)
+		assertTrue(saved.copy(isApplyingRelaySettings = true).showsRelayApply)
+		assertTrue(saved.copy(relayApplyError = RelaySettingsApplyError.ActiveTransfers).showsRelayApply)
 	}
 
 	@Test
@@ -722,6 +733,28 @@ class ViewModelsTest {
 		advanceUntilIdle()
 		assertTrue(viewModel.state.value.canReceive(coreInitialized = true))
 		assertEquals("Receiver", viewModel.state.value.receiverName)
+	}
+
+	@Test
+	fun receiveViewModelOpensOnlyTheFilesOfTheChosenReceivedTransfer() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val mine = ReceivedArtifactModel("a", "receive-21", "content://media/1", uniffi.vnidrop.ReceivedLocatorKind.ANDROID_MEDIA_STORE, 27UL)
+		val other = ReceivedArtifactModel("b", "receive-22", "content://media/2", uniffi.vnidrop.ReceivedLocatorKind.ANDROID_MEDIA_STORE, 9UL)
+		val core = FakeCoreGateway().apply {
+			mutableState.value = CoreState(
+				isInitialized = true,
+				transfers = listOf(receivedTransfer(21UL, TransferStatus.Done), receivedTransfer(22UL, TransferStatus.Done)),
+			)
+			receivedArtifactsResult = Result.success(listOf(other, mine))
+		}
+		val files = FakeFileSystemService(folder).apply { canOpenFiles = true }
+		val viewModel = ReceiveViewModel(core, files, preferences(), UiMessageController())
+		advanceUntilIdle()
+
+		viewModel.openReceivedTransfer(21UL)
+		advanceUntilIdle()
+
+		assertEquals(listOf(listOf(mine)), files.openedArtifacts)
 	}
 
 	@Test

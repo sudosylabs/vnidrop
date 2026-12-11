@@ -184,7 +184,7 @@ struct SavedDevicesScreen: View {
 	/// The untrusted name hint from a qualifying transfer, the only name an
 	/// unsaved peer has; nil when there is none.
 	private func hintName(_ peerEndpointId: String) -> String? {
-		state.eligibilities.first { $0.peerEndpointId == peerEndpointId }?.remoteDisplayName
+		state.pendingName(for: peerEndpointId)
 	}
 
 	@ViewBuilder

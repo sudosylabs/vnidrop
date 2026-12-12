@@ -1,57 +1,34 @@
 {
-  "fill" : {
-    "linear-gradient" : [
-      "extended-gray:1.00000,1.00000",
-      "srgb:0.84942,0.81480,0.95401,1.00000"
-    ]
+  "fill": {
+    "solid": "srgb:0.09804,0.05490,0.17647,1.00000"
   },
-  "groups" : [
+  "groups": [
     {
-      "blend-mode" : "normal",
-      "blur-material" : null,
-      "layers" : [
+      "layers": [
         {
-          "image-name" : "Mask.svg",
-          "name" : "Mask"
-        }
-      ],
-      "lighting" : "individual",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.6
-      },
-      "specular" : true,
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.8
-      }
-    },
-    {
-      "layers" : [
-        {
-          "image-name" : "Drop.svg",
-          "name" : "Drop"
+          "image-name": "File.svg",
+          "name": "File"
         },
         {
-          "image-name" : "U.svg",
-          "name" : "U"
+          "image-name": "Cradle.svg",
+          "name": "Cradle"
         }
       ],
-      "lighting" : "combined",
-      "shadow" : {
-        "kind" : "layer-color",
-        "opacity" : 0.8
+      "lighting": "combined",
+      "translucency": {
+        "enabled": false,
+        "value": 0.0
       },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.4
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.16
       }
     }
   ],
-  "supported-platforms" : {
-    "circles" : [
+  "supported-platforms": {
+    "circles": [
       "watchOS"
     ],
-    "squares" : "shared"
+    "squares": "shared"
   }
 }

@@ -10,7 +10,7 @@ export async function GET() {
   const [regular, semibold, brand, screenshot] = await Promise.all([
     readFile(join(root, "og-fonts/source-sans-400.ttf")),
     readFile(join(root, "og-fonts/source-sans-600.ttf")),
-    readFile(join(root, "public/brand-mark.svg")),
+    readFile(join(root, "public/brand-lockup.svg")),
     readFile(join(root, "public/shots/hero.png")),
   ]);
 
@@ -37,17 +37,12 @@ export async function GET() {
           justifyContent: "space-between",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <img
-            src={`data:image/svg+xml;base64,${brand.toString("base64")}`}
-            width={64}
-            height={64}
-            alt=""
-          />
-          <div style={{ fontSize: 52, fontWeight: 600, letterSpacing: -1.5 }}>
-            VniDrop
-          </div>
-        </div>
+        <img
+          src={`data:image/svg+xml;base64,${brand.toString("base64")}`}
+          width={284}
+          height={72}
+          alt="VniDrop"
+        />
 
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 38, fontWeight: 400, lineHeight: 1.2, letterSpacing: -0.5 }}>

@@ -3,14 +3,21 @@ const path = require('node:path');
 const sharp = require('sharp');
 
 async function main() {
-    const source = await fs.readFile(path.join(__dirname, 'app-icon.svg'));
+    const source = await fs.readFile(path.join(__dirname, 'app-icon.svg'), 'utf8');
     const packageAssets = path.resolve(__dirname, '../../packaging/windows/Assets');
+    const themes = new Map([
+        ['', source],
+        ['_altform-unplated', source.replaceAll('#9055F4', '#C5A8FF')],
+        ['_altform-lightunplated', source.replaceAll('#9055F4', '#6226D9')],
+    ]);
     const images = new Map();
-    async function render(size) {
-        if (!images.has(size)) {
-            images.set(size, await sharp(source).resize(size, size).png().toBuffer());
+    async function render(size, theme = '') {
+        const key = size + theme;
+        if (!images.has(key)) {
+            const svg = Buffer.from(themes.get(theme));
+            images.set(key, await sharp(svg).resize(size, size).png().toBuffer());
         }
-        return images.get(size);
+        return images.get(key);
     }
 
     await fs.writeFile(path.join(__dirname, 'app-icon.png'), await render(1024));
@@ -40,8 +47,8 @@ async function main() {
         }
     }
     for (const size of [16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256]) {
-        for (const theme of ['', '_altform-unplated', '_altform-lightunplated']) {
-            await fs.writeFile(path.join(packageAssets, `Square44x44Logo.targetsize-${size}${theme}.png`), await render(size));
+        for (const theme of themes.keys()) {
+            await fs.writeFile(path.join(packageAssets, `Square44x44Logo.targetsize-${size}${theme}.png`), await render(size, theme));
         }
     }
 }

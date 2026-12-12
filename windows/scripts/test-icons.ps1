@@ -8,23 +8,35 @@ $repo = [IO.Path]::GetFullPath($RepositoryRoot)
 function Assert-Mark([Drawing.Bitmap]$Image, [string]$Label) {
     if ($Image.Width -ne $Image.Height) { throw "${Label}: icon must be square" }
     $size = $Image.Width
-    $expected = switch -Wildcard ($Label) {
-        '*_altform-lightunplated.png' { '6226D9' }
-        '*_altform-unplated.png' { 'C5A8FF' }
-        default { '9055F4' }
-    }
     $center = [int][Math]::Floor($size * 0.5)
-    $file = $Image.GetPixel($center, [Math]::Floor($size * 0.23))
-    $cradle = $Image.GetPixel($center, [Math]::Floor($size * 0.81))
-    foreach ($pixel in @($file, $cradle)) {
-        if ($pixel.A -lt 250 -or ($pixel.ToArgb() -band 0xffffff).ToString('X6') -ne $expected) {
-            throw "${Label}: expected the arriving file and cradle in #$expected"
+    function Hex($pixel) { ($pixel.ToArgb() -band 0xffffff).ToString('X6') }
+    if ($Label -like '*_altform-*unplated.png') {
+        # Shell variants: a transparent mark, so the taskbar shows through below the file.
+        $expected = if ($Label -like '*_altform-lightunplated.png') { '6226D9' } else { 'C5A8FF' }
+        $marks = @($Image.GetPixel($center, [Math]::Floor($size * 0.23)), $Image.GetPixel($center, [Math]::Floor($size * 0.81)))
+        $gap = 0
+        $inset = 0.4
+    } else {
+        # Plated artwork: the light mark on the plum tile, with the tile showing below the file.
+        $expected = 'F5ECFF'
+        $marks = @($Image.GetPixel($center, [Math]::Floor($size * 0.72)))
+        $file = $Image.GetPixel($center, [Math]::Floor($size * 0.34))
+        if ($file.A -lt 250 -or (Hex $file) -ne 'C5A8FF') { throw "${Label}: expected the arriving file in #C5A8FF" }
+        $gap = 255
+        # The tile scales the mark down, so the opening's edges sit closer to the centre.
+        $inset = 0.44
+    }
+    foreach ($pixel in $marks) {
+        if ($pixel.A -lt 250 -or (Hex $pixel) -ne $expected) {
+            throw "${Label}: expected the mark in #$expected"
         }
     }
-    # The file occupies the upper opening. The shell must show through below it.
     for ($y = [int]($size * 0.5); $y -lt $size * 0.6; $y++) {
-        for ($x = [int]($size * 0.4); $x -lt $size * 0.6; $x++) {
-            if ($Image.GetPixel($x, $y).A -ne 0) { throw "${Label}: the gap below the file is filled" }
+        for ($x = [int][Math]::Ceiling($size * $inset); $x -lt $size * (1 - $inset); $x++) {
+            $pixel = $Image.GetPixel($x, $y)
+            # Small sizes blend edge pixels, so the tile colour allows a little drift.
+            $tile = [Math]::Abs($pixel.R - 0x19) -le 24 -and [Math]::Abs($pixel.G - 0x0E) -le 24 -and [Math]::Abs($pixel.B - 0x2D) -le 24
+            if ($pixel.A -ne $gap -or ($gap -ne 0 -and -not $tile)) { throw "${Label}: the gap below the file is filled" }
         }
     }
     $top = $Image.Height
@@ -81,4 +93,4 @@ foreach ($size in @(16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256)
         } finally { $bitmap.Dispose() }
     }
 }
-Write-Host "PASS: $($pngs.Count) PNGs, $($sizes.Count) ICO frames, transparent negative space, mark sizing and shell theme variants."
+Write-Host "PASS: $($pngs.Count) PNGs, $($sizes.Count) ICO frames, plated artwork, open negative space, mark sizing and shell theme variants."

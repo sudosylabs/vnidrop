@@ -3,12 +3,14 @@ const path = require('node:path');
 const sharp = require('sharp');
 
 async function main() {
-    const source = await fs.readFile(path.join(__dirname, 'app-icon.svg'), 'utf8');
+    const plated = await fs.readFile(path.join(__dirname, 'app-icon.svg'), 'utf8');
+    const unplated = await fs.readFile(path.join(__dirname, 'foreground.svg'), 'utf8');
     const packageAssets = path.resolve(__dirname, '../../packaging/windows/Assets');
+    // The taskbar and Start use the unplated variants; without them Windows adds its own plate.
     const themes = new Map([
-        ['', source],
-        ['_altform-unplated', source.replaceAll('#9055F4', '#C5A8FF')],
-        ['_altform-lightunplated', source.replaceAll('#9055F4', '#6226D9')],
+        ['', plated],
+        ['_altform-unplated', unplated],
+        ['_altform-lightunplated', unplated.replaceAll('#C5A8FF', '#6226D9')],
     ]);
     const images = new Map();
     async function render(size, theme = '') {
@@ -21,6 +23,7 @@ async function main() {
     }
 
     await fs.writeFile(path.join(__dirname, 'app-icon.png'), await render(1024));
+    await fs.writeFile(path.join(__dirname, 'foreground.png'), await render(1024, '_altform-unplated'));
     const iconSizes = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256];
     const directory = Buffer.alloc(6 + 16 * iconSizes.length);
     directory.writeUInt16LE(1, 2);

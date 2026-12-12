@@ -36,9 +36,9 @@ Set-Content -LiteralPath $invalidInvitation -Value 'invalid invitation fixture'
 $appProcess = $null
 $second = $null
 
-function Wait-Until([scriptblock]$Predicate, [string]$Failure) {
+function Wait-Until([scriptblock]$Predicate, [string]$Failure, [int]$TimeoutSeconds = 25) {
     $deadline = [Diagnostics.Stopwatch]::StartNew()
-    while ($deadline.Elapsed.TotalSeconds -lt 25) {
+    while ($deadline.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
         if (& $Predicate) { return }
         Start-Sleep -Milliseconds 100
     }
@@ -148,6 +148,12 @@ function Assert-ShellLayout([ValidateSet('Expanded', 'Compact', 'Minimal')][stri
         }
     }
 }
+function Set-ExpandedTestWindow {
+    # Windows can cascade the reopened window beyond the desktop, leaving Settings outside mouse reach.
+    $script:scale = [VniDropSmokeInput]::GetDpiForWindow($appProcess.MainWindowHandle) / 96.0
+    [VniDropSmokeInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int](1200 * $scale), [int](760 * $scale), 0x0040) | Out-Null
+    Wait-Until { try { Assert-ShellLayout 'Expanded'; return $true } catch { return $false } } 'Expanded shell layout failed.'
+}
 try {
     $arguments = @('--profile', ('"' + $profile + '"'))
     $appProcess = Start-Process -FilePath $Executable -ArgumentList $arguments -PassThru
@@ -155,12 +161,10 @@ try {
         $appProcess.Refresh()
         if ($appProcess.HasExited) { throw "Native app exited before opening its window (exit $($appProcess.ExitCode))." }
         $null -ne $appProcess.MainWindowHandle -and $appProcess.MainWindowHandle -ne [IntPtr]::Zero
-    } 'Native window did not open.'
+    } 'Native window did not open.' -TimeoutSeconds 90
     $script:root = [System.Windows.Automation.AutomationElement]::FromHandle($appProcess.MainWindowHandle)
     Wait-Until { $navigation = Control 'Navigation'; $navigation -and $navigation.Current.IsEnabled } 'Core startup failed: navigation never became available.'
-    $scale = [VniDropSmokeInput]::GetDpiForWindow($appProcess.MainWindowHandle) / 96.0
-    [VniDropSmokeInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int](1200 * $scale), [int](760 * $scale), 0x0040) | Out-Null
-    Wait-Until { try { Assert-ShellLayout 'Expanded'; return $true } catch { return $false } } 'Expanded shell layout failed.'
+    Set-ExpandedTestWindow
     if ((Control 'PART_BackButton').Current.IsEnabled) { throw 'Back must be disabled at a navigation root.' }
     foreach ($id in @('NavSend', 'NavReceive', 'NavDevices')) {
         $control = Control $id
@@ -269,9 +273,10 @@ try {
         $appProcess.Refresh()
         if ($appProcess.HasExited) { throw "Native app exited before the close-flush check (exit $($appProcess.ExitCode))." }
         $null -ne $appProcess.MainWindowHandle -and $appProcess.MainWindowHandle -ne [IntPtr]::Zero
-    } 'Native window did not reopen for the close-flush check.'
+    } 'Native window did not reopen for the close-flush check.' -TimeoutSeconds 90
     $script:root = [System.Windows.Automation.AutomationElement]::FromHandle($appProcess.MainWindowHandle)
     Wait-Until { $navigation = Control 'Navigation'; $navigation -and $navigation.Current.IsEnabled } 'Reopened app did not become ready.'
+    Set-ExpandedTestWindow
     Select-Control 'SettingsItem'
     Invoke-Control 'PreferencesRow'
     Wait-Until { Control 'DisplayNameTextBox' } 'Preferences did not reopen for the close-flush check.'

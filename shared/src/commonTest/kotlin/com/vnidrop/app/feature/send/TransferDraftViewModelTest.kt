@@ -35,6 +35,17 @@ class TransferDraftViewModelTest {
 	}
 
 	@Test
+	fun photosAndVideosAskForTheMediaPicker() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val invitation = draft(readyCore(), FakePickedShareSourceAdapter())
+		invitation.openInvitation("Alice")
+		invitation.chooseMedia()
+		advanceUntilIdle()
+		val effect = assertIs<TransferDraftEffect.OpenPicker>(invitation.effectFlow.first())
+		assertEquals(TransferDraftEffect.OpenPicker(invitation.state.value.pickerRequestId!!, TransferDraftPickKind.Media), effect)
+	}
+
+	@Test
 	fun invitationAndTargetedCreationShareOneDraftBehavior() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val core = readyCore().apply {

@@ -389,6 +389,7 @@
     <string name="transfers_empty_step_share">Deel de uitnodiging als QR-code of bestand</string>
     <string name="transfers_empty_step_approve">Keur goed wie het ontvangt</string>
     <string name="transfers_section_now">Nu</string>
+    <string name="transfers_section_active">Actief</string>
     <string name="transfers_section_earlier">Eerder</string>
     <string name="format_percent">%1$d%%</string>
     <string name="status_received">Ontvangen</string>
@@ -451,6 +452,7 @@
     <string name="saved_devices_empty_approval_note">Bewaarde apparaten vragen nog steeds vóór elke overdracht.</string>
     <string name="saved_devices_approval_note">Elke directe overdracht moet nog steeds worden goedgekeurd op het ontvangende apparaat.</string>
     <string name="saved_devices_waiting_approval_count">%1$d wachten op goedkeuring</string>
+    <string name="saved_devices_last_seen">Laatst gezien %1$s</string>
     <string name="button_copy">Kopiëren</string>
     <string name="network_this_device_id">ID van dit apparaat</string>
     <string name="settings_group_this_device">Dit apparaat</string>
@@ -458,6 +460,7 @@
     <string name="settings_theme_title">Thema</string>
     <string name="appearance_system_colors_off">Uit: VniDrop-kleuren</string>
     <string name="appearance_system_colors_on">Aan: achtergrondkleuren</string>
+    <string name="settings_group_appearance_alerts">Weergave en meldingen</string>
     <string name="settings_display_name_description">Zichtbaar voor apparaten waarnaar je verstuurt</string>
     <string name="notifications_topics_title">Je krijgt meldingen over</string>
     <string name="notifications_topic_requests">Ontvangstverzoeken die je goedkeuring nodig hebben</string>
@@ -496,6 +499,10 @@
     <string name="button_add_files">Bestanden toevoegen</string>
     <string name="button_remove">Verwijderen</string>
     <string name="transfer_sent_to">Verstuurd naar %1$s</string>
+    <string name="android_no_saved_devices_body">Na een overdracht kunt u het andere apparaat onthouden. Opgeslagen apparaten vragen nog steeds toestemming voor elke overdracht.</string>
+    <string name="android_files">Bestanden</string>
+    <string name="android_photos_videos">Foto’s en video’s</string>
+    <string name="android_home_body">Stuur bestanden naar iemand in de buurt, of ontvang wat diegene deelt.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d bestand</item>
         <item quantity="other">%1$d bestanden</item>
@@ -515,5 +522,9 @@
     <plurals name="transfer_sent_to_count">
         <item quantity="one">Verstuurd naar %1$d apparaat</item>
         <item quantity="other">Verstuurd naar %1$d apparaten</item>
+    </plurals>
+    <plurals name="android_saved_count">
+        <item quantity="one">%1$d bewaard</item>
+        <item quantity="other">%1$d bewaard</item>
     </plurals>
 </resources>

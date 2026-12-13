@@ -51,7 +51,7 @@ data class TransferDraftSource(
 	val isDirectory: Boolean,
 )
 
-enum class TransferDraftPickKind { Files, Folder }
+enum class TransferDraftPickKind { Files, Folder, Media }
 
 data class TransferDraftState(
 	val destination: TransferDraftDestination? = null,
@@ -143,6 +143,7 @@ internal class TransferDraftViewModel(
 
 	fun chooseFiles() = requestPicker(TransferDraftPickKind.Files)
 	fun chooseFolder() = requestPicker(TransferDraftPickKind.Folder)
+	fun chooseMedia() = requestPicker(TransferDraftPickKind.Media)
 
 	fun onFilesPicked(requestId: Long, files: List<PickedShareFile>) {
 		if (_state.value.pickerRequestId != requestId) {

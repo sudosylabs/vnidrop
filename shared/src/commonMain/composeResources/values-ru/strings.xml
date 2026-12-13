@@ -389,6 +389,7 @@
     <string name="transfers_empty_step_share">Поделитесь приглашением в виде QR-кода или файла</string>
     <string name="transfers_empty_step_approve">Одобрите, кто получит файлы</string>
     <string name="transfers_section_now">Сейчас</string>
+    <string name="transfers_section_active">Активные</string>
     <string name="transfers_section_earlier">Ранее</string>
     <string name="format_percent">%1$d%%</string>
     <string name="status_received">Получено</string>
@@ -451,6 +452,7 @@
     <string name="saved_devices_empty_approval_note">Сохранённые устройства всё равно спрашивают перед каждой передачей.</string>
     <string name="saved_devices_approval_note">Каждая прямая передача всё равно требует одобрения на получающем устройстве.</string>
     <string name="saved_devices_waiting_approval_count">Ожидают одобрения: %1$d</string>
+    <string name="saved_devices_last_seen">Последний раз в сети %1$s</string>
     <string name="button_copy">Копировать</string>
     <string name="network_this_device_id">ID этого устройства</string>
     <string name="settings_group_this_device">Это устройство</string>
@@ -458,6 +460,7 @@
     <string name="settings_theme_title">Тема</string>
     <string name="appearance_system_colors_off">Выкл.: цвета VniDrop</string>
     <string name="appearance_system_colors_on">Вкл.: цвета обоев</string>
+    <string name="settings_group_appearance_alerts">Оформление и оповещения</string>
     <string name="settings_display_name_description">Видно устройствам, которым Вы отправляете</string>
     <string name="notifications_topics_title">Вы будете получать уведомления о</string>
     <string name="notifications_topic_requests">запросах на получение, требующих одобрения</string>
@@ -496,6 +499,10 @@
     <string name="button_add_files">Добавить файлы</string>
     <string name="button_remove">Удалить</string>
     <string name="transfer_sent_to">Отправлено на %1$s</string>
+    <string name="android_no_saved_devices_body">После передачи можно запомнить другое устройство. Сохранённые устройства всё равно спрашивают перед каждой передачей.</string>
+    <string name="android_files">Файлы</string>
+    <string name="android_photos_videos">Фото и видео</string>
+    <string name="android_home_body">Отправьте файлы тому, кто рядом, или получите то, чем он делится.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файла</item>
@@ -525,5 +532,11 @@
         <item quantity="few">Отправлено на %1$d устройства</item>
         <item quantity="many">Отправлено на %1$d устройств</item>
         <item quantity="other">Отправлено на %1$d устройства</item>
+    </plurals>
+    <plurals name="android_saved_count">
+        <item quantity="one">%1$d сохранено</item>
+        <item quantity="few">%1$d сохранено</item>
+        <item quantity="many">%1$d сохранено</item>
+        <item quantity="other">%1$d сохранено</item>
     </plurals>
 </resources>

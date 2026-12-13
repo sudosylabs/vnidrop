@@ -73,7 +73,8 @@ import vnidrop.shared.generated.resources.about_title
 import vnidrop.shared.generated.resources.about_version_license
 import vnidrop.shared.generated.resources.android_notifications_permission_hint
 import vnidrop.shared.generated.resources.appearance_dynamic_colors
-import vnidrop.shared.generated.resources.appearance_title
+import vnidrop.shared.generated.resources.nav_saved_devices
+import vnidrop.shared.generated.resources.settings_group_appearance_alerts
 import vnidrop.shared.generated.resources.bug_report_contact_hint
 import vnidrop.shared.generated.resources.bug_report_contact_label
 import vnidrop.shared.generated.resources.bug_report_description
@@ -149,11 +150,15 @@ import vnidrop.shared.generated.resources.windows_off
 
 private val CardShape = RoundedCornerShape(20.dp)
 
+/** The Devices row on Android, which opens the saved devices outside Settings. */
+class SettingsDevicesRow(val summary: String?, val onClick: () -> Unit)
+
 @Composable
 internal fun AndroidSettingsOverview(
 	state: SettingsState,
 	onSectionSelected: (SettingsSection) -> Unit,
 	onDynamicColorsChanged: (Boolean) -> Unit,
+	devicesRow: SettingsDevicesRow? = null,
 ) {
 	val thisDevice = listOf<@Composable () -> Unit>(
 		{
@@ -190,28 +195,31 @@ internal fun AndroidSettingsOverview(
 				)
 			}
 		}
-	}
-	val connection = listOf<@Composable () -> Unit>(
-		{
+		add {
 			OverviewRow(AppIcon.Bell, stringResource(Res.string.notifications_title), notificationStatus(state)) {
 				onSectionSelected(SettingsSection.Notifications)
 			}
-		},
-		{
+		}
+	}
+	val connection = buildList<@Composable () -> Unit> {
+		if (devicesRow != null) add {
+			OverviewRow(AppIcon.Device, stringResource(Res.string.nav_saved_devices), devicesRow.summary, devicesRow.onClick)
+		}
+		add {
 			OverviewRow(AppIcon.Router, stringResource(Res.string.settings_network_title), relayModeLabel(state.savedRelaySettings.mode)) {
 				onSectionSelected(SettingsSection.Network)
 			}
-		},
-	)
-	val about = listOf<@Composable () -> Unit>(
-		{
+		}
+		add {
 			OverviewRow(
 				AppIcon.Storage,
 				stringResource(Res.string.storage_title),
 				// Usage is only measured on the Storage page; the row repeats the last result.
 				state.storage?.let { stringResource(Res.string.storage_total_on_device, formatBytes(it.deviceImpactBytes)) },
 			) { onSectionSelected(SettingsSection.Storage) }
-		},
+		}
+	}
+	val about = listOf<@Composable () -> Unit>(
 		{
 			OverviewRow(
 				AppIcon.Info,
@@ -228,7 +236,7 @@ internal fun AndroidSettingsOverview(
 	Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
 		SegmentHeader(stringResource(Res.string.settings_group_this_device))
 		SegmentedRows(thisDevice)
-		SegmentHeader(stringResource(Res.string.appearance_title))
+		SegmentHeader(stringResource(Res.string.settings_group_appearance_alerts))
 		SegmentedRows(appearance)
 		SegmentHeader(stringResource(Res.string.settings_group_connection))
 		SegmentedRows(connection)

@@ -389,6 +389,7 @@
     <string name="transfers_empty_step_share">Share the invitation as a QR code or file</string>
     <string name="transfers_empty_step_approve">Approve who receives it</string>
     <string name="transfers_section_now">Now</string>
+    <string name="transfers_section_active">Active</string>
     <string name="transfers_section_earlier">Earlier</string>
     <string name="format_percent">%1$d%%</string>
     <string name="status_received">Received</string>
@@ -451,6 +452,7 @@
     <string name="saved_devices_empty_approval_note">Saved devices still ask before every transfer.</string>
     <string name="saved_devices_approval_note">Every direct transfer still needs approval on the receiving device.</string>
     <string name="saved_devices_waiting_approval_count">%1$d waiting for approval</string>
+    <string name="saved_devices_last_seen">Last seen %1$s</string>
     <string name="button_copy">Copy</string>
     <string name="network_this_device_id">This device’s ID</string>
     <string name="settings_group_this_device">This device</string>
@@ -458,6 +460,7 @@
     <string name="settings_theme_title">Theme</string>
     <string name="appearance_system_colors_off">Off: VniDrop colors</string>
     <string name="appearance_system_colors_on">On: wallpaper colors</string>
+    <string name="settings_group_appearance_alerts">Appearance and alerts</string>
     <string name="settings_display_name_description">Shown to devices you send to.</string>
     <string name="notifications_topics_title">You will be told about</string>
     <string name="notifications_topic_requests">Receive requests that need your approval</string>
@@ -496,6 +499,10 @@
     <string name="button_add_files">Add files</string>
     <string name="button_remove">Remove</string>
     <string name="transfer_sent_to">Sent to %1$s</string>
+    <string name="android_no_saved_devices_body">After a transfer, you can choose to remember the other device. Saved devices still ask before every transfer.</string>
+    <string name="android_files">Files</string>
+    <string name="android_photos_videos">Photos and videos</string>
+    <string name="android_home_body">Send files to someone nearby, or receive what they share.</string>
     <plurals name="transfer_file_count">
         <item quantity="other">%1$d files</item>
         <item quantity="one">%1$d file</item>
@@ -515,5 +522,9 @@
     <plurals name="transfer_sent_to_count">
         <item quantity="one">Sent to %1$d device</item>
         <item quantity="other">Sent to %1$d devices</item>
+    </plurals>
+    <plurals name="android_saved_count">
+        <item quantity="one">%1$d saved</item>
+        <item quantity="other">%1$d saved</item>
     </plurals>
 </resources>

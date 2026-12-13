@@ -59,6 +59,7 @@ fun SettingsScreen(
 	onRemoveRelayUrl: (Int) -> Unit = {},
 	onApplyRelaySettings: () -> Unit = {},
 	onDynamicColorsChanged: (Boolean) -> Unit = {},
+	devicesRow: SettingsDevicesRow? = null,
 ) {
 	if (windowClass == WindowClass.Desktop) {
 		Row(
@@ -67,7 +68,7 @@ fun SettingsScreen(
 		) {
 			Column(Modifier.widthIn(min = 280.dp, max = 340.dp)) {
 				if (LocalUiPlatform.current == UiPlatform.Android) {
-					AndroidSettingsOverview(state, onSectionSelected, onDynamicColorsChanged)
+					AndroidSettingsOverview(state, onSectionSelected, onDynamicColorsChanged, devicesRow)
 				} else {
 					SettingsOverview(
 						state,
@@ -112,7 +113,7 @@ fun SettingsScreen(
 	} else {
 		when (state.selectedSection) {
 			SettingsSection.Overview -> if (LocalUiPlatform.current == UiPlatform.Android) {
-				AndroidSettingsOverview(state, onSectionSelected, onDynamicColorsChanged)
+				AndroidSettingsOverview(state, onSectionSelected, onDynamicColorsChanged, devicesRow)
 			} else {
 				SettingsOverview(
 					state,

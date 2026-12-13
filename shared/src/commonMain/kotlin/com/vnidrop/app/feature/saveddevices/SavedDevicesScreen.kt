@@ -72,6 +72,7 @@ internal fun SavedDevicesScreen(
 	onClearLabel: () -> Unit,
 	onDismissLabel: () -> Unit,
 	onDeviceShown: () -> Unit = {},
+	onDetailsClosed: () -> Unit = {},
 ) {
 	var selectedDeviceId by remember { mutableStateOf<String?>(null) }
 	LaunchedEffect(state.requestedPeerId) {
@@ -137,10 +138,14 @@ internal fun SavedDevicesScreen(
 			busy = selectedDevice.endpointId in state.busyPeerIds,
 			busyTransferIds = state.busyTransferIds,
 			pullingTransferIds = state.pullingTransferIds,
-			onDismiss = { selectedDeviceId = null },
+			onDismiss = {
+				selectedDeviceId = null
+				onDetailsClosed()
+			},
 			onSend = {
 				selectedDeviceId = null
 				onSend(selectedDevice.endpointId)
+				onDetailsClosed()
 			},
 			onOpenLabel = { onOpenLabel(selectedDevice.endpointId) },
 			onForget = { onForget(selectedDevice.endpointId) },

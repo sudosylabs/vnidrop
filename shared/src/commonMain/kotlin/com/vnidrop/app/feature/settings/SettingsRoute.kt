@@ -11,6 +11,7 @@ import com.vnidrop.app.ui.state.WindowClass
 internal fun SettingsRoute(
 	viewModel: SettingsViewModel,
 	windowClass: WindowClass,
+	devicesRow: SettingsDevicesRow? = null,
 ) {
 	val state by viewModel.state.collectAsStateWithLifecycle()
 	val folderPicker = rememberReceiveFolderPicker(viewModel::onReceiveFolderPicked, viewModel::onReceiveFolderPickFailed)
@@ -47,5 +48,6 @@ internal fun SettingsRoute(
 		onClearTransferCache = viewModel::clearTransferCache,
 		onFreeUpSpace = viewModel::freeUpSpace,
 		onRefreshStorage = viewModel::loadStorageUsage,
+		devicesRow = devicesRow,
 	)
 }

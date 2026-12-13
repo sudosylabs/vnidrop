@@ -389,6 +389,7 @@
     <string name="transfers_empty_step_share">Udostępnij zaproszenie jako kod QR lub plik</string>
     <string name="transfers_empty_step_approve">Zatwierdź, kto to odbierze</string>
     <string name="transfers_section_now">Teraz</string>
+    <string name="transfers_section_active">Aktywne</string>
     <string name="transfers_section_earlier">Wcześniejsze</string>
     <string name="format_percent">%1$d%%</string>
     <string name="status_received">Odebrano</string>
@@ -451,6 +452,7 @@
     <string name="saved_devices_empty_approval_note">Zapisane urządzenia nadal pytają przed każdym transferem.</string>
     <string name="saved_devices_approval_note">Każdy bezpośredni transfer nadal wymaga zatwierdzenia na urządzeniu odbierającym.</string>
     <string name="saved_devices_waiting_approval_count">Oczekujące na zatwierdzenie: %1$d</string>
+    <string name="saved_devices_last_seen">Ostatnio widziane %1$s</string>
     <string name="button_copy">Kopiuj</string>
     <string name="network_this_device_id">ID tego urządzenia</string>
     <string name="settings_group_this_device">To urządzenie</string>
@@ -458,6 +460,7 @@
     <string name="settings_theme_title">Motyw</string>
     <string name="appearance_system_colors_off">Wyłączone: kolory VniDrop</string>
     <string name="appearance_system_colors_on">Włączone: kolory tapety</string>
+    <string name="settings_group_appearance_alerts">Wygląd i alerty</string>
     <string name="settings_display_name_description">Widoczna dla urządzeń, do których wysyłasz</string>
     <string name="notifications_topics_title">Otrzymasz powiadomienia o</string>
     <string name="notifications_topic_requests">Prośbach o odbiór wymagających Twojego zatwierdzenia</string>
@@ -496,6 +499,10 @@
     <string name="button_add_files">Dodaj pliki</string>
     <string name="button_remove">Usuń</string>
     <string name="transfer_sent_to">Wysłano do %1$s</string>
+    <string name="android_no_saved_devices_body">Po przesłaniu możesz zapamiętać drugie urządzenie. Zapisane urządzenia nadal pytają przed każdym przesłaniem.</string>
+    <string name="android_files">Pliki</string>
+    <string name="android_photos_videos">Zdjęcia i filmy</string>
+    <string name="android_home_body">Wyślij pliki komuś w pobliżu lub odbierz to, co udostępnia.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d plik</item>
         <item quantity="few">%1$d pliki</item>
@@ -525,5 +532,11 @@
         <item quantity="few">Wysłano do %1$d urządzeń</item>
         <item quantity="many">Wysłano do %1$d urządzeń</item>
         <item quantity="other">Wysłano do %1$d urządzenia</item>
+    </plurals>
+    <plurals name="android_saved_count">
+        <item quantity="one">%1$d zapisane</item>
+        <item quantity="few">%1$d zapisane</item>
+        <item quantity="many">%1$d zapisanych</item>
+        <item quantity="other">%1$d zapisanego</item>
     </plurals>
 </resources>

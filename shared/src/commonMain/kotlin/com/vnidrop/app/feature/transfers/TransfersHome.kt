@@ -103,6 +103,7 @@ import vnidrop.shared.generated.resources.transfer_sent_to_count
 import vnidrop.shared.generated.resources.transfer_share_title
 import vnidrop.shared.generated.resources.transfers_empty_body
 import vnidrop.shared.generated.resources.transfers_empty_title
+import vnidrop.shared.generated.resources.transfers_section_active
 import vnidrop.shared.generated.resources.transfers_section_in_progress
 import vnidrop.shared.generated.resources.transfers_section_recent
 
@@ -131,9 +132,14 @@ internal fun TransfersHome(
 	interruptedTransfers: List<SavedDeviceTransferItem> = emptyList(),
 	onInterruptedDetails: (peerEndpointId: String) -> Unit = {},
 	showActionMenu: Boolean = true,
+	hero: (LazyListScope.() -> Unit)? = null,
+	trailing: LazyListScope.() -> Unit = {},
 ) {
 	val (live, recent) = transfers.partition { it.status.isLiveStatus() }
-	val empty = transfers.isEmpty() && interruptedTransfers.isEmpty()
+	// The Android home is task-first: what is running, then saved devices; past
+	// transfers stay with each device.
+	val home = hero != null
+	val empty = !home && transfers.isEmpty() && interruptedTransfers.isEmpty()
 	val section: LazyListScope.(List<Transfer>) -> Unit = { rows ->
 		itemsIndexed(rows, key = { _, transfer -> transfer.localId }) { index, transfer ->
 			val shape = segmentShape(index, rows.size)
@@ -170,8 +176,9 @@ internal fun TransfersHome(
 		LazyColumn(
 			state = listState,
 			modifier = Modifier.fillMaxSize().testTag("transfers-list"),
-			contentPadding = PaddingValues(bottom = if (empty) 24.dp else 112.dp),
+			contentPadding = PaddingValues(bottom = if (empty || home) 24.dp else 112.dp),
 		) {
+			hero?.invoke(this)
 			if (interruptedTransfers.isNotEmpty()) {
 				itemsIndexed(interruptedTransfers, key = { _, item -> "interrupted-${item.id}" }) { index, transfer ->
 					ConnectionLostRow(
@@ -185,17 +192,20 @@ internal fun TransfersHome(
 				item(key = "empty") { TransfersEmptyState(onSendFiles, onReceive, Modifier.fillParentMaxHeight(0.8f)) }
 			} else {
 				if (live.isNotEmpty()) {
-					item(key = "in-progress") { SegmentHeader(stringResource(Res.string.transfers_section_in_progress), Modifier.animateItem()) }
+					item(key = "in-progress") {
+						SegmentHeader(stringResource(if (home) Res.string.transfers_section_active else Res.string.transfers_section_in_progress), Modifier.animateItem())
+					}
 					section(live)
 				}
-				if (recent.isNotEmpty()) {
+				if (recent.isNotEmpty() && !home) {
 					item(key = "recent") { SegmentHeader(stringResource(Res.string.transfers_section_recent), Modifier.animateItem()) }
 					section(recent)
 				}
 			}
+			trailing()
 		}
 		// The empty state carries the same actions as buttons, so the menu would only repeat them.
-		if (showActionMenu && !empty) {
+		if (showActionMenu && !empty && !home) {
 			TransfersActionMenu(onSendFiles, onSendFolder, onScanQrCode, onOpenInvitation)
 		}
 	}

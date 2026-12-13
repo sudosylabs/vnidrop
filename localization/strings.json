@@ -9000,6 +9000,7 @@
     "transfers_section_active": {
       "context": "Linux transfers sidebar — section header for transfers running right now.",
       "targets": [
+        "kmp",
         "linux"
       ],
       "translations": {
@@ -11989,8 +11990,9 @@
     "saved_devices_last_seen": {
       "context": "Saved device — when the device last connected. {time} = relative time such as “yesterday”.",
       "targets": [
-        "linux",
-        "apple"
+        "apple",
+        "kmp",
+        "linux"
       ],
       "args": [
         {
@@ -12148,6 +12150,7 @@
     "settings_group_appearance_alerts": {
       "context": "Settings — group header for appearance and notifications.",
       "targets": [
+        "kmp",
         "windows"
       ],
       "translations": {
@@ -18237,6 +18240,128 @@
         "pl": "Prośby wymagające zatwierdzenia",
         "nl": "Verzoeken die uw goedkeuring nodig hebben",
         "ru": "Запросы, требующие вашего одобрения"
+      }
+    },
+    "android_no_saved_devices_body": {
+      "context": "Android home: empty saved devices body.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "After a transfer, you can choose to remember the other device. Saved devices still ask before every transfer.",
+        "fr": "Après un transfert, vous pouvez choisir de mémoriser l’autre appareil. Les appareils enregistrés demandent toujours avant chaque transfert.",
+        "es": "Después de una transferencia, puede recordar el otro dispositivo. Los dispositivos guardados siguen pidiendo permiso antes de cada transferencia.",
+        "it": "Dopo un trasferimento, può scegliere di ricordare l’altro dispositivo. I dispositivi salvati chiedono comunque prima di ogni trasferimento.",
+        "de": "Nach einer Übertragung können Sie das andere Gerät speichern. Gespeicherte Geräte fragen trotzdem vor jeder Übertragung.",
+        "pt": "Após uma transferência, pode optar por memorizar o outro dispositivo. Os dispositivos guardados continuam a pedir autorização antes de cada transferência.",
+        "pl": "Po przesłaniu możesz zapamiętać drugie urządzenie. Zapisane urządzenia nadal pytają przed każdym przesłaniem.",
+        "nl": "Na een overdracht kunt u het andere apparaat onthouden. Opgeslagen apparaten vragen nog steeds toestemming voor elke overdracht.",
+        "ru": "После передачи можно запомнить другое устройство. Сохранённые устройства всё равно спрашивают перед каждой передачей."
+      }
+    },
+    "android_files": {
+      "context": "Android send picker: choose files.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Files",
+        "fr": "Fichiers",
+        "es": "Archivos",
+        "it": "File",
+        "de": "Dateien",
+        "pt": "Ficheiros",
+        "pl": "Pliki",
+        "nl": "Bestanden",
+        "ru": "Файлы"
+      }
+    },
+    "android_photos_videos": {
+      "context": "Android send picker: choose photos and videos.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Photos and videos",
+        "fr": "Photos et vidéos",
+        "es": "Fotos y vídeos",
+        "it": "Foto e video",
+        "de": "Fotos und Videos",
+        "pt": "Fotografias e vídeos",
+        "pl": "Zdjęcia i filmy",
+        "nl": "Foto’s en video’s",
+        "ru": "Фото и видео"
+      }
+    },
+    "android_home_body": {
+      "context": "Android home: one line under the app title, above Send and Receive.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Send files to someone nearby, or receive what they share.",
+        "fr": "Envoyez des fichiers à quelqu’un à proximité, ou recevez ce qu’il partage.",
+        "es": "Envíe archivos a alguien cercano o reciba lo que comparte.",
+        "it": "Invii file a qualcuno vicino o riceva ciò che condivide.",
+        "de": "Senden Sie Dateien an jemanden in der Nähe oder empfangen Sie, was er teilt.",
+        "pt": "Envie ficheiros a alguém por perto ou receba o que essa pessoa partilha.",
+        "pl": "Wyślij pliki komuś w pobliżu lub odbierz to, co udostępnia.",
+        "nl": "Stuur bestanden naar iemand in de buurt, of ontvang wat diegene deelt.",
+        "ru": "Отправьте файлы тому, кто рядом, или получите то, чем он делится."
+      }
+    },
+    "android_saved_count": {
+      "context": "Android Settings: value of the Devices row, how many devices are saved.",
+      "targets": [
+        "kmp"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} saved",
+          "other": "{count} saved"
+        },
+        "fr": {
+          "one": "{count} enregistré",
+          "other": "{count} enregistrés"
+        },
+        "es": {
+          "one": "{count} guardado",
+          "other": "{count} guardados"
+        },
+        "it": {
+          "one": "{count} salvato",
+          "other": "{count} salvati"
+        },
+        "de": {
+          "one": "{count} gespeichert",
+          "other": "{count} gespeichert"
+        },
+        "pt": {
+          "one": "{count} guardado",
+          "other": "{count} guardados"
+        },
+        "pl": {
+          "one": "{count} zapisane",
+          "few": "{count} zapisane",
+          "many": "{count} zapisanych",
+          "other": "{count} zapisanego"
+        },
+        "nl": {
+          "one": "{count} bewaard",
+          "other": "{count} bewaard"
+        },
+        "ru": {
+          "one": "{count} сохранено",
+          "few": "{count} сохранено",
+          "many": "{count} сохранено",
+          "other": "{count} сохранено"
+        }
       }
     }
   }

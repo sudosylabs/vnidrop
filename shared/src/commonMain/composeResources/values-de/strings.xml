@@ -389,6 +389,7 @@
     <string name="transfers_empty_step_share">Einladung als QR-Code oder Datei teilen</string>
     <string name="transfers_empty_step_approve">Bestätigen, wer es empfängt</string>
     <string name="transfers_section_now">Jetzt</string>
+    <string name="transfers_section_active">Aktiv</string>
     <string name="transfers_section_earlier">Früher</string>
     <string name="format_percent">%1$d %%</string>
     <string name="status_received">Empfangen</string>
@@ -451,6 +452,7 @@
     <string name="saved_devices_empty_approval_note">Gespeicherte Geräte fragen weiterhin vor jeder Übertragung.</string>
     <string name="saved_devices_approval_note">Jede direkte Übertragung muss weiterhin auf dem empfangenden Gerät bestätigt werden.</string>
     <string name="saved_devices_waiting_approval_count">%1$d warten auf Bestätigung</string>
+    <string name="saved_devices_last_seen">Zuletzt gesehen %1$s</string>
     <string name="button_copy">Kopieren</string>
     <string name="network_this_device_id">ID dieses Geräts</string>
     <string name="settings_group_this_device">Dieses Gerät</string>
@@ -458,6 +460,7 @@
     <string name="settings_theme_title">Design</string>
     <string name="appearance_system_colors_off">Aus: VniDrop-Farben</string>
     <string name="appearance_system_colors_on">An: Hintergrundfarben</string>
+    <string name="settings_group_appearance_alerts">Darstellung und Hinweise</string>
     <string name="settings_display_name_description">Wird Geräten angezeigt, an die Sie senden</string>
     <string name="notifications_topics_title">Sie werden benachrichtigt über</string>
     <string name="notifications_topic_requests">Empfangsanfragen, die Ihre Bestätigung benötigen</string>
@@ -496,6 +499,10 @@
     <string name="button_add_files">Dateien hinzufügen</string>
     <string name="button_remove">Entfernen</string>
     <string name="transfer_sent_to">Gesendet an %1$s</string>
+    <string name="android_no_saved_devices_body">Nach einer Übertragung können Sie das andere Gerät speichern. Gespeicherte Geräte fragen trotzdem vor jeder Übertragung.</string>
+    <string name="android_files">Dateien</string>
+    <string name="android_photos_videos">Fotos und Videos</string>
+    <string name="android_home_body">Senden Sie Dateien an jemanden in der Nähe oder empfangen Sie, was er teilt.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d Datei</item>
         <item quantity="other">%1$d Dateien</item>
@@ -515,5 +522,9 @@
     <plurals name="transfer_sent_to_count">
         <item quantity="one">Gesendet an %1$d Gerät</item>
         <item quantity="other">Gesendet an %1$d Geräte</item>
+    </plurals>
+    <plurals name="android_saved_count">
+        <item quantity="one">%1$d gespeichert</item>
+        <item quantity="other">%1$d gespeichert</item>
     </plurals>
 </resources>

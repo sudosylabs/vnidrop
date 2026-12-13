@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,6 +61,8 @@ import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.platform.FullscreenDialog
 import com.vnidrop.app.ui.state.formatBytes
+import com.vnidrop.app.ui.state.relativeDayText
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.*
@@ -77,82 +80,112 @@ internal fun AndroidSavedDevicesList(
 	onDeclineOffer: (String) -> Unit,
 	onOpenDevice: (String) -> Unit,
 ) {
+	LazyColumn(Modifier.fillMaxSize().testTag("android-saved-devices"), contentPadding = PaddingValues(bottom = 96.dp)) {
+		savedDeviceItems(
+			state, onRetry, onRememberEligible, onDeclineEligible, onAcceptIncoming, onDeclineIncoming,
+			onAcceptOffer, onDeclineOffer, onOpenDevice,
+		)
+	}
+}
+
+/**
+ * Requests that need a decision, then saved and pending devices, as list items:
+ * the Devices page and the Android home show the same rows.
+ */
+internal fun LazyListScope.savedDeviceItems(
+	state: SavedDevicesState,
+	onRetry: () -> Unit,
+	onRememberEligible: (String) -> Unit,
+	onDeclineEligible: (String) -> Unit,
+	onAcceptIncoming: (String) -> Unit,
+	onDeclineIncoming: (String) -> Unit,
+	onAcceptOffer: (String) -> Unit,
+	onDeclineOffer: (String) -> Unit,
+	onOpenDevice: (String) -> Unit,
+	emptyBody: StringResource? = null,
+) {
 	val incoming = state.pendingRelationships.filter { it.state == DeviceRelationshipStateModel.PendingIncoming }
 	val outgoing = state.pendingRelationships.filter { it.state != DeviceRelationshipStateModel.PendingIncoming }
 	val needsAttention = state.targetedOffers.pending.isNotEmpty() || state.eligibilities.isNotEmpty() || incoming.isNotEmpty()
 	val hasDevices = state.savedDevices.isNotEmpty() || outgoing.isNotEmpty()
-	LazyColumn(Modifier.fillMaxSize().testTag("android-saved-devices"), contentPadding = PaddingValues(bottom = 96.dp)) {
-		if (state.isLoading) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-		if (state.loadFailed) item(key = "load-failed") {
-			Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-				Text(stringResource(Res.string.saved_devices_load_failed), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-				TextButton(onClick = onRetry) { Text(stringResource(Res.string.button_retry)) }
+	if (state.isLoading) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+	if (state.loadFailed) item(key = "load-failed") {
+		Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+			Text(stringResource(Res.string.saved_devices_load_failed), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+			TextButton(onClick = onRetry) { Text(stringResource(Res.string.button_retry)) }
+		}
+	}
+	if (needsAttention) {
+		item(key = "attention") { SegmentHeader(stringResource(Res.string.saved_devices_attention_title)) }
+		items(state.targetedOffers.pending, key = { "offer-${it.transferId}" }) { offer ->
+			val busy = offer.transferId in state.targetedOffers.respondingIds
+			DeviceRow(
+				icon = AppIcon.Download,
+				title = offer.transferName.ifBlank { stringResource(Res.string.saved_devices_unnamed) },
+				subtitle = stringResource(Res.string.saved_devices_transfer_direction_incoming, deviceName(state.targetedOffers.senderDisplayNames[offer.senderEndpointId])),
+				busy = busy,
+			) {
+				TextButton(onClick = { onDeclineOffer(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_decline)) }
+				FilledTonalButton(onClick = { onAcceptOffer(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_accept)) }
 			}
 		}
-		if (needsAttention) {
-			item(key = "attention") { SegmentHeader(stringResource(Res.string.saved_devices_attention_title)) }
-			items(state.targetedOffers.pending, key = { "offer-${it.transferId}" }) { offer ->
-				val busy = offer.transferId in state.targetedOffers.respondingIds
-				DeviceRow(
-					icon = AppIcon.Download,
-					title = offer.transferName.ifBlank { stringResource(Res.string.saved_devices_unnamed) },
-					subtitle = stringResource(Res.string.saved_devices_transfer_direction_incoming, deviceName(state.targetedOffers.senderDisplayNames[offer.senderEndpointId])),
-					busy = busy,
-				) {
-					TextButton(onClick = { onDeclineOffer(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_decline)) }
-					FilledTonalButton(onClick = { onAcceptOffer(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_accept)) }
-				}
-			}
-			items(incoming, key = { "incoming-${it.remoteEndpointId}" }) { relationship ->
-				val busy = relationship.remoteEndpointId in state.busyPeerIds
-				DeviceRow(
-					icon = AppIcon.Device,
-					title = deviceName(state.remoteNameOf(relationship)),
-					subtitle = stringResource(Res.string.saved_devices_pending_incoming),
-					busy = busy,
-				) {
-					TextButton(onClick = { onDeclineIncoming(relationship.remoteEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_decline_action)) }
-					FilledTonalButton(onClick = { onAcceptIncoming(relationship.remoteEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_accept_pairing_action)) }
-				}
-			}
-			items(state.eligibilities, key = { "eligible-${it.peerEndpointId}" }) { eligibility ->
-				val busy = eligibility.peerEndpointId in state.busyPeerIds
-				DeviceRow(
-					icon = AppIcon.Device,
-					title = deviceName(eligibility.remoteDisplayName),
-					subtitle = stringResource(Res.string.saved_devices_eligibility_title),
-					busy = busy,
-					avatar = PillTone.Secondary,
-				) {
-					TextButton(onClick = { onDeclineEligible(eligibility.peerEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_decline_action)) }
-					FilledTonalButton(onClick = { onRememberEligible(eligibility.peerEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_remember_action)) }
-				}
+		items(incoming, key = { "incoming-${it.remoteEndpointId}" }) { relationship ->
+			val busy = relationship.remoteEndpointId in state.busyPeerIds
+			DeviceRow(
+				icon = AppIcon.Device,
+				title = deviceName(state.remoteNameOf(relationship)),
+				subtitle = stringResource(Res.string.saved_devices_pending_incoming),
+				busy = busy,
+			) {
+				TextButton(onClick = { onDeclineIncoming(relationship.remoteEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_decline_action)) }
+				FilledTonalButton(onClick = { onAcceptIncoming(relationship.remoteEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_accept_pairing_action)) }
 			}
 		}
-		if (hasDevices) {
+		items(state.eligibilities, key = { "eligible-${it.peerEndpointId}" }) { eligibility ->
+			val busy = eligibility.peerEndpointId in state.busyPeerIds
+			DeviceRow(
+				icon = AppIcon.Device,
+				title = deviceName(eligibility.remoteDisplayName),
+				subtitle = stringResource(Res.string.saved_devices_eligibility_title),
+				busy = busy,
+				avatar = PillTone.Secondary,
+			) {
+				TextButton(onClick = { onDeclineEligible(eligibility.peerEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_decline_action)) }
+				FilledTonalButton(onClick = { onRememberEligible(eligibility.peerEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_remember_action)) }
+			}
+		}
+	}
+	if (hasDevices) {
+		item(key = "saved") { SegmentHeader(stringResource(Res.string.saved_devices_list_title)) }
+		items(state.savedDevices, key = { "saved-${it.endpointId}" }) { device ->
+			val busy = device.endpointId in state.busyPeerIds
+			DeviceRow(
+				icon = AppIcon.Device,
+				title = device.displayName(),
+				subtitle = deviceTransferSummary(state.targetedTransfers.filter { it.peerEndpointId == device.endpointId })
+					?: device.lastAuthenticatedAt?.let {
+						stringResource(Res.string.saved_devices_last_seen, relativeDayText(it))
+					},
+				busy = busy,
+				modifier = Modifier.testTag("saved-device-${device.endpointId}").clickable { onOpenDevice(device.endpointId) },
+			) { if (!busy) PlatformIcon(AppIcon.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+		}
+		items(outgoing, key = { "outgoing-${it.remoteEndpointId}" }) { relationship ->
+			DeviceRow(
+				icon = AppIcon.Device,
+				title = deviceName(state.remoteNameOf(relationship)),
+				subtitle = stringResource(Res.string.saved_devices_pending_outgoing),
+				busy = false,
+				avatar = PillTone.Neutral,
+			) { StatusChip(stringResource(Res.string.status_pending), tone = PillTone.Neutral) }
+		}
+	}
+	if (!needsAttention && !hasDevices && !state.isLoading) {
+		if (emptyBody == null) {
+			item(key = "empty") { SavedDevicesEmpty(Modifier.fillParentMaxHeight(0.8f)) }
+		} else {
 			item(key = "saved") { SegmentHeader(stringResource(Res.string.saved_devices_list_title)) }
-			items(state.savedDevices, key = { "saved-${it.endpointId}" }) { device ->
-				val busy = device.endpointId in state.busyPeerIds
-				DeviceRow(
-					icon = AppIcon.Device,
-					title = device.displayName(),
-					subtitle = deviceTransferSummary(state.targetedTransfers.filter { it.peerEndpointId == device.endpointId }),
-					busy = busy,
-					modifier = Modifier.testTag("saved-device-${device.endpointId}").clickable { onOpenDevice(device.endpointId) },
-				) { if (!busy) PlatformIcon(AppIcon.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-			}
-			items(outgoing, key = { "outgoing-${it.remoteEndpointId}" }) { relationship ->
-				DeviceRow(
-					icon = AppIcon.Device,
-					title = deviceName(state.remoteNameOf(relationship)),
-					subtitle = stringResource(Res.string.saved_devices_pending_outgoing),
-					busy = false,
-					avatar = PillTone.Neutral,
-				) { StatusChip(stringResource(Res.string.status_pending), tone = PillTone.Neutral) }
-			}
-		}
-		if (!needsAttention && !hasDevices && !state.isLoading) item(key = "empty") {
-			SavedDevicesEmpty(Modifier.fillParentMaxHeight(0.8f))
+			item(key = "empty") { SavedDevicesEmpty(Modifier.padding(vertical = 32.dp), stringResource(emptyBody)) }
 		}
 	}
 }
@@ -203,7 +236,7 @@ private fun DeviceRow(
 }
 
 @Composable
-private fun SavedDevicesEmpty(modifier: Modifier = Modifier) {
+private fun SavedDevicesEmpty(modifier: Modifier = Modifier, body: String? = null) {
 	Column(
 		modifier.fillMaxWidth().padding(horizontal = 40.dp),
 		horizontalAlignment = Alignment.CenterHorizontally,
@@ -212,7 +245,7 @@ private fun SavedDevicesEmpty(modifier: Modifier = Modifier) {
 		PlatformIcon(AppIcon.Device, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp).testTag("saved-devices-empty-icon"))
 		Text(stringResource(Res.string.saved_devices_empty_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
 		Text(
-			"${stringResource(Res.string.saved_devices_empty)} ${stringResource(Res.string.saved_devices_empty_approval_note)}",
+			body ?: "${stringResource(Res.string.saved_devices_empty)} ${stringResource(Res.string.saved_devices_empty_approval_note)}",
 			style = MaterialTheme.typography.bodyMedium,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 			textAlign = TextAlign.Center,

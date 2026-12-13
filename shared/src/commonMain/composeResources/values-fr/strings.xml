@@ -389,6 +389,7 @@
     <string name="transfers_empty_step_share">Partagez l’invitation sous forme de code QR ou de fichier</string>
     <string name="transfers_empty_step_approve">Approuvez qui le reçoit</string>
     <string name="transfers_section_now">En cours</string>
+    <string name="transfers_section_active">Actifs</string>
     <string name="transfers_section_earlier">Plus tôt</string>
     <string name="format_percent">%1$d %%</string>
     <string name="status_received">Reçu</string>
@@ -451,6 +452,7 @@
     <string name="saved_devices_empty_approval_note">Les appareils enregistrés demandent toujours avant chaque transfert.</string>
     <string name="saved_devices_approval_note">Chaque transfert direct doit toujours être approuvé sur l’appareil destinataire.</string>
     <string name="saved_devices_waiting_approval_count">%1$d en attente d’approbation</string>
+    <string name="saved_devices_last_seen">Vu pour la dernière fois %1$s</string>
     <string name="button_copy">Copier</string>
     <string name="network_this_device_id">ID de cet appareil</string>
     <string name="settings_group_this_device">Cet appareil</string>
@@ -458,6 +460,7 @@
     <string name="settings_theme_title">Thème</string>
     <string name="appearance_system_colors_off">Désactivé : couleurs VniDrop</string>
     <string name="appearance_system_colors_on">Activé : couleurs du fond d’écran</string>
+    <string name="settings_group_appearance_alerts">Apparence et alertes</string>
     <string name="settings_display_name_description">Visible par les appareils auxquels vous envoyez</string>
     <string name="notifications_topics_title">Vous serez informé de</string>
     <string name="notifications_topic_requests">Demandes de réception nécessitant votre approbation</string>
@@ -496,6 +499,10 @@
     <string name="button_add_files">Ajouter des fichiers</string>
     <string name="button_remove">Retirer</string>
     <string name="transfer_sent_to">Envoyé à %1$s</string>
+    <string name="android_no_saved_devices_body">Après un transfert, vous pouvez choisir de mémoriser l’autre appareil. Les appareils enregistrés demandent toujours avant chaque transfert.</string>
+    <string name="android_files">Fichiers</string>
+    <string name="android_photos_videos">Photos et vidéos</string>
+    <string name="android_home_body">Envoyez des fichiers à quelqu’un à proximité, ou recevez ce qu’il partage.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d fichier</item>
         <item quantity="other">%1$d fichiers</item>
@@ -515,5 +522,9 @@
     <plurals name="transfer_sent_to_count">
         <item quantity="one">Envoyé à %1$d appareil</item>
         <item quantity="other">Envoyé à %1$d appareils</item>
+    </plurals>
+    <plurals name="android_saved_count">
+        <item quantity="one">%1$d enregistré</item>
+        <item quantity="other">%1$d enregistrés</item>
     </plurals>
 </resources>

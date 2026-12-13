@@ -14,6 +14,7 @@ internal fun SavedDevicesRoute(
 	viewModel: SavedDevicesViewModel,
 	targetedDraftViewModel: TransferDraftViewModel,
 	windowClass: WindowClass,
+	onDetailsClosed: () -> Unit = {},
 ) {
 	val state by viewModel.state.collectAsStateWithLifecycle()
 	val unnamedDeviceName = stringResource(Res.string.saved_devices_unnamed)
@@ -47,5 +48,6 @@ internal fun SavedDevicesRoute(
 		onClearLabel = viewModel::clearLabel,
 		onDismissLabel = viewModel::dismissLabelEditor,
 		onDeviceShown = viewModel::onDeviceShown,
+		onDetailsClosed = onDetailsClosed,
 	)
 }

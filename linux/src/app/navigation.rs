@@ -33,6 +33,9 @@ impl App {
             if let Some(view) = app.devices.borrow().as_ref() {
                 view.selected.replace(None);
             }
+            if app.device_from_home.replace(false) {
+                app.showing_devices.set(false);
+            }
             app.detail_fingerprint.borrow_mut().clear();
             if !app.navigating.get() {
                 app.render();
@@ -65,7 +68,6 @@ impl App {
         }
         if wanted {
             self.content_nav.push_by_tag("detail");
-            self.split.set_show_content(true);
         } else {
             self.content_nav.pop_to_tag("home");
         }
@@ -78,32 +80,24 @@ impl App {
         }
     }
 
-    /// The drop page replaces the list while files hover; the two never render together.
+    /// The drop page replaces Home while files hover; the two never render together.
     pub(super) fn update_home_stack(&self) {
         let devices = self.showing_devices.get() && self.devices.borrow().is_some();
-        let empty = self
-            .snapshot
-            .borrow()
-            .as_ref()
-            .is_none_or(|snapshot| snapshot.transfers.is_empty());
         self.object::<gtk::Stack>("home_stack")
             .set_visible_child_name(if devices {
                 "devices"
             } else if self.dropping.get() {
                 "drop"
-            } else if empty {
-                "empty"
             } else {
                 "list"
             });
         self.object::<adw::NavigationPage>("home_page")
-            .set_title(&text(if devices {
-                "nav_saved_devices"
+            .set_title(&if devices {
+                text("nav_saved_devices")
             } else {
-                "linux_transfers"
-            }));
-        self.object::<gtk::Button>("send").set_visible(!devices);
-        self.sync_sidebar_selection();
+                "VniDrop".to_owned()
+            });
+        self.object::<gtk::Button>("home_back").set_visible(devices);
     }
 
     pub(super) fn review_transfer_request(self: &Rc<Self>) {
@@ -123,7 +117,6 @@ impl App {
         };
         self.selected.replace(Some((transfer_id, "send".into())));
         self.show_transfers();
-        self.split.set_show_content(true);
         self.reviewed_request.replace(Some(request_id.clone()));
         if let Some(button) = self.review_actions.borrow().get(&request_id) {
             self.focus_review(button);

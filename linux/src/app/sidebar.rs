@@ -3,18 +3,17 @@ use std::{collections::HashMap, rc::Rc};
 use adw::prelude::*;
 use gtk::{gio, glib};
 use vnidrop_gnome::{
+    devices::{Device, DeviceState},
     presentation::{self, InvitationDirection, InvitationStatus, ReceiverStatus},
     progress,
     session::Snapshot,
 };
 
 use super::{
+    devices::device_name,
     i18n::{format, text},
     App,
 };
-
-pub(super) const TRANSFERS: u32 = 0;
-pub(super) const DEVICES: u32 = 1;
 
 pub(super) struct TransferRow {
     pub key: (u64, String),
@@ -25,50 +24,6 @@ pub(super) struct TransferRow {
     pub subtitle: gtk::Label,
     date: gtk::Label,
     pub bar: gtk::ProgressBar,
-}
-
-pub(super) struct Navigation {
-    transfers_count: gtk::Label,
-    devices_count: gtk::Label,
-}
-
-fn count_label() -> gtk::Label {
-    let label = gtk::Label::new(None);
-    label.add_css_class("dim-label");
-    label.add_css_class("numeric");
-    label
-}
-
-fn nav_item(title: &str, icon: &str, count: &gtk::Label) -> adw::SidebarItem {
-    // Files dragged over the window start a send; they must not switch the page.
-    adw::SidebarItem::builder()
-        .title(title)
-        .icon_name(icon)
-        .suffix(count)
-        .drag_motion_activate(false)
-        .build()
-}
-
-impl Navigation {
-    pub(super) fn new(sidebar: &adw::Sidebar) -> Self {
-        let (transfers_count, devices_count) = (count_label(), count_label());
-        let section = adw::SidebarSection::new();
-        section.append(nav_item(
-            &text("linux_transfers"),
-            "network-transmit-receive-symbolic",
-            &transfers_count,
-        ));
-        section.append(nav_item(
-            &text("nav_saved_devices"),
-            "computer-symbolic",
-            &devices_count,
-        ));
-        sidebar.append(section);
-        Self {
-            transfers_count,
-            devices_count,
-        }
-    }
 }
 
 fn plain_label(css: &[&str]) -> gtk::Label {
@@ -173,32 +128,7 @@ fn thumbnail_icon(name: &str, files: u64) -> gio::Icon {
 }
 
 impl App {
-    pub(super) fn connect_sidebar(self: &Rc<Self>) {
-        self.navigation
-            .replace(Some(Navigation::new(&self.sidebar)));
-        let weak = Rc::downgrade(self);
-        self.sidebar.connect_activated(move |_, index| {
-            let Some(app) = weak.upgrade() else {
-                return;
-            };
-            match index {
-                TRANSFERS => {
-                    app.selected.replace(None);
-                    app.show_transfers();
-                }
-                DEVICES => {
-                    app.show_devices();
-                    if let Some(view) = app.devices.borrow().clone() {
-                        view.show_overview(&app, false);
-                    }
-                }
-                _ => {}
-            }
-            app.split.set_show_content(true);
-        });
-    }
-
-    pub(super) fn render_sidebar(self: &Rc<Self>, snapshot: &Snapshot) {
+    pub(super) fn render_home(self: &Rc<Self>, snapshot: &Snapshot) {
         let pending: Vec<_> = {
             let mut pending: Vec<_> = snapshot
                 .requests
@@ -243,33 +173,46 @@ impl App {
         }
         requests.set_revealed(!pending.is_empty());
 
-        let devices = snapshot.devices.list(glib::real_time() / 1000);
-        let attention =
-            devices.iter().filter(|d| d.needs_attention()).count() + snapshot.offers.len();
-        let (mut active, mut earlier) = (Vec::new(), Vec::new());
-        for transfer in &snapshot.transfers {
-            let key = (transfer.transfer_id, transfer.direction.clone());
-            if presentation::is_active(transfer) {
-                active.push(key);
-            } else {
-                earlier.push(key);
-            }
-        }
-        if let Some(navigation) = self.navigation.borrow().as_ref() {
-            let shown = |count: usize| {
-                if count == 0 {
-                    String::new()
-                } else {
-                    count.to_string()
-                }
-            };
-            navigation.transfers_count.set_label(&shown(active.len()));
-            navigation.devices_count.set_label(&shown(attention));
-        }
-        let layout = serde_json::to_string(&(&active, &earlier)).unwrap();
+        let now = glib::real_time() / 1000;
+        let saved: Vec<_> = snapshot
+            .devices
+            .list(now)
+            .into_iter()
+            .filter(|d| {
+                matches!(
+                    d.state,
+                    DeviceState::Saved { .. } | DeviceState::Unavailable
+                )
+            })
+            .map(|device| {
+                let seen = snapshot
+                    .devices
+                    .saved
+                    .iter()
+                    .find(|s| s.endpoint_id == device.peer)
+                    .and_then(|s| s.last_authenticated_at);
+                (device, seen)
+            })
+            .collect();
+        // Home is task-first: what is running, then saved devices. Past transfers
+        // stay with each device.
+        let active: Vec<_> = snapshot
+            .transfers
+            .iter()
+            .filter(|t| presentation::is_active(t))
+            .map(|t| (t.transfer_id, t.direction.clone()))
+            .collect();
+        let layout = serde_json::to_string(&(
+            &active,
+            saved
+                .iter()
+                .map(|(d, seen)| (&d.peer, device_name(d), seen, d.icon_name()))
+                .collect::<Vec<_>>(),
+        ))
+        .unwrap();
         if *self.sidebar_layout.borrow() != layout {
             self.sidebar_layout.replace(layout);
-            self.rebuild_list(&active, &earlier);
+            self.rebuild_home(&active, &saved);
         }
 
         let transfers: HashMap<_, _> = snapshot
@@ -356,41 +299,23 @@ impl App {
         }
     }
 
-    fn rebuild_list(self: &Rc<Self>, active: &[(u64, String)], earlier: &[(u64, String)]) {
+    fn rebuild_home(self: &Rc<Self>, active: &[(u64, String)], saved: &[(Device, Option<i64>)]) {
         let mut rows = self.rows.borrow_mut();
         rows.clear();
         while let Some(child) = self.transfer_list.first_child() {
             self.transfer_list.remove(&child);
         }
-        for (title, keys) in [
-            ("linux_section_in_progress", active),
-            ("linux_section_recent", earlier),
-        ] {
-            if keys.is_empty() {
-                continue;
-            }
-            let heading = gtk::Label::builder()
-                .label(text(title))
-                .xalign(0.0)
-                .margin_top(if self.transfer_list.first_child().is_some() {
-                    24
-                } else {
-                    12
-                })
-                .margin_bottom(12)
-                .build();
-            heading.add_css_class("heading");
-            self.transfer_list.append(&heading);
-            let list = gtk::ListBox::builder()
-                .selection_mode(gtk::SelectionMode::None)
-                .build();
-            list.add_css_class("boxed-list");
-            for key in keys {
+        self.transfer_list.append(&self.home_hero());
+        if !active.is_empty() {
+            self.transfer_list
+                .append(&section_title("transfers_section_active"));
+            let list = boxed_list();
+            for key in active {
                 let row = transfer_row(key.clone());
                 list.append(&row.row);
                 rows.push(row);
             }
-            let (weak, keys) = (Rc::downgrade(self), keys.to_vec());
+            let (weak, keys) = (Rc::downgrade(self), active.to_vec());
             list.connect_row_activated(move |_, activated| {
                 let key = usize::try_from(activated.index())
                     .ok()
@@ -403,16 +328,133 @@ impl App {
             });
             self.transfer_list.append(&list);
         }
+        self.transfer_list
+            .append(&section_title("linux_saved_devices"));
+        let list = boxed_list();
+        if saved.is_empty() {
+            let row = adw::ActionRow::builder()
+                .title(text("linux_no_saved_devices"))
+                .subtitle(text("linux_no_saved_devices_body"))
+                .build();
+            row.add_css_class("placeholder-row");
+            list.append(&row);
+        }
+        for (device, seen) in saved {
+            let row = adw::ActionRow::builder()
+                .title(glib::markup_escape_text(&device_name(device)))
+                .activatable(true)
+                .build();
+            if let Some(seen) = seen {
+                row.set_subtitle(&format(
+                    "saved_devices_last_seen",
+                    &[("time", &last_seen_day(*seen))],
+                ));
+            }
+            row.add_prefix(&gtk::Image::from_icon_name(device.icon_name()));
+            row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+            let (weak, target) = (Rc::downgrade(self), device.clone());
+            row.connect_activated(move |_| {
+                if let Some(app) = weak.upgrade() {
+                    app.open_device_from_home(target.clone());
+                }
+            });
+            list.append(&row);
+        }
+        self.transfer_list.append(&list);
     }
 
-    pub(super) fn sync_sidebar_selection(&self) {
-        let index = if self.showing_devices.get() {
-            DEVICES
-        } else {
-            TRANSFERS
-        };
-        if self.sidebar.selected() != index {
-            self.sidebar.set_selected(index);
+    /// The mark, “Send or Receive Files” and the two actions, as a status page head.
+    fn home_hero(&self) -> gtk::Box {
+        let hero = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .spacing(12)
+            .margin_top(24)
+            .margin_bottom(12)
+            .halign(gtk::Align::Center)
+            .build();
+        let mark = gtk::Image::from_icon_name("vnidrop-mark");
+        mark.set_pixel_size(72);
+        mark.set_margin_bottom(12);
+        hero.append(&mark);
+        let title = gtk::Label::builder()
+            .label(text("mac_home_title"))
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .build();
+        title.add_css_class("title-1");
+        hero.append(&title);
+        let body = gtk::Label::builder()
+            .label(text("linux_home_body"))
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .max_width_chars(36)
+            .build();
+        body.add_css_class("dim-label");
+        hero.append(&body);
+        let actions = gtk::Box::builder()
+            .spacing(12)
+            .halign(gtk::Align::Center)
+            .margin_top(12)
+            .build();
+        for (key, action, suggested, id) in [
+            ("linux_send_files_ellipsis", "app.send", true, "home_send"),
+            ("linux_receive_ellipsis", "app.open", false, "home_receive"),
+        ] {
+            let button = gtk::Button::builder()
+                .label(text(key))
+                .action_name(action)
+                .name(id)
+                .build();
+            button.add_css_class("pill");
+            if suggested {
+                button.add_css_class("suggested-action");
+            }
+            actions.append(&button);
         }
+        hero.append(&actions);
+        hero
+    }
+
+    fn open_device_from_home(self: &Rc<Self>, target: Device) {
+        self.show_devices();
+        let view = self.devices.borrow().clone();
+        if let Some(view) = view {
+            self.device_from_home.set(true);
+            view.show_device(self, target);
+        }
+    }
+}
+
+fn section_title(key: &str) -> gtk::Label {
+    let label = gtk::Label::builder()
+        .label(text(key))
+        .xalign(0.0)
+        .margin_top(24)
+        .margin_bottom(12)
+        .build();
+    label.add_css_class("heading");
+    label
+}
+
+fn boxed_list() -> gtk::ListBox {
+    let list = gtk::ListBox::builder()
+        .selection_mode(gtk::SelectionMode::None)
+        .build();
+    list.add_css_class("boxed-list");
+    list
+}
+
+/// “today”, “Yesterday”, a weekday or a date, for “Last seen …”.
+fn last_seen_day(milliseconds: i64) -> String {
+    let (Ok(then), Ok(now)) = (
+        glib::DateTime::from_unix_local(milliseconds / 1000),
+        glib::DateTime::now_local(),
+    ) else {
+        return String::new();
+    };
+    if now.year() == then.year() && now.day_of_year() == then.day_of_year() {
+        text("linux_today")
+    } else {
+        short_date(milliseconds)
     }
 }

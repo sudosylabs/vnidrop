@@ -192,7 +192,6 @@ impl DevicesView {
         self.selected.replace(None);
         self.blocked.set(blocked);
         app.render();
-        app.split.set_show_content(true);
     }
 
     pub(super) fn show_management(self: &Rc<Self>, app: &Rc<App>) {
@@ -394,7 +393,7 @@ impl DevicesView {
             ("linux_device_requests", review, true),
             ("linux_recent_devices", recent, false),
         ] {
-            if group_devices.is_empty() && !(with_offers && !offers.is_empty()) {
+            if group_devices.is_empty() && (!with_offers || offers.is_empty()) {
                 continue;
             }
             let group = adw::PreferencesGroup::builder().title(text(title)).build();
@@ -563,7 +562,6 @@ impl DevicesView {
         self.selected.replace(Some(target.peer.clone()));
         self.blocked.set(false);
         app.render();
-        app.split.set_show_content(true);
     }
 
     fn build_editor(

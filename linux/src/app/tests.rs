@@ -1013,7 +1013,6 @@ fn native_draft_approval_receive_and_shutdown() {
     preview
         .selected
         .replace(Some((transfer.transfer_id, "send".into())));
-    preview.split.set_show_content(true);
     preview.window.present();
     preview.snapshot.replace(Some(fixture.clone()));
     preview.render();
@@ -1137,8 +1136,7 @@ fn native_draft_approval_receive_and_shutdown() {
     preview.window.destroy();
 
     app.window.set_default_size(390, 700);
-    until("narrow navigation", || app.split.is_collapsed());
-    assert_eq!(app.sidebar.mode(), adw::SidebarMode::Page);
+    until("narrow window", || app.window.width() < 420);
     application
         .style_manager()
         .set_color_scheme(adw::ColorScheme::ForceDark);

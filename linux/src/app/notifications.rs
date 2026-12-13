@@ -80,7 +80,6 @@ impl App {
             Target::Transfer(id, direction, request) => {
                 self.selected.replace(Some((id, direction)));
                 self.show_transfers();
-                self.split.set_show_content(true);
                 if let Some(request) = request {
                     let button = self.review_actions.borrow().get(&request).cloned();
                     if let Some(button) = button {

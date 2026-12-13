@@ -80,8 +80,6 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     }
     app.review_device_request();
     let view = app.devices.borrow().clone().unwrap();
-    assert!(app.split.is_collapsed());
-    assert!(app.split.shows_content());
     assert_eq!(view.selected.borrow().as_deref(), Some(peer));
     let allow = view
         .editor
@@ -95,15 +93,8 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     assert_review_visible(app, &allow);
     assert!(app.window.visible_dialog().is_none());
     capture(&app.window, "review-device-narrow");
-    app.split.set_show_content(false);
-    render_window(&app.window);
-    assert_eq!(view.selected.borrow().as_deref(), Some(peer));
-    capture(&app.window, "devices-list-narrow");
-    app.review_device_request();
-    assert_review_visible(app, &allow);
-    app.window.set_default_size(1080, 700);
-    until("wide review route", || app.window.width() > 900);
-    assert!(!app.split.is_collapsed());
+    app.window.set_default_size(460, 620);
+    until("default review route", || app.window.width() > 420);
     app.review_device_request();
     assert_review_visible(app, &allow);
     capture(&app.window, "devices-page-wide");
@@ -132,7 +123,12 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     view.show_overview(app, false);
     render_window(&app.window);
     assert!(view.selected.borrow().is_none());
-    assert_eq!(app.sidebar.selected(), super::super::sidebar::DEVICES);
+    assert_eq!(
+        app.object::<gtk::Stack>("home_stack")
+            .visible_child_name()
+            .as_deref(),
+        Some("devices")
+    );
     assert_eq!(
         app.content_nav
             .visible_page()
@@ -244,11 +240,11 @@ pub(super) fn empty_shell_and_shortcuts(app: &Rc<App>) {
             .as_deref(),
         Some("main")
     );
-    assert_eq!(app.sidebar.items().n_items(), 2);
-    assert_eq!(app.sidebar.selected(), super::super::sidebar::TRANSFERS);
     let home = app.object::<gtk::Stack>("home_stack");
-    assert_eq!(home.visible_child_name().as_deref(), Some("empty"));
-    assert!(app.object::<adw::StatusPage>("empty").is_mapped());
+    assert_eq!(home.visible_child_name().as_deref(), Some("list"));
+    assert!(button(&app.transfer_list, &|b| b.label().as_deref()
+        == Some(&text("linux_send_files_ellipsis")))
+    .is_some_and(|b| b.is_mapped() && b.has_css_class("suggested-action")));
     assert!(!app.object::<adw::Banner>("requests").is_revealed());
     capture(&app.window, "transfers-empty");
     // The drop page replaces the list; it is never drawn over it.
@@ -256,11 +252,11 @@ pub(super) fn empty_shell_and_shortcuts(app: &Rc<App>) {
     render_window(&app.window);
     assert_eq!(home.visible_child_name().as_deref(), Some("drop"));
     assert!(app.object::<adw::StatusPage>("drop_zone").is_mapped());
-    assert!(!app.object::<adw::StatusPage>("empty").is_mapped());
+    assert!(!app.transfer_list.is_mapped());
     capture(&app.window, "transfers-drop");
     app.set_dropping(false);
     render_window(&app.window);
-    assert_eq!(home.visible_child_name().as_deref(), Some("empty"));
+    assert_eq!(home.visible_child_name().as_deref(), Some("list"));
     assert!(!app.object::<adw::StatusPage>("drop_zone").is_mapped());
     let menu = app.object::<gtk::MenuButton>("menu").menu_model().unwrap();
     let actions: Vec<_> = (0..menu.n_items())
@@ -298,9 +294,10 @@ pub(super) fn sidebar_lists_active_transfer(app: &Rc<App>, transfer_id: u64) {
     let heading = app
         .transfer_list
         .first_child()
+        .and_then(|hero| hero.next_sibling())
         .and_downcast::<gtk::Label>()
         .unwrap();
-    assert_eq!(heading.label(), text("linux_section_in_progress"));
+    assert_eq!(heading.label(), text("transfers_section_active"));
     let row = app
         .rows
         .borrow()
@@ -314,7 +311,6 @@ pub(super) fn sidebar_lists_active_transfer(app: &Rc<App>, transfer_id: u64) {
         .parent()
         .is_some_and(|list| list.has_css_class("boxed-list")));
     app.render();
-    assert_eq!(app.sidebar.selected(), super::super::sidebar::TRANSFERS);
     let page = || {
         app.content_nav
             .visible_page()

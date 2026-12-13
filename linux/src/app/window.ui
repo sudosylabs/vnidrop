@@ -4,8 +4,8 @@
   <requires lib="Adw" version="1.9"/>
   <object class="AdwApplicationWindow" id="window">
     <property name="title">VniDrop</property>
-    <property name="default-width">1080</property>
-    <property name="default-height">700</property>
+    <property name="default-width">460</property>
+    <property name="default-height">620</property>
     <property name="width-request">360</property>
     <property name="height-request">420</property>
     <property name="content">
@@ -58,43 +58,19 @@
           <child>
             <object class="GtkStackPage">
               <property name="name">main</property>
-              <property name="child"><object class="AdwNavigationSplitView" id="split">
-                <property name="sidebar-width-fraction">0.22</property>
-                <property name="min-sidebar-width">180</property>
-                <property name="max-sidebar-width">280</property>
-                <property name="sidebar"><object class="AdwNavigationPage" id="sidebar_page">
-                  <property name="title">VniDrop</property>
-                  <property name="child"><object class="AdwToolbarView">
-                    <child type="top"><object class="AdwHeaderBar">
-                      <child type="end"><object class="GtkMenuButton" id="menu">
-                        <property name="icon-name">open-menu-symbolic</property>
-                        <property name="primary">true</property>
-                      </object></child>
-                    </object></child>
-                    <property name="content"><object class="AdwSidebar" id="sidebar"/></property>
-                  </object></property>
-                </object></property>
-                <property name="content"><object class="AdwNavigationPage" id="content_page">
-                  <property name="child"><object class="AdwNavigationView" id="content_nav">
+              <property name="child"><object class="AdwNavigationView" id="content_nav">
                     <child><object class="AdwNavigationPage" id="home_page">
+                      <property name="title">VniDrop</property>
                       <property name="tag">home</property>
                       <property name="child"><object class="AdwToolbarView">
                         <child type="top"><object class="AdwHeaderBar">
-                          <child type="start"><object class="GtkButton" id="receive">
-                            <property name="action-name">app.open</property>
-                            <property name="child"><object class="AdwButtonContent" id="header_receive_content">
-                              <property name="icon-name">folder-download-symbolic</property>
-                              <property name="can-shrink">true</property>
-                            </object></property>
-                            <style><class name="flat"/></style>
+                          <child type="start"><object class="GtkButton" id="home_back">
+                            <property name="visible">false</property>
+                            <property name="icon-name">go-previous-symbolic</property>
                           </object></child>
-                          <child type="end"><object class="GtkButton" id="send">
-                            <property name="action-name">app.send</property>
-                            <property name="child"><object class="AdwButtonContent" id="header_send_content">
-                              <property name="icon-name">document-send-symbolic</property>
-                              <property name="can-shrink">true</property>
-                            </object></property>
-                            <style><class name="suggested-action"/></style>
+                          <child type="end"><object class="GtkMenuButton" id="menu">
+                            <property name="icon-name">open-menu-symbolic</property>
+                            <property name="primary">true</property>
                           </object></child>
                         </object></child>
                         <child type="top"><object class="AdwBanner" id="requests">
@@ -117,25 +93,6 @@
                             </object></property>
                           </object></child>
                           <child><object class="GtkStackPage">
-                            <property name="name">empty</property>
-                            <property name="child"><object class="AdwStatusPage" id="empty">
-                              <property name="icon-name">network-transmit-receive-symbolic</property>
-                              <property name="child"><object class="GtkBox">
-                                <property name="orientation">vertical</property>
-                                <property name="spacing">12</property>
-                                <property name="halign">center</property>
-                                <child><object class="GtkButton" id="empty_send">
-                                  <property name="action-name">app.send</property>
-                                  <style><class name="suggested-action"/><class name="pill"/></style>
-                                </object></child>
-                                <child><object class="GtkButton" id="empty_open">
-                                  <property name="action-name">app.open</property>
-                                  <style><class name="pill"/></style>
-                                </object></child>
-                              </object></property>
-                            </object></property>
-                          </object></child>
-                          <child><object class="GtkStackPage">
                             <property name="name">drop</property>
                             <property name="child"><object class="AdwStatusPage" id="drop_zone">
                               <property name="icon-name">folder-download-symbolic</property>
@@ -147,6 +104,7 @@
                       </object></property>
                     </object></child>
                     <child><object class="AdwNavigationPage" id="detail_page">
+                      <property name="title">VniDrop</property>
                       <property name="tag">detail</property>
                       <property name="child"><object class="AdwToolbarView">
                         <child type="top"><object class="AdwHeaderBar">
@@ -180,8 +138,6 @@
                         </object></property>
                       </object></property>
                     </object></child>
-                  </object></property>
-                </object></property>
               </object></property>
             </object>
           </child>

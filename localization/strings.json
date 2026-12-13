@@ -15580,7 +15580,8 @@
     "mac_home_title": {
       "context": "macOS compact window, Home drop area title. Title Case.",
       "targets": [
-        "apple"
+        "apple",
+        "linux"
       ],
       "translations": {
         "en": "Send or Receive Files",
@@ -18362,6 +18363,57 @@
           "many": "{count} сохранено",
           "other": "{count} сохранено"
         }
+      }
+    },
+    "linux_home_body": {
+      "context": "Linux home: description under Send or Receive Files.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Drop files here, or open an invitation someone sent you",
+        "fr": "Déposez des fichiers ici, ou ouvrez une invitation que l’on vous a envoyée",
+        "es": "Suelte archivos aquí o abra una invitación que le hayan enviado",
+        "it": "Trascini qui i file o apra un invito che le hanno inviato",
+        "de": "Legen Sie Dateien hier ab oder öffnen Sie eine Einladung, die Ihnen gesendet wurde",
+        "pt": "Largue ficheiros aqui ou abra um convite que lhe enviaram",
+        "pl": "Upuść pliki tutaj lub otwórz otrzymane zaproszenie",
+        "nl": "Zet hier bestanden neer, of open een uitnodiging die u is gestuurd",
+        "ru": "Перетащите файлы сюда или откройте полученное приглашение"
+      }
+    },
+    "linux_no_saved_devices_body": {
+      "context": "Linux home: empty Saved Devices placeholder.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "After a transfer, you can choose to remember the other device",
+        "fr": "Après un transfert, vous pouvez choisir de mémoriser l’autre appareil",
+        "es": "Tras una transferencia, puede elegir recordar el otro dispositivo",
+        "it": "Dopo un trasferimento, può scegliere di ricordare l’altro dispositivo",
+        "de": "Nach einer Übertragung können Sie das andere Gerät speichern",
+        "pt": "Após uma transferência, pode optar por memorizar o outro dispositivo",
+        "pl": "Po przesłaniu możesz zapamiętać drugie urządzenie",
+        "nl": "Na een overdracht kunt u het andere apparaat onthouden",
+        "ru": "После передачи можно запомнить другое устройство"
+      }
+    },
+    "linux_today": {
+      "context": "Linux: relative day, as in “Last seen today”. Lowercase where the language does.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "today",
+        "fr": "aujourd’hui",
+        "es": "hoy",
+        "it": "oggi",
+        "de": "heute",
+        "pt": "hoje",
+        "pl": "dzisiaj",
+        "nl": "vandaag",
+        "ru": "сегодня"
       }
     }
   }

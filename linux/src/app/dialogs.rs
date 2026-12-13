@@ -459,7 +459,6 @@ impl App {
                 );
                 close(&dialog_copy);
                 app.show_transfers();
-                app.split.set_show_content(true);
                 app.refresh();
             });
         });

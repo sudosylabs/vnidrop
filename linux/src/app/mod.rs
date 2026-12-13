@@ -53,10 +53,7 @@ pub(super) struct App {
     application: adw::Application,
     window: adw::ApplicationWindow,
     builder: gtk::Builder,
-    split: adw::NavigationSplitView,
-    sidebar: adw::Sidebar,
     content_nav: adw::NavigationView,
-    navigation: RefCell<Option<sidebar::Navigation>>,
     transfer_list: gtk::Box,
     details: gtk::Box,
     toasts: adw::ToastOverlay,
@@ -99,6 +96,8 @@ pub(super) struct App {
     targeted_history: RefCell<Option<Rc<device_transfers::DeviceTransfers>>>,
     device_expiry: RefCell<Option<(i64, glib::SourceId)>>,
     showing_devices: Cell<bool>,
+    /// A device opened from Home goes back to Home, not to the devices list.
+    device_from_home: Cell<bool>,
     dropping: Cell<bool>,
     navigating: Cell<bool>,
     review_highlight: RefCell<Option<gtk::Widget>>,
@@ -201,39 +200,12 @@ impl App {
         let builder = gtk::Builder::from_string(include_str!("window.ui"));
         let window: adw::ApplicationWindow = builder.object("window").unwrap();
         window.set_application(Some(application));
-        let split: adw::NavigationSplitView = builder.object("split").unwrap();
-        let sidebar: adw::Sidebar = builder.object("sidebar").unwrap();
-        for (id, key) in [
-            ("header_receive_content", "linux_receive_ellipsis"),
-            ("header_send_content", "linux_send_files_ellipsis"),
-        ] {
-            builder
-                .object::<adw::ButtonContent>(id)
-                .unwrap()
-                .set_label(&text(key));
-        }
-        let breakpoint =
-            adw::Breakpoint::new(adw::BreakpointCondition::parse("max-width: 400sp").unwrap());
-        breakpoint.add_setter(&split, "collapsed", Some(&true.to_value()));
-        breakpoint.add_setter(&sidebar, "mode", Some(&adw::SidebarMode::Page.to_value()));
-        // Narrow header bars keep the icons; the buttons keep their accessible names.
-        for id in ["header_receive_content", "header_send_content"] {
-            breakpoint.add_setter(
-                &builder.object::<adw::ButtonContent>(id).unwrap(),
-                "label",
-                Some(&"".to_value()),
-            );
-        }
-        window.add_breakpoint(breakpoint);
         let downloads = glib::user_special_dir(glib::UserDirectory::Downloads)
             .unwrap_or_else(|| glib::home_dir().join("Downloads"));
         let app = Rc::new(Self {
             application: application.clone(),
             window,
-            split,
-            sidebar,
             content_nav: builder.object("content_nav").unwrap(),
-            navigation: RefCell::new(None),
             transfer_list: builder.object("home_transfer_list").unwrap(),
             details: builder.object("details").unwrap(),
             toasts: builder.object("toasts").unwrap(),
@@ -286,6 +258,7 @@ impl App {
             targeted_history: RefCell::new(None),
             device_expiry: RefCell::new(None),
             showing_devices: Cell::new(false),
+            device_from_home: Cell::new(false),
             dropping: Cell::new(false),
             navigating: Cell::new(false),
             review_highlight: RefCell::new(None),
@@ -299,33 +272,23 @@ impl App {
         });
         app.object::<adw::NavigationPage>("detail_page")
             .set_title(&text("transfer_details_title"));
-        app.object::<adw::NavigationPage>("content_page")
-            .set_title(&text("linux_transfers"));
-        app.object::<adw::NavigationPage>("home_page")
-            .set_title(&text("linux_transfers"));
-        app.object::<adw::StatusPage>("empty")
-            .set_title(&text("linux_no_transfers"));
-        app.object::<adw::StatusPage>("empty")
-            .set_description(Some(&text("linux_empty_drop_body")));
         let drop_page = app.object::<adw::StatusPage>("drop_zone");
         drop_page.set_title(&text("linux_drop_to_share"));
         drop_page.set_description(Some(&text("linux_drop_next")));
         for (id, key) in [
-            ("empty_send", "linux_send_files_ellipsis"),
-            ("empty_open", "linux_open_invitation_ellipsis"),
             ("retry", "linux_try_again"),
             ("report_error", "linux_report_problem"),
         ] {
             app.object::<gtk::Button>(id).set_label(&text(key));
         }
-        for (id, key) in [
-            ("receive", "linux_open_invitation"),
-            ("send", "linux_send_files"),
-        ] {
-            let button = app.object::<gtk::Button>(id);
-            button.set_tooltip_text(Some(&text(key)));
-            button.update_property(&[gtk::accessible::Property::Label(&text(key))]);
-        }
+        let back = app.object::<gtk::Button>("home_back");
+        back.set_tooltip_text(Some(&text("button_back")));
+        let weak = Rc::downgrade(&app);
+        back.connect_clicked(move |_| {
+            if let Some(app) = weak.upgrade() {
+                app.show_transfers();
+            }
+        });
         app.object::<adw::Banner>("requests")
             .set_button_label(Some(&text("linux_review_requests")));
         app.object::<gtk::Button>("manage_device")
@@ -347,7 +310,6 @@ impl App {
         });
         app.actions();
         app.setup_notifications();
-        app.connect_sidebar();
         app.connect_navigation();
         let weak = Rc::downgrade(&app);
         app.window.connect_close_request(move |_| {

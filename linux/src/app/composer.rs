@@ -515,7 +515,6 @@ impl Composer {
                         composer.dialog.set_can_close(true);
                         super::dialogs::close(&composer.dialog);
                         app.show_transfers();
-                        app.split.set_show_content(true);
                     }
                     Err(key) => {
                         composer.error.set_label(&text(key));

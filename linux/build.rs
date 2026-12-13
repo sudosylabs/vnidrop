@@ -44,6 +44,7 @@ fn main() {
     println!("cargo:rerun-if-changed=data/resources.xml");
     println!("cargo:rerun-if-changed=../assets/linux/app-icon.svg");
     println!("cargo:rerun-if-changed=../assets/linux/qr-code-symbolic.svg");
+    println!("cargo:rerun-if-changed=../assets/linux/vnidrop-mark.svg");
     if env::var_os("CARGO_FEATURE_GUI").is_none()
         || env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("linux")
     {

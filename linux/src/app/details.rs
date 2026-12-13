@@ -47,7 +47,7 @@ impl App {
         }
         self.object::<gtk::Stack>("root")
             .set_visible_child_name("main");
-        self.render_sidebar(snapshot);
+        self.render_home(snapshot);
         self.update_home_stack();
         let devices = self
             .devices

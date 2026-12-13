@@ -32,9 +32,10 @@ function Control([string]$Id) {
 function Invoke-Control([string]$Id) {
     (Control $Id).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
-function Resize-Window([int]$Width, [int]$Height) {
-    [TransferDetailsInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int]($Width * $scale), [int]($Height * $scale), 0x0040) | Out-Null
-    Wait-Until { $bounds = $script:root.Current.BoundingRectangle; [Math]::Abs($bounds.Height - $Height * $scale) -lt 20 -and [Math]::Abs($bounds.Width - $Width * $scale) -lt 20 } 'Window did not resize.'
+# The window keeps its fixed 440 epx width; only the height changes.
+function Resize-Window([int]$Height) {
+    [TransferDetailsInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int](440 * $scale), [int]($Height * $scale), 0x0040) | Out-Null
+    Wait-Until { $bounds = $script:root.Current.BoundingRectangle; [Math]::Abs($bounds.Height - $Height * $scale) -lt 20 } 'Window did not resize.'
 }
 function Assert-Summary {
     $count = Control 'FileCountText'
@@ -64,25 +65,24 @@ try {
     $appProcess = Start-Process -FilePath $Executable -ArgumentList @('--profile', ('"' + $ProfileDirectory + '"')) -PassThru
     Wait-Until { $appProcess.Refresh(); if ($appProcess.HasExited) { throw 'The fixture profile must not already be open.' }; $appProcess.MainWindowHandle -ne [IntPtr]::Zero } 'Native window did not open.'
     $script:root = [System.Windows.Automation.AutomationElement]::FromHandle($appProcess.MainWindowHandle)
-    Wait-Until { (Control 'Transfers') -and (Control 'NameText') } 'Transfer list did not load.'
+    Wait-Until { $active = Control 'ActiveTransfersButton'; $active -and $active.Current.IsEnabled } 'Home did not show the active transfer.'
     $scale = [TransferDetailsInput]::GetDpiForWindow($appProcess.MainWindowHandle) / 96.0
-    Resize-Window 800 760
+    Resize-Window 760
+    Invoke-Control 'ActiveTransfersButton'
+    Wait-Until { (Control 'Transfers') -and (Control 'NameText') } 'Transfer list did not load.'
     $list = Control 'Transfers'
     $item = $list.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
         [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem))
     $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Wait-Until { Control 'FileCountText' } 'Transfer details did not open.'
-    foreach ($width in @(1200, 800, 500)) {
-        Resize-Window $width 760
-        Wait-Until { try { Assert-Summary; return $true } catch { $script:layoutFailure = $_.Exception.Message; return $false } } "Transfer summary is misaligned at $width effective pixels."
-    }
+    Wait-Until { try { Assert-Summary; return $true } catch { $script:layoutFailure = $_.Exception.Message; return $false } } 'Transfer summary is misaligned in the compact window.'
     Invoke-Control 'Close'
     Wait-Until { Control 'PrimaryButton' } 'The active fixture did not show a close confirmation.'
-    if ((Control 'AppTitleBar').Current.IsEnabled -or (Control 'PART_PaneToggleButton').Current.IsEnabled) {
+    if ((Control 'AppTitleBar').Current.IsEnabled -or (Control 'PART_BackButton').Current.IsEnabled) {
         throw 'Title-bar navigation must disable while closing.'
     }
     Invoke-Control 'CloseButton'
-    Wait-Until { (Control 'AppTitleBar').Current.IsEnabled -and (Control 'PART_PaneToggleButton').Current.IsEnabled } 'Cancelling close did not restore title-bar navigation.'
+    Wait-Until { (Control 'AppTitleBar').Current.IsEnabled -and (Control 'PART_BackButton').Current.IsEnabled } 'Cancelling close did not restore title-bar navigation.'
 
     foreach ($id in @('TransferActivityButton', 'TransferReceiversButton')) {
         Invoke-Control $id
@@ -90,8 +90,8 @@ try {
         Invoke-Control 'PART_BackButton'
         $previousHeight = 0
         $previousViewportHeight = 0
-        foreach ($height in @(760, 500, 760)) {
-            Resize-Window 500 $height
+        foreach ($height in @(760, 520, 760)) {
+            Resize-Window $height
             $viewport = Control 'DialogListViewport'
             $close = Control 'CloseButton'
             $scroll = $viewport.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)

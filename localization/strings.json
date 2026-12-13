@@ -9001,7 +9001,8 @@
       "context": "Linux transfers sidebar — section header for transfers running right now.",
       "targets": [
         "kmp",
-        "linux"
+        "linux",
+        "windows"
       ],
       "translations": {
         "en": "Active",
@@ -11992,7 +11993,8 @@
       "targets": [
         "apple",
         "kmp",
-        "linux"
+        "linux",
+        "windows"
       ],
       "args": [
         {
@@ -12065,7 +12067,8 @@
     "settings_group_this_device": {
       "context": "Android Settings — group header for this device's name and save folder.",
       "targets": [
-        "kmp"
+        "kmp",
+        "windows"
       ],
       "translations": {
         "en": "This device",
@@ -12082,7 +12085,8 @@
     "settings_group_connection": {
       "context": "Android Settings — group header for notifications and network.",
       "targets": [
-        "kmp"
+        "kmp",
+        "windows"
       ],
       "translations": {
         "en": "Connection",
@@ -14874,7 +14878,8 @@
     "linux_yesterday": {
       "context": "Linux Transfers list date for a transfer finished yesterday.",
       "targets": [
-        "linux"
+        "linux",
+        "windows"
       ],
       "translations": {
         "en": "Yesterday",
@@ -18246,7 +18251,8 @@
     "android_no_saved_devices_body": {
       "context": "Android home: empty saved devices body.",
       "targets": [
-        "kmp"
+        "kmp",
+        "windows"
       ],
       "translations": {
         "en": "After a transfer, you can choose to remember the other device. Saved devices still ask before every transfer.",
@@ -18314,7 +18320,8 @@
     "android_saved_count": {
       "context": "Android Settings: value of the Devices row, how many devices are saved.",
       "targets": [
-        "kmp"
+        "kmp",
+        "windows"
       ],
       "args": [
         {
@@ -18402,7 +18409,8 @@
     "linux_today": {
       "context": "Linux: relative day, as in “Last seen today”. Lowercase where the language does.",
       "targets": [
-        "linux"
+        "linux",
+        "windows"
       ],
       "translations": {
         "en": "today",
@@ -18414,6 +18422,91 @@
         "pl": "dzisiaj",
         "nl": "vandaag",
         "ru": "сегодня"
+      }
+    },
+    "windows_home_send_detail": {
+      "context": "Windows home: caption on the Send tile.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Files or a folder",
+        "fr": "Des fichiers ou un dossier",
+        "es": "Archivos o una carpeta",
+        "it": "File o una cartella",
+        "de": "Dateien oder ein Ordner",
+        "pt": "Ficheiros ou uma pasta",
+        "pl": "Pliki lub folder",
+        "nl": "Bestanden of een map",
+        "ru": "Файлы или папка"
+      }
+    },
+    "windows_home_receive_detail": {
+      "context": "Windows home: caption on the Receive tile.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Open an invitation",
+        "fr": "Ouvrir une invitation",
+        "es": "Abrir una invitación",
+        "it": "Apri un invito",
+        "de": "Einladung öffnen",
+        "pt": "Abrir um convite",
+        "pl": "Otwórz zaproszenie",
+        "nl": "Een uitnodiging openen",
+        "ru": "Открыть приглашение"
+      }
+    },
+    "windows_home_drop_tip": {
+      "context": "Windows home: hint at the bottom of the window.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Tip: drop files anywhere in this window to send them.",
+        "fr": "Astuce : déposez des fichiers n’importe où dans cette fenêtre pour les envoyer.",
+        "es": "Consejo: suelte archivos en cualquier parte de esta ventana para enviarlos.",
+        "it": "Suggerimento: trascini i file in qualsiasi punto di questa finestra per inviarli.",
+        "de": "Tipp: Legen Sie Dateien an einer beliebigen Stelle in diesem Fenster ab, um sie zu senden.",
+        "pt": "Sugestão: largue ficheiros em qualquer ponto desta janela para os enviar.",
+        "pl": "Wskazówka: upuść pliki w dowolnym miejscu tego okna, aby je wysłać.",
+        "nl": "Tip: zet bestanden ergens in dit venster neer om ze te versturen.",
+        "ru": "Совет: перетащите файлы в любое место этого окна, чтобы отправить их."
+      }
+    },
+    "windows_drop_to_send": {
+      "context": "Windows home: shown while files are dragged over the window.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Drop to send",
+        "fr": "Déposez pour envoyer",
+        "es": "Suelte para enviar",
+        "it": "Rilasci per inviare",
+        "de": "Zum Senden ablegen",
+        "pt": "Largue para enviar",
+        "pl": "Upuść, aby wysłać",
+        "nl": "Neerzetten om te versturen",
+        "ru": "Отпустите, чтобы отправить"
+      }
+    },
+    "windows_saved_blocked_devices": {
+      "context": "Windows Settings: row that opens saved and blocked devices.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Saved and blocked devices",
+        "fr": "Appareils enregistrés et bloqués",
+        "es": "Dispositivos guardados y bloqueados",
+        "it": "Dispositivi salvati e bloccati",
+        "de": "Gespeicherte und blockierte Geräte",
+        "pt": "Dispositivos guardados e bloqueados",
+        "pl": "Zapisane i zablokowane urządzenia",
+        "nl": "Opgeslagen en geblokkeerde apparaten",
+        "ru": "Сохранённые и заблокированные устройства"
       }
     }
   }

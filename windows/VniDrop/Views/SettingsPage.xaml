@@ -26,6 +26,7 @@
       <StackPanel x:Name="ContentColumn" MaxWidth="880" HorizontalAlignment="Left" Spacing="4">
         <c:PageHeader Title="{x:Bind p:Strings.Get('settings_title')}" Margin="0,0,0,16" />
 
+        <TextBlock Text="{x:Bind p:Strings.Get('settings_group_this_device')}" Style="{StaticResource VniDropSectionTitleStyle}" />
         <Border Style="{StaticResource VniDropCardStyle}">
           <c:SettingsRow x:Name="PreferencesRow" AutomationProperties.AutomationId="PreferencesRow" Glyph="&#xE77B;" Title="{x:Bind p:Strings.Get('preferences_title')}" ShowChevron="True" Click="OpenPreferences" />
         </Border>
@@ -38,18 +39,22 @@
           <c:SettingsRow x:Name="NotificationsRow" AutomationProperties.AutomationId="NotificationsRow" Glyph="&#xEA8F;" Title="{x:Bind p:Strings.Get('notifications_title')}" ShowChevron="True" Click="OpenNotifications" />
         </Border>
 
-        <TextBlock Text="{x:Bind p:Strings.Get('settings_advanced_title')}" Style="{StaticResource VniDropSectionTitleStyle}" />
+        <TextBlock Text="{x:Bind p:Strings.Get('settings_group_connection')}" Style="{StaticResource VniDropSectionTitleStyle}" />
+        <Border Style="{StaticResource VniDropCardStyle}">
+          <c:SettingsRow x:Name="DevicesRow" AutomationProperties.AutomationId="DevicesRow" Glyph="&#xE716;" Title="{x:Bind p:Strings.Get('windows_saved_blocked_devices')}" ShowChevron="True" Click="OpenDevices" />
+        </Border>
         <Border Style="{StaticResource VniDropCardStyle}">
           <c:SettingsRow x:Name="NetworkRow" AutomationProperties.AutomationId="NetworkRow" Glyph="&#xE968;" Title="{x:Bind p:Strings.Get('settings_network_title')}" ShowChevron="True" Click="OpenNetwork" />
         </Border>
         <Border Style="{StaticResource VniDropCardStyle}">
           <c:SettingsRow AutomationProperties.AutomationId="StorageRow" Glyph="&#xEDA2;" Title="{x:Bind p:Strings.Get('storage_title')}" ShowChevron="True" Click="OpenStorage" />
         </Border>
-        <Border Style="{StaticResource VniDropCardStyle}">
-          <c:SettingsRow AutomationProperties.AutomationId="BugReportRow" Glyph="&#xEBE8;" Title="{x:Bind p:Strings.Get('about_bug_report')}" ShowChevron="True" Click="OpenBugReport" />
-        </Border>
+        <TextBlock Text="{x:Bind p:Strings.Get('about_title')}" Style="{StaticResource VniDropSectionTitleStyle}" />
         <Border Style="{StaticResource VniDropCardStyle}">
           <c:SettingsRow x:Name="AboutRow" AutomationProperties.AutomationId="AboutRow" Glyph="&#xE946;" Title="{x:Bind p:Strings.Get('about_title')}" ShowChevron="True" Click="OpenAbout" />
+        </Border>
+        <Border Style="{StaticResource VniDropCardStyle}">
+          <c:SettingsRow AutomationProperties.AutomationId="BugReportRow" Glyph="&#xEBE8;" Title="{x:Bind p:Strings.Get('about_bug_report')}" ShowChevron="True" Click="OpenBugReport" />
         </Border>
       </StackPanel>
     </ScrollViewer>

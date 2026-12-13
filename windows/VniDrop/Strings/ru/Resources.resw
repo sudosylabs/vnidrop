@@ -26,6 +26,11 @@
   <data name="about_tagline" xml:space="preserve"><value>Отправляйте файлы напрямую. Сохраняйте контроль над тем, кто их получает.</value></data>
   <data name="about_title" xml:space="preserve"><value>О приложении</value></data>
   <data name="about_version_license" xml:space="preserve"><value>Версия {version} · {license}</value></data>
+  <data name="android_no_saved_devices_body" xml:space="preserve"><value>После передачи можно запомнить другое устройство. Сохранённые устройства всё равно спрашивают перед каждой передачей.</value></data>
+  <data name="android_saved_count_few" xml:space="preserve"><value>{count} сохранено</value></data>
+  <data name="android_saved_count_many" xml:space="preserve"><value>{count} сохранено</value></data>
+  <data name="android_saved_count_one" xml:space="preserve"><value>{count} сохранено</value></data>
+  <data name="android_saved_count_other" xml:space="preserve"><value>{count} сохранено</value></data>
   <data name="app_identity_reset_action" xml:space="preserve"><value>Сбросить идентификатор устройства</value></data>
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>История передач и полученные файлы останутся на этом устройстве. Сохранённые устройства будут удалены, и их потребуется связать заново.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop не может прочитать защищённую идентичность, по которой он узнаёт это устройство. Сбросьте её, чтобы продолжить с новой идентичностью.</value></data>
@@ -154,9 +159,11 @@
   <data name="linux_about" xml:space="preserve"><value>О VniDrop</value></data>
   <data name="linux_device_attention" xml:space="preserve"><value>Устройства для проверки · {count}</value></data>
   <data name="linux_review_requests" xml:space="preserve"><value>Просмотреть</value></data>
+  <data name="linux_today" xml:space="preserve"><value>сегодня</value></data>
   <data name="linux_transfer_rate" xml:space="preserve"><value>{rate} · осталось {time}</value></data>
   <data name="linux_transfers" xml:space="preserve"><value>Передачи</value></data>
   <data name="linux_unblock_description" xml:space="preserve"><value>После разблокировки устройство сможет снова запросить доступ. Сохранённый доступ не восстанавливается.</value></data>
+  <data name="linux_yesterday" xml:space="preserve"><value>Вчера</value></data>
   <data name="live_activity_receiving_from" xml:space="preserve"><value>Получение с {device}</value></data>
   <data name="metadata_files" xml:space="preserve"><value>Файлы</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Размер</value></data>
@@ -308,6 +315,7 @@
   <data name="saved_devices_label_save" xml:space="preserve"><value>Сохранить</value></data>
   <data name="saved_devices_label_title" xml:space="preserve"><value>Имя устройства</value></data>
   <data name="saved_devices_labeled" xml:space="preserve"><value>Имя обновлено.</value></data>
+  <data name="saved_devices_last_seen" xml:space="preserve"><value>Последний раз в сети {time}</value></data>
   <data name="saved_devices_list_title" xml:space="preserve"><value>Сохранённые устройства</value></data>
   <data name="saved_devices_load_failed" xml:space="preserve"><value>Не удалось загрузить сохранённые устройства.</value></data>
   <data name="saved_devices_loading" xml:space="preserve"><value>Загрузка сохранённых устройств…</value></data>
@@ -365,6 +373,8 @@
   <data name="settings_app_theme" xml:space="preserve"><value>Тема приложения</value></data>
   <data name="settings_display_name_description" xml:space="preserve"><value>Видно устройствам, которым Вы отправляете</value></data>
   <data name="settings_group_appearance_alerts" xml:space="preserve"><value>Оформление и оповещения</value></data>
+  <data name="settings_group_connection" xml:space="preserve"><value>Подключение</value></data>
+  <data name="settings_group_this_device" xml:space="preserve"><value>Это устройство</value></data>
   <data name="settings_network_title" xml:space="preserve"><value>Сеть</value></data>
   <data name="settings_subtitle" xml:space="preserve"><value>Ваше имя, место сохранения файлов, оформление и уведомления.</value></data>
   <data name="settings_title" xml:space="preserve"><value>Настройки</value></data>
@@ -481,6 +491,7 @@
   <data name="transfers_active_sentence_one" xml:space="preserve"><value>Активна {count} передача.</value></data>
   <data name="transfers_active_sentence_other" xml:space="preserve"><value>Активны {count} передачи.</value></data>
   <data name="transfers_empty_title" xml:space="preserve"><value>Нет передач</value></data>
+  <data name="transfers_section_active" xml:space="preserve"><value>Активные</value></data>
   <data name="transfers_section_earlier" xml:space="preserve"><value>Ранее</value></data>
   <data name="tray_quit" xml:space="preserve"><value>Выйти из VniDrop</value></data>
   <data name="value_unavailable" xml:space="preserve"><value>Недоступно</value></data>
@@ -496,6 +507,10 @@
   <data name="windows_close_still_receiving" xml:space="preserve"><value>{device} ещё получает «{transferName}» ({percent}%).</value></data>
   <data name="windows_close_title" xml:space="preserve"><value>Закрыть VniDrop?</value></data>
   <data name="windows_delete_body" xml:space="preserve"><value>Удалить эту передачу из истории? Полученные файлы останутся на устройстве.</value></data>
+  <data name="windows_drop_to_send" xml:space="preserve"><value>Отпустите, чтобы отправить</value></data>
+  <data name="windows_home_drop_tip" xml:space="preserve"><value>Совет: перетащите файлы в любое место этого окна, чтобы отправить их.</value></data>
+  <data name="windows_home_receive_detail" xml:space="preserve"><value>Открыть приглашение</value></data>
+  <data name="windows_home_send_detail" xml:space="preserve"><value>Файлы или папка</value></data>
   <data name="windows_keep_open" xml:space="preserve"><value>Не закрывайте VniDrop, пока другие получают эту передачу.</value></data>
   <data name="windows_keep_running_tray" xml:space="preserve"><value>Продолжить работу в области уведомлений</value></data>
   <data name="windows_metadata_file_count" xml:space="preserve"><value>Количество файлов</value></data>
@@ -524,6 +539,7 @@
   <data name="windows_review_requests" xml:space="preserve"><value>Просмотреть запросы</value></data>
   <data name="windows_save_invitation" xml:space="preserve"><value>Сохранить</value></data>
   <data name="windows_save_preferences" xml:space="preserve"><value>Сохранить настройки</value></data>
+  <data name="windows_saved_blocked_devices" xml:space="preserve"><value>Сохранённые и заблокированные устройства</value></data>
   <data name="windows_scan_invitation" xml:space="preserve"><value>Сканируйте для получения</value></data>
   <data name="windows_selection_invalid" xml:space="preserve"><value>Выберите несколько файлов или одну папку.</value></data>
   <data name="windows_selection_required" xml:space="preserve"><value>Выберите файлы и введите название передачи.</value></data>

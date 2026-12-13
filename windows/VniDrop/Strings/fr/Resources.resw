@@ -26,6 +26,11 @@
   <data name="about_tagline" xml:space="preserve"><value>Envoyez des fichiers directement. Gardez le contrôle de qui les reçoit.</value></data>
   <data name="about_title" xml:space="preserve"><value>À propos</value></data>
   <data name="about_version_license" xml:space="preserve"><value>Version {version} · {license}</value></data>
+  <data name="android_no_saved_devices_body" xml:space="preserve"><value>Après un transfert, vous pouvez choisir de mémoriser l’autre appareil. Les appareils enregistrés demandent toujours avant chaque transfert.</value></data>
+  <data name="android_saved_count_few" xml:space="preserve"><value>{count} enregistrés</value></data>
+  <data name="android_saved_count_many" xml:space="preserve"><value>{count} enregistrés</value></data>
+  <data name="android_saved_count_one" xml:space="preserve"><value>{count} enregistré</value></data>
+  <data name="android_saved_count_other" xml:space="preserve"><value>{count} enregistrés</value></data>
   <data name="app_identity_reset_action" xml:space="preserve"><value>Réinitialiser l’identité de l’appareil</value></data>
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>L’historique des transferts et les fichiers reçus restent sur cet appareil. Les appareils enregistrés seront supprimés et devront être associés à nouveau.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop ne peut pas lire l’identité sécurisée qui lui permet de reconnaître cet appareil. Réinitialisez-la pour continuer avec une nouvelle identité.</value></data>
@@ -154,9 +159,11 @@
   <data name="linux_about" xml:space="preserve"><value>À propos de VniDrop</value></data>
   <data name="linux_device_attention" xml:space="preserve"><value>Appareils à examiner · {count}</value></data>
   <data name="linux_review_requests" xml:space="preserve"><value>Examiner</value></data>
+  <data name="linux_today" xml:space="preserve"><value>aujourd’hui</value></data>
   <data name="linux_transfer_rate" xml:space="preserve"><value>{rate} · {time} restantes</value></data>
   <data name="linux_transfers" xml:space="preserve"><value>Transferts</value></data>
   <data name="linux_unblock_description" xml:space="preserve"><value>Le déblocage permet à cet appareil de redemander l’accès, sans rétablir l’accès enregistré.</value></data>
+  <data name="linux_yesterday" xml:space="preserve"><value>Hier</value></data>
   <data name="live_activity_receiving_from" xml:space="preserve"><value>Réception depuis {device}</value></data>
   <data name="metadata_files" xml:space="preserve"><value>Fichiers</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Taille</value></data>
@@ -308,6 +315,7 @@
   <data name="saved_devices_label_save" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="saved_devices_label_title" xml:space="preserve"><value>Nom de l’appareil</value></data>
   <data name="saved_devices_labeled" xml:space="preserve"><value>Nom mis à jour.</value></data>
+  <data name="saved_devices_last_seen" xml:space="preserve"><value>Vu pour la dernière fois {time}</value></data>
   <data name="saved_devices_list_title" xml:space="preserve"><value>Appareils enregistrés</value></data>
   <data name="saved_devices_load_failed" xml:space="preserve"><value>Impossible de charger les appareils enregistrés.</value></data>
   <data name="saved_devices_loading" xml:space="preserve"><value>Chargement des appareils enregistrés…</value></data>
@@ -365,6 +373,8 @@
   <data name="settings_app_theme" xml:space="preserve"><value>Thème de l’application</value></data>
   <data name="settings_display_name_description" xml:space="preserve"><value>Visible par les appareils auxquels vous envoyez</value></data>
   <data name="settings_group_appearance_alerts" xml:space="preserve"><value>Apparence et alertes</value></data>
+  <data name="settings_group_connection" xml:space="preserve"><value>Connexion</value></data>
+  <data name="settings_group_this_device" xml:space="preserve"><value>Cet appareil</value></data>
   <data name="settings_network_title" xml:space="preserve"><value>Réseau</value></data>
   <data name="settings_subtitle" xml:space="preserve"><value>Votre nom, l’emplacement des fichiers, l’apparence et les notifications.</value></data>
   <data name="settings_title" xml:space="preserve"><value>Réglages</value></data>
@@ -481,6 +491,7 @@
   <data name="transfers_active_sentence_one" xml:space="preserve"><value>{count} transfert est actif.</value></data>
   <data name="transfers_active_sentence_other" xml:space="preserve"><value>{count} transferts sont actifs.</value></data>
   <data name="transfers_empty_title" xml:space="preserve"><value>Aucun transfert</value></data>
+  <data name="transfers_section_active" xml:space="preserve"><value>Actifs</value></data>
   <data name="transfers_section_earlier" xml:space="preserve"><value>Plus tôt</value></data>
   <data name="tray_quit" xml:space="preserve"><value>Quitter VniDrop</value></data>
   <data name="value_unavailable" xml:space="preserve"><value>Indisponible</value></data>
@@ -496,6 +507,10 @@
   <data name="windows_close_still_receiving" xml:space="preserve"><value>« {transferName} » est encore en cours de réception par {device} ({percent} %).</value></data>
   <data name="windows_close_title" xml:space="preserve"><value>Fermer VniDrop ?</value></data>
   <data name="windows_delete_body" xml:space="preserve"><value>Supprimer ce transfert de l’historique ? Les fichiers reçus resteront sur cet appareil.</value></data>
+  <data name="windows_drop_to_send" xml:space="preserve"><value>Déposez pour envoyer</value></data>
+  <data name="windows_home_drop_tip" xml:space="preserve"><value>Astuce : déposez des fichiers n’importe où dans cette fenêtre pour les envoyer.</value></data>
+  <data name="windows_home_receive_detail" xml:space="preserve"><value>Ouvrir une invitation</value></data>
+  <data name="windows_home_send_detail" xml:space="preserve"><value>Des fichiers ou un dossier</value></data>
   <data name="windows_keep_open" xml:space="preserve"><value>Gardez VniDrop ouvert pendant que les destinataires reçoivent ce transfert.</value></data>
   <data name="windows_keep_running_tray" xml:space="preserve"><value>Continuer plutôt dans la zone de notification</value></data>
   <data name="windows_metadata_file_count" xml:space="preserve"><value>Nombre de fichiers</value></data>
@@ -524,6 +539,7 @@
   <data name="windows_review_requests" xml:space="preserve"><value>Examiner les demandes</value></data>
   <data name="windows_save_invitation" xml:space="preserve"><value>Enregistrer</value></data>
   <data name="windows_save_preferences" xml:space="preserve"><value>Enregistrer les préférences</value></data>
+  <data name="windows_saved_blocked_devices" xml:space="preserve"><value>Appareils enregistrés et bloqués</value></data>
   <data name="windows_scan_invitation" xml:space="preserve"><value>Scanner pour recevoir</value></data>
   <data name="windows_selection_invalid" xml:space="preserve"><value>Choisissez plusieurs fichiers ou un seul dossier.</value></data>
   <data name="windows_selection_required" xml:space="preserve"><value>Choisissez des fichiers et saisissez un nom de transfert.</value></data>

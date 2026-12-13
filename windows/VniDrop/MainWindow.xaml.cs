@@ -16,6 +16,8 @@ namespace VniDrop;
 public sealed partial class MainWindow : Window
 {
     public AppViewModel Model { get; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint window);
     private readonly DispatcherQueueTimer refreshTimer;
     private readonly HashSet<string> shownRequests = [];
     private bool checkingRequests;
@@ -33,11 +35,19 @@ public sealed partial class MainWindow : Window
         App.Window = this;
         Model = new(profile); this.invitations = new(invitations);
         InitializeComponent();
-        Navigation.IsEnabled = false;
         Model.PropertyChanged += ModelPropertyChanged;
         Dialogs = new(Root);
         NativeShare = new(this);
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 900));
+        // One compact window: the width is fixed, the height follows the page up to 880 epx.
+        var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+        AppWindow.Resize(new Windows.Graphics.SizeInt32((int)(440 * scale), (int)(600 * scale)));
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+        {
+            presenter.IsMaximizable = false;
+            presenter.PreferredMinimumWidth = presenter.PreferredMaximumWidth = (int)(440 * scale);
+            presenter.PreferredMinimumHeight = (int)(520 * scale);
+            presenter.PreferredMaximumHeight = (int)(880 * scale);
+        }
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets/app-icon.ico"));
         SystemBackdrop = new MicaBackdrop();
         ExtendsContentIntoTitleBar = true;
@@ -56,7 +66,7 @@ public sealed partial class MainWindow : Window
         Activated += (_, args) => active = args.WindowActivationState != WindowActivationState.Deactivated;
         AppWindow.Closing += OnClosing;
         Root.Loaded += async (_, _) => await StartAsync();
-        Navigation.SelectedItem = Navigation.MenuItems[0];
+        NavigateRoot(typeof(HomePage));
     }
     private async Task StartAsync(bool reset = false)
     {
@@ -83,48 +93,12 @@ public sealed partial class MainWindow : Window
 
     private void UpdateInteractionState()
     {
-        Navigation.IsEnabled = CanNavigate;
         ContentFrame.IsEnabled = CanNavigate;
         AppTitleBar.IsEnabled = CanNavigate;
         AppTitleBar.IsBackButtonEnabled = CanNavigate && ContentFrame.CanGoBack;
     }
 
     private bool CanNavigate => WindowInteractionPolicy.AllowsNavigation(Model.Ready, Model.Maintaining, closing);
-
-    private void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        if (args.IsSettingsSelected)
-        {
-            NavigateRoot(typeof(SettingsPage));
-            return;
-        }
-        if (args.SelectedItemContainer?.Tag is not string tag) return;
-        NavigateRoot(tag);
-    }
-
-    private void NavigateInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
-    {
-        if (!ContentFrame.CanGoBack) return;
-        if (args.IsSettingsInvoked && ReferenceEquals(sender.SelectedItem, sender.SettingsItem))
-        {
-            NavigateRoot(typeof(SettingsPage));
-            return;
-        }
-        if (args.InvokedItemContainer?.Tag is string tag
-            && sender.SelectedItem is NavigationViewItem selected
-            && string.Equals(selected.Tag as string, tag, StringComparison.Ordinal))
-            NavigateRoot(tag);
-    }
-
-    private void NavigateRoot(string tag)
-    {
-        switch (tag)
-        {
-            case "send": NavigateRoot(typeof(TransfersPage)); break;
-            case "receive": NavigateRoot(typeof(ReceiveHomePage)); break;
-            case "devices": NavigateRoot(typeof(DevicesPage)); break;
-        }
-    }
 
     private void NavigateRoot(Type pageType, object? parameter = null)
     {
@@ -138,11 +112,6 @@ public sealed partial class MainWindow : Window
     public bool GoBack()
     {
         if (!CanNavigate || Dialogs.HasActiveDialog) return false;
-        if (Navigation.DisplayMode != NavigationViewDisplayMode.Expanded && Navigation.IsPaneOpen)
-        {
-            Navigation.IsPaneOpen = false;
-            return true;
-        }
         if (!ContentFrame.CanGoBack) return false;
         ContentFrame.GoBack();
         return true;
@@ -150,27 +119,18 @@ public sealed partial class MainWindow : Window
 
     private void TitleBarBackRequested(TitleBar sender, object args) => GoBack();
 
-    private void TitleBarPaneToggleRequested(TitleBar sender, object args)
-    {
-        if (CanNavigate && !Dialogs.HasActiveDialog)
-            Navigation.IsPaneOpen = !Navigation.IsPaneOpen;
-    }
-
-    private void NavigationDisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
-    {
-        AppTitleBar.IsPaneToggleButtonVisible = args.DisplayMode != NavigationViewDisplayMode.Expanded;
-    }
-
     private void FrameNavigated(object sender, NavigationEventArgs e)
     {
         UpdateInteractionState();
     }
 
+    /// Home is the only root; every other page is pushed on top of it.
+    public void ShowHome() => NavigateRoot(typeof(HomePage));
+
     public void ShowTransfers(bool receive)
     {
-        var item = Navigation.MenuItems[receive ? 1 : 0];
-        if (!ReferenceEquals(Navigation.SelectedItem, item)) Navigation.SelectedItem = item;
-        else NavigateRoot(receive ? typeof(ReceiveHomePage) : typeof(TransfersPage));
+        ShowHome();
+        NavigateTo(receive ? typeof(ReceiveHomePage) : typeof(TransfersPage));
     }
 
     private void ShowActiveTransfers(object sender, RoutedEventArgs e) => ShowTransfers(false);
@@ -179,8 +139,8 @@ public sealed partial class MainWindow : Window
 
     public void ShowDevices()
     {
-        if (!ReferenceEquals(Navigation.SelectedItem, NavDevices)) Navigation.SelectedItem = NavDevices;
-        else NavigateRoot(typeof(DevicesPage));
+        if (ContentFrame.Content is DevicesPage) return;
+        NavigateTo(typeof(DevicesPage));
     }
     public Task ShowDraftAsync(SavedDevice? receiver = null, IReadOnlyList<DraftSource>? sources = null)
     {
@@ -193,24 +153,20 @@ public sealed partial class MainWindow : Window
     {
         if (result is ShareResult share && Model.Outgoing.FirstOrDefault(t => t.Transfer.transferId == share.transferId) is { } item)
         {
-            ShowTransfers(false);
+            ShowHome();
             ShowTransferDetails(item);
             await new TransferDetailsPageActions(item).ShareAsync();
         }
         else if (result is not null)
         {
-            Navigation.SelectedItem = NavDevices;
-            if (ContentFrame.CurrentSourcePageType != typeof(DevicesPage)) NavigateRoot(typeof(DevicesPage));
+            ShowHome();
+            ShowDevices();
         }
         else if (ContentFrame.CanGoBack) ContentFrame.GoBack();
-        else ShowTransfers(false);
+        else ShowHome();
     }
     public async Task ShowReceiveAsync(string? ticket = null) => await ShowDialogAsync(new ReceivePage(ticket));
-    public void EnableNavigation(bool enabled)
-    {
-        foreach (var item in Navigation.MenuItems.OfType<NavigationViewItem>()) item.IsEnabled = enabled;
-        if (Navigation.SettingsItem is NavigationViewItem settings) settings.IsEnabled = enabled;
-    }
+    public void EnableNavigation(bool enabled) => AppTitleBar.IsBackButtonEnabled = enabled && CanNavigate && ContentFrame.CanGoBack;
     public async Task OpenInvitationAsync(string path)
     {
         invitations.Enqueue(path);
@@ -226,7 +182,6 @@ public sealed partial class MainWindow : Window
                 await Model.PerformAsync(async () =>
                 {
                     var text = await InvitationDocument.ReadAsync(path);
-                    Navigation.SelectedItem = Navigation.MenuItems[1];
                     await ShowReceiveAsync(text);
                 });
         }

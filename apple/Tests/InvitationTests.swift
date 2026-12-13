@@ -28,6 +28,15 @@ final class InvitationTests: XCTestCase {
 		XCTAssertNil(controller.nextInvitation)
 	}
 
+	func testInvitationDetailsSeparateEveryPart() {
+		let transfer = Fixtures.transfer(id: 1, direction: .send, status: .sharing)
+		let parts = [
+			L10n.Transfer.fileCount(count: 1), formatBytes(1024),
+			accessPolicyLabel(.requireApproval),
+		]
+		XCTAssertEqual(transfer.detailsSummary, parts.joined(separator: " · "))
+	}
+
 	func testInvitationReaderEnforcesByteLimit() throws {
 		let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 		defer { try? FileManager.default.removeItem(at: file) }

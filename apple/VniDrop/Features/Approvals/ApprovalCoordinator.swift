@@ -178,7 +178,7 @@ final class ApprovalCoordinator: ObservableObject {
 			let title = String(localized: L10n.Approval.connectionRequest)
 			let body = L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName)
 			let result = await notifications.publish(
-				LocalNotification(id: Self.notificationId(request.id), title: title, body: body)
+				LocalNotification(id: Self.notificationId(request.id), title: title, body: body, topic: .requests)
 			)
 			if case .failure(let error) = result {
 				publishedNotificationIds.remove(request.id)

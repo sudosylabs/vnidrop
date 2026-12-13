@@ -91,6 +91,9 @@ enum EventKind: String, Equatable, Sendable {
 	case foundCollection = "found-collection"
 	case cancelled
 	case shareStopped = "share-stopped"
+	/// Receive handshake: the request is with the sender, then they allowed it.
+	case approvalRequesting = "approval-requesting"
+	case approvalGranted = "approval-granted"
 }
 
 enum ShareAccessPolicy: Equatable, Sendable {

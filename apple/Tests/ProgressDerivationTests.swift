@@ -46,6 +46,16 @@ final class ProgressDerivationTests: XCTestCase {
 		XCTAssertEqual(progress?.progress, 0.3)
 	}
 
+	func testAwaitingSenderApprovalUntilGrantedOrDownloading() {
+		let requested = event(phase: "handshake", kind: "approval-requesting", json: "{}")
+		XCTAssertTrue(isAwaitingSenderApproval(events: [requested], transferId: 1))
+		let granted = event(phase: "handshake", kind: "approval-granted", json: "{}")
+		XCTAssertFalse(isAwaitingSenderApproval(events: [granted, requested], transferId: 1))
+		let downloading = event(phase: "download", kind: "progress", json: "{\"downloaded\":1,\"total_size\":2}")
+		XCTAssertFalse(isAwaitingSenderApproval(events: [downloading, granted, requested], transferId: 1))
+		XCTAssertFalse(isAwaitingSenderApproval(events: [requested], transferId: 2))
+	}
+
 	/// The size probe that opens every receive connection, newest first: it reads each
 	/// blob's last chunk, so its offsets reach the sizes without the file moving.
 	private var probe: [CoreEventModel] { [

@@ -58,6 +58,12 @@ func progressForTransfer(events: [CoreEventModel], transferId: UInt64) -> Transf
 	)
 }
 
+/// Whether a receive is still waiting for the sender to allow it: the newest
+/// event is the request, with no grant or download after it.
+func isAwaitingSenderApproval(events: [CoreEventModel], transferId: UInt64) -> Bool {
+	progressForTransfer(events: events, transferId: transferId)?.kind == .approvalRequesting
+}
+
 /// Live byte progress for one receiver on an outgoing share.
 func progressForReceiver(
 	events: [CoreEventModel],

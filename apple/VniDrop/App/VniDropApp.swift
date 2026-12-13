@@ -28,18 +28,17 @@ struct VniDropApp: App {
 	var body: some Scene {
 		#if os(macOS)
 		// A single-instance `Window` (not `WindowGroup`): the app must never open a
-		// second window. `Window` also frees ⌘N for Send Files.
+		// second window.
 		Window(Text(verbatim: "VniDrop"), id: mainWindowId) {
 			RootView(session: session)
-				.ignoresSafeArea()
-				// Set here, not inside RootView: its GeometryReader hides a minimum
-				// from the window.
-				.frame(minWidth: 760, minHeight: 520)
+				// Set here, not inside RootView: its GeometryReader has no size of
+				// its own to give the fixed window.
+				.frame(width: MacMetrics.contentWidth, height: MacMetrics.contentHeight)
 				.onOpenURL(perform: openInvitation)
 				.modifier(DockMenuActions(delegate: appDelegate, session: session, windowId: mainWindowId))
 		}
-		.defaultSize(width: 1000, height: 660)
-		.windowResizability(.contentMinSize)
+		.windowResizability(.contentSize)
+		.windowToolbarStyle(.unifiedCompact)
 		.commands {
 			MacCommands(session: session)
 			#if DIRECT_DISTRIBUTION
@@ -50,6 +49,13 @@ struct VniDropApp: App {
 		Settings {
 			SettingsWindow(session: session)
 		}
+
+		Window(Text(String(localized: L10n.Mac.reportProblem)), id: macReportWindowId) {
+			MacReportWindow(model: session.settingsModel)
+				.appTheme(session.appModel.themeMode)
+		}
+		.windowResizability(.contentSize)
+		.restorationBehavior(.disabled)
 		#else
 		WindowGroup(id: mainWindowId) {
 			RootView(session: session)
@@ -99,10 +105,11 @@ private struct SettingsWindow: View {
 	}
 
 	var body: some View {
-		SettingsScreen(model: session.settingsModel, receiveModel: session.receiveModel, windowClass: .desktop)
-			// A fixed width, as Mac Settings windows have; only the height can change.
-			.frame(width: 520)
-			.frame(minHeight: 420, idealHeight: 520)
+		MacSettingsView(
+			model: session.settingsModel,
+			receiveModel: session.receiveModel,
+			savedDevicesModel: session.savedDevicesModel
+		)
 			.overlay {
 				if appModel.isSettingsWindowKey {
 					SnackbarHost(controller: session.graph.messages)

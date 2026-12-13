@@ -194,29 +194,29 @@ final class TransferNotificationCoordinator: ObservableObject {
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.sendFailedTitle),
-				body: L10n.Notifications.sendFailedBody(transferName: name))
+				body: L10n.Notifications.sendFailedBody(transferName: name), topic: .deliveries)
 		case .receiveCompleted:
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiveCompletedTitle),
-				body: L10n.Notifications.receiveCompletedBody(transferName: name))
+				body: L10n.Notifications.receiveCompletedBody(transferName: name), topic: .deliveries)
 		case .receiveFailed:
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiveFailedTitle),
-				body: L10n.Notifications.receiveFailedBody(transferName: name))
+				body: L10n.Notifications.receiveFailedBody(transferName: name), topic: .deliveries)
 		case .receiverCompleted:
 			let receiver = plan.receiver ?? String(localized: L10n.Approval.nearbyDevice)
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiverCompletedTitle),
-				body: L10n.Notifications.receiverCompletedBody(receiver: receiver, transferName: name))
+				body: L10n.Notifications.receiverCompletedBody(receiver: receiver, transferName: name), topic: .deliveries)
 		case .receiverFailed:
 			let receiver = plan.receiver ?? String(localized: L10n.Approval.nearbyDevice)
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiverFailedTitle),
-				body: L10n.Notifications.receiverFailedBody(receiver: receiver, transferName: name))
+				body: L10n.Notifications.receiverFailedBody(receiver: receiver, transferName: name), topic: .deliveries)
 		}
 		if case .failure(let error) = await notifications.publish(notification) {
 			messages.error(error)

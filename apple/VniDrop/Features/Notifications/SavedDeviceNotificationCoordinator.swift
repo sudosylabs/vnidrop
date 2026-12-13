@@ -226,7 +226,8 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Pairing.requestTitle),
-				body: L10n.Pairing.requestBody(device: device)
+				body: L10n.Pairing.requestBody(device: device),
+				topic: .requests
 			)
 		case .targetedOffer:
 			// The sender is offering to send to us — not the invitation-approval
@@ -234,32 +235,37 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Targeted.offerTitle),
-				body: L10n.Targeted.offerBody(device: device, transferName: transferName)
+				body: L10n.Targeted.offerBody(device: device, transferName: transferName),
+				topic: .offers
 			)
 		case .targetedReceiveCompleted:
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiveCompletedTitle),
-				body: L10n.Notifications.receiveCompletedBody(transferName: transferName)
+				body: L10n.Notifications.receiveCompletedBody(transferName: transferName),
+				topic: .deliveries
 			)
 		case .targetedReceiveFailed:
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiveFailedTitle),
-				body: L10n.Notifications.receiveFailedBody(transferName: transferName)
+				body: L10n.Notifications.receiveFailedBody(transferName: transferName),
+				topic: .deliveries
 			)
 		case .targetedSendCompleted:
 			// We are the sender: the *peer* finished downloading, not us.
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiverCompletedTitle),
-				body: L10n.Notifications.receiverCompletedBody(receiver: device, transferName: transferName)
+				body: L10n.Notifications.receiverCompletedBody(receiver: device, transferName: transferName),
+				topic: .deliveries
 			)
 		case .targetedSendFailed:
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiverFailedTitle),
-				body: L10n.Notifications.receiverFailedBody(receiver: device, transferName: transferName)
+				body: L10n.Notifications.receiverFailedBody(receiver: device, transferName: transferName),
+				topic: .deliveries
 			)
 		}
 		return await notifications.publish(notification)

@@ -77,17 +77,15 @@ final class AppSession: ObservableObject {
 		sendModel.state.isComposerOpen || receiveModel.state.isAcquisitionOpen
 	}
 
-	/// Starts a new transfer (Send menu, toolbar, File menu, empty state). The Mac
-	/// opens the New Transfer sheet first, which asks for files or a folder; the
-	/// phone goes straight to the picker of that kind.
+	/// Starts a new transfer (File menu, Home, Dock menu) with the picker of that
+	/// kind; the picked files open the Send step.
 	func startSending(_ kind: ShareSourceKind) {
 		guard !isComposingOrReceiving else { return }
 		appModel.selectDestination(.transfers)
 		#if os(macOS)
-		sendModel.openComposer()
-		#else
-		sendModel.startNewTransfer(kind)
+		leaveMacStep()
 		#endif
+		sendModel.startNewTransfer(kind)
 	}
 
 	/// Opens a saved device and its send composer (Send menu).
@@ -96,12 +94,28 @@ final class AppSession: ObservableObject {
 		appModel.selectDestination(.savedDevices)
 		savedDevicesModel.openDevice(peerEndpointId)
 		savedDevicesModel.beginSend(to: peerEndpointId)
+		#if os(macOS)
+		savedDevicesModel.selectSendFiles()
+		#endif
 	}
 
-	/// Shows the invitation chooser from anywhere (menu command, toolbar, empty state).
+	/// Shows the invitation chooser from anywhere (menu command, Home, Dock menu).
 	func startReceiving() {
 		guard !isComposingOrReceiving else { return }
 		appModel.selectDestination(.transfers)
+		#if os(macOS)
+		leaveMacStep()
+		#endif
 		receiveModel.openAcquisition()
 	}
+
+	#if os(macOS)
+	/// The Mac window shows one step: starting from the menu leaves the one on
+	/// screen, except a receive that is still running.
+	private func leaveMacStep() {
+		if !receiveModel.state.isReceiving { receiveModel.closeTransferDetails() }
+		sendModel.closeTransferDetails()
+		savedDevicesModel.closeDevice()
+	}
+	#endif
 }

@@ -24,6 +24,17 @@ struct RootView: View {
 
 	private var graph: AppGraph { session.graph }
 
+	/// The Mac invitation on screen answers its own requests inline, so the
+	/// modal is only for requests that arrive while another step is up.
+	private var inlineApprovalTransferId: UInt64? {
+		#if os(macOS)
+		if case .invitation(let id) = MacStep.current(send: sendModel, receive: receiveModel, devices: savedDevicesModel) {
+			return id
+		}
+		#endif
+		return nil
+	}
+
 	var body: some View {
 		GeometryReader { proxy in
 			let windowClass = windowClassFor(width: proxy.size.width)
@@ -45,7 +56,8 @@ struct RootView: View {
 				// core events — so the approval modal never appeared.
 				ApprovalLayer(
 					approvals: graph.approvalCoordinator,
-					sendModel: sendModel
+					sendModel: sendModel,
+					inlineTransferId: inlineApprovalTransferId
 				)
 				// Top-most so the toast is never covered by the approval overlay's
 				// full-bleed clear layer. Observes the live `graph.messages` directly.
@@ -126,17 +138,18 @@ struct RootView: View {
 		#endif
 	}
 
-	/// iOS: a tab bar that becomes a sidebar on iPad. macOS: a sidebar, a list and
-	/// an inspector (`MacMainWindow`); Settings is its own scene.
+	/// iOS: a tab bar that becomes a sidebar on iPad. macOS: one fixed window whose
+	/// steps replace each other (`MacWindow`); Settings is its own scene.
 	@ViewBuilder
 	private func navigation(windowClass: WindowClass) -> some View {
 		#if os(macOS)
-		MacMainWindow(
+		MacWindow(
 			session: session,
-			appModel: appModel,
 			sendModel: sendModel,
 			receiveModel: receiveModel,
-			savedDevicesModel: savedDevicesModel
+			savedDevicesModel: savedDevicesModel,
+			settingsModel: settingsModel,
+			approvals: graph.approvalCoordinator
 		)
 		#else
 		TabView(selection: destinationBinding) {
@@ -302,6 +315,7 @@ private struct LiveTransferBar: View {
 private struct ApprovalLayer: View {
 	@ObservedObject var approvals: ApprovalCoordinator
 	let sendModel: SendModel
+	let inlineTransferId: UInt64?
 
 	/// Drives the approval sheet; toggled from the pending-approval `onChange` so the
 	/// presentation can be deferred until the Share/QR sheet has dismissed on macOS.
@@ -314,7 +328,10 @@ private struct ApprovalLayer: View {
 
 	var body: some View {
 		ApprovalModalHost(
-			isPresented: $showApproval,
+			isPresented: Binding(
+				get: { showApproval && approvals.state.current?.transferId != inlineTransferId },
+				set: { showApproval = $0 }
+			),
 			state: approvals.state,
 			onAccept: approvals.accept,
 			onRefuse: approvals.refuse

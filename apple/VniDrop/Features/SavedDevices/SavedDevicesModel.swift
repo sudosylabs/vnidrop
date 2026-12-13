@@ -12,6 +12,8 @@ struct SavedDevicesState: Equatable {
 	/// the main screen alongside saved devices; never usable for a transfer.
 	var pendingRelationships: [DeviceRelationshipModel] = []
 	var savedDevices: [SavedDeviceModel] = []
+	/// Endpoint IDs this device refuses; the core keeps no names for them.
+	var blockedPeerIds: [String] = []
 	var targetedTransfers: [SavedDeviceTransferItem] = []
 	var pairingPrompt = PairingPromptState()
 	var targetedOffers = TargetedOfferState()
@@ -608,6 +610,10 @@ final class SavedDevicesModel: ObservableObject {
 		}
 	}
 
+	func unblock(_ peerEndpointId: String) {
+		mutatePeer(peerEndpointId) { await self.repository.unblockDevice(peerEndpointId: peerEndpointId) }
+	}
+
 	// MARK: - Mutation helpers
 
 	private func mutatePeer(
@@ -666,6 +672,9 @@ final class SavedDevicesModel: ObservableObject {
 			let savedDevices = try await repository.listSavedDevices().get()
 			let pendingOffers = try await repository.listPendingTargetedOffers().get()
 			let transfers = try await repository.listTargetedTransfers().get()
+			// Settings-only, so failing to read it keeps the last list rather than
+			// hiding the saved devices.
+			let blocked = (try? await repository.listBlockedDevices().get()) ?? state.blockedPeerIds
 
 			let snapshot = readModel.derive(
 				SavedDevicesReadInputs(
@@ -686,6 +695,7 @@ final class SavedDevicesModel: ObservableObject {
 			next.eligibilities = snapshot.eligibilities
 			next.pendingRelationships = snapshot.pendingRelationships
 			next.savedDevices = snapshot.savedDevices
+			next.blockedPeerIds = blocked
 			next.targetedTransfers = snapshot.targetedTransfers
 			// Leave a prompt mid-answer alone; replacing it would strand the
 			// in-flight request behind a prompt the user never saw.

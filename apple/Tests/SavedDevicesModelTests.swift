@@ -114,6 +114,18 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertEqual(model.state.attentionCount, 2)
 	}
 
+	func testUnblockRemovesTheDeviceFromTheBlockedList() async {
+		gateway.blockedDevices = [Self.peer]
+		let model = await makeModel()
+		XCTAssertEqual(model.state.blockedPeerIds, [Self.peer])
+
+		gateway.blockedDevices = []
+		model.unblock(Self.peer)
+		await waitUntil { model.state.blockedPeerIds.isEmpty }
+
+		XCTAssertEqual(gateway.unblockedCalls, [Self.peer])
+	}
+
 	func testOpenDeviceSelectsItAndCloseClearsIt() async {
 		let model = await makeModel()
 		model.openDevice(Self.peer)

@@ -14,6 +14,18 @@ struct LocalNotification {
 	let id: String
 	let title: String
 	let body: String
+	/// The Settings checkbox that can turn this kind off; nil is always shown.
+	var topic: NotificationTopic? = nil
+}
+
+/// The kinds of notification a person can turn off in Settings.
+enum NotificationTopic: String, CaseIterable, Sendable {
+	/// Someone asks to receive from you, or to save this device.
+	case requests
+	/// A saved device offers to send you files.
+	case offers
+	/// A transfer finished or failed, on either side.
+	case deliveries
 }
 
 /// Presents notifications even while the app is active. Without a delegate the
@@ -121,8 +133,15 @@ final class LocalNotificationService: ObservableObject {
 		#endif
 	}
 
+	/// Whether Settings lets this notification through.
+	static func shouldPublish(_ notification: LocalNotification, defaults: UserDefaults = .standard) -> Bool {
+		guard let topic = notification.topic else { return true }
+		return AppPreferencesRepository.isNotificationTopicEnabled(topic, defaults: defaults)
+	}
+
 	@discardableResult
 	func publish(_ notification: LocalNotification) async -> Result<Void, Error> {
+		guard Self.shouldPublish(notification) else { return .success(()) }
 		let content = UNMutableNotificationContent()
 		content.title = notification.title
 		content.body = notification.body

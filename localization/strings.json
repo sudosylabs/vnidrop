@@ -1999,15 +1999,15 @@
         }
       ],
       "translations": {
-        "en": "{first} {second} · {third}",
-        "fr": "{first} {second} · {third}",
-        "es": "{first} {second} · {third}",
-        "it": "{first} {second} · {third}",
-        "de": "{first} {second} · {third}",
-        "pt": "{first} {second} · {third}",
-        "pl": "{first} {second} · {third}",
-        "nl": "{first} {second} · {third}",
-        "ru": "{first} {second} · {third}"
+        "en": "{first} · {second} · {third}",
+        "fr": "{first} · {second} · {third}",
+        "es": "{first} · {second} · {third}",
+        "it": "{first} · {second} · {third}",
+        "de": "{first} · {second} · {third}",
+        "pt": "{first} · {second} · {third}",
+        "pl": "{first} · {second} · {third}",
+        "nl": "{first} · {second} · {third}",
+        "ru": "{first} · {second} · {third}"
       }
     },
     "metadata_files": {
@@ -12265,7 +12265,8 @@
     "notifications_topic_requests": {
       "context": "Android notification settings — topic.",
       "targets": [
-        "kmp"
+        "kmp",
+        "apple"
       ],
       "translations": {
         "en": "Receive requests that need your approval",
@@ -12282,7 +12283,8 @@
     "notifications_topic_offers": {
       "context": "Android notification settings — topic.",
       "targets": [
-        "kmp"
+        "kmp",
+        "apple"
       ],
       "translations": {
         "en": "Incoming transfers from saved devices",
@@ -12299,7 +12301,8 @@
     "notifications_topic_deliveries": {
       "context": "Android notification settings — topic.",
       "targets": [
-        "kmp"
+        "kmp",
+        "apple"
       ],
       "translations": {
         "en": "Completed and failed deliveries",
@@ -15569,6 +15572,1770 @@
         "pl": "To urządzenie",
         "nl": "Dit apparaat",
         "ru": "Это устройство"
+      }
+    },
+    "mac_home_title": {
+      "context": "macOS compact window, Home drop area title. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Send or Receive Files",
+        "fr": "Envoyer ou recevoir des fichiers",
+        "es": "Enviar o recibir archivos",
+        "it": "Invia o ricevi file",
+        "de": "Dateien senden oder empfangen",
+        "pt": "Enviar ou receber ficheiros",
+        "pl": "Wyślij lub odbierz pliki",
+        "nl": "Bestanden versturen of ontvangen",
+        "ru": "Отправить или получить файлы"
+      }
+    },
+    "mac_home_body": {
+      "context": "macOS compact window, Home drop area text under the title.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Drop files here, or open an invitation someone sent you.",
+        "fr": "Déposez des fichiers ici ou ouvrez une invitation que l’on vous a envoyée.",
+        "es": "Suelte archivos aquí o abra una invitación que le hayan enviado.",
+        "it": "Rilasci qui i file oppure apra un invito che Le hanno inviato.",
+        "de": "Legen Sie Dateien hier ab oder öffnen Sie eine Einladung, die Ihnen gesendet wurde.",
+        "pt": "Largue ficheiros aqui ou abra um convite que lhe tenham enviado.",
+        "pl": "Upuść pliki tutaj lub otwórz otrzymane zaproszenie.",
+        "nl": "Zet hier bestanden neer of open een uitnodiging die u hebt gekregen.",
+        "ru": "Перетащите файлы сюда или откройте присланное вам приглашение."
+      }
+    },
+    "mac_receive_ellipsis": {
+      "context": "macOS compact window, Home button that opens the Receive step.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Receive…",
+        "fr": "Recevoir…",
+        "es": "Recibir…",
+        "it": "Ricevi…",
+        "de": "Empfangen…",
+        "pt": "Receber…",
+        "pl": "Odbierz…",
+        "nl": "Ontvangen…",
+        "ru": "Получить…"
+      }
+    },
+    "mac_drop_to_send": {
+      "context": "macOS compact window, Home drop area while files hover over it. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Drop to Send",
+        "fr": "Déposer pour envoyer",
+        "es": "Suelte para enviar",
+        "it": "Rilascia per inviare",
+        "de": "Zum Senden ablegen",
+        "pt": "Largar para enviar",
+        "pl": "Upuść, aby wysłać",
+        "nl": "Neerzetten om te versturen",
+        "ru": "Отпустите, чтобы отправить"
+      }
+    },
+    "mac_item_count": {
+      "context": "macOS compact window, number of files and folders. {count} = items.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} item",
+          "other": "{count} items"
+        },
+        "fr": {
+          "one": "{count} élément",
+          "other": "{count} éléments"
+        },
+        "es": {
+          "one": "{count} elemento",
+          "other": "{count} elementos"
+        },
+        "it": {
+          "one": "{count} elemento",
+          "other": "{count} elementi"
+        },
+        "de": {
+          "one": "{count} Objekt",
+          "other": "{count} Objekte"
+        },
+        "pt": {
+          "one": "{count} item",
+          "other": "{count} itens"
+        },
+        "pl": {
+          "one": "{count} element",
+          "few": "{count} elementy",
+          "many": "{count} elementów",
+          "other": "{count} elementu"
+        },
+        "nl": {
+          "one": "{count} onderdeel",
+          "other": "{count} onderdelen"
+        },
+        "ru": {
+          "one": "{count} объект",
+          "few": "{count} объекта",
+          "many": "{count} объектов",
+          "other": "{count} объекта"
+        }
+      }
+    },
+    "mac_active": {
+      "context": "macOS compact window, Home group header for running transfers.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Active",
+        "fr": "Actifs",
+        "es": "Activas",
+        "it": "Attivi",
+        "de": "Aktiv",
+        "pt": "Ativas",
+        "pl": "Aktywne",
+        "nl": "Actief",
+        "ru": "Активные"
+      }
+    },
+    "mac_saved_devices": {
+      "context": "macOS compact window, group header. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Saved Devices",
+        "fr": "Appareils enregistrés",
+        "es": "Dispositivos guardados",
+        "it": "Dispositivi salvati",
+        "de": "Gespeicherte Geräte",
+        "pt": "Dispositivos guardados",
+        "pl": "Zapisane urządzenia",
+        "nl": "Opgeslagen apparaten",
+        "ru": "Сохранённые устройства"
+      }
+    },
+    "mac_no_saved_devices": {
+      "context": "macOS compact window, empty Saved Devices group title. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "No Saved Devices",
+        "fr": "Aucun appareil enregistré",
+        "es": "No hay dispositivos guardados",
+        "it": "Nessun dispositivo salvato",
+        "de": "Keine gespeicherten Geräte",
+        "pt": "Nenhum dispositivo guardado",
+        "pl": "Brak zapisanych urządzeń",
+        "nl": "Geen opgeslagen apparaten",
+        "ru": "Нет сохранённых устройств"
+      }
+    },
+    "mac_no_saved_devices_body": {
+      "context": "macOS compact window, empty Saved Devices group text.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "After a transfer, you can choose to remember the other device. Saved devices still ask before every transfer.",
+        "fr": "Après un transfert, vous pouvez choisir de mémoriser l’autre appareil. Les appareils enregistrés demandent toujours avant chaque transfert.",
+        "es": "Después de una transferencia, puede recordar el otro dispositivo. Los dispositivos guardados siguen pidiendo permiso antes de cada transferencia.",
+        "it": "Dopo un trasferimento, può scegliere di ricordare l’altro dispositivo. I dispositivi salvati chiedono comunque prima di ogni trasferimento.",
+        "de": "Nach einer Übertragung können Sie das andere Gerät speichern. Gespeicherte Geräte fragen trotzdem vor jeder Übertragung.",
+        "pt": "Após uma transferência, pode optar por memorizar o outro dispositivo. Os dispositivos guardados continuam a pedir autorização antes de cada transferência.",
+        "pl": "Po przesłaniu możesz zapamiętać drugie urządzenie. Zapisane urządzenia nadal pytają przed każdym przesłaniem.",
+        "nl": "Na een overdracht kunt u het andere apparaat onthouden. Opgeslagen apparaten vragen nog steeds toestemming voor elke overdracht.",
+        "ru": "После передачи можно запомнить другое устройство. Сохранённые устройства всё равно спрашивают перед каждой передачей."
+      }
+    },
+    "mac_who_can_receive": {
+      "context": "macOS compact window, Send step form label before two radio buttons. Ends with a colon.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Who can receive:",
+        "fr": "Qui peut recevoir :",
+        "es": "Quién puede recibir:",
+        "it": "Chi può ricevere:",
+        "de": "Wer empfangen darf:",
+        "pt": "Quem pode receber:",
+        "pl": "Kto może odebrać:",
+        "nl": "Wie mag ontvangen:",
+        "ru": "Кто может получить:"
+      }
+    },
+    "mac_anyone_caution": {
+      "context": "macOS compact window, Send step caution under “Anyone with the invitation”.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Anyone with the invitation can receive these files until you stop sharing.",
+        "fr": "Toute personne disposant de l’invitation peut recevoir ces fichiers jusqu’à ce que vous arrêtiez le partage.",
+        "es": "Cualquier persona con la invitación puede recibir estos archivos hasta que deje de compartir.",
+        "it": "Chiunque abbia l’invito può ricevere questi file finché non interrompe la condivisione.",
+        "de": "Alle mit der Einladung können diese Dateien empfangen, bis Sie die Freigabe beenden.",
+        "pt": "Qualquer pessoa com o convite pode receber estes ficheiros até parar de partilhar.",
+        "pl": "Każdy, kto ma zaproszenie, może odebrać te pliki, dopóki nie zatrzymasz udostępniania.",
+        "nl": "Iedereen met de uitnodiging kan deze bestanden ontvangen tot u stopt met delen.",
+        "ru": "Любой, у кого есть приглашение, может получить эти файлы, пока вы не остановите общий доступ."
+      }
+    },
+    "mac_add_files": {
+      "context": "macOS compact window, Send step button that adds more files. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Add Files…",
+        "fr": "Ajouter des fichiers…",
+        "es": "Añadir archivos…",
+        "it": "Aggiungi file…",
+        "de": "Dateien hinzufügen…",
+        "pt": "Adicionar ficheiros…",
+        "pl": "Dodaj pliki…",
+        "nl": "Bestanden toevoegen…",
+        "ru": "Добавить файлы…"
+      }
+    },
+    "mac_create_invitation": {
+      "context": "macOS compact window, Send step default button. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Create Invitation",
+        "fr": "Créer une invitation",
+        "es": "Crear invitación",
+        "it": "Crea invito",
+        "de": "Einladung erstellen",
+        "pt": "Criar convite",
+        "pl": "Utwórz zaproszenie",
+        "nl": "Uitnodiging aanmaken",
+        "ru": "Создать приглашение"
+      }
+    },
+    "mac_save_invitation_file": {
+      "context": "macOS compact window, Invitation step button that saves the invitation as a file. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Save Invitation File…",
+        "fr": "Enregistrer le fichier d’invitation…",
+        "es": "Guardar archivo de invitación…",
+        "it": "Salva file di invito…",
+        "de": "Einladungsdatei sichern…",
+        "pt": "Guardar ficheiro de convite…",
+        "pl": "Zapisz plik zaproszenia…",
+        "nl": "Uitnodigingsbestand bewaren…",
+        "ru": "Сохранить файл приглашения…"
+      }
+    },
+    "mac_waiting_for_open": {
+      "context": "macOS compact window, Invitation status before anyone opened it.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Waiting for someone to open it",
+        "fr": "En attente de son ouverture",
+        "es": "Esperando a que alguien la abra",
+        "it": "In attesa che qualcuno lo apra",
+        "de": "Wartet darauf, dass jemand sie öffnet",
+        "pt": "À espera de que alguém o abra",
+        "pl": "Czeka, aż ktoś je otworzy",
+        "nl": "Wacht tot iemand hem opent",
+        "ru": "Ожидание, пока кто-нибудь его откроет"
+      }
+    },
+    "mac_receiving_count": {
+      "context": "macOS compact window, Invitation status: how many devices are receiving now.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} receiving",
+          "other": "{count} receiving"
+        },
+        "fr": {
+          "one": "{count} en réception",
+          "other": "{count} en réception"
+        },
+        "es": {
+          "one": "{count} recibiendo",
+          "other": "{count} recibiendo"
+        },
+        "it": {
+          "one": "{count} in ricezione",
+          "other": "{count} in ricezione"
+        },
+        "de": {
+          "one": "{count} empfängt",
+          "other": "{count} empfangen"
+        },
+        "pt": {
+          "one": "{count} a receber",
+          "other": "{count} a receber"
+        },
+        "pl": {
+          "one": "{count} odbiera",
+          "few": "{count} odbierają",
+          "many": "{count} odbiera",
+          "other": "{count} odbiera"
+        },
+        "nl": {
+          "one": "{count} ontvangt",
+          "other": "{count} ontvangen"
+        },
+        "ru": {
+          "one": "{count} получает",
+          "few": "{count} получают",
+          "many": "{count} получают",
+          "other": "{count} получают"
+        }
+      }
+    },
+    "mac_waiting_count": {
+      "context": "macOS compact window, Invitation status: how many requests wait for the sender to allow.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} waiting for you",
+          "other": "{count} waiting for you"
+        },
+        "fr": {
+          "one": "{count} attend votre réponse",
+          "other": "{count} attendent votre réponse"
+        },
+        "es": {
+          "one": "{count} espera su respuesta",
+          "other": "{count} esperan su respuesta"
+        },
+        "it": {
+          "one": "{count} attende la Sua risposta",
+          "other": "{count} attendono la Sua risposta"
+        },
+        "de": {
+          "one": "{count} wartet auf Sie",
+          "other": "{count} warten auf Sie"
+        },
+        "pt": {
+          "one": "{count} aguarda a sua resposta",
+          "other": "{count} aguardam a sua resposta"
+        },
+        "pl": {
+          "one": "{count} czeka na Ciebie",
+          "few": "{count} czekają na Ciebie",
+          "many": "{count} czeka na Ciebie",
+          "other": "{count} czeka na Ciebie"
+        },
+        "nl": {
+          "one": "{count} wacht op u",
+          "other": "{count} wachten op u"
+        },
+        "ru": {
+          "one": "{count} ждёт вас",
+          "few": "{count} ждут вас",
+          "many": "{count} ждут вас",
+          "other": "{count} ждут вас"
+        }
+      }
+    },
+    "mac_nobody_opened": {
+      "context": "macOS compact window, empty Receivers group on the Invitation step.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Nobody has opened the invitation yet.",
+        "fr": "Personne n’a encore ouvert l’invitation.",
+        "es": "Nadie ha abierto la invitación todavía.",
+        "it": "Nessuno ha ancora aperto l’invito.",
+        "de": "Noch niemand hat die Einladung geöffnet.",
+        "pt": "Ninguém abriu o convite ainda.",
+        "pl": "Nikt jeszcze nie otworzył zaproszenia.",
+        "nl": "Nog niemand heeft de uitnodiging geopend.",
+        "ru": "Пока никто не открыл приглашение."
+      }
+    },
+    "mac_wants_to_receive": {
+      "context": "macOS compact window, receiver row subtitle for a request waiting for Allow.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Wants to receive",
+        "fr": "Souhaite recevoir",
+        "es": "Quiere recibir",
+        "it": "Vuole ricevere",
+        "de": "Möchte empfangen",
+        "pt": "Pretende receber",
+        "pl": "Chce odebrać",
+        "nl": "Wil ontvangen",
+        "ru": "Хочет получить"
+      }
+    },
+    "mac_stop_sharing_ellipsis": {
+      "context": "macOS compact window, Invitation step button that asks before stopping. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Stop Sharing…",
+        "fr": "Arrêter le partage…",
+        "es": "Dejar de compartir…",
+        "it": "Interrompi condivisione…",
+        "de": "Freigabe beenden…",
+        "pt": "Parar de partilhar…",
+        "pl": "Zatrzymaj udostępnianie…",
+        "nl": "Stoppen met delen…",
+        "ru": "Остановить общий доступ…"
+      }
+    },
+    "mac_stop_sharing": {
+      "context": "macOS compact window, destructive alert button. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Stop Sharing",
+        "fr": "Arrêter le partage",
+        "es": "Dejar de compartir",
+        "it": "Interrompi condivisione",
+        "de": "Freigabe beenden",
+        "pt": "Parar de partilhar",
+        "pl": "Zatrzymaj udostępnianie",
+        "nl": "Stoppen met delen",
+        "ru": "Остановить общий доступ"
+      }
+    },
+    "mac_stop_sharing_title": {
+      "context": "macOS compact window, alert title. {name} = transfer name.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "name",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Stop sharing “{name}”?",
+        "fr": "Arrêter le partage de « {name} » ?",
+        "es": "¿Dejar de compartir «{name}»?",
+        "it": "Interrompere la condivisione di “{name}”?",
+        "de": "Freigabe von „{name}“ beenden?",
+        "pt": "Parar de partilhar “{name}”?",
+        "pl": "Zatrzymać udostępnianie „{name}”?",
+        "nl": "Stoppen met delen van ‘{name}’?",
+        "ru": "Остановить общий доступ к «{name}»?"
+      }
+    },
+    "mac_stop_sharing_receiving": {
+      "context": "macOS compact window, alert text when a device is still receiving. {device} = its name.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} is still receiving. It will stop, and the invitation will no longer work.",
+        "fr": "{device} est encore en réception. La réception s’arrêtera et l’invitation ne fonctionnera plus.",
+        "es": "{device} todavía está recibiendo. Se detendrá y la invitación dejará de funcionar.",
+        "it": "{device} sta ancora ricevendo. La ricezione si interromperà e l’invito non funzionerà più.",
+        "de": "{device} empfängt noch. Der Empfang wird abgebrochen und die Einladung funktioniert nicht mehr.",
+        "pt": "{device} ainda está a receber. A receção será interrompida e o convite deixará de funcionar.",
+        "pl": "{device} nadal odbiera. Odbieranie zostanie przerwane, a zaproszenie przestanie działać.",
+        "nl": "{device} is nog aan het ontvangen. Dat stopt, en de uitnodiging werkt niet meer.",
+        "ru": "{device} ещё получает файлы. Получение прервётся, а приглашение перестанет работать."
+      }
+    },
+    "mac_stop_sharing_body": {
+      "context": "macOS compact window, alert text when nobody is receiving.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "The invitation will no longer work.",
+        "fr": "L’invitation ne fonctionnera plus.",
+        "es": "La invitación dejará de funcionar.",
+        "it": "L’invito non funzionerà più.",
+        "de": "Die Einladung funktioniert dann nicht mehr.",
+        "pt": "O convite deixará de funcionar.",
+        "pl": "Zaproszenie przestanie działać.",
+        "nl": "De uitnodiging werkt dan niet meer.",
+        "ru": "Приглашение перестанет работать."
+      }
+    },
+    "mac_scan_hint": {
+      "context": "macOS compact window, enlarged QR code sheet text.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Scan with VniDrop on the other device.",
+        "fr": "Scannez avec VniDrop sur l’autre appareil.",
+        "es": "Escanéelo con VniDrop en el otro dispositivo.",
+        "it": "Scansioni con VniDrop sull’altro dispositivo.",
+        "de": "Scannen Sie mit VniDrop auf dem anderen Gerät.",
+        "pt": "Leia com o VniDrop no outro dispositivo.",
+        "pl": "Zeskanuj w VniDrop na drugim urządzeniu.",
+        "nl": "Scan met VniDrop op het andere apparaat.",
+        "ru": "Отсканируйте в VniDrop на другом устройстве."
+      }
+    },
+    "mac_open_invitation_title": {
+      "context": "macOS compact window, Receive step drop area title. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Open the Invitation",
+        "fr": "Ouvrir l’invitation",
+        "es": "Abrir la invitación",
+        "it": "Apri l’invito",
+        "de": "Einladung öffnen",
+        "pt": "Abrir o convite",
+        "pl": "Otwórz zaproszenie",
+        "nl": "Uitnodiging openen",
+        "ru": "Откройте приглашение"
+      }
+    },
+    "mac_open_invitation_body": {
+      "context": "macOS compact window, Receive step drop area text.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Drop the invitation file the sender saved or shared with you, or choose it.",
+        "fr": "Déposez le fichier d’invitation que l’expéditeur a enregistré ou partagé avec vous, ou choisissez-le.",
+        "es": "Suelte el archivo de invitación que el remitente guardó o compartió con usted, o elíjalo.",
+        "it": "Rilasci il file di invito che il mittente ha salvato o condiviso con Lei, oppure lo scelga.",
+        "de": "Legen Sie die Einladungsdatei ab, die der Absender gesichert oder mit Ihnen geteilt hat, oder wählen Sie sie aus.",
+        "pt": "Largue o ficheiro de convite que o remetente guardou ou partilhou consigo, ou escolha-o.",
+        "pl": "Upuść plik zaproszenia zapisany lub udostępniony przez nadawcę albo go wybierz.",
+        "nl": "Zet het uitnodigingsbestand neer dat de afzender heeft bewaard of met u heeft gedeeld, of kies het.",
+        "ru": "Перетащите файл приглашения, который отправитель сохранил или прислал вам, или выберите его."
+      }
+    },
+    "mac_choose_invitation_file": {
+      "context": "macOS compact window, Receive step default button. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Choose Invitation File…",
+        "fr": "Choisir le fichier d’invitation…",
+        "es": "Elegir archivo de invitación…",
+        "it": "Scegli file di invito…",
+        "de": "Einladungsdatei auswählen…",
+        "pt": "Escolher ficheiro de convite…",
+        "pl": "Wybierz plik zaproszenia…",
+        "nl": "Uitnodigingsbestand kiezen…",
+        "ru": "Выбрать файл приглашения…"
+      }
+    },
+    "mac_receive_note": {
+      "context": "macOS compact window, Receive step note under the drop area. Keep “Save Invitation File…” as the button is named.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "The sender can AirDrop it, or save it with Save Invitation File… and send it any way you like. Files go straight from their device to yours.",
+        "fr": "L’expéditeur peut l’envoyer par AirDrop, ou l’enregistrer avec Enregistrer le fichier d’invitation… et l’envoyer comme il le souhaite. Les fichiers passent directement de son appareil au vôtre.",
+        "es": "El remitente puede enviarlo por AirDrop o guardarlo con Guardar archivo de invitación… y enviarlo como prefiera. Los archivos van directamente de su dispositivo al suyo.",
+        "it": "Il mittente può inviarlo con AirDrop, oppure salvarlo con Salva file di invito… e inviarlo come preferisce. I file passano direttamente dal suo dispositivo al Suo.",
+        "de": "Der Absender kann sie per AirDrop senden oder mit „Einladungsdatei sichern…“ sichern und beliebig verschicken. Die Dateien gehen direkt von seinem Gerät auf Ihres.",
+        "pt": "O remetente pode enviá-lo por AirDrop, ou guardá-lo com Guardar ficheiro de convite… e enviá-lo como preferir. Os ficheiros passam diretamente do dispositivo dele para o seu.",
+        "pl": "Nadawca może wysłać go przez AirDrop albo zapisać przyciskiem Zapisz plik zaproszenia… i przesłać w dowolny sposób. Pliki trafiają bezpośrednio z jego urządzenia na Twoje.",
+        "nl": "De afzender kan het via AirDrop sturen, of bewaren met Uitnodigingsbestand bewaren… en op elke gewenste manier versturen. Bestanden gaan rechtstreeks van zijn apparaat naar het uwe.",
+        "ru": "Отправитель может передать его по AirDrop или сохранить кнопкой «Сохранить файл приглашения…» и отправить любым способом. Файлы идут напрямую с его устройства на ваше."
+      }
+    },
+    "mac_is_sharing": {
+      "context": "macOS compact window, Receive review line under the sender’s name. {items} = item count, {size} = total size.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "items",
+          "type": "string"
+        },
+        {
+          "name": "size",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "is sharing {items}, {size}",
+        "fr": "partage {items}, {size}",
+        "es": "está compartiendo {items}, {size}",
+        "it": "sta condividendo {items}, {size}",
+        "de": "teilt {items}, {size}",
+        "pt": "está a partilhar {items}, {size}",
+        "pl": "udostępnia {items}, {size}",
+        "nl": "deelt {items}, {size}",
+        "ru": "делится: {items}, {size}"
+      }
+    },
+    "mac_save_to": {
+      "context": "macOS compact window, Receive review form label before the folder menu. Ends with a colon.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Save to:",
+        "fr": "Enregistrer dans :",
+        "es": "Guardar en:",
+        "it": "Salva in:",
+        "de": "Speichern in:",
+        "pt": "Guardar em:",
+        "pl": "Zapisz w:",
+        "nl": "Opslaan in:",
+        "ru": "Сохранить в:"
+      }
+    },
+    "mac_cant_reach": {
+      "context": "macOS compact window, inline error title. {device} = sender name.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Can’t reach {device}",
+        "fr": "Impossible de joindre {device}",
+        "es": "No se puede contactar con {device}",
+        "it": "Impossibile raggiungere {device}",
+        "de": "{device} ist nicht erreichbar",
+        "pt": "Não é possível contactar {device}",
+        "pl": "Nie można połączyć się z {device}",
+        "nl": "{device} is niet bereikbaar",
+        "ru": "Не удаётся связаться с {device}"
+      }
+    },
+    "mac_cant_reach_body": {
+      "context": "macOS compact window, inline error text under “Can’t reach”.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "It may have stopped sharing. Ask them to share again, then try again.",
+        "fr": "Le partage a peut-être été arrêté. Demandez à l’expéditeur de partager à nouveau, puis réessayez.",
+        "es": "Puede que haya dejado de compartir. Pida que vuelva a compartir y vuelva a intentarlo.",
+        "it": "Potrebbe aver interrotto la condivisione. Chieda di condividere di nuovo, quindi riprovi.",
+        "de": "Die Freigabe wurde vielleicht beendet. Bitten Sie darum, erneut zu teilen, und versuchen Sie es dann noch einmal.",
+        "pt": "Pode ter deixado de partilhar. Peça para partilhar novamente e tente outra vez.",
+        "pl": "Udostępnianie mogło zostać zatrzymane. Poproś o ponowne udostępnienie i spróbuj jeszcze raz.",
+        "nl": "Het delen is misschien gestopt. Vraag om opnieuw te delen en probeer het dan nog eens.",
+        "ru": "Возможно, общий доступ остановлен. Попросите поделиться снова и повторите попытку."
+      }
+    },
+    "mac_invitation_error_title": {
+      "context": "macOS compact window, inline error title when an invitation file can’t be used. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Can’t Open the Invitation",
+        "fr": "Impossible d’ouvrir l’invitation",
+        "es": "No se puede abrir la invitación",
+        "it": "Impossibile aprire l’invito",
+        "de": "Einladung kann nicht geöffnet werden",
+        "pt": "Não é possível abrir o convite",
+        "pl": "Nie można otworzyć zaproszenia",
+        "nl": "Kan de uitnodiging niet openen",
+        "ru": "Не удаётся открыть приглашение"
+      }
+    },
+    "mac_receive_error_title": {
+      "context": "macOS compact window, inline error title when receiving failed for another reason. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Couldn’t Receive the Files",
+        "fr": "Impossible de recevoir les fichiers",
+        "es": "No se pudieron recibir los archivos",
+        "it": "Impossibile ricevere i file",
+        "de": "Dateien konnten nicht empfangen werden",
+        "pt": "Não foi possível receber os ficheiros",
+        "pl": "Nie udało się odebrać plików",
+        "nl": "Kan de bestanden niet ontvangen",
+        "ru": "Не удалось получить файлы"
+      }
+    },
+    "mac_try_again": {
+      "context": "macOS compact window, default button after an error. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Try Again",
+        "fr": "Réessayer",
+        "es": "Volver a intentarlo",
+        "it": "Riprova",
+        "de": "Erneut versuchen",
+        "pt": "Tentar novamente",
+        "pl": "Spróbuj ponownie",
+        "nl": "Opnieuw proberen",
+        "ru": "Попробовать снова"
+      }
+    },
+    "mac_waiting_to_allow": {
+      "context": "macOS compact window, waiting step title. {device} = sender name.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Waiting for {device} to allow",
+        "fr": "En attente de l’autorisation de {device}",
+        "es": "Esperando a que {device} lo permita",
+        "it": "In attesa che {device} consenta",
+        "de": "Warten auf Erlaubnis von {device}",
+        "pt": "À espera de que {device} autorize",
+        "pl": "Czekanie na zgodę {device}",
+        "nl": "Wachten tot {device} toestemming geeft",
+        "ru": "Ожидание разрешения от {device}"
+      }
+    },
+    "mac_waiting_to_allow_body": {
+      "context": "macOS compact window, waiting step text.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "They’ll see a request on their device.",
+        "fr": "Une demande s’affichera sur son appareil.",
+        "es": "Verá una solicitud en su dispositivo.",
+        "it": "Vedrà una richiesta sul suo dispositivo.",
+        "de": "Auf dem anderen Gerät erscheint eine Anfrage.",
+        "pt": "Verá um pedido no dispositivo dele.",
+        "pl": "Na drugim urządzeniu pojawi się prośba.",
+        "nl": "Er verschijnt een verzoek op het andere apparaat.",
+        "ru": "На другом устройстве появится запрос."
+      }
+    },
+    "mac_time_left": {
+      "context": "macOS compact window, receiving step time estimate. {time} = a duration such as “20 seconds”.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "time",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "About {time} left",
+        "fr": "Environ {time} restantes",
+        "es": "Quedan unos {time}",
+        "it": "Circa {time} rimanenti",
+        "de": "Noch etwa {time}",
+        "pt": "Faltam cerca de {time}",
+        "pl": "Pozostało około {time}",
+        "nl": "Nog ongeveer {time}",
+        "ru": "Осталось около {time}"
+      }
+    },
+    "mac_items_received": {
+      "context": "macOS compact window, done step title. {count} = items received.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} item received",
+          "other": "{count} items received"
+        },
+        "fr": {
+          "one": "{count} élément reçu",
+          "other": "{count} éléments reçus"
+        },
+        "es": {
+          "one": "{count} elemento recibido",
+          "other": "{count} elementos recibidos"
+        },
+        "it": {
+          "one": "{count} elemento ricevuto",
+          "other": "{count} elementi ricevuti"
+        },
+        "de": {
+          "one": "{count} Objekt empfangen",
+          "other": "{count} Objekte empfangen"
+        },
+        "pt": {
+          "one": "{count} item recebido",
+          "other": "{count} itens recebidos"
+        },
+        "pl": {
+          "one": "Odebrano {count} element",
+          "few": "Odebrano {count} elementy",
+          "many": "Odebrano {count} elementów",
+          "other": "Odebrano {count} elementu"
+        },
+        "nl": {
+          "one": "{count} onderdeel ontvangen",
+          "other": "{count} onderdelen ontvangen"
+        },
+        "ru": {
+          "one": "Получен {count} объект",
+          "few": "Получено {count} объекта",
+          "many": "Получено {count} объектов",
+          "other": "Получено {count} объекта"
+        }
+      }
+    },
+    "mac_receive_more": {
+      "context": "macOS compact window, done step button that opens Receive again. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Receive More…",
+        "fr": "Recevoir d’autres fichiers…",
+        "es": "Recibir más…",
+        "it": "Ricevi altro…",
+        "de": "Weitere empfangen…",
+        "pt": "Receber mais…",
+        "pl": "Odbierz więcej…",
+        "nl": "Meer ontvangen…",
+        "ru": "Получить ещё…"
+      }
+    },
+    "mac_saved_device_note": {
+      "context": "macOS compact window, saved device page note.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Saved devices can send to you without an invitation. Every transfer still needs your approval.",
+        "fr": "Les appareils enregistrés peuvent vous envoyer des fichiers sans invitation. Chaque transfert nécessite toujours votre accord.",
+        "es": "Los dispositivos guardados pueden enviarle archivos sin invitación. Cada transferencia sigue necesitando su aprobación.",
+        "it": "I dispositivi salvati possono inviarLe file senza invito. Ogni trasferimento richiede comunque la Sua approvazione.",
+        "de": "Gespeicherte Geräte können Ihnen ohne Einladung senden. Jede Übertragung braucht trotzdem Ihre Zustimmung.",
+        "pt": "Os dispositivos guardados podem enviar-lhe ficheiros sem convite. Cada transferência continua a precisar da sua aprovação.",
+        "pl": "Zapisane urządzenia mogą wysyłać do Ciebie bez zaproszenia. Każde przesłanie nadal wymaga Twojej zgody.",
+        "nl": "Opgeslagen apparaten kunnen u zonder uitnodiging bestanden sturen. Elke overdracht vraagt nog steeds uw toestemming.",
+        "ru": "Сохранённые устройства могут отправлять вам файлы без приглашения. Каждая передача всё равно требует вашего согласия."
+      }
+    },
+    "mac_rename_ellipsis": {
+      "context": "macOS compact window, saved device More menu item. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Rename…",
+        "fr": "Renommer…",
+        "es": "Cambiar nombre…",
+        "it": "Rinomina…",
+        "de": "Umbenennen…",
+        "pt": "Mudar o nome…",
+        "pl": "Zmień nazwę…",
+        "nl": "Wijzig naam…",
+        "ru": "Переименовать…"
+      }
+    },
+    "mac_forget_ellipsis": {
+      "context": "macOS compact window, saved device More menu item. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Forget…",
+        "fr": "Oublier…",
+        "es": "Olvidar…",
+        "it": "Dimentica…",
+        "de": "Vergessen…",
+        "pt": "Esquecer…",
+        "pl": "Zapomnij…",
+        "nl": "Vergeten…",
+        "ru": "Забыть…"
+      }
+    },
+    "mac_block_ellipsis": {
+      "context": "macOS compact window, saved device More menu item. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Block…",
+        "fr": "Bloquer…",
+        "es": "Bloquear…",
+        "it": "Blocca…",
+        "de": "Blockieren…",
+        "pt": "Bloquear…",
+        "pl": "Zablokuj…",
+        "nl": "Blokkeren…",
+        "ru": "Заблокировать…"
+      }
+    },
+    "mac_open_invitation_file": {
+      "context": "macOS compact window, File menu item. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Open Invitation File…",
+        "fr": "Ouvrir un fichier d’invitation…",
+        "es": "Abrir archivo de invitación…",
+        "it": "Apri file di invito…",
+        "de": "Einladungsdatei öffnen…",
+        "pt": "Abrir ficheiro de convite…",
+        "pl": "Otwórz plik zaproszenia…",
+        "nl": "Uitnodigingsbestand openen…",
+        "ru": "Открыть файл приглашения…"
+      }
+    },
+    "mac_report_problem": {
+      "context": "macOS Report a Problem window title. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Report a Problem",
+        "fr": "Signaler un problème",
+        "es": "Informar de un problema",
+        "it": "Segnala un problema",
+        "de": "Problem melden",
+        "pt": "Comunicar um problema",
+        "pl": "Zgłoś problem",
+        "nl": "Probleem melden",
+        "ru": "Сообщить о проблеме"
+      }
+    },
+    "mac_report_problem_ellipsis": {
+      "context": "macOS Help menu and Settings About button that opens the Report a Problem window. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Report a Problem…",
+        "fr": "Signaler un problème…",
+        "es": "Informar de un problema…",
+        "it": "Segnala un problema…",
+        "de": "Problem melden…",
+        "pt": "Comunicar um problema…",
+        "pl": "Zgłoś problem…",
+        "nl": "Probleem melden…",
+        "ru": "Сообщить о проблеме…"
+      }
+    },
+    "mac_choose_folder": {
+      "context": "macOS folder pop-up item that opens a folder panel. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Choose Folder…",
+        "fr": "Choisir un dossier…",
+        "es": "Elegir carpeta…",
+        "it": "Scegli cartella…",
+        "de": "Ordner auswählen…",
+        "pt": "Escolher pasta…",
+        "pl": "Wybierz folder…",
+        "nl": "Map kiezen…",
+        "ru": "Выбрать папку…"
+      }
+    },
+    "mac_notify_me_about": {
+      "context": "macOS Settings window, General tab group header over three checkboxes. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Notify Me About",
+        "fr": "M’avertir pour",
+        "es": "Avisarme de",
+        "it": "Avvisami per",
+        "de": "Mitteilungen für",
+        "pt": "Notificar-me sobre",
+        "pl": "Powiadamiaj o",
+        "nl": "Melding geven bij",
+        "ru": "Уведомлять о"
+      }
+    },
+    "mac_blocked_devices": {
+      "context": "macOS Settings window, Devices tab group header. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Blocked Devices",
+        "fr": "Appareils bloqués",
+        "es": "Dispositivos bloqueados",
+        "it": "Dispositivi bloccati",
+        "de": "Blockierte Geräte",
+        "pt": "Dispositivos bloqueados",
+        "pl": "Zablokowane urządzenia",
+        "nl": "Geblokkeerde apparaten",
+        "ru": "Заблокированные устройства"
+      }
+    },
+    "mac_saved_devices_footer": {
+      "context": "macOS Settings window, Devices tab note under saved devices.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Each device’s menu has Rename, Forget and Block. Every direct transfer still needs approval on the receiving device.",
+        "fr": "Le menu de chaque appareil propose Renommer, Oublier et Bloquer. Chaque transfert direct doit toujours être accepté sur l’appareil qui reçoit.",
+        "es": "El menú de cada dispositivo incluye Cambiar nombre, Olvidar y Bloquear. Cada transferencia directa sigue necesitando aprobación en el dispositivo que recibe.",
+        "it": "Il menu di ogni dispositivo contiene Rinomina, Dimentica e Blocca. Ogni trasferimento diretto richiede comunque l’approvazione sul dispositivo che riceve.",
+        "de": "Im Menü jedes Geräts finden Sie Umbenennen, Vergessen und Blockieren. Jede direkte Übertragung muss auf dem empfangenden Gerät trotzdem bestätigt werden.",
+        "pt": "O menu de cada dispositivo tem Mudar o nome, Esquecer e Bloquear. Cada transferência direta continua a precisar de aprovação no dispositivo que recebe.",
+        "pl": "Menu każdego urządzenia zawiera Zmień nazwę, Zapomnij i Zablokuj. Każde bezpośrednie przesłanie nadal wymaga zgody na urządzeniu odbierającym.",
+        "nl": "Het menu van elk apparaat bevat Wijzig naam, Vergeten en Blokkeren. Elke directe overdracht moet nog steeds worden goedgekeurd op het ontvangende apparaat.",
+        "ru": "В меню каждого устройства есть «Переименовать», «Забыть» и «Заблокировать». Каждая прямая передача всё равно требует согласия на принимающем устройстве."
+      }
+    },
+    "mac_blocked_devices_footer": {
+      "context": "macOS Settings window, Devices tab note under blocked devices.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Blocked devices can’t send you files directly.",
+        "fr": "Les appareils bloqués ne peuvent pas vous envoyer de fichiers directement.",
+        "es": "Los dispositivos bloqueados no pueden enviarle archivos directamente.",
+        "it": "I dispositivi bloccati non possono inviarLe file direttamente.",
+        "de": "Blockierte Geräte können Ihnen keine Dateien direkt senden.",
+        "pt": "Os dispositivos bloqueados não lhe podem enviar ficheiros diretamente.",
+        "pl": "Zablokowane urządzenia nie mogą wysyłać Ci plików bezpośrednio.",
+        "nl": "Geblokkeerde apparaten kunnen u niet rechtstreeks bestanden sturen.",
+        "ru": "Заблокированные устройства не могут отправлять вам файлы напрямую."
+      }
+    },
+    "mac_no_blocked_devices": {
+      "context": "macOS Settings window, Devices tab when nothing is blocked.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "No blocked devices.",
+        "fr": "Aucun appareil bloqué.",
+        "es": "No hay dispositivos bloqueados.",
+        "it": "Nessun dispositivo bloccato.",
+        "de": "Keine blockierten Geräte.",
+        "pt": "Nenhum dispositivo bloqueado.",
+        "pl": "Brak zablokowanych urządzeń.",
+        "nl": "Geen geblokkeerde apparaten.",
+        "ru": "Нет заблокированных устройств."
+      }
+    },
+    "mac_unblock": {
+      "context": "macOS Settings window, button that unblocks a device. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Unblock",
+        "fr": "Débloquer",
+        "es": "Desbloquear",
+        "it": "Sblocca",
+        "de": "Entsperren",
+        "pt": "Desbloquear",
+        "pl": "Odblokuj",
+        "nl": "Deblokkeren",
+        "ru": "Разблокировать"
+      }
+    },
+    "mac_connection": {
+      "context": "macOS Settings window, Network tab group header. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Connection",
+        "fr": "Connexion",
+        "es": "Conexión",
+        "it": "Connessione",
+        "de": "Verbindung",
+        "pt": "Ligação",
+        "pl": "Połączenie",
+        "nl": "Verbinding",
+        "ru": "Подключение"
+      }
+    },
+    "mac_network_ready": {
+      "context": "macOS Settings window, Network status card title once VniDrop is online.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Connected",
+        "fr": "Connecté",
+        "es": "Conectado",
+        "it": "Connesso",
+        "de": "Verbunden",
+        "pt": "Ligado",
+        "pl": "Połączono",
+        "nl": "Verbonden",
+        "ru": "Подключено"
+      }
+    },
+    "mac_network_starting": {
+      "context": "macOS Settings window, Network status card title while VniDrop starts.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Connecting…",
+        "fr": "Connexion…",
+        "es": "Conectando…",
+        "it": "Connessione…",
+        "de": "Verbindung wird hergestellt…",
+        "pt": "A ligar…",
+        "pl": "Łączenie…",
+        "nl": "Verbinden…",
+        "ru": "Подключение…"
+      }
+    },
+    "mac_network_status_automatic": {
+      "context": "macOS Settings window, Network status card text for the automatic relay choice.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Direct when possible, through a relay when not.",
+        "fr": "En direct si possible, sinon via un relais.",
+        "es": "Directa cuando es posible y, si no, a través de un relé.",
+        "it": "Diretta quando possibile, altrimenti tramite un relay.",
+        "de": "Direkt, wenn möglich, sonst über ein Relay.",
+        "pt": "Direta quando possível e, caso contrário, através de um relay.",
+        "pl": "Bezpośrednio, gdy to możliwe, a w przeciwnym razie przez przekaźnik.",
+        "nl": "Direct als het kan, anders via een relay.",
+        "ru": "Напрямую, когда возможно, иначе через ретранслятор."
+      }
+    },
+    "mac_network_status_direct": {
+      "context": "macOS Settings window, Network status card text for the same-network-only choice.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Direct connections only.",
+        "fr": "Connexions directes uniquement.",
+        "es": "Solo conexiones directas.",
+        "it": "Solo connessioni dirette.",
+        "de": "Nur direkte Verbindungen.",
+        "pt": "Apenas ligações diretas.",
+        "pl": "Tylko połączenia bezpośrednie.",
+        "nl": "Alleen directe verbindingen.",
+        "ru": "Только прямые подключения."
+      }
+    },
+    "mac_network_status_custom": {
+      "context": "macOS Settings window, Network status card text when the user’s own relay servers are used.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Through your relay servers when needed.",
+        "fr": "Via vos serveurs relais si nécessaire.",
+        "es": "A través de sus servidores de relé cuando hace falta.",
+        "it": "Tramite i Suoi server relay quando serve.",
+        "de": "Bei Bedarf über Ihre Relay-Server.",
+        "pt": "Através dos seus servidores relay quando necessário.",
+        "pl": "W razie potrzeby przez Twoje serwery przekaźnikowe.",
+        "nl": "Via uw relayservers wanneer nodig.",
+        "ru": "При необходимости через ваши серверы-ретрансляторы."
+      }
+    },
+    "mac_your_relay_servers": {
+      "context": "macOS Settings window, Network tab header over the server list. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Your Relay Servers",
+        "fr": "Vos serveurs relais",
+        "es": "Sus servidores de relé",
+        "it": "I Suoi server relay",
+        "de": "Ihre Relay-Server",
+        "pt": "Os seus servidores relay",
+        "pl": "Twoje serwery przekaźnikowe",
+        "nl": "Uw relayservers",
+        "ru": "Ваши серверы-ретрансляторы"
+      }
+    },
+    "mac_relay_servers_footer": {
+      "context": "macOS Settings window, Network tab note under the server list.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "One HTTPS address each, without a user name or password. Each needs a certificate from a trusted authority.",
+        "fr": "Une adresse HTTPS par serveur, sans nom d’utilisateur ni mot de passe. Chacun doit avoir un certificat d’une autorité de confiance.",
+        "es": "Una dirección HTTPS por servidor, sin nombre de usuario ni contraseña. Cada uno necesita un certificado de una autoridad de confianza.",
+        "it": "Un indirizzo HTTPS per server, senza nome utente né password. Ognuno deve avere un certificato di un’autorità attendibile.",
+        "de": "Je eine HTTPS-Adresse, ohne Benutzername oder Passwort. Jeder Server braucht ein Zertifikat einer vertrauenswürdigen Stelle.",
+        "pt": "Um endereço HTTPS por servidor, sem nome de utilizador nem palavra-passe. Cada um precisa de um certificado de uma autoridade fidedigna.",
+        "pl": "Jeden adres HTTPS na serwer, bez nazwy użytkownika i hasła. Każdy wymaga certyfikatu zaufanego urzędu.",
+        "nl": "Eén HTTPS-adres per server, zonder gebruikersnaam of wachtwoord. Elke server heeft een certificaat van een vertrouwde autoriteit nodig.",
+        "ru": "По одному адресу HTTPS, без имени пользователя и пароля. Каждому нужен сертификат доверенного центра."
+      }
+    },
+    "mac_about_relays": {
+      "context": "macOS Settings window, Network tab row title above the relay privacy note.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "About relay servers",
+        "fr": "À propos des serveurs relais",
+        "es": "Acerca de los servidores de relé",
+        "it": "Informazioni sui server relay",
+        "de": "Über Relay-Server",
+        "pt": "Acerca dos servidores relay",
+        "pl": "Informacje o serwerach przekaźnikowych",
+        "nl": "Over relayservers",
+        "ru": "О серверах-ретрансляторах"
+      }
+    },
+    "mac_on_this_mac": {
+      "context": "macOS Settings window, Storage tab line after the total size.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "on this Mac",
+        "fr": "sur ce Mac",
+        "es": "en este Mac",
+        "it": "su questo Mac",
+        "de": "auf diesem Mac",
+        "pt": "neste Mac",
+        "pl": "na tym Macu",
+        "nl": "op deze Mac",
+        "ru": "на этом Mac"
+      }
+    },
+    "mac_free_up_space": {
+      "context": "macOS Settings window, Storage tab button. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Free Up Space",
+        "fr": "Libérer de l’espace",
+        "es": "Liberar espacio",
+        "it": "Libera spazio",
+        "de": "Speicher freigeben",
+        "pt": "Libertar espaço",
+        "pl": "Zwolnij miejsce",
+        "nl": "Ruimte vrijmaken",
+        "ru": "Освободить место"
+      }
+    },
+    "mac_clear_ellipsis": {
+      "context": "macOS Settings window, Storage tab button that asks before clearing the transfer history.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Clear…",
+        "fr": "Effacer…",
+        "es": "Borrar…",
+        "it": "Cancella…",
+        "de": "Löschen…",
+        "pt": "Limpar…",
+        "pl": "Wyczyść…",
+        "nl": "Wissen…",
+        "ru": "Очистить…"
+      }
+    },
+    "mac_delete_all_ellipsis": {
+      "context": "macOS Settings window, Storage tab destructive button that asks before deleting all transfers.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Delete All…",
+        "fr": "Tout supprimer…",
+        "es": "Eliminar todo…",
+        "it": "Elimina tutto…",
+        "de": "Alle löschen…",
+        "pt": "Eliminar tudo…",
+        "pl": "Usuń wszystko…",
+        "nl": "Alles verwijderen…",
+        "ru": "Удалить все…"
+      }
+    },
+    "mac_storage_note": {
+      "context": "macOS Settings window, Storage tab note at the bottom.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Received files are counted here but never deleted.",
+        "fr": "Les fichiers reçus sont comptés ici, mais jamais supprimés.",
+        "es": "Los archivos recibidos se cuentan aquí, pero nunca se eliminan.",
+        "it": "I file ricevuti sono conteggiati qui, ma non vengono mai eliminati.",
+        "de": "Empfangene Dateien werden hier mitgezählt, aber nie gelöscht.",
+        "pt": "Os ficheiros recebidos são contados aqui, mas nunca eliminados.",
+        "pl": "Odebrane pliki są tu liczone, ale nigdy nie są usuwane.",
+        "nl": "Ontvangen bestanden worden hier meegeteld, maar nooit verwijderd.",
+        "ru": "Полученные файлы учитываются здесь, но никогда не удаляются."
+      }
+    },
+    "mac_version": {
+      "context": "macOS Settings window, About tab version line. {version} = version number.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "version",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Version {version}",
+        "fr": "Version {version}",
+        "es": "Versión {version}",
+        "it": "Versione {version}",
+        "de": "Version {version}",
+        "pt": "Versão {version}",
+        "pl": "Wersja {version}",
+        "nl": "Versie {version}",
+        "ru": "Версия {version}"
+      }
+    },
+    "mac_about_is": {
+      "context": "macOS Settings window, About tab column header. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "What VniDrop Is",
+        "fr": "Ce qu’est VniDrop",
+        "es": "Qué es VniDrop",
+        "it": "Cos’è VniDrop",
+        "de": "Was VniDrop ist",
+        "pt": "O que o VniDrop é",
+        "pl": "Czym jest VniDrop",
+        "nl": "Wat VniDrop is",
+        "ru": "Что такое VniDrop"
+      }
+    },
+    "mac_about_isnt": {
+      "context": "macOS Settings window, About tab column header. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "What VniDrop Isn’t",
+        "fr": "Ce que VniDrop n’est pas",
+        "es": "Qué no es VniDrop",
+        "it": "Cosa non è VniDrop",
+        "de": "Was VniDrop nicht ist",
+        "pt": "O que o VniDrop não é",
+        "pl": "Czym VniDrop nie jest",
+        "nl": "Wat VniDrop niet is",
+        "ru": "Чем VniDrop не является"
+      }
+    },
+    "mac_privacy_policy": {
+      "context": "macOS Settings window, About tab row. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Privacy Policy",
+        "fr": "Politique de confidentialité",
+        "es": "Política de privacidad",
+        "it": "Informativa sulla privacy",
+        "de": "Datenschutzrichtlinie",
+        "pt": "Política de privacidade",
+        "pl": "Polityka prywatności",
+        "nl": "Privacybeleid",
+        "ru": "Политика конфиденциальности"
+      }
+    },
+    "mac_report_problem_body": {
+      "context": "macOS Settings window, About tab row text under Report a Problem.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Tell the VniDrop team what went wrong.",
+        "fr": "Indiquez à l’équipe VniDrop ce qui s’est mal passé.",
+        "es": "Cuente al equipo de VniDrop qué ha fallado.",
+        "it": "Indichi al team di VniDrop cosa non ha funzionato.",
+        "de": "Teilen Sie dem VniDrop-Team mit, was schiefgelaufen ist.",
+        "pt": "Diga à equipa do VniDrop o que correu mal.",
+        "pl": "Napisz zespołowi VniDrop, co poszło nie tak.",
+        "nl": "Laat het VniDrop-team weten wat er misging.",
+        "ru": "Сообщите команде VniDrop, что пошло не так."
+      }
+    },
+    "mac_report_intro": {
+      "context": "macOS Report a Problem window intro line.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Tell us what went wrong. The report goes to the VniDrop team.",
+        "fr": "Dites-nous ce qui s’est mal passé. Le rapport est envoyé à l’équipe VniDrop.",
+        "es": "Cuéntenos qué ha fallado. El informe se envía al equipo de VniDrop.",
+        "it": "Ci dica cosa non ha funzionato. La segnalazione va al team di VniDrop.",
+        "de": "Sagen Sie uns, was schiefgelaufen ist. Der Bericht geht an das VniDrop-Team.",
+        "pt": "Diga-nos o que correu mal. O relatório é enviado para a equipa do VniDrop.",
+        "pl": "Opisz, co poszło nie tak. Zgłoszenie trafi do zespołu VniDrop.",
+        "nl": "Vertel ons wat er misging. Het rapport gaat naar het VniDrop-team.",
+        "ru": "Расскажите, что пошло не так. Отчёт получит команда VniDrop."
+      }
+    },
+    "mac_send_report": {
+      "context": "macOS Report a Problem window default button. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Send Report",
+        "fr": "Envoyer le rapport",
+        "es": "Enviar informe",
+        "it": "Invia segnalazione",
+        "de": "Bericht senden",
+        "pt": "Enviar relatório",
+        "pl": "Wyślij zgłoszenie",
+        "nl": "Rapport versturen",
+        "ru": "Отправить отчёт"
+      }
+    },
+    "mac_logs_caption": {
+      "context": "macOS Report a Problem window note under Include recent logs. {size} = size such as 180 KB.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "size",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Helps find the cause. Sensitive information is removed before sending. About {size}.",
+        "fr": "Aide à trouver la cause. Les informations sensibles sont retirées avant l’envoi. Environ {size}.",
+        "es": "Ayuda a encontrar la causa. La información sensible se elimina antes del envío. Unos {size}.",
+        "it": "Aiuta a trovare la causa. Le informazioni sensibili vengono rimosse prima dell’invio. Circa {size}.",
+        "de": "Hilft, die Ursache zu finden. Vertrauliche Informationen werden vor dem Senden entfernt. Etwa {size}.",
+        "pt": "Ajuda a encontrar a causa. As informações sensíveis são removidas antes do envio. Cerca de {size}.",
+        "pl": "Pomaga znaleźć przyczynę. Poufne informacje są usuwane przed wysłaniem. Około {size}.",
+        "nl": "Helpt de oorzaak te vinden. Gevoelige informatie wordt vóór verzending verwijderd. Ongeveer {size}.",
+        "ru": "Помогает найти причину. Конфиденциальные данные удаляются перед отправкой. Около {size}."
+      }
+    },
+    "mac_appearance_label": {
+      "context": "macOS Settings window, General tab row label before the appearance menu.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Appearance",
+        "fr": "Apparence",
+        "es": "Apariencia",
+        "it": "Aspetto",
+        "de": "Erscheinungsbild",
+        "pt": "Aspeto",
+        "pl": "Wygląd",
+        "nl": "Weergave",
+        "ru": "Оформление"
+      }
+    },
+    "mac_device_name_label": {
+      "context": "macOS Settings window, row label. Sentence case, as Mac settings labels are.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Device name",
+        "fr": "Nom de l’appareil",
+        "es": "Nombre del dispositivo",
+        "it": "Nome del dispositivo",
+        "de": "Gerätename",
+        "pt": "Nome do dispositivo",
+        "pl": "Nazwa urządzenia",
+        "nl": "Apparaatnaam",
+        "ru": "Имя устройства"
+      }
+    },
+    "mac_save_received_to": {
+      "context": "macOS Settings window, row label. Sentence case, as Mac settings labels are.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Save received files to",
+        "fr": "Enregistrer les fichiers reçus dans",
+        "es": "Guardar archivos recibidos en",
+        "it": "Salva i file ricevuti in",
+        "de": "Empfangene Dateien sichern in",
+        "pt": "Guardar ficheiros recebidos em",
+        "pl": "Zapisuj odebrane pliki w",
+        "nl": "Ontvangen bestanden bewaren in",
+        "ru": "Сохранять полученные файлы в"
+      }
+    },
+    "mac_received_files": {
+      "context": "macOS Settings window, row label. Sentence case, as Mac settings labels are.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Received files",
+        "fr": "Fichiers reçus",
+        "es": "Archivos recibidos",
+        "it": "File ricevuti",
+        "de": "Empfangene Dateien",
+        "pt": "Ficheiros recebidos",
+        "pl": "Odebrane pliki",
+        "nl": "Ontvangen bestanden",
+        "ru": "Полученные файлы"
+      }
+    },
+    "mac_transfer_data": {
+      "context": "macOS Settings window, row label. Sentence case, as Mac settings labels are.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Transfer data",
+        "fr": "Données de transfert",
+        "es": "Datos de transferencia",
+        "it": "Dati di trasferimento",
+        "de": "Übertragungsdaten",
+        "pt": "Dados de transferência",
+        "pl": "Dane transferu",
+        "nl": "Overdrachtsgegevens",
+        "ru": "Данные передачи"
+      }
+    },
+    "mac_temporary_files": {
+      "context": "macOS Settings window, row label. Sentence case, as Mac settings labels are.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Temporary files",
+        "fr": "Fichiers temporaires",
+        "es": "Archivos temporales",
+        "it": "File temporanei",
+        "de": "Temporäre Dateien",
+        "pt": "Ficheiros temporários",
+        "pl": "Pliki tymczasowe",
+        "nl": "Tijdelijke bestanden",
+        "ru": "Временные файлы"
+      }
+    },
+    "mac_free_up_space_label": {
+      "context": "macOS Settings window, row label. Sentence case, as Mac settings labels are.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Free up space",
+        "fr": "Libérer de l'espace",
+        "es": "Liberar espacio",
+        "it": "Libera spazio",
+        "de": "Speicher freigeben",
+        "pt": "Libertar espaço",
+        "pl": "Zwolnij miejsce",
+        "nl": "Ruimte vrijmaken",
+        "ru": "Освободить место"
+      }
+    },
+    "mac_clear_history_label": {
+      "context": "macOS Settings window, row label. Sentence case, as Mac settings labels are.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Clear transfer history",
+        "fr": "Effacer l’historique des transferts",
+        "es": "Borrar historial de transferencias",
+        "it": "Cancella cronologia trasferimenti",
+        "de": "Übertragungsverlauf löschen",
+        "pt": "Limpar histórico de transferências",
+        "pl": "Wyczyść historię przesyłania",
+        "nl": "Overdrachtsgeschiedenis wissen",
+        "ru": "Очистить историю передач"
+      }
+    },
+    "mac_delete_all_label": {
+      "context": "macOS Settings window, row label. Sentence case, as Mac settings labels are.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Delete all transfers",
+        "fr": "Supprimer tous les transferts",
+        "es": "Eliminar todas las transferencias",
+        "it": "Elimina tutti i trasferimenti",
+        "de": "Alle Übertragungen löschen",
+        "pt": "Eliminar todas as transferências",
+        "pl": "Usuń wszystkie transfery",
+        "nl": "Alle overdrachten verwijderen",
+        "ru": "Удалить все передачи"
+      }
+    },
+    "mac_relay_servers_label": {
+      "context": "macOS Settings window, row label. Sentence case, as Mac settings labels are.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Relay servers",
+        "fr": "Serveurs relais",
+        "es": "Servidores de retransmisión",
+        "it": "Server relay",
+        "de": "Relay-Server",
+        "pt": "Servidores de retransmissão",
+        "pl": "Serwery przekaźnikowe",
+        "nl": "Relayservers",
+        "ru": "Серверы-ретрансляторы"
+      }
+    },
+    "mac_device_name_footer": {
+      "context": "macOS Settings window, General tab note under the device name.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Your name is shown to people you send to and receive from.",
+        "fr": "Votre nom est visible par les personnes à qui vous envoyez des fichiers et dont vous en recevez.",
+        "es": "Su nombre lo ven las personas a las que envía archivos y de las que los recibe.",
+        "it": "Il Suo nome è visibile alle persone a cui invia file e da cui li riceve.",
+        "de": "Ihr Name ist für Personen sichtbar, an die Sie senden und von denen Sie empfangen.",
+        "pt": "O seu nome é visível para as pessoas a quem envia e de quem recebe ficheiros.",
+        "pl": "Twoja nazwa jest widoczna dla osób, którym wysyłasz pliki i od których je odbierasz.",
+        "nl": "Uw naam is zichtbaar voor mensen naar wie u verstuurt en van wie u ontvangt.",
+        "ru": "Ваше имя видят те, кому вы отправляете файлы и от кого их получаете."
+      }
+    },
+    "mac_steps_label": {
+      "context": "macOS Report a Problem window, field label. Sentence case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Steps to reproduce (optional)",
+        "fr": "Étapes pour reproduire (facultatif)",
+        "es": "Pasos para reproducir (opcional)",
+        "it": "Passaggi per riprodurre (facoltativi)",
+        "de": "Schritte zum Reproduzieren (optional)",
+        "pt": "Passos para reproduzir (opcional)",
+        "pl": "Kroki do odtworzenia (opcjonalnie)",
+        "nl": "Stappen om te reproduceren (optioneel)",
+        "ru": "Шаги для воспроизведения (необязательно)"
+      }
+    },
+    "mac_contact_label": {
+      "context": "macOS Report a Problem window, field label. Sentence case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Email (optional)",
+        "fr": "E-mail (facultatif)",
+        "es": "Correo electrónico (opcional)",
+        "it": "E-mail (facoltativa)",
+        "de": "E-Mail (optional)",
+        "pt": "E-mail (opcional)",
+        "pl": "E-mail (opcjonalnie)",
+        "nl": "E-mail (optioneel)",
+        "ru": "Эл. почта (необязательно)"
+      }
+    },
+    "mac_include_logs": {
+      "context": "macOS Report a Problem window, field label. Sentence case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Include recent logs",
+        "fr": "Inclure les journaux récents",
+        "es": "Incluir registros recientes",
+        "it": "Includi i log recenti",
+        "de": "Aktuelle Protokolle einschließen",
+        "pt": "Incluir registos recentes",
+        "pl": "Dołącz ostatnie dzienniki",
+        "nl": "Recente logbestanden meesturen",
+        "ru": "Включить недавние журналы"
+      }
+    },
+    "mac_contact_hint": {
+      "context": "macOS Report a Problem window, placeholder in the optional email field.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "For a reply",
+        "fr": "Pour une réponse",
+        "es": "Para una respuesta",
+        "it": "Per una risposta",
+        "de": "Für eine Antwort",
+        "pt": "Para uma resposta",
+        "pl": "Do odpowiedzi",
+        "nl": "Voor een antwoord",
+        "ru": "Для ответа"
       }
     }
   }

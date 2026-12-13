@@ -358,6 +358,15 @@ impl CoreInner {
             }
         };
 
+        // Any answer came over the receiver's authenticated connection.
+        if let Err(error) = self
+            .device_relationships
+            .record_seen(&receiver_endpoint_id)
+            .await
+        {
+            tracing::debug!(error = %error, "could not record last seen for saved peer");
+        }
+
         match response {
             WireOfferResponse::Accepted => {}
             WireOfferResponse::Declined { reason } => {

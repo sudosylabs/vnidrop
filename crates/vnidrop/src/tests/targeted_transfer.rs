@@ -851,6 +851,54 @@ fn preapproval_offer_is_authenticated_without_ordinary_share_ticket() {
     accept.join().unwrap();
 }
 
+/// Regression: "last seen" moved only after invitation transfers, so a saved
+/// device that had just sent or received directly still looked minutes stale.
+#[test]
+fn direct_transfer_refreshes_last_seen_on_both_devices() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    let bob_id = bob.core().status().endpoint_id.clone();
+    establish_saved(&alice, &bob, 10_011);
+
+    let last_seen = |core: &VnidropCore| {
+        core.list_saved_devices().unwrap()[0]
+            .last_authenticated_at
+            .expect("saved device has a last seen time")
+    };
+    let alice_before = last_seen(alice.core().as_ref());
+    let bob_before = last_seen(bob.core().as_ref());
+    std::thread::sleep(std::time::Duration::from_millis(20));
+
+    let source_dir = tempfile::tempdir().unwrap();
+    let source_path = source_dir.path().join("payload.txt");
+    std::fs::write(&source_path, b"seen body").unwrap();
+    let bob_core = bob.core().clone();
+    let accept = std::thread::spawn(move || {
+        let offer = wait_for_pending_offer(&bob_core);
+        bob_core
+            .respond_to_targeted_offer(offer.transfer_id, true)
+            .unwrap()
+    });
+    alice
+        .core()
+        .run_targeted_transfer_for_test(
+            bob_id,
+            vec![targeted_source(&source_path)],
+            Some("payload.txt".to_string()),
+        )
+        .unwrap();
+    accept.join().unwrap();
+
+    assert!(
+        last_seen(alice.core().as_ref()) > alice_before,
+        "sender's view of the receiver was not refreshed"
+    );
+    assert!(
+        last_seen(bob.core().as_ref()) > bob_before,
+        "receiver's view of the sender was not refreshed"
+    );
+}
+
 fn alice_id_from(bob: &VnidropCore) -> String {
     bob.list_saved_devices()
         .unwrap()

@@ -16,8 +16,8 @@ use tokio::sync::Mutex as TokioMutex;
 
 use crate::{
     api::{
-        saved_device_capabilities, CoreRelayMode, DeviceRelationship, DeviceRelationshipState,
-        SavedDevice,
+        saved_device_capabilities, CoreRelayMode, DevicePlatform, DeviceRelationship,
+        DeviceRelationshipState, SavedDevice,
     },
     blocked_devices::BlockStore,
     error::VnidropError,
@@ -341,7 +341,24 @@ impl DeviceRelationshipService {
             generation,
             protocol_version,
         )
-        .await
+        .await?;
+        if let Err(error) = self.record_seen(peer_endpoint_id).await {
+            tracing::debug!(error = %error, "could not record last seen for saved peer");
+        }
+        Ok(())
+    }
+
+    /// Records an authenticated exchange with a Saved peer, so "last seen"
+    /// follows direct transfers and not only invitation transfers.
+    pub(crate) async fn record_seen(&self, peer_endpoint_id: &str) -> Result<(), VnidropError> {
+        if self
+            .store
+            .refresh_authenticated_peer(peer_endpoint_id, None, DevicePlatform::Unknown, now_ms())
+            .await?
+        {
+            self.emit_changed(peer_endpoint_id, DeviceRelationshipState::Saved);
+        }
+        Ok(())
     }
 
     pub(crate) async fn require_saved(&self, peer_endpoint_id: &str) -> Result<(), VnidropError> {

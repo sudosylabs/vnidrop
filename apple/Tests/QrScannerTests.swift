@@ -39,5 +39,21 @@ final class QrScannerTests: XCTestCase {
 			return XCTFail("Expected cameraUnavailable, got \(error)")
 		}
 	}
+
+	/// Regression: cancelling the invitation file picker reported nothing, so the
+	/// receive flow stayed open and Send > Files and Folder were refused.
+	func testCancellingTheInvitationPickerReportsACancellation() {
+		let actions = IosReceiveInvitationActions()
+		var results: [Result<String, Error>] = []
+		actions.documentResult = { results.append($0) }
+
+		actions.documentPickerWasCancelled(UIDocumentPickerViewController(forOpeningContentTypes: [.data]))
+
+		XCTAssertEqual(results.count, 1)
+		guard case .failure(let error) = results.first else {
+			return XCTFail("Expected a cancellation, got \(String(describing: results.first))")
+		}
+		XCTAssertTrue(error.isUserCancellation)
+	}
 }
 #endif

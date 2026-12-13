@@ -11,7 +11,8 @@ func makeReceiveInvitationActions() -> ReceiveInvitationActions { IosReceiveInvi
 /// iOS invitation acquisition:
 /// document picker and camera QR scanner.
 final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UIDocumentPickerDelegate {
-	private var documentResult: ((Result<String, Error>) -> Void)?
+	// Internal, not private, so tests can stand in for a presented picker.
+	var documentResult: ((Result<String, Error>) -> Void)?
 	private var qrController: QrScannerViewController?
 
 	var fileAvailability: ReceiveMethodAvailability { .available }
@@ -26,6 +27,7 @@ final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UID
 		picker.delegate = self
 		picker.modalPresentationStyle = .formSheet
 		guard let presenter = topPresenter() else {
+			documentResult = nil
 			return onResult(.failure(InvitationError.viewControllerUnavailable))
 		}
 		presenter.present(picker, animated: true)
@@ -46,7 +48,7 @@ final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UID
 			guard granted else {
 				let denied = UIHostingController(rootView: CameraDeniedView(
 					onOpenFile: { presenter.dismiss(animated: true, completion: openFile) },
-					onCancel: { presenter.dismiss(animated: true) }
+					onCancel: { presenter.dismiss(animated: true) { onResult(.failure(InvitationError.cancelled)) } }
 				))
 				return presenter.present(denied, animated: true)
 			}
@@ -80,8 +82,12 @@ final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UID
 		}
 	}
 
+	// Report the cancel: the caller opened a receive flow for this pick, and
+	// silence left it open, which then blocked Send > Files and Folder.
 	func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+		let result = documentResult
 		documentResult = nil
+		result?(.failure(InvitationError.cancelled))
 	}
 
 	private func ensureCameraAccess(_ completion: @escaping (Bool) -> Void) {

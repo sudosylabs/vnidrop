@@ -61,6 +61,9 @@ struct MacWindow: View {
 			stepView
 				.id(stepIdentity)
 				.transition(.opacity)
+				// .never, not .hidden: .hidden still shows them whenever a mouse
+				// is connected or the system setting says Always.
+				.scrollIndicators(.never)
 		}
 		.frame(width: MacMetrics.contentWidth, height: MacMetrics.contentHeight, alignment: .top)
 		.background(Color(nsColor: .windowBackgroundColor))

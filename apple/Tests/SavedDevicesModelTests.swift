@@ -135,6 +135,22 @@ final class SavedDevicesModelTests: XCTestCase {
 	}
 
 
+	func testShowReceivedTransferRevealsItInTheReceiveFolder() async {
+		gateway.savedDevices = [savedDevice()]
+		gateway.deviceRelationships = [relationship(state: .saved)]
+		gateway.targetedTransfers = [
+			transfer(id: "in", sender: Self.peer, receiver: Self.localEndpoint),
+			transfer(id: "out"),
+		]
+		let model = await makeModel()
+
+		model.showReceivedTransfer("out")
+		model.showReceivedTransfer("in")
+		await waitUntil { !self.fileSystem.revealedItems.isEmpty }
+
+		XCTAssertEqual(fileSystem.revealedItems, [["/tmp/vnidrop-tests/Photos"]])
+	}
+
 	func testLoadsSnapshotAndKeepsTransfersOutOfTheDeviceList() async {
 		gateway.savedDevices = [savedDevice()]
 		gateway.deviceRelationships = [relationship(state: .saved)]

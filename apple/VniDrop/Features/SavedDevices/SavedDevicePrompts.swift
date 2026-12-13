@@ -41,11 +41,21 @@ private struct PairingPromptHost: ViewModifier {
 			presenting: prompt
 		) { prompt in
 			Button(String(localized: acceptLabel(prompt)), action: model.acceptPairingPrompt)
-			Button(String(localized: L10n.Saved.devicesDeclineAction), role: .destructive, action: model.declinePairingPrompt)
+			// Declining deletes nothing; macOS draws a destructive alert button
+			// filled red, which shouts louder than Remember.
+			Button(String(localized: L10n.Saved.devicesDeclineAction), role: declineRole, action: model.declinePairingPrompt)
 			Button(String(localized: L10n.Pairing.decline), role: .cancel, action: model.dismissPairingPrompt)
 		} message: { prompt in
 			messageText(prompt)
 		}
+	}
+
+	private var declineRole: ButtonRole? {
+		#if os(macOS)
+		nil
+		#else
+		.destructive
+		#endif
 	}
 
 	private var title: String.LocalizationValue {

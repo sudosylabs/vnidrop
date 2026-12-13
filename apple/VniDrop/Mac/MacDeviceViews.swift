@@ -112,6 +112,8 @@ private struct MacDirectTransferRow: View {
 		model.state.busyTransferIds.contains(transfer.id) || model.state.pullingTransferIds.contains(transfer.id)
 	}
 
+	private var isReceived: Bool { transfer.direction == .incoming && transfer.state == .completed }
+
 	var body: some View {
 		HStack(spacing: 10) {
 			Image(systemSymbol: transfer.direction == .outgoing ? .arrowUpCircle : .arrowDownCircle)
@@ -133,11 +135,17 @@ private struct MacDirectTransferRow: View {
 					EmptyView()
 				}
 			}
+			if isReceived {
+				Button(String(localized: L10n.Apple.showInFinder)) { model.showReceivedTransfer(transfer.id) }
+			}
 		}
 		.controlSize(.small)
 		.disabled(busy)
 		.macRow()
 		.contextMenu {
+			if isReceived {
+				Button(String(localized: L10n.Apple.showInFinder)) { model.showReceivedTransfer(transfer.id) }
+			}
 			if transfer.availableActions.contains(.delete) {
 				Button(String(localized: L10n.Macos.actionDelete), role: .destructive) {
 					model.deleteTargetedTransfer(transfer.id)

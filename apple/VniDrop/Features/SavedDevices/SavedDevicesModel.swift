@@ -317,6 +317,24 @@ final class SavedDevicesModel: ObservableObject {
 		mutateTransfer(transferId) { await self.repository.cancelTargetedTransfer(id: transferId) }
 	}
 
+	/// Shows a received direct transfer in the receive folder it landed in. The
+	/// core does not record published paths for direct transfers, so this
+	/// selects the item named like the transfer; when a name clash renamed it,
+	/// or it was moved since, the folder opens instead.
+	func showReceivedTransfer(_ transferId: String) {
+		guard let folder = receiveFolder,
+			let transfer = state.targetedTransfers.first(where: { $0.id == transferId }),
+			transfer.direction == .incoming, transfer.state == .completed
+		else { return }
+		let path = URL(fileURLWithPath: folder.value, isDirectory: true)
+			.appendingPathComponent(transfer.transferName).path
+		Task {
+			if case .failure(let error) = await fileSystemService.revealReceivedItems([path], in: folder) {
+				messages.error(error)
+			}
+		}
+	}
+
 	func deleteTargetedTransfer(_ transferId: String) {
 		mutateTransfer(transferId) { await self.repository.deleteTargetedTransfer(id: transferId) }
 	}
@@ -488,9 +506,8 @@ final class SavedDevicesModel: ObservableObject {
 			preparation.close()
 			switch result {
 			case .success:
-				messages.tryShow(
-					UiMessage(text: .resource(L10n.Saved.devicesSendWaitingApproval), tone: .success)
-				)
+				// No toast: the transfer's row on the device page already says it
+				// is waiting for approval, and a toast there covered Forget Device.
 				state.sendTargetPeerId = nil
 				state.sendFiles = []
 				state.sendTransferName = ""

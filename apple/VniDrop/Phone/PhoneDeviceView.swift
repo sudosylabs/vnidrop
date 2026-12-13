@@ -1,4 +1,5 @@
 #if os(iOS)
+import PhotosUI
 import SFSafeSymbols
 import SwiftUI
 
@@ -10,6 +11,8 @@ struct PhoneDeviceView: View {
 	let peerId: String
 
 	@State private var confirmation: Confirmation?
+	@State private var showsPhotos = false
+	@State private var photoItems: [PhotosPickerItem] = []
 
 	private enum Confirmation: Identifiable {
 		case forget, block
@@ -31,6 +34,17 @@ struct PhoneDeviceView: View {
 		.navigationTitle(Text(device?.displayName ?? ""))
 		.navigationBarTitleDisplayMode(.inline)
 		.onAppear { model.openDevice(peerId) }
+		.photosPicker(isPresented: $showsPhotos, selection: $photoItems, matching: .any(of: [.images, .videos]))
+		.onChange(of: photoItems) { _, items in
+			guard !items.isEmpty else { return }
+			photoItems = []
+			Task {
+				let files = await PhonePhotoLoader.load(items)
+				guard !files.isEmpty else { return }
+				model.beginSend(to: peerId)
+				model.addSendFiles(files)
+			}
+		}
 		.sheet(isPresented: Binding(
 			get: { model.state.sendTargetPeerId == peerId },
 			set: { if !$0 { model.cancelSend() } }
@@ -92,8 +106,14 @@ struct PhoneDeviceView: View {
 					if let meta = deviceMetaLine(device) {
 						Text(meta).font(.subheadline).foregroundStyle(.secondary)
 					}
-					Button {
-						model.beginSend(to: peerId)
+					// Choosing what to send comes first, as on Home; the sheet then
+					// shows the selection with Send.
+					Menu {
+						PhoneSendSourceItems(
+							onPhotos: { showsPhotos = true },
+							onFiles: { model.beginSend(to: peerId); model.selectSendFiles() },
+							onFolder: { model.beginSend(to: peerId); model.selectSendFolder() }
+						)
 					} label: {
 						Label(String(localized: L10n.Ios.sendFiles), systemSymbol: .arrowUp).frame(maxWidth: 260)
 					}
@@ -142,6 +162,21 @@ struct PhoneDeviceView: View {
 		Button(role: .destructive, action: action) {
 			Text(String(localized: title)).frame(maxWidth: .infinity)
 		}
+		// The separator otherwise starts where the centered text does.
+		.alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+	}
+}
+
+/// Photos, Files and Folder, the same three sources as Send on Home.
+struct PhoneSendSourceItems: View {
+	let onPhotos: () -> Void
+	let onFiles: () -> Void
+	let onFolder: () -> Void
+
+	var body: some View {
+		Button(action: onPhotos) { Label(String(localized: L10n.Ios.photos), systemSymbol: .photo) }
+		Button(action: onFiles) { Label(String(localized: L10n.Ios.files), systemSymbol: .doc) }
+		Button(action: onFolder) { Label(String(localized: L10n.Send.folderLabel), systemSymbol: .folder) }
 	}
 }
 
@@ -179,6 +214,16 @@ private struct PhoneDirectTransferRow: View {
 			.buttonStyle(.bordered)
 			.buttonBorderShape(.capsule)
 			.controlSize(.small)
+			if transfer.availableActions.contains(.delete) {
+				Button(role: .destructive) {
+					model.deleteTargetedTransfer(transfer.id)
+				} label: {
+					Image(systemSymbol: .trash)
+				}
+				.buttonStyle(.borderless)
+				.tint(.red)
+				.accessibilityLabel(String(localized: L10n.Macos.actionDelete))
+			}
 		}
 		.disabled(busy)
 		.swipeActions {

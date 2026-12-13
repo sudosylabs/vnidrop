@@ -6261,23 +6261,6 @@
         "ru": "Предложение отправлено."
       }
     },
-    "saved_devices_send_waiting_approval": {
-      "context": "Toast after sending files to a saved device; the receiving device must still approve.",
-      "targets": [
-        "apple"
-      ],
-      "translations": {
-        "en": "Sent. Waiting for approval.",
-        "fr": "Envoyé. En attente d’approbation.",
-        "es": "Enviado. Esperando aprobación.",
-        "it": "Inviato. In attesa di approvazione.",
-        "de": "Gesendet. Warten auf Bestätigung.",
-        "pt": "Enviado. A aguardar aprovação.",
-        "pl": "Wysłano. Oczekiwanie na zatwierdzenie.",
-        "nl": "Verstuurd. Wachten op goedkeuring.",
-        "ru": "Отправлено. Ожидание подтверждения."
-      }
-    },
     "saved_devices_send_waiting": {
       "context": "Progress label while a targeted transfer offer is waiting for the receiving device to answer.",
       "targets": [

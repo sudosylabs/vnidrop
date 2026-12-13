@@ -1,5 +1,8 @@
 import SwiftUI
 import SFSafeSymbols
+#if os(iOS)
+import PhotosUI
+#endif
 
 #if os(iOS)
 /// The phone's send-to-device sheet, laid out like the New transfer composer:
@@ -9,6 +12,9 @@ struct TargetedSendComposer: View {
 	@ObservedObject var model: SavedDevicesModel
 	let deviceName: String
 	let onClose: () -> Void
+
+	@State private var showsPhotos = false
+	@State private var photoItems: [PhotosPickerItem] = []
 
 	private var state: SavedDevicesState { model.state }
 
@@ -23,12 +29,16 @@ struct TargetedSendComposer: View {
 					)
 				}
 				Menu {
-					Button(String(localized: L10n.Button.chooseFiles), action: model.selectSendFiles)
-					Button(String(localized: L10n.Button.chooseFolder), action: model.selectSendFolder)
+					PhoneSendSourceItems(
+						onPhotos: { showsPhotos = true },
+						onFiles: model.selectSendFiles,
+						onFolder: model.selectSendFolder
+					)
 				} label: {
+					// The whole row answers a tap, not only the label's text.
 					Label(String(localized: L10n.Button.addFiles), systemSymbol: .plus)
-				} primaryAction: {
-					model.selectSendFiles()
+						.frame(maxWidth: .infinity, alignment: .leading)
+						.contentShape(Rectangle())
 				}
 			} header: {
 				if !state.sendFiles.isEmpty { Text(selectionSummary) }
@@ -82,6 +92,17 @@ struct TargetedSendComposer: View {
 			}
 		}
 		.savedDeviceSendPickers(model: model)
+		.photosPicker(isPresented: $showsPhotos, selection: $photoItems, matching: .any(of: [.images, .videos]))
+		.onChange(of: photoItems) { _, items in
+			guard !items.isEmpty else { return }
+			photoItems = []
+			let peerId = state.sendTargetPeerId
+			Task {
+				let files = await PhonePhotoLoader.load(items)
+				guard model.state.sendTargetPeerId == peerId else { return }
+				model.addSendFiles(files)
+			}
+		}
 	}
 
 	private var selectionSummary: String {

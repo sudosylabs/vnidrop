@@ -316,6 +316,7 @@ public sealed class AppViewModel : ObservableModel
                 ReceiveDirectory = HasScope(scope, PreferenceWriteScope.ReceiveDirectory) ? requested.ReceiveDirectory : current.ReceiveDirectory,
                 Theme = HasScope(scope, PreferenceWriteScope.Theme) ? requested.Theme : current.Theme,
                 Notifications = HasScope(scope, PreferenceWriteScope.Notifications) ? requested.Notifications : current.Notifications,
+                NotificationTopics = HasScope(scope, PreferenceWriteScope.NotificationTopics) ? requested.NotificationTopics : current.NotificationTopics,
                 RelayMode = HasScope(scope, PreferenceWriteScope.RelayMode) ? requested.RelayMode : current.RelayMode,
                 RelayUrls = HasScope(scope, PreferenceWriteScope.RelayUrls) ? requested.RelayUrls : current.RelayUrls,
                 DiagnosticsInstallId = HasScope(scope, PreferenceWriteScope.DiagnosticsInstallId)
@@ -337,6 +338,7 @@ public sealed class AppViewModel : ObservableModel
         if (current.ReceiveDirectory != requested.ReceiveDirectory) scope |= PreferenceWriteScope.ReceiveDirectory;
         if (current.Theme != requested.Theme) scope |= PreferenceWriteScope.Theme;
         if (current.Notifications != requested.Notifications) scope |= PreferenceWriteScope.Notifications;
+        if (current.NotificationTopics != requested.NotificationTopics) scope |= PreferenceWriteScope.NotificationTopics;
         if (current.RelayMode != requested.RelayMode) scope |= PreferenceWriteScope.RelayMode;
         if (!current.RelayUrls.SequenceEqual(requested.RelayUrls)) scope |= PreferenceWriteScope.RelayUrls;
         if (current.DiagnosticsInstallId != requested.DiagnosticsInstallId) scope |= PreferenceWriteScope.DiagnosticsInstallId;

@@ -49,9 +49,9 @@ public sealed partial class HomePage : Page
         foreach (var device in devices)
         {
             var id = device.endpointId;
-            DeviceRows.Children.Add(Row(PlatformGlyph(device.remotePlatform),
+            DeviceRows.Children.Add(Row(DeviceLabels.Glyph(device.remotePlatform),
                 SavedDevicesReadModel.DisplayName(device) ?? Strings.Get("saved_devices_unnamed"),
-                LastSeen(device.lastAuthenticatedAt),
+                DeviceLabels.LastSeen(device.lastAuthenticatedAt),
                 () => App.Window.NavigateTo(typeof(DeviceDetailsPage), id)));
         }
         DevicesEmpty.Visibility = devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -84,29 +84,6 @@ public sealed partial class HomePage : Page
         AutomationProperties.SetName(row, detail is null ? title : $"{title}, {detail}");
         row.Click += (_, _) => open();
         return row;
-    }
-
-    private static string PlatformGlyph(DevicePlatform platform) => platform switch
-    {
-        DevicePlatform.Android or DevicePlatform.Ios => "",
-        DevicePlatform.Macos or DevicePlatform.Linux => "",
-        DevicePlatform.Windows => "",
-        DevicePlatform.Unknown => "",
-        _ => throw new ArgumentOutOfRangeException(nameof(platform)),
-    };
-
-    private static string? LastSeen(long? milliseconds)
-    {
-        if (milliseconds is not { } value) return null;
-        var seen = DateTimeOffset.FromUnixTimeMilliseconds(value).LocalDateTime;
-        var day = HomeDevices.Day(seen, DateTime.Now) switch
-        {
-            LastSeenDay.Today => Strings.Get("linux_today"),
-            LastSeenDay.Yesterday => Strings.Get("linux_yesterday"),
-            LastSeenDay.Earlier => seen.ToString(seen.Year == DateTime.Now.Year ? "d MMM" : "d MMM yyyy"),
-            _ => throw new ArgumentOutOfRangeException(nameof(milliseconds)),
-        };
-        return Strings.Format("saved_devices_last_seen", ("time", day));
     }
 
     private async void SendClicked(object sender, RoutedEventArgs e) => await App.Window.ShowDraftAsync();

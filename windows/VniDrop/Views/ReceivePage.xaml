@@ -1,124 +1,118 @@
-<ContentDialog
+<Page
     x:Class="VniDrop.Views.ReceivePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:VniDrop.Controls"
     xmlns:p="using:VniDrop.Platform"
-    CloseButtonText="{x:Bind p:Strings.Get('button_cancel')}"
-    PrimaryButtonClick="Receive"
-    Closing="OnClosing"
-    DefaultButton="None"
-    HorizontalContentAlignment="Stretch"
-    CornerRadius="{StaticResource VniDropCardCornerRadius}"
-    PrimaryButtonStyle="{StaticResource VniDropDialogAccentButtonStyle}"
-    CloseButtonStyle="{StaticResource VniDropDialogButtonStyle}">
-  <ContentDialog.Resources>
-    <x:Double x:Key="ContentDialogMaxWidth">560</x:Double>
-  </ContentDialog.Resources>
-  <ContentDialog.Title>
-    <Grid ColumnSpacing="12">
+    AllowDrop="True"
+    DragOver="DragOverInvitation"
+    Drop="DropInvitation">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <ScrollViewer Style="{StaticResource VniDropPageScrollStyle}">
+      <StackPanel Padding="{StaticResource VniDropTaskPagePadding}" Spacing="12">
+        <FontIcon
+            x:Name="FailureIcon"
+            Glyph="&#xEB90;"
+            FontSize="32"
+            HorizontalAlignment="Left"
+            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+            Visibility="Collapsed" />
+        <TextBlock
+            x:Name="Heading"
+            AutomationProperties.AutomationId="TitleText"
+            Style="{StaticResource VniDropInstructionStyle}"
+            AutomationProperties.HeadingLevel="Level1" />
+        <TextBlock x:Name="Body" Style="{StaticResource BodyTextBlockStyle}" TextWrapping="Wrap" />
+        <TextBlock x:Name="SecondBody" Style="{StaticResource BodyTextBlockStyle}" TextWrapping="Wrap" Visibility="Collapsed" />
+        <InfoBar x:Name="Error" Severity="Error" IsOpen="False" AutomationProperties.LiveSetting="Polite" />
+
+        <StackPanel x:Name="OpenPanel" Spacing="12">
+          <Border
+              x:Name="DropZone"
+              Style="{StaticResource VniDropCardStyle}"
+              Padding="16,24"
+              BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}">
+            <StackPanel Spacing="4" HorizontalAlignment="Center">
+              <FontIcon Glyph="&#xE8A5;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+              <TextBlock Text="{x:Bind p:Strings.Get('windows_drop_invitation')}" Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Bind p:Strings.Get('windows_invitation_file_type')}" Style="{StaticResource VniDropCaptionTextStyle}" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Border>
+          <TextBlock Text="{x:Bind p:Strings.Get('windows_direct_hint')}" Style="{StaticResource VniDropCaptionTextStyle}" />
+          <ProgressRing x:Name="Busy" Width="24" Height="24" IsActive="False" Visibility="Collapsed" HorizontalAlignment="Left"
+              AutomationProperties.Name="{x:Bind p:Strings.Get('progress_working')}" />
+        </StackPanel>
+
+        <StackPanel x:Name="ReviewPanel" Spacing="8" Visibility="Collapsed">
+          <Grid Style="{StaticResource VniDropListRowStyle}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="20" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <controls:FileArtwork x:Name="TransferArtwork" Width="20" Height="20" VerticalAlignment="Center" />
+            <TextBlock x:Name="TransferTitle" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="TransferSize" Grid.Column="2" Style="{StaticResource VniDropCaptionTextStyle}" VerticalAlignment="Center" />
+          </Grid>
+          <TextBlock Text="{x:Bind p:Strings.Get('field_save_to')}" Style="{StaticResource VniDropSectionTitleStyle}" Margin="0,8,0,0" />
+          <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox
+                x:Name="Destination"
+                IsReadOnly="True"
+                AutomationProperties.Name="{x:Bind p:Strings.Get('field_save_to')}" />
+            <Button
+                x:Name="ChangeFolderButton"
+                Grid.Column="1"
+                Content="{x:Bind p:Strings.Get('windows_change_ellipsis')}"
+                Style="{StaticResource VniDropSecondaryButtonStyle}"
+                Click="ChangeFolder" />
+          </Grid>
+        </StackPanel>
+
+        <ProgressRing x:Name="WaitingRing" Width="48" Height="48" IsActive="False" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,8,0,0" />
+
+        <StackPanel x:Name="ReceivingPanel" Spacing="6" Visibility="Collapsed">
+          <ProgressBar x:Name="ReceiveProgress" Maximum="100" />
+          <Grid>
+            <TextBlock x:Name="BytesText" Style="{StaticResource VniDropCaptionTextStyle}" />
+            <TextBlock x:Name="TimeLeftText" Style="{StaticResource VniDropCaptionTextStyle}" HorizontalAlignment="Right" />
+          </Grid>
+        </StackPanel>
+
+        <StackPanel x:Name="Files" Spacing="4" Visibility="Collapsed" />
+      </StackPanel>
+    </ScrollViewer>
+
+    <Grid Grid.Row="1" Style="{StaticResource VniDropFooterStyle}">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
       <Button
-          x:Name="BackButton"
-          Style="{StaticResource VniDropIconButtonStyle}"
-          Visibility="Collapsed"
-          Click="Back"
-          AutomationProperties.Name="{x:Bind p:Strings.Get('button_back')}"
-          ToolTipService.ToolTip="{x:Bind p:Strings.Get('button_back')}">
-        <FontIcon Glyph="&#xE72B;" FontSize="16" />
-      </Button>
-      <TextBlock
-          x:Name="Heading"
+          x:Name="PrimaryButton"
+          AutomationProperties.AutomationId="OpenInvitationButton"
+          Style="{StaticResource VniDropFooterAccentButtonStyle}"
+          Click="PrimaryClicked" />
+      <Button
+          x:Name="SecondaryButton"
           Grid.Column="1"
-          TextWrapping="Wrap"
-          VerticalAlignment="Center" />
+          AutomationProperties.AutomationId="ReceiveSecondaryButton"
+          Style="{StaticResource VniDropFooterButtonStyle}"
+          KeyboardAcceleratorPlacementMode="Hidden"
+          Click="SecondaryClicked">
+        <Button.KeyboardAccelerators>
+          <KeyboardAccelerator Key="Escape" />
+        </Button.KeyboardAccelerators>
+      </Button>
     </Grid>
-  </ContentDialog.Title>
-  <ScrollViewer
-      Style="{StaticResource VniDropPageScrollStyle}"
-      MaxHeight="640">
-    <StackPanel Spacing="16">
-      <InfoBar x:Name="Error" Severity="Error" IsOpen="False" />
-
-      <StackPanel x:Name="Acquisition" Spacing="16">
-        <TextBlock
-            Text="{x:Bind p:Strings.Get('receive_choose_method_body')}"
-            Style="{StaticResource VniDropSecondaryTextStyle}" />
-        <Border Style="{StaticResource VniDropCardStyle}">
-          <controls:SettingsRow
-              x:Name="OpenInvitationButton"
-              AutomationProperties.AutomationId="OpenInvitationButton"
-              Glyph="&#xE8A5;"
-              Title="{x:Bind p:Strings.Get('receive_method_file')}"
-              Description="{x:Bind p:Strings.Get('receive_method_file_description')}"
-              ShowChevron="True"
-              Click="OpenInvitation" />
-        </Border>
-      </StackPanel>
-
-      <ProgressRing
-          x:Name="Busy"
-          AutomationProperties.Name="{x:Bind p:Strings.Get('progress_working')}"
-          AutomationProperties.LiveSetting="Polite"
-          IsActive="False"
-          IsTabStop="False"
-          Visibility="Collapsed"
-          Width="28"
-          Height="28"
-          HorizontalAlignment="Center" />
-
-      <StackPanel x:Name="Review" Spacing="16" Visibility="Collapsed">
-        <StackPanel Spacing="4">
-          <TextBlock
-              x:Name="Sender"
-              Style="{StaticResource VniDropCaptionTextStyle}"
-              TextWrapping="Wrap" />
-          <TextBlock
-              x:Name="TransferTitle"
-              Style="{StaticResource BodyStrongTextBlockStyle}"
-              TextWrapping="Wrap" />
-          <TextBlock x:Name="Summary" Style="{StaticResource VniDropSecondaryTextStyle}" />
-        </StackPanel>
-        <Border Style="{StaticResource VniDropCardStyle}">
-          <Grid Padding="{StaticResource VniDropRowPadding}" ColumnSpacing="16" MinHeight="48">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock
-                Text="{x:Bind p:Strings.Get('field_save_to')}"
-                Style="{StaticResource VniDropSecondaryTextStyle}"
-                VerticalAlignment="Center" />
-            <TextBlock
-                x:Name="Destination"
-                Grid.Column="1"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Center"
-                TextTrimming="CharacterEllipsis"
-                IsTextSelectionEnabled="True" />
-          </Grid>
-        </Border>
-        <TextBox
-            x:Name="ReceiverName"
-            Header="{x:Bind p:Strings.Get('field_receiver_name')}"
-            MaxLength="100" />
-        <StackPanel x:Name="Receiving" Spacing="10" Visibility="Collapsed">
-          <ProgressBar
-              x:Name="ReceiveProgress"
-              AutomationProperties.AutomationId="ReceiveProgress"
-              AutomationProperties.Name="{x:Bind p:Strings.Get('progress_connecting')}"
-              IsIndeterminate="True"
-              IsTabStop="True" />
-          <TextBlock
-              x:Name="ProgressLabel"
-              AutomationProperties.AutomationId="ReceiveProgressStatus"
-              AutomationProperties.LiveSetting="Polite"
-              Style="{StaticResource VniDropSecondaryTextStyle}" />
-        </StackPanel>
-      </StackPanel>
-    </StackPanel>
-  </ScrollViewer>
-</ContentDialog>
+  </Grid>
+</Page>

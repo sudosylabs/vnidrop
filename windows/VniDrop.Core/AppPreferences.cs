@@ -13,6 +13,7 @@ public sealed record AppPreferences
     public string ReceiveDirectory { get; init; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
     public string Theme { get; init; } = "System";
     public bool Notifications { get; init; }
+    public NotificationTopics NotificationTopics { get; init; } = NotificationTopics.All;
     public CoreRelayMode RelayMode { get; init; } = CoreRelayMode.Automatic;
     public string[] RelayUrls { get; init; } = [];
     public string DiagnosticsInstallId { get; init; } = "";
@@ -133,7 +134,7 @@ public sealed record AppPreferences
     private AppPreferences Validated()
     {
         if (!Enum.IsDefined(RelayMode) || RelayUrls is null || RelayUrls.Any(url => url is null) ||
-            string.IsNullOrWhiteSpace(Username) || string.IsNullOrWhiteSpace(ReceiveDirectory) || !Path.IsPathFullyQualified(ReceiveDirectory) ||
+            NotificationTopics is null || string.IsNullOrWhiteSpace(Username) || string.IsNullOrWhiteSpace(ReceiveDirectory) || !Path.IsPathFullyQualified(ReceiveDirectory) ||
             Theme is not ("System" or "Light" or "Dark")) throw new InvalidDataException("windows_preferences_invalid");
         return this;
     }

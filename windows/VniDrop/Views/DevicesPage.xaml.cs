@@ -13,6 +13,7 @@ public sealed partial class DevicesPage : Page
     private readonly HashSet<string> busy = [];
     private readonly ObservableCollection<SavedDeviceItem> savedItems = [];
     private readonly ObservableCollection<DeviceActionRowItem> reviewItems = [];
+    private readonly ObservableCollection<DeviceActionRowItem> blockedItems = [];
     private string? selectedEndpointId;
     private bool isWide;
     private bool rendering;
@@ -23,6 +24,7 @@ public sealed partial class DevicesPage : Page
         InitializeComponent();
         SavedDevices.ItemsSource = savedItems;
         ReviewItems.ItemsSource = reviewItems;
+        BlockedItems.ItemsSource = blockedItems;
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         SizeChanged += PageSizeChanged;
@@ -109,9 +111,13 @@ public sealed partial class DevicesPage : Page
             DeviceListRows.Synchronize(reviewItems, review, item => item.Key);
             ReviewHeading.Text = Strings.Format("linux_device_attention", ("count", review.Length));
             ReviewSection.Visibility = review.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-            BlockedDevicesButton.Visibility = snapshot.BlockedDevices.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            DeviceListRows.Synchronize(
+                blockedItems,
+                snapshot.BlockedDevices.Select(endpoint => DeviceActionRowItem.Blocked(endpoint, busy.Contains($"blocked:{endpoint}"))).ToArray(),
+                item => item.Key);
+            BlockedEmpty.Visibility = blockedItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            BlockedCard.Visibility = blockedItems.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             DeviceListRows.Synchronize(savedItems, devices, item => item.Id);
-            SavedDevicesHeading.Visibility = savedItems.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             SavedEmpty.Visibility = savedItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
         finally
@@ -131,12 +137,6 @@ public sealed partial class DevicesPage : Page
             return;
         }
 
-        PageRoot.Padding = (Thickness)Application.Current.Resources[
-            ActualWidth >= 840
-                ? "VniDropPagePadding"
-                : ActualWidth >= 560
-                    ? "VniDropPagePaddingMedium"
-                    : "VniDropPagePaddingCompact"];
         var maximumWidth = (double)Application.Current.Resources["VniDropPageMaxWidth"];
         var availableWidth = Math.Max(0, PageRoot.ActualWidth - PageRoot.Padding.Left - PageRoot.Padding.Right);
         BodyGrid.Width = Math.Min(maximumWidth, availableWidth);
@@ -250,6 +250,9 @@ public sealed partial class DevicesPage : Page
                     case DevicePageAction.DeclineEligibility:
                         core.DeclinePairingEligibility(item.EndpointId);
                         break;
+                    case DevicePageAction.Unblock:
+                        core.UnblockDevice(item.EndpointId);
+                        break;
                 }
             }));
         }
@@ -259,8 +262,6 @@ public sealed partial class DevicesPage : Page
             Update();
         }
     }
-
-    private void ShowBlockedDevices(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(BlockedDevicesPage));
 
     private void DetailsBusyChanged(object? sender, EventArgs e) => Update();
 

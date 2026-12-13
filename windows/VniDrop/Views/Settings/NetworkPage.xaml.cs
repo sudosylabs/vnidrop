@@ -1,6 +1,4 @@
-using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using VniDrop.Core;
@@ -11,13 +9,11 @@ namespace VniDrop.Views.Settings;
 
 public sealed partial class NetworkPage : Page
 {
-    private readonly ObservableCollection<RelayUrlEntry> relayUrls = [];
     private bool initializing = true;
     private bool saving;
     public NetworkPage()
     {
         InitializeComponent();
-        UrlList.ItemsSource = relayUrls;
         LoadPreferences();
         initializing = false;
     }
@@ -46,83 +42,45 @@ public sealed partial class NetworkPage : Page
         ModeChoices.SelectedIndex = preferences.RelayMode switch
         {
             CoreRelayMode.Automatic => 0,
-            CoreRelayMode.StrictCustom => 1,
+            CoreRelayMode.LocalOnly => 1,
             CoreRelayMode.CustomWithDirectFallback => 2,
-            CoreRelayMode.LocalOnly => 3,
+            CoreRelayMode.StrictCustom => 3,
             _ => throw new ArgumentOutOfRangeException(nameof(preferences.RelayMode)),
         };
-        relayUrls.Clear();
-        foreach (var url in preferences.RelayUrls) relayUrls.Add(new(url));
-        if (relayUrls.Count == 0) relayUrls.Add(new(""));
-        var endpointId = App.Window.Model.Snapshot?.Status.endpointId;
-        DeviceId.Text = string.IsNullOrWhiteSpace(endpointId)
-            ? Strings.Get("value_unavailable")
-            : Strings.Format("approval_endpoint_id", ("deviceId", endpointId));
+        RelayText.Text = string.Join("\r", preferences.RelayUrls);
         Render();
     }
 
     private CoreRelayMode SelectedMode() => ModeChoices.SelectedIndex switch
     {
-        1 => CoreRelayMode.StrictCustom,
+        1 => CoreRelayMode.LocalOnly,
         2 => CoreRelayMode.CustomWithDirectFallback,
-        3 => CoreRelayMode.LocalOnly,
+        3 => CoreRelayMode.StrictCustom,
         _ => CoreRelayMode.Automatic,
     };
 
-    private string[] SelectedUrls() => relayUrls
-        .Select(entry => entry.Url.Trim())
+    private string[] SelectedUrls() => RelayText.Text
+        .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+        .Select(url => url.Trim())
         .Where(url => url.Length > 0)
         .ToArray();
 
     private void ModeChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (RelayUrls is not null) Render(!initializing);
+        if (RelayText is not null) Render();
     }
 
     private void UrlChanged(object sender, TextChangedEventArgs e)
     {
-        if (sender is TextBox { Tag: RelayUrlEntry entry } input) entry.Url = input.Text;
         if (!initializing) UpdateApplyState();
     }
 
-    private void AddUrl(object sender, RoutedEventArgs e)
+    private void Render()
     {
-        if (saving || relayUrls.Count >= RelaySettingsPolicy.MaximumUrls) return;
-        relayUrls.Add(new(""));
+        var custom = SelectedMode() is CoreRelayMode.StrictCustom or CoreRelayMode.CustomWithDirectFallback;
+        RelayText.IsEnabled = custom && !saving;
+        RelayHelp.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
         UpdateApplyState();
-    }
-
-    private void RemoveUrl(object sender, RoutedEventArgs e)
-    {
-        if (saving || sender is not FrameworkElement { Tag: RelayUrlEntry entry }) return;
-        relayUrls.Remove(entry);
-        if (relayUrls.Count == 0) relayUrls.Add(new(""));
-        UpdateApplyState();
-    }
-
-    private void Render(bool announceDescription = false)
-    {
-        var mode = SelectedMode();
-        RelayUrls.Visibility = mode is CoreRelayMode.StrictCustom or CoreRelayMode.CustomWithDirectFallback ? Visibility.Visible : Visibility.Collapsed;
-        StrictWarning.IsOpen = mode == CoreRelayMode.StrictCustom;
-        AddRelay.IsEnabled = !saving && relayUrls.Count < RelaySettingsPolicy.MaximumUrls;
-        ModeDescription.Text = Strings.Get(mode switch
-        {
-            CoreRelayMode.Automatic => "relay_mode_automatic_description",
-            CoreRelayMode.StrictCustom => "relay_mode_custom_description",
-            CoreRelayMode.CustomWithDirectFallback => "relay_mode_custom_direct_fallback_description",
-            CoreRelayMode.LocalOnly => "relay_mode_local_only_description",
-            _ => throw new ArgumentOutOfRangeException(),
-        });
-        if (announceDescription) Announce(ModeDescription);
-        UpdateApplyState();
-    }
-
-    private static void Announce(TextBlock element)
-    {
-        var peer = FrameworkElementAutomationPeer.FromElement(element)
-            ?? FrameworkElementAutomationPeer.CreatePeerForElement(element);
-        peer?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 
     private void UpdateApplyState()
@@ -150,11 +108,9 @@ public sealed partial class NetworkPage : Page
 
         saving = true;
         SetChoicesEnabled(false);
-        UrlList.IsEnabled = false;
-        AddRelay.IsEnabled = false;
+        RelayText.IsEnabled = false;
+        CancelNetwork.IsEnabled = false;
         ApplyNetwork.Content = Strings.Get("relay_applying");
-        Applying.Visibility = Visibility.Visible;
-        Applying.IsActive = true;
         UpdateApplyState();
         try
         {
@@ -163,24 +119,20 @@ public sealed partial class NetworkPage : Page
                 RelayMode = mode,
                 RelayUrls = urls,
             }, PreferenceWriteScope.RelayMode | PreferenceWriteScope.RelayUrls);
+            saving = false;
+            App.Window.GoBack();
+            return;
         }
         catch (Exception ex) { App.Window.Model.Report(ex); }
         finally
         {
             saving = false;
             SetChoicesEnabled(true);
-            UrlList.IsEnabled = true;
+            CancelNetwork.IsEnabled = true;
             ApplyNetwork.Content = Strings.Get("relay_apply");
-            Applying.IsActive = false;
-            Applying.Visibility = Visibility.Collapsed;
-            UpdateApplyState();
+            Render();
         }
     }
 
     private void SetChoicesEnabled(bool enabled) => ModeChoices.IsEnabled = enabled;
-}
-
-public sealed class RelayUrlEntry(string url)
-{
-    public string Url { get; set; } = url;
 }

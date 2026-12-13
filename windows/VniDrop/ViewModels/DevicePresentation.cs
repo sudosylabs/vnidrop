@@ -333,3 +333,50 @@ public sealed class DeviceTransferItem
         };
     }
 }
+
+/// The glyph, platform name and last-seen day shown for a saved device.
+public static class DeviceLabels
+{
+    public static string Glyph(DevicePlatform platform) => platform switch
+    {
+        DevicePlatform.Android or DevicePlatform.Ios => "",
+        DevicePlatform.Macos or DevicePlatform.Linux => "",
+        DevicePlatform.Windows => "",
+        DevicePlatform.Unknown => "\uE703",
+        _ => throw new ArgumentOutOfRangeException(nameof(platform)),
+    };
+
+    public static string? PlatformName(DevicePlatform platform) => platform switch
+    {
+        DevicePlatform.Android => "Android",
+        DevicePlatform.Ios => "iOS",
+        DevicePlatform.Macos => "macOS",
+        DevicePlatform.Linux => "Linux",
+        DevicePlatform.Windows => "Windows",
+        DevicePlatform.Unknown => null,
+        _ => throw new ArgumentOutOfRangeException(nameof(platform)),
+    };
+
+    public static string? LastSeen(long? milliseconds)
+    {
+        if (milliseconds is not { } value) return null;
+        var seen = DateTimeOffset.FromUnixTimeMilliseconds(value).LocalDateTime;
+        var day = HomeDevices.Day(seen, DateTime.Now) switch
+        {
+            LastSeenDay.Today => Strings.Get("linux_today"),
+            LastSeenDay.Yesterday => Strings.Get("linux_yesterday"),
+            LastSeenDay.Earlier => seen.ToString(seen.Year == DateTime.Now.Year ? "d MMM" : "d MMM yyyy"),
+            _ => throw new ArgumentOutOfRangeException(nameof(milliseconds)),
+        };
+        return Strings.Format("saved_devices_last_seen", ("time", day));
+    }
+
+    /// “Android · Last seen today”, or whichever part is known.
+    public static string Status(SavedDevice device)
+    {
+        var parts = new[] { PlatformName(device.remotePlatform), LastSeen(device.lastAuthenticatedAt) }.Where(part => part is not null).ToArray();
+        return parts.Length == 2
+            ? Strings.Format("format_separated_pair", ("first", parts[0]), ("second", parts[1]))
+            : parts.FirstOrDefault() ?? "";
+    }
+}

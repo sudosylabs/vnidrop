@@ -82,6 +82,7 @@
   <data name="bug_report_submitting" xml:space="preserve"><value>Отправка…</value></data>
   <data name="bug_report_what_hint" xml:space="preserve"><value>Опишите, что произошло</value></data>
   <data name="bug_report_what_label" xml:space="preserve"><value>Что произошло?</value></data>
+  <data name="button_add_files" xml:space="preserve"><value>Добавить файлы</value></data>
   <data name="button_approve" xml:space="preserve"><value>Одобрить</value></data>
   <data name="button_back" xml:space="preserve"><value>Назад</value></data>
   <data name="button_cancel" xml:space="preserve"><value>Отмена</value></data>
@@ -143,6 +144,7 @@
   <data name="error_starting_up" xml:space="preserve"><value>VniDrop ещё запускается. Откройте приглашение снова через мгновение.</value></data>
   <data name="error_storage_full" xml:space="preserve"><value>Недостаточно места для сохранения этой передачи. Освободите место и повторите попытку.</value></data>
   <data name="error_transfer" xml:space="preserve"><value>Не удалось прочитать эту передачу. Попросите отправителя поделиться снова.</value></data>
+  <data name="field_name" xml:space="preserve"><value>Название</value></data>
   <data name="field_receiver_name" xml:space="preserve"><value>Имя получателя</value></data>
   <data name="field_save_to" xml:space="preserve"><value>Сохранить в</value></data>
   <data name="field_sender_name" xml:space="preserve"><value>Имя отправителя</value></data>
@@ -156,6 +158,7 @@
   <data name="format_percent" xml:space="preserve"><value>{percent}%</value></data>
   <data name="format_separated_pair" xml:space="preserve"><value>{first} · {second}</value></data>
   <data name="invite_privacy_hint" xml:space="preserve"><value>Приглашение работает как личная ссылка. Делитесь им только с теми, кому доверяете.</value></data>
+  <data name="ios_no_receivers" xml:space="preserve"><value>Пока никто не запросил. Получатели появятся здесь, когда откроют приглашение.</value></data>
   <data name="linux_about" xml:space="preserve"><value>О VniDrop</value></data>
   <data name="linux_device_attention" xml:space="preserve"><value>Устройства для проверки · {count}</value></data>
   <data name="linux_review_requests" xml:space="preserve"><value>Просмотреть</value></data>
@@ -165,6 +168,11 @@
   <data name="linux_unblock_description" xml:space="preserve"><value>После разблокировки устройство сможет снова запросить доступ. Сохранённый доступ не восстанавливается.</value></data>
   <data name="linux_yesterday" xml:space="preserve"><value>Вчера</value></data>
   <data name="live_activity_receiving_from" xml:space="preserve"><value>Получение с {device}</value></data>
+  <data name="mac_anyone_caution" xml:space="preserve"><value>Любой, у кого есть приглашение, может получить эти файлы, пока вы не остановите общий доступ.</value></data>
+  <data name="mac_stop_sharing_title" xml:space="preserve"><value>Остановить общий доступ к «{name}»?</value></data>
+  <data name="mac_time_left" xml:space="preserve"><value>Осталось около {time}</value></data>
+  <data name="mac_wants_to_receive" xml:space="preserve"><value>Хочет получить</value></data>
+  <data name="macos_action_stop" xml:space="preserve"><value>Остановить</value></data>
   <data name="metadata_files" xml:space="preserve"><value>Файлы</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Размер</value></data>
   <data name="metadata_status" xml:space="preserve"><value>Статус</value></data>
@@ -411,6 +419,7 @@
   <data name="storage_delete_transfers_description" xml:space="preserve"><value>Список отправленных и полученных передач будет очищен, а место для обмена освобождено. Текущие передачи и полученные файлы не затрагиваются. Это действие нельзя отменить.</value></data>
   <data name="storage_deleting" xml:space="preserve"><value>Удаление…</value></data>
   <data name="storage_footer" xml:space="preserve"><value>Данные передач — это список передач и копии для активного обмена. Место освобождается автоматически после удаления передач, это может занять немного времени. Полученные файлы учитываются здесь, но никогда не удаляются.</value></data>
+  <data name="storage_free_up_action" xml:space="preserve"><value>Освободить</value></data>
   <data name="storage_free_up_space" xml:space="preserve"><value>Освободить место</value></data>
   <data name="storage_free_up_space_caption" xml:space="preserve"><value>Удаляет временные файлы, оставшиеся от прошлых передач. Ваши передачи и полученные файлы сохраняются.</value></data>
   <data name="storage_received_files" xml:space="preserve"><value>Полученные файлы</value></data>
@@ -496,6 +505,10 @@
   <data name="tray_quit" xml:space="preserve"><value>Выйти из VniDrop</value></data>
   <data name="value_unavailable" xml:space="preserve"><value>Недоступно</value></data>
   <data name="version_title" xml:space="preserve"><value>Версия</value></data>
+  <data name="windows_add_folder" xml:space="preserve"><value>Добавить папку</value></data>
+  <data name="windows_allowed_in_settings" xml:space="preserve"><value>Разрешены в параметрах Windows</value></data>
+  <data name="windows_ask_share_again" xml:space="preserve"><value>Попросите поделиться снова и повторите попытку.</value></data>
+  <data name="windows_block_ellipsis" xml:space="preserve"><value>Заблокировать…</value></data>
   <data name="windows_blocked_devices" xml:space="preserve"><value>Заблокированные устройства</value></data>
   <data name="windows_bug_report_description" xml:space="preserve"><value>Опишите проблему, затем выберите получателя на панели «Поделиться» Windows. В отчёт включаются сведения об устройстве и, по желанию, недавние журналы со скрытыми конфиденциальными значениями.</value></data>
   <data name="windows_bug_report_include_logs_description" xml:space="preserve"><value>Добавляет в отчёт недавние журналы ядра. Конфиденциальные значения скрываются до открытия панели «Поделиться» Windows.</value></data>
@@ -503,23 +516,37 @@
   <data name="windows_bug_report_row_description" xml:space="preserve"><value>Открывает окно «Поделиться» Windows с Вашим отчётом</value></data>
   <data name="windows_bug_report_share" xml:space="preserve"><value>Поделиться отчётом</value></data>
   <data name="windows_bug_report_share_failed" xml:space="preserve"><value>Не удалось открыть панель «Поделиться» Windows. Отчёт остался на этой странице.</value></data>
+  <data name="windows_change_ellipsis" xml:space="preserve"><value>Изменить…</value></data>
+  <data name="windows_choose_file" xml:space="preserve"><value>Выбрать файл…</value></data>
   <data name="windows_close_body" xml:space="preserve"><value>При закрытии VniDrop передача и раздача файлов остановятся.</value></data>
   <data name="windows_close_still_receiving" xml:space="preserve"><value>{device} ещё получает «{transferName}» ({percent}%).</value></data>
   <data name="windows_close_title" xml:space="preserve"><value>Закрыть VniDrop?</value></data>
+  <data name="windows_copied" xml:space="preserve"><value>Скопировано</value></data>
+  <data name="windows_could_not_connect" xml:space="preserve"><value>Не удалось подключиться к {device}</value></data>
+  <data name="windows_create_invitation" xml:space="preserve"><value>Создать приглашение</value></data>
   <data name="windows_delete_body" xml:space="preserve"><value>Удалить эту передачу из истории? Полученные файлы останутся на устройстве.</value></data>
+  <data name="windows_delete_ellipsis" xml:space="preserve"><value>Удалить…</value></data>
+  <data name="windows_direct_hint" xml:space="preserve"><value>Файлы передаются напрямую с устройства отправителя на этот компьютер.</value></data>
+  <data name="windows_drop_invitation" xml:space="preserve"><value>Перетащите файл приглашения сюда</value></data>
   <data name="windows_drop_to_send" xml:space="preserve"><value>Отпустите, чтобы отправить</value></data>
+  <data name="windows_forget_device_ellipsis" xml:space="preserve"><value>Забыть это устройство…</value></data>
   <data name="windows_home_drop_tip" xml:space="preserve"><value>Совет: перетащите файлы в любое место этого окна, чтобы отправить их.</value></data>
   <data name="windows_home_receive_detail" xml:space="preserve"><value>Открыть приглашение</value></data>
   <data name="windows_home_send_detail" xml:space="preserve"><value>Файлы или папка</value></data>
+  <data name="windows_invitation_file_type" xml:space="preserve"><value>Приглашение VniDrop (.vnd)</value></data>
   <data name="windows_keep_open" xml:space="preserve"><value>Не закрывайте VniDrop, пока другие получают эту передачу.</value></data>
   <data name="windows_keep_running_tray" xml:space="preserve"><value>Продолжить работу в области уведомлений</value></data>
   <data name="windows_metadata_file_count" xml:space="preserve"><value>Количество файлов</value></data>
   <data name="windows_metadata_transfer_size" xml:space="preserve"><value>Размер передачи</value></data>
   <data name="windows_name_required" xml:space="preserve"><value>Введите отображаемое имя.</value></data>
   <data name="windows_network_busy" xml:space="preserve"><value>Завершите активные передачи и остановите раздачу, прежде чем менять сеть или очищать кэш.</value></data>
+  <data name="windows_no_blocked_devices" xml:space="preserve"><value>Нет заблокированных устройств. Заблокированные устройства не могут отправлять вам файлы напрямую.</value></data>
   <data name="windows_off" xml:space="preserve"><value>Выключены</value></data>
   <data name="windows_on" xml:space="preserve"><value>Включены</value></data>
+  <data name="windows_on_this_pc" xml:space="preserve"><value>на этом компьютере</value></data>
   <data name="windows_open_folder" xml:space="preserve"><value>Открыть папку</value></data>
+  <data name="windows_open_invitation_body" xml:space="preserve"><value>Перетащите в это окно файл приглашения, который отправитель сохранил или прислал вам, или выберите его.</value></data>
+  <data name="windows_open_invitation_title" xml:space="preserve"><value>Откройте приглашение</value></data>
   <data name="windows_operation_failed" xml:space="preserve"><value>Не удалось выполнить действие. Повторите попытку.</value></data>
   <data name="windows_preferences_invalid" xml:space="preserve"><value>Не удалось прочитать сохранённые настройки. VniDrop сохранил их без изменений. Восстановите файл настроек перед повторным запуском.</value></data>
   <data name="windows_preferences_invalid_title" xml:space="preserve"><value>Не удалось прочитать сохранённые настройки</value></data>
@@ -527,7 +554,10 @@
   <data name="windows_receive_drop_hint" xml:space="preserve"><value>Двойной щелчок по файлу .vnd в Проводнике тоже открывает его здесь.</value></data>
   <data name="windows_receive_drop_title" xml:space="preserve"><value>Откройте или перетащите приглашение .vnd</value></data>
   <data name="windows_receive_empty" xml:space="preserve"><value>Откройте или перетащите приглашение .vnd, чтобы получить файлы с другого устройства.</value></data>
+  <data name="windows_receive_from_title" xml:space="preserve"><value>Получить от {device}?</value></data>
   <data name="windows_receivers" xml:space="preserve"><value>Получатели</value></data>
+  <data name="windows_receiving_ellipsis" xml:space="preserve"><value>Получение…</value></data>
+  <data name="windows_receiving_from" xml:space="preserve"><value>Получение от {device}</value></data>
   <data name="windows_relay_invalid" xml:space="preserve"><value>Введите от 1 до 8 разных HTTPS-адресов ретрансляторов без учётных данных и фрагментов.</value></data>
   <data name="windows_report_connection_failed" xml:space="preserve"><value>Не удалось подключиться к сервису отчётов. Проверьте соединение и повторите попытку. Черновик сохранён.</value></data>
   <data name="windows_report_rate_limited" xml:space="preserve"><value>За последнее время отправлено слишком много отчётов. Подождите минуту и повторите попытку. Черновик сохранён.</value></data>
@@ -537,21 +567,36 @@
   <data name="windows_report_unconfigured" xml:space="preserve"><value>Отправка отчётов недоступна в этой сборке.</value></data>
   <data name="windows_report_unconfirmed" xml:space="preserve"><value>Не удалось подтвердить отправку. Черновик сохранён; при повторной попытке будет использован тот же номер отчёта.</value></data>
   <data name="windows_review_requests" xml:space="preserve"><value>Просмотреть запросы</value></data>
+  <data name="windows_save_as_file" xml:space="preserve"><value>Сохранить как файл</value></data>
   <data name="windows_save_invitation" xml:space="preserve"><value>Сохранить</value></data>
   <data name="windows_save_preferences" xml:space="preserve"><value>Сохранить настройки</value></data>
   <data name="windows_saved_blocked_devices" xml:space="preserve"><value>Сохранённые и заблокированные устройства</value></data>
+  <data name="windows_saved_to" xml:space="preserve"><value>Сохранено в «{folder}»</value></data>
   <data name="windows_scan_invitation" xml:space="preserve"><value>Сканируйте для получения</value></data>
   <data name="windows_selection_invalid" xml:space="preserve"><value>Выберите несколько файлов или одну папку.</value></data>
   <data name="windows_selection_required" xml:space="preserve"><value>Выберите файлы и введите название передачи.</value></data>
   <data name="windows_send_empty" xml:space="preserve"><value>Выберите файлы или папку и отправьте приглашение принимающему устройству. Также можно перетащить файлы сюда.</value></data>
+  <data name="windows_send_files_ellipsis" xml:space="preserve"><value>Отправить файлы…</value></data>
   <data name="windows_share_busy" xml:space="preserve"><value>Завершите или закройте текущее окно общего доступа Windows, прежде чем делиться снова.</value></data>
   <data name="windows_share_description" xml:space="preserve"><value>Поделитесь через Windows, отсканируйте QR-код или сохраните файл приглашения.</value></data>
+  <data name="windows_share_invitation_title" xml:space="preserve"><value>Поделитесь приглашением</value></data>
+  <data name="windows_sharing_summary" xml:space="preserve"><value>{device} отправляет: {summary}.</value></data>
+  <data name="windows_show_in_folder" xml:space="preserve"><value>Показать в папке</value></data>
   <data name="windows_size_unit_byte" xml:space="preserve"><value>Б</value></data>
   <data name="windows_size_unit_gigabyte" xml:space="preserve"><value>ГБ</value></data>
   <data name="windows_size_unit_kilobyte" xml:space="preserve"><value>КБ</value></data>
   <data name="windows_size_unit_megabyte" xml:space="preserve"><value>МБ</value></data>
   <data name="windows_size_unit_terabyte" xml:space="preserve"><value>ТБ</value></data>
   <data name="windows_stop_and_close" xml:space="preserve"><value>Остановить и закрыть</value></data>
+  <data name="windows_stop_sharing_body" xml:space="preserve"><value>Приглашение перестанет работать.</value></data>
+  <data name="windows_stop_sharing_impact" xml:space="preserve"><value>{device} ещё получает файлы, получение будет остановлено. Приглашение перестанет работать.</value></data>
+  <data name="windows_summary_from" xml:space="preserve"><value>{summary} от {device}.</value></data>
+  <data name="windows_told_about" xml:space="preserve"><value>Вы будете получать уведомления о</value></data>
+  <data name="windows_topic_devices" xml:space="preserve"><value>Входящие передачи с сохранённых устройств</value></data>
+  <data name="windows_topic_finished" xml:space="preserve"><value>Завершённые и неудачные доставки</value></data>
+  <data name="windows_topic_requests" xml:space="preserve"><value>Запросы на получение, требующие одобрения</value></data>
   <data name="windows_unblock" xml:space="preserve"><value>Разблокировать</value></data>
   <data name="windows_use_system_setting" xml:space="preserve"><value>Как в системе</value></data>
+  <data name="windows_waiting_body" xml:space="preserve"><value>{device} должно разрешить передачу. На нём появится запрос.</value></data>
+  <data name="windows_waiting_for" xml:space="preserve"><value>Ожидание {device}</value></data>
 </root>

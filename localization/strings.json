@@ -9629,7 +9629,8 @@
       "context": "iOS review transfer — label of the transfer name field inside the Details group.",
       "targets": [
         "kmp",
-        "apple"
+        "apple",
+        "windows"
       ],
       "translations": {
         "en": "Name",
@@ -12841,7 +12842,8 @@
     "storage_free_up_action": {
       "context": "Android storage settings — short button that frees up space.",
       "targets": [
-        "kmp"
+        "kmp",
+        "windows"
       ],
       "translations": {
         "en": "Free up",
@@ -13523,7 +13525,8 @@
       "context": "New transfer dialog: adds more files to the transfer.",
       "targets": [
         "kmp",
-        "apple"
+        "apple",
+        "windows"
       ],
       "translations": {
         "en": "Add files",
@@ -15089,7 +15092,8 @@
     "macos_action_stop": {
       "context": "macOS inspector: label under a round quick-action button that stops sharing or stops receiving the transfer. Keep it one short word.",
       "targets": [
-        "apple"
+        "apple",
+        "windows"
       ],
       "translations": {
         "en": "Stop",
@@ -15793,7 +15797,8 @@
     "mac_anyone_caution": {
       "context": "macOS compact window, Send step caution under “Anyone with the invitation”.",
       "targets": [
-        "apple"
+        "apple",
+        "windows"
       ],
       "translations": {
         "en": "Anyone with the invitation can receive these files until you stop sharing.",
@@ -16004,7 +16009,8 @@
     "mac_wants_to_receive": {
       "context": "macOS compact window, receiver row subtitle for a request waiting for Allow.",
       "targets": [
-        "apple"
+        "apple",
+        "windows"
       ],
       "translations": {
         "en": "Wants to receive",
@@ -16055,7 +16061,8 @@
     "mac_stop_sharing_title": {
       "context": "macOS compact window, alert title. {name} = transfer name.",
       "targets": [
-        "apple"
+        "apple",
+        "windows"
       ],
       "args": [
         {
@@ -16379,7 +16386,8 @@
       "context": "macOS compact window, receiving step time estimate. {time} = a duration such as “20 seconds”.",
       "targets": [
         "apple",
-        "linux"
+        "linux",
+        "windows"
       ],
       "args": [
         {
@@ -17531,7 +17539,8 @@
     "ios_no_receivers": {
       "context": "iOS Invitation sheet, Receivers section before anyone opens the invitation.",
       "targets": [
-        "apple"
+        "apple",
+        "windows"
       ],
       "translations": {
         "en": "No one has asked yet. Receivers appear here when they open the invitation.",
@@ -19790,6 +19799,680 @@
         "pl": "Pliki tymczasowe",
         "nl": "Tijdelijke bestanden",
         "ru": "Временные файлы"
+      }
+    },
+    "windows_add_folder": {
+      "context": "Windows Send page button: add a folder to what will be sent.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Add folder",
+        "fr": "Ajouter un dossier",
+        "es": "Añadir carpeta",
+        "it": "Aggiungi cartella",
+        "de": "Ordner hinzufügen",
+        "pt": "Adicionar pasta",
+        "pl": "Dodaj folder",
+        "nl": "Map toevoegen",
+        "ru": "Добавить папку"
+      }
+    },
+    "windows_create_invitation": {
+      "context": "Windows Send page accent button: create the invitation for the chosen files.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Create invitation",
+        "fr": "Créer l’invitation",
+        "es": "Crear invitación",
+        "it": "Crea invito",
+        "de": "Einladung erstellen",
+        "pt": "Criar convite",
+        "pl": "Utwórz zaproszenie",
+        "nl": "Uitnodiging maken",
+        "ru": "Создать приглашение"
+      }
+    },
+    "windows_share_invitation_title": {
+      "context": "Windows invitation page heading, above the QR code.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Share this invitation",
+        "fr": "Partager cette invitation",
+        "es": "Compartir esta invitación",
+        "it": "Condividi questo invito",
+        "de": "Diese Einladung teilen",
+        "pt": "Partilhar este convite",
+        "pl": "Udostępnij to zaproszenie",
+        "nl": "Deze uitnodiging delen",
+        "ru": "Поделитесь приглашением"
+      }
+    },
+    "windows_save_as_file": {
+      "context": "Windows invitation page button: save the invitation as a .vnd file.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Save as file",
+        "fr": "Enregistrer comme fichier",
+        "es": "Guardar como archivo",
+        "it": "Salva come file",
+        "de": "Als Datei speichern",
+        "pt": "Guardar como ficheiro",
+        "pl": "Zapisz jako plik",
+        "nl": "Opslaan als bestand",
+        "ru": "Сохранить как файл"
+      }
+    },
+    "windows_stop_sharing_impact": {
+      "context": "Windows Stop sharing dialog body when {device} is still receiving.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} is still receiving and will stop. The invitation will no longer work.",
+        "fr": "{device} reçoit encore et sera interrompu. L’invitation ne fonctionnera plus.",
+        "es": "{device} aún está recibiendo y se detendrá. La invitación dejará de funcionar.",
+        "it": "{device} sta ancora ricevendo e verrà interrotto. L’invito non funzionerà più.",
+        "de": "{device} empfängt noch und wird gestoppt. Die Einladung funktioniert dann nicht mehr.",
+        "pt": "{device} ainda está a receber e será interrompido. O convite deixará de funcionar.",
+        "pl": "{device} nadal odbiera i zostanie zatrzymane. Zaproszenie przestanie działać.",
+        "nl": "{device} ontvangt nog en wordt gestopt. De uitnodiging werkt dan niet meer.",
+        "ru": "{device} ещё получает файлы, получение будет остановлено. Приглашение перестанет работать."
+      }
+    },
+    "windows_stop_sharing_body": {
+      "context": "Windows Stop sharing dialog body when nobody is receiving.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "The invitation will no longer work.",
+        "fr": "L’invitation ne fonctionnera plus.",
+        "es": "La invitación dejará de funcionar.",
+        "it": "L’invito non funzionerà più.",
+        "de": "Die Einladung funktioniert dann nicht mehr.",
+        "pt": "O convite deixará de funcionar.",
+        "pl": "Zaproszenie przestanie działać.",
+        "nl": "De uitnodiging werkt dan niet meer.",
+        "ru": "Приглашение перестанет работать."
+      }
+    },
+    "windows_open_invitation_title": {
+      "context": "Windows Receive page heading.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Open an invitation",
+        "fr": "Ouvrir une invitation",
+        "es": "Abrir una invitación",
+        "it": "Apri un invito",
+        "de": "Einladung öffnen",
+        "pt": "Abrir um convite",
+        "pl": "Otwórz zaproszenie",
+        "nl": "Een uitnodiging openen",
+        "ru": "Откройте приглашение"
+      }
+    },
+    "windows_open_invitation_body": {
+      "context": "Windows Receive page explanation under the heading.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Drop the invitation file the sender saved or shared with you on this window, or choose it.",
+        "fr": "Déposez dans cette fenêtre le fichier d’invitation que l’expéditeur a enregistré ou partagé avec vous, ou choisissez-le.",
+        "es": "Suelta en esta ventana el archivo de invitación que el remitente guardó o compartió contigo, o elígelo.",
+        "it": "Trascina in questa finestra il file di invito che il mittente ha salvato o condiviso con te, oppure sceglilo.",
+        "de": "Ziehen Sie die Einladungsdatei, die der Absender gespeichert oder mit Ihnen geteilt hat, in dieses Fenster oder wählen Sie sie aus.",
+        "pt": "Largue nesta janela o ficheiro de convite que o remetente guardou ou partilhou consigo, ou escolha-o.",
+        "pl": "Upuść w tym oknie plik zaproszenia zapisany lub udostępniony przez nadawcę albo go wybierz.",
+        "nl": "Zet het uitnodigingsbestand dat de afzender heeft opgeslagen of met je heeft gedeeld neer in dit venster, of kies het.",
+        "ru": "Перетащите в это окно файл приглашения, который отправитель сохранил или прислал вам, или выберите его."
+      }
+    },
+    "windows_drop_invitation": {
+      "context": "Windows Receive page drop zone title.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Drop the invitation file here",
+        "fr": "Déposez le fichier d’invitation ici",
+        "es": "Suelta aquí el archivo de invitación",
+        "it": "Trascina qui il file di invito",
+        "de": "Einladungsdatei hier ablegen",
+        "pt": "Largue aqui o ficheiro de convite",
+        "pl": "Upuść tutaj plik zaproszenia",
+        "nl": "Zet het uitnodigingsbestand hier neer",
+        "ru": "Перетащите файл приглашения сюда"
+      }
+    },
+    "windows_invitation_file_type": {
+      "context": "Windows Receive page drop zone caption naming the file type.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "VniDrop invitation (.vnd)",
+        "fr": "Invitation VniDrop (.vnd)",
+        "es": "Invitación de VniDrop (.vnd)",
+        "it": "Invito VniDrop (.vnd)",
+        "de": "VniDrop-Einladung (.vnd)",
+        "pt": "Convite VniDrop (.vnd)",
+        "pl": "Zaproszenie VniDrop (.vnd)",
+        "nl": "VniDrop-uitnodiging (.vnd)",
+        "ru": "Приглашение VniDrop (.vnd)"
+      }
+    },
+    "windows_direct_hint": {
+      "context": "Windows Receive page note at the bottom.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Files go straight from the sender’s device to this PC.",
+        "fr": "Les fichiers passent directement de l’appareil de l’expéditeur à ce PC.",
+        "es": "Los archivos van directamente del dispositivo del remitente a este PC.",
+        "it": "I file passano direttamente dal dispositivo del mittente a questo PC.",
+        "de": "Dateien gehen direkt vom Gerät des Absenders auf diesen PC.",
+        "pt": "Os ficheiros vão diretamente do dispositivo do remetente para este PC.",
+        "pl": "Pliki trafiają bezpośrednio z urządzenia nadawcy na ten komputer.",
+        "nl": "Bestanden gaan rechtstreeks van het apparaat van de afzender naar deze pc.",
+        "ru": "Файлы передаются напрямую с устройства отправителя на этот компьютер."
+      }
+    },
+    "windows_choose_file": {
+      "context": "Windows Receive page accent button: choose the invitation file.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Choose file…",
+        "fr": "Choisir un fichier…",
+        "es": "Elegir archivo…",
+        "it": "Scegli file…",
+        "de": "Datei auswählen…",
+        "pt": "Escolher ficheiro…",
+        "pl": "Wybierz plik…",
+        "nl": "Bestand kiezen…",
+        "ru": "Выбрать файл…"
+      }
+    },
+    "windows_receive_from_title": {
+      "context": "Windows Receive page heading asking whether to receive from {device}.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Receive from {device}?",
+        "fr": "Recevoir de {device} ?",
+        "es": "¿Recibir de {device}?",
+        "it": "Ricevere da {device}?",
+        "de": "Von {device} empfangen?",
+        "pt": "Receber de {device}?",
+        "pl": "Odebrać od {device}?",
+        "nl": "Ontvangen van {device}?",
+        "ru": "Получить от {device}?"
+      }
+    },
+    "windows_sharing_summary": {
+      "context": "Windows Receive page body: {device} shares {summary}, e.g. “2 files, 96.6 MB”.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "summary",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} is sharing {summary}.",
+        "fr": "{device} partage {summary}.",
+        "es": "{device} está compartiendo {summary}.",
+        "it": "{device} sta condividendo {summary}.",
+        "de": "{device} teilt {summary}.",
+        "pt": "{device} está a partilhar {summary}.",
+        "pl": "{device} udostępnia: {summary}.",
+        "nl": "{device} deelt {summary}.",
+        "ru": "{device} отправляет: {summary}."
+      }
+    },
+    "windows_change_ellipsis": {
+      "context": "Windows button next to the save folder: choose another folder.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Change…",
+        "fr": "Modifier…",
+        "es": "Cambiar…",
+        "it": "Cambia…",
+        "de": "Ändern…",
+        "pt": "Alterar…",
+        "pl": "Zmień…",
+        "nl": "Wijzigen…",
+        "ru": "Изменить…"
+      }
+    },
+    "windows_waiting_for": {
+      "context": "Windows Receive page heading while {device} has not allowed the transfer yet.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Waiting for {device}",
+        "fr": "En attente de {device}",
+        "es": "Esperando a {device}",
+        "it": "In attesa di {device}",
+        "de": "Warten auf {device}",
+        "pt": "A aguardar {device}",
+        "pl": "Oczekiwanie na {device}",
+        "nl": "Wachten op {device}",
+        "ru": "Ожидание {device}"
+      }
+    },
+    "windows_waiting_body": {
+      "context": "Windows Receive page body while waiting for {device} to allow.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} needs to allow this. They’ll see a request on their device.",
+        "fr": "{device} doit l’autoriser. Une demande s’affichera sur son appareil.",
+        "es": "{device} tiene que permitirlo. Verá una solicitud en su dispositivo.",
+        "it": "{device} deve consentirlo. Vedrà una richiesta sul suo dispositivo.",
+        "de": "{device} muss dies erlauben. Auf dem Gerät erscheint eine Anfrage.",
+        "pt": "{device} tem de permitir. Verá um pedido no dispositivo.",
+        "pl": "{device} musi na to zezwolić. Na tym urządzeniu pojawi się prośba.",
+        "nl": "{device} moet dit toestaan. Er verschijnt een verzoek op dat apparaat.",
+        "ru": "{device} должно разрешить передачу. На нём появится запрос."
+      }
+    },
+    "windows_receiving_ellipsis": {
+      "context": "Windows Receive page heading while files arrive.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Receiving…",
+        "fr": "Réception…",
+        "es": "Recibiendo…",
+        "it": "Ricezione…",
+        "de": "Wird empfangen…",
+        "pt": "A receber…",
+        "pl": "Odbieranie…",
+        "nl": "Ontvangen…",
+        "ru": "Получение…"
+      }
+    },
+    "windows_receiving_from": {
+      "context": "Windows Receive page body while files arrive from {device}.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Receiving from {device}",
+        "fr": "Réception depuis {device}",
+        "es": "Recibiendo de {device}",
+        "it": "Ricezione da {device}",
+        "de": "Empfang von {device}",
+        "pt": "A receber de {device}",
+        "pl": "Odbieranie od {device}",
+        "nl": "Ontvangen van {device}",
+        "ru": "Получение от {device}"
+      }
+    },
+    "windows_saved_to": {
+      "context": "Windows Receive page heading when done: files saved to the folder named {folder}.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "folder",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Saved to {folder}",
+        "fr": "Enregistré dans {folder}",
+        "es": "Guardado en {folder}",
+        "it": "Salvato in {folder}",
+        "de": "In {folder} gespeichert",
+        "pt": "Guardado em {folder}",
+        "pl": "Zapisano w: {folder}",
+        "nl": "Opgeslagen in {folder}",
+        "ru": "Сохранено в «{folder}»"
+      }
+    },
+    "windows_summary_from": {
+      "context": "Windows Receive page body when done: {summary} (e.g. “2 files, 96.6 MB”) from {device}.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "summary",
+          "type": "string"
+        },
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{summary} from {device}.",
+        "fr": "{summary} de {device}.",
+        "es": "{summary} de {device}.",
+        "it": "{summary} da {device}.",
+        "de": "{summary} von {device}.",
+        "pt": "{summary} de {device}.",
+        "pl": "{summary} od {device}.",
+        "nl": "{summary} van {device}.",
+        "ru": "{summary} от {device}."
+      }
+    },
+    "windows_show_in_folder": {
+      "context": "Windows accent button: open the folder with the received files.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Show in folder",
+        "fr": "Afficher dans le dossier",
+        "es": "Mostrar en la carpeta",
+        "it": "Mostra nella cartella",
+        "de": "Im Ordner anzeigen",
+        "pt": "Mostrar na pasta",
+        "pl": "Pokaż w folderze",
+        "nl": "Weergeven in map",
+        "ru": "Показать в папке"
+      }
+    },
+    "windows_could_not_connect": {
+      "context": "Windows Receive error page heading when {device} could not be reached.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Couldn’t connect to {device}",
+        "fr": "Impossible de se connecter à {device}",
+        "es": "No se pudo conectar con {device}",
+        "it": "Impossibile connettersi a {device}",
+        "de": "Keine Verbindung zu {device}",
+        "pt": "Não foi possível ligar a {device}",
+        "pl": "Nie można połączyć się z {device}",
+        "nl": "Kan geen verbinding maken met {device}",
+        "ru": "Не удалось подключиться к {device}"
+      }
+    },
+    "windows_ask_share_again": {
+      "context": "Windows Receive error page: what to do next.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Ask them to share again, then try again.",
+        "fr": "Demandez-lui de partager à nouveau, puis réessayez.",
+        "es": "Pídele que vuelva a compartir y vuelve a intentarlo.",
+        "it": "Chiedi di condividere di nuovo, poi riprova.",
+        "de": "Bitten Sie um erneutes Teilen und versuchen Sie es dann noch einmal.",
+        "pt": "Peça para partilhar novamente e tente outra vez.",
+        "pl": "Poproś o ponowne udostępnienie, a potem spróbuj ponownie.",
+        "nl": "Vraag om opnieuw te delen en probeer het dan nog eens.",
+        "ru": "Попросите поделиться снова и повторите попытку."
+      }
+    },
+    "windows_forget_device_ellipsis": {
+      "context": "Windows saved device page link: forget this device (opens a confirmation).",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Forget this device…",
+        "fr": "Oublier cet appareil…",
+        "es": "Olvidar este dispositivo…",
+        "it": "Dimentica questo dispositivo…",
+        "de": "Dieses Gerät vergessen…",
+        "pt": "Esquecer este dispositivo…",
+        "pl": "Zapomnij to urządzenie…",
+        "nl": "Dit apparaat vergeten…",
+        "ru": "Забыть это устройство…"
+      }
+    },
+    "windows_block_ellipsis": {
+      "context": "Windows saved device page link: block this device (opens a confirmation).",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Block…",
+        "fr": "Bloquer…",
+        "es": "Bloquear…",
+        "it": "Blocca…",
+        "de": "Blockieren…",
+        "pt": "Bloquear…",
+        "pl": "Zablokuj…",
+        "nl": "Blokkeren…",
+        "ru": "Заблокировать…"
+      }
+    },
+    "windows_send_files_ellipsis": {
+      "context": "Windows saved device page accent button: choose files to send to this device.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Send files…",
+        "fr": "Envoyer des fichiers…",
+        "es": "Enviar archivos…",
+        "it": "Invia file…",
+        "de": "Dateien senden…",
+        "pt": "Enviar ficheiros…",
+        "pl": "Wyślij pliki…",
+        "nl": "Bestanden verzenden…",
+        "ru": "Отправить файлы…"
+      }
+    },
+    "windows_allowed_in_settings": {
+      "context": "Windows Notifications page: notifications are allowed for VniDrop in Windows settings.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Allowed in Windows settings",
+        "fr": "Autorisées dans les paramètres Windows",
+        "es": "Permitidas en la configuración de Windows",
+        "it": "Consentite nelle impostazioni di Windows",
+        "de": "In den Windows-Einstellungen erlaubt",
+        "pt": "Permitidas nas definições do Windows",
+        "pl": "Dozwolone w ustawieniach systemu Windows",
+        "nl": "Toegestaan in Windows-instellingen",
+        "ru": "Разрешены в параметрах Windows"
+      }
+    },
+    "windows_told_about": {
+      "context": "Windows Notifications page label above the topic checkboxes.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "You will be told about",
+        "fr": "Vous serez averti pour",
+        "es": "Se te avisará de",
+        "it": "Riceverai avvisi per",
+        "de": "Sie werden benachrichtigt über",
+        "pt": "Será avisado sobre",
+        "pl": "Otrzymasz powiadomienia o",
+        "nl": "Je krijgt een melding over",
+        "ru": "Вы будете получать уведомления о"
+      }
+    },
+    "windows_topic_requests": {
+      "context": "Windows Notifications topic checkbox.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Receive requests that need your approval",
+        "fr": "Demandes de réception à approuver",
+        "es": "Solicitudes de recepción que necesitan tu aprobación",
+        "it": "Richieste di ricezione da approvare",
+        "de": "Empfangsanfragen, die Ihre Zustimmung brauchen",
+        "pt": "Pedidos de receção que precisam da sua aprovação",
+        "pl": "Prośby o odbiór wymagające zgody",
+        "nl": "Ontvangstverzoeken die je moet goedkeuren",
+        "ru": "Запросы на получение, требующие одобрения"
+      }
+    },
+    "windows_topic_devices": {
+      "context": "Windows Notifications topic checkbox.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Incoming transfers from saved devices",
+        "fr": "Transferts entrants des appareils enregistrés",
+        "es": "Transferencias entrantes de dispositivos guardados",
+        "it": "Trasferimenti in arrivo da dispositivi salvati",
+        "de": "Eingehende Übertragungen von gespeicherten Geräten",
+        "pt": "Transferências recebidas de dispositivos guardados",
+        "pl": "Przychodzące przesyłki z zapisanych urządzeń",
+        "nl": "Inkomende overdrachten van opgeslagen apparaten",
+        "ru": "Входящие передачи с сохранённых устройств"
+      }
+    },
+    "windows_topic_finished": {
+      "context": "Windows Notifications topic checkbox.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Completed and failed deliveries",
+        "fr": "Livraisons terminées et échouées",
+        "es": "Entregas completadas y fallidas",
+        "it": "Consegne completate e non riuscite",
+        "de": "Abgeschlossene und fehlgeschlagene Zustellungen",
+        "pt": "Entregas concluídas e falhadas",
+        "pl": "Ukończone i nieudane dostarczenia",
+        "nl": "Voltooide en mislukte leveringen",
+        "ru": "Завершённые и неудачные доставки"
+      }
+    },
+    "windows_no_blocked_devices": {
+      "context": "Windows Saved and blocked devices page, when nothing is blocked.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "No blocked devices. Devices you block can’t send you files directly.",
+        "fr": "Aucun appareil bloqué. Les appareils que vous bloquez ne peuvent pas vous envoyer de fichiers directement.",
+        "es": "No hay dispositivos bloqueados. Los dispositivos que bloquees no pueden enviarte archivos directamente.",
+        "it": "Nessun dispositivo bloccato. I dispositivi che blocchi non possono inviarti file direttamente.",
+        "de": "Keine blockierten Geräte. Blockierte Geräte können Ihnen keine Dateien direkt senden.",
+        "pt": "Sem dispositivos bloqueados. Os dispositivos que bloquear não lhe podem enviar ficheiros diretamente.",
+        "pl": "Brak zablokowanych urządzeń. Zablokowane urządzenia nie mogą wysyłać Ci plików bezpośrednio.",
+        "nl": "Geen geblokkeerde apparaten. Apparaten die je blokkeert, kunnen je geen bestanden rechtstreeks sturen.",
+        "ru": "Нет заблокированных устройств. Заблокированные устройства не могут отправлять вам файлы напрямую."
+      }
+    },
+    "windows_on_this_pc": {
+      "context": "Windows Storage page caption under the total size.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "on this PC",
+        "fr": "sur ce PC",
+        "es": "en este PC",
+        "it": "su questo PC",
+        "de": "auf diesem PC",
+        "pt": "neste PC",
+        "pl": "na tym komputerze",
+        "nl": "op deze pc",
+        "ru": "на этом компьютере"
+      }
+    },
+    "windows_delete_ellipsis": {
+      "context": "Windows Storage page button: delete all transfers (opens a confirmation).",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Delete…",
+        "fr": "Supprimer…",
+        "es": "Eliminar…",
+        "it": "Elimina…",
+        "de": "Löschen…",
+        "pt": "Eliminar…",
+        "pl": "Usuń…",
+        "nl": "Verwijderen…",
+        "ru": "Удалить…"
+      }
+    },
+    "windows_copied": {
+      "context": "Windows Copy button label for a moment after the Device ID was copied.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Copied",
+        "fr": "Copié",
+        "es": "Copiado",
+        "it": "Copiato",
+        "de": "Kopiert",
+        "pt": "Copiado",
+        "pl": "Skopiowano",
+        "nl": "Gekopieerd",
+        "ru": "Скопировано"
       }
     }
   }

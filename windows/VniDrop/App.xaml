@@ -79,6 +79,39 @@
       <x:Double x:Key="VniDropPageMaxWidth">1120</x:Double>
       <x:Double x:Key="VniDropReadingMaxWidth">760</x:Double>
       <x:Double x:Key="VniDropRowMinHeight">56</x:Double>
+      <Thickness x:Key="VniDropTaskPagePadding">24,12,24,16</Thickness>
+
+      <!-- Task pages: a 20 epx instruction, then the body, then a fixed footer band of two equal buttons. -->
+      <Style x:Key="VniDropInstructionStyle" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+      </Style>
+      <Style x:Key="VniDropFooterStyle" TargetType="Grid">
+        <Setter Property="Padding" Value="24,16" />
+        <Setter Property="ColumnSpacing" Value="8" />
+        <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+      </Style>
+      <Style x:Key="VniDropFooterAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="CornerRadius" Value="{StaticResource VniDropControlCornerRadius}" />
+      </Style>
+      <Style x:Key="VniDropFooterButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="CornerRadius" Value="{StaticResource VniDropControlCornerRadius}" />
+      </Style>
+      <Style x:Key="VniDropListRowStyle" TargetType="Grid">
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="ColumnSpacing" Value="12" />
+        <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource VniDropControlCornerRadius}" />
+      </Style>
 
       <Style x:Key="VniDropPageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource TitleTextBlockStyle}">
         <Setter Property="TextWrapping" Value="Wrap" />

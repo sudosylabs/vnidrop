@@ -82,6 +82,7 @@
   <data name="bug_report_submitting" xml:space="preserve"><value>Versturen…</value></data>
   <data name="bug_report_what_hint" xml:space="preserve"><value>Beschrijf wat er gebeurde</value></data>
   <data name="bug_report_what_label" xml:space="preserve"><value>Wat is er gebeurd?</value></data>
+  <data name="button_add_files" xml:space="preserve"><value>Bestanden toevoegen</value></data>
   <data name="button_approve" xml:space="preserve"><value>Goedkeuren</value></data>
   <data name="button_back" xml:space="preserve"><value>Terug</value></data>
   <data name="button_cancel" xml:space="preserve"><value>Annuleren</value></data>
@@ -143,6 +144,7 @@
   <data name="error_starting_up" xml:space="preserve"><value>VniDrop is nog aan het opstarten. Open de uitnodiging zo meteen opnieuw.</value></data>
   <data name="error_storage_full" xml:space="preserve"><value>Er is onvoldoende opslagruimte om deze overdracht op te slaan. Maak ruimte vrij en probeer het opnieuw.</value></data>
   <data name="error_transfer" xml:space="preserve"><value>Kan deze overdracht niet lezen. Vraag de afzender om opnieuw te delen.</value></data>
+  <data name="field_name" xml:space="preserve"><value>Naam</value></data>
   <data name="field_receiver_name" xml:space="preserve"><value>Naam van ontvanger</value></data>
   <data name="field_save_to" xml:space="preserve"><value>Opslaan in</value></data>
   <data name="field_sender_name" xml:space="preserve"><value>Naam van afzender</value></data>
@@ -156,6 +158,7 @@
   <data name="format_percent" xml:space="preserve"><value>{percent}%</value></data>
   <data name="format_separated_pair" xml:space="preserve"><value>{first} · {second}</value></data>
   <data name="invite_privacy_hint" xml:space="preserve"><value>Een uitnodiging werkt als een privélink. Deel hem alleen met mensen die je vertrouwt.</value></data>
+  <data name="ios_no_receivers" xml:space="preserve"><value>Nog niemand heeft het gevraagd. Ontvangers verschijnen hier zodra ze de uitnodiging openen.</value></data>
   <data name="linux_about" xml:space="preserve"><value>Over VniDrop</value></data>
   <data name="linux_device_attention" xml:space="preserve"><value>Te beoordelen apparaten · {count}</value></data>
   <data name="linux_review_requests" xml:space="preserve"><value>Bekijken</value></data>
@@ -165,6 +168,11 @@
   <data name="linux_unblock_description" xml:space="preserve"><value>Na deblokkeren kan dit apparaat opnieuw toegang vragen. Opgeslagen toegang wordt niet hersteld.</value></data>
   <data name="linux_yesterday" xml:space="preserve"><value>Gisteren</value></data>
   <data name="live_activity_receiving_from" xml:space="preserve"><value>Ontvangen van {device}</value></data>
+  <data name="mac_anyone_caution" xml:space="preserve"><value>Iedereen met de uitnodiging kan deze bestanden ontvangen tot u stopt met delen.</value></data>
+  <data name="mac_stop_sharing_title" xml:space="preserve"><value>Stoppen met delen van ‘{name}’?</value></data>
+  <data name="mac_time_left" xml:space="preserve"><value>Nog ongeveer {time}</value></data>
+  <data name="mac_wants_to_receive" xml:space="preserve"><value>Wil ontvangen</value></data>
+  <data name="macos_action_stop" xml:space="preserve"><value>Stop</value></data>
   <data name="metadata_files" xml:space="preserve"><value>Bestanden</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Grootte</value></data>
   <data name="metadata_status" xml:space="preserve"><value>Status</value></data>
@@ -411,6 +419,7 @@
   <data name="storage_delete_transfers_description" xml:space="preserve"><value>Uw lijst met verstuurde en ontvangen overdrachten wordt gewist en ruimte voor delen komt vrij. Lopende overdrachten en ontvangen bestanden blijven ongemoeid. Dit kan niet ongedaan worden gemaakt.</value></data>
   <data name="storage_deleting" xml:space="preserve"><value>Verwijderen…</value></data>
   <data name="storage_footer" xml:space="preserve"><value>Overdrachtsgegevens zijn uw overdrachtenlijst plus kopieën voor actieve delingen. Ruimte komt automatisch vrij nadat overdrachten zijn verwijderd; dat kan even duren. Ontvangen bestanden worden hier meegeteld maar nooit verwijderd.</value></data>
+  <data name="storage_free_up_action" xml:space="preserve"><value>Vrijmaken</value></data>
   <data name="storage_free_up_space" xml:space="preserve"><value>Ruimte vrijmaken</value></data>
   <data name="storage_free_up_space_caption" xml:space="preserve"><value>Verwijdert tijdelijke bestanden van eerdere overdrachten. Uw overdrachten en ontvangen bestanden blijven bewaard.</value></data>
   <data name="storage_received_files" xml:space="preserve"><value>Ontvangen bestanden</value></data>
@@ -496,6 +505,10 @@
   <data name="tray_quit" xml:space="preserve"><value>VniDrop afsluiten</value></data>
   <data name="value_unavailable" xml:space="preserve"><value>Niet beschikbaar</value></data>
   <data name="version_title" xml:space="preserve"><value>Versie</value></data>
+  <data name="windows_add_folder" xml:space="preserve"><value>Map toevoegen</value></data>
+  <data name="windows_allowed_in_settings" xml:space="preserve"><value>Toegestaan in Windows-instellingen</value></data>
+  <data name="windows_ask_share_again" xml:space="preserve"><value>Vraag om opnieuw te delen en probeer het dan nog eens.</value></data>
+  <data name="windows_block_ellipsis" xml:space="preserve"><value>Blokkeren…</value></data>
   <data name="windows_blocked_devices" xml:space="preserve"><value>Geblokkeerde apparaten</value></data>
   <data name="windows_bug_report_description" xml:space="preserve"><value>Beschrijf het probleem en kies daarna een bestemming in het Windows-deelvenster. Het rapport bevat apparaatgegevens en optioneel recente logbestanden waarin gevoelige waarden zijn afgeschermd.</value></data>
   <data name="windows_bug_report_include_logs_description" xml:space="preserve"><value>Voegt recente kernlogboeken toe aan het rapport. Gevoelige waarden worden afgeschermd voordat het Windows-deelvenster wordt geopend.</value></data>
@@ -503,23 +516,37 @@
   <data name="windows_bug_report_row_description" xml:space="preserve"><value>Opent het Windows-deelvenster met je melding</value></data>
   <data name="windows_bug_report_share" xml:space="preserve"><value>Rapport delen</value></data>
   <data name="windows_bug_report_share_failed" xml:space="preserve"><value>Het Windows-deelvenster kon niet worden geopend. Uw rapport staat hier nog.</value></data>
+  <data name="windows_change_ellipsis" xml:space="preserve"><value>Wijzigen…</value></data>
+  <data name="windows_choose_file" xml:space="preserve"><value>Bestand kiezen…</value></data>
   <data name="windows_close_body" xml:space="preserve"><value>Overdrachten en delen stoppen wanneer VniDrop sluit.</value></data>
   <data name="windows_close_still_receiving" xml:space="preserve"><value>‘{transferName}’ wordt nog ontvangen door {device} ({percent}%).</value></data>
   <data name="windows_close_title" xml:space="preserve"><value>VniDrop sluiten?</value></data>
+  <data name="windows_copied" xml:space="preserve"><value>Gekopieerd</value></data>
+  <data name="windows_could_not_connect" xml:space="preserve"><value>Kan geen verbinding maken met {device}</value></data>
+  <data name="windows_create_invitation" xml:space="preserve"><value>Uitnodiging maken</value></data>
   <data name="windows_delete_body" xml:space="preserve"><value>Deze overdracht uit de geschiedenis verwijderen? Ontvangen bestanden blijven op dit apparaat staan.</value></data>
+  <data name="windows_delete_ellipsis" xml:space="preserve"><value>Verwijderen…</value></data>
+  <data name="windows_direct_hint" xml:space="preserve"><value>Bestanden gaan rechtstreeks van het apparaat van de afzender naar deze pc.</value></data>
+  <data name="windows_drop_invitation" xml:space="preserve"><value>Zet het uitnodigingsbestand hier neer</value></data>
   <data name="windows_drop_to_send" xml:space="preserve"><value>Neerzetten om te versturen</value></data>
+  <data name="windows_forget_device_ellipsis" xml:space="preserve"><value>Dit apparaat vergeten…</value></data>
   <data name="windows_home_drop_tip" xml:space="preserve"><value>Tip: zet bestanden ergens in dit venster neer om ze te versturen.</value></data>
   <data name="windows_home_receive_detail" xml:space="preserve"><value>Een uitnodiging openen</value></data>
   <data name="windows_home_send_detail" xml:space="preserve"><value>Bestanden of een map</value></data>
+  <data name="windows_invitation_file_type" xml:space="preserve"><value>VniDrop-uitnodiging (.vnd)</value></data>
   <data name="windows_keep_open" xml:space="preserve"><value>Houd VniDrop open terwijl anderen deze overdracht ontvangen.</value></data>
   <data name="windows_keep_running_tray" xml:space="preserve"><value>In plaats daarvan blijven draaien in het systeemvak</value></data>
   <data name="windows_metadata_file_count" xml:space="preserve"><value>Aantal bestanden</value></data>
   <data name="windows_metadata_transfer_size" xml:space="preserve"><value>Overdrachtsgrootte</value></data>
   <data name="windows_name_required" xml:space="preserve"><value>Voer een weergavenaam in.</value></data>
   <data name="windows_network_busy" xml:space="preserve"><value>Voltooi actieve overdrachten en stop met delen voordat je het netwerk wijzigt of de cache wist.</value></data>
+  <data name="windows_no_blocked_devices" xml:space="preserve"><value>Geen geblokkeerde apparaten. Apparaten die je blokkeert, kunnen je geen bestanden rechtstreeks sturen.</value></data>
   <data name="windows_off" xml:space="preserve"><value>Uit</value></data>
   <data name="windows_on" xml:space="preserve"><value>Aan</value></data>
+  <data name="windows_on_this_pc" xml:space="preserve"><value>op deze pc</value></data>
   <data name="windows_open_folder" xml:space="preserve"><value>Map openen</value></data>
+  <data name="windows_open_invitation_body" xml:space="preserve"><value>Zet het uitnodigingsbestand dat de afzender heeft opgeslagen of met je heeft gedeeld neer in dit venster, of kies het.</value></data>
+  <data name="windows_open_invitation_title" xml:space="preserve"><value>Een uitnodiging openen</value></data>
   <data name="windows_operation_failed" xml:space="preserve"><value>Deze actie kon niet worden voltooid. Probeer het opnieuw.</value></data>
   <data name="windows_preferences_invalid" xml:space="preserve"><value>De opgeslagen voorkeuren konden niet worden gelezen. VniDrop heeft ze ongewijzigd bewaard. Herstel het voorkeurenbestand voordat je opnieuw start.</value></data>
   <data name="windows_preferences_invalid_title" xml:space="preserve"><value>Je opgeslagen voorkeuren konden niet worden gelezen</value></data>
@@ -527,7 +554,10 @@
   <data name="windows_receive_drop_hint" xml:space="preserve"><value>Dubbelklikken op een .vnd-bestand in Verkenner opent het ook hier.</value></data>
   <data name="windows_receive_drop_title" xml:space="preserve"><value>Open of zet een .vnd-uitnodiging neer</value></data>
   <data name="windows_receive_empty" xml:space="preserve"><value>Open een .vnd-uitnodiging of sleep deze hierheen om bestanden van een ander apparaat te ontvangen.</value></data>
+  <data name="windows_receive_from_title" xml:space="preserve"><value>Ontvangen van {device}?</value></data>
   <data name="windows_receivers" xml:space="preserve"><value>Ontvangers</value></data>
+  <data name="windows_receiving_ellipsis" xml:space="preserve"><value>Ontvangen…</value></data>
+  <data name="windows_receiving_from" xml:space="preserve"><value>Ontvangen van {device}</value></data>
   <data name="windows_relay_invalid" xml:space="preserve"><value>Voer 1 tot 8 verschillende HTTPS-relay-URL’s in, zonder inloggegevens of fragmenten.</value></data>
   <data name="windows_report_connection_failed" xml:space="preserve"><value>Kan geen verbinding maken met de meldingsdienst. Controleer je verbinding en probeer het opnieuw. Je concept blijft bewaard.</value></data>
   <data name="windows_report_rate_limited" xml:space="preserve"><value>Er zijn onlangs te veel meldingen verstuurd. Wacht een minuut en probeer het opnieuw. Je concept blijft bewaard.</value></data>
@@ -537,21 +567,36 @@
   <data name="windows_report_unconfigured" xml:space="preserve"><value>Bugrapportage is niet beschikbaar in deze versie.</value></data>
   <data name="windows_report_unconfirmed" xml:space="preserve"><value>De verzending kon niet worden bevestigd. Je concept blijft bewaard; een nieuwe poging gebruikt dezelfde referentie.</value></data>
   <data name="windows_review_requests" xml:space="preserve"><value>Verzoeken bekijken</value></data>
+  <data name="windows_save_as_file" xml:space="preserve"><value>Opslaan als bestand</value></data>
   <data name="windows_save_invitation" xml:space="preserve"><value>Opslaan</value></data>
   <data name="windows_save_preferences" xml:space="preserve"><value>Voorkeuren opslaan</value></data>
   <data name="windows_saved_blocked_devices" xml:space="preserve"><value>Opgeslagen en geblokkeerde apparaten</value></data>
+  <data name="windows_saved_to" xml:space="preserve"><value>Opgeslagen in {folder}</value></data>
   <data name="windows_scan_invitation" xml:space="preserve"><value>Scannen om te ontvangen</value></data>
   <data name="windows_selection_invalid" xml:space="preserve"><value>Kies meerdere bestanden of één map.</value></data>
   <data name="windows_selection_required" xml:space="preserve"><value>Kies bestanden en voer een naam voor de overdracht in.</value></data>
   <data name="windows_send_empty" xml:space="preserve"><value>Kies bestanden of een map en deel een uitnodiging met het ontvangende apparaat. Je kunt hier ook bestanden neerzetten.</value></data>
+  <data name="windows_send_files_ellipsis" xml:space="preserve"><value>Bestanden verzenden…</value></data>
   <data name="windows_share_busy" xml:space="preserve"><value>Voltooi of sluit de huidige Windows-deelactie voordat u opnieuw deelt.</value></data>
   <data name="windows_share_description" xml:space="preserve"><value>Deel via Windows, scan de QR-code of sla een uitnodigingsbestand op.</value></data>
+  <data name="windows_share_invitation_title" xml:space="preserve"><value>Deze uitnodiging delen</value></data>
+  <data name="windows_sharing_summary" xml:space="preserve"><value>{device} deelt {summary}.</value></data>
+  <data name="windows_show_in_folder" xml:space="preserve"><value>Weergeven in map</value></data>
   <data name="windows_size_unit_byte" xml:space="preserve"><value>B</value></data>
   <data name="windows_size_unit_gigabyte" xml:space="preserve"><value>GB</value></data>
   <data name="windows_size_unit_kilobyte" xml:space="preserve"><value>KB</value></data>
   <data name="windows_size_unit_megabyte" xml:space="preserve"><value>MB</value></data>
   <data name="windows_size_unit_terabyte" xml:space="preserve"><value>TB</value></data>
   <data name="windows_stop_and_close" xml:space="preserve"><value>Stoppen en sluiten</value></data>
+  <data name="windows_stop_sharing_body" xml:space="preserve"><value>De uitnodiging werkt dan niet meer.</value></data>
+  <data name="windows_stop_sharing_impact" xml:space="preserve"><value>{device} ontvangt nog en wordt gestopt. De uitnodiging werkt dan niet meer.</value></data>
+  <data name="windows_summary_from" xml:space="preserve"><value>{summary} van {device}.</value></data>
+  <data name="windows_told_about" xml:space="preserve"><value>Je krijgt een melding over</value></data>
+  <data name="windows_topic_devices" xml:space="preserve"><value>Inkomende overdrachten van opgeslagen apparaten</value></data>
+  <data name="windows_topic_finished" xml:space="preserve"><value>Voltooide en mislukte leveringen</value></data>
+  <data name="windows_topic_requests" xml:space="preserve"><value>Ontvangstverzoeken die je moet goedkeuren</value></data>
   <data name="windows_unblock" xml:space="preserve"><value>Deblokkeren</value></data>
   <data name="windows_use_system_setting" xml:space="preserve"><value>Systeeminstelling gebruiken</value></data>
+  <data name="windows_waiting_body" xml:space="preserve"><value>{device} moet dit toestaan. Er verschijnt een verzoek op dat apparaat.</value></data>
+  <data name="windows_waiting_for" xml:space="preserve"><value>Wachten op {device}</value></data>
 </root>

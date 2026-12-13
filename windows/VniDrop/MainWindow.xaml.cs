@@ -112,7 +112,7 @@ public sealed partial class MainWindow : Window
     public bool GoBack()
     {
         if (!CanNavigate || Dialogs.HasActiveDialog) return false;
-        if (!ContentFrame.CanGoBack) return false;
+        if (!ContentFrame.CanGoBack || ContentFrame.Content is ReceivePage { IsReceiving: true }) return false;
         ContentFrame.GoBack();
         return true;
     }
@@ -127,15 +127,21 @@ public sealed partial class MainWindow : Window
     /// Home is the only root; every other page is pushed on top of it.
     public void ShowHome() => NavigateRoot(typeof(HomePage));
 
-    public void ShowTransfers(bool receive)
+    public void ShowTransfers()
     {
         ShowHome();
-        NavigateTo(receive ? typeof(ReceiveHomePage) : typeof(TransfersPage));
+        NavigateTo(typeof(TransfersPage));
     }
 
-    private void ShowActiveTransfers(object sender, RoutedEventArgs e) => ShowTransfers(false);
+    private void ShowActiveTransfers(object sender, RoutedEventArgs e) => ShowTransfers();
 
-    public void ShowTransferDetails(TransferItem item) => NavigateTo(typeof(TransferDetailsPage), item);
+    public void ShowTransferDetails(TransferItem item)
+    {
+        if (item.Direction == InvitationDirection.Receive)
+            NavigateTo(typeof(ReceivePage), new ReceiveRequest(null, item.Transfer.transferId));
+        else
+            NavigateTo(typeof(TransferDetailsPage), item);
+    }
 
     public void ShowDevices()
     {
@@ -149,13 +155,12 @@ public sealed partial class MainWindow : Window
         return Task.CompletedTask;
     }
 
-    public async Task CompleteDraftAsync(object? result)
+    public Task CompleteDraftAsync(object? result)
     {
         if (result is ShareResult share && Model.Outgoing.FirstOrDefault(t => t.Transfer.transferId == share.transferId) is { } item)
         {
             ShowHome();
             ShowTransferDetails(item);
-            await new TransferDetailsPageActions(item).ShareAsync();
         }
         else if (result is not null)
         {
@@ -164,8 +169,16 @@ public sealed partial class MainWindow : Window
         }
         else if (ContentFrame.CanGoBack) ContentFrame.GoBack();
         else ShowHome();
+        return Task.CompletedTask;
     }
-    public async Task ShowReceiveAsync(string? ticket = null) => await ShowDialogAsync(new ReceivePage(ticket));
+    public Task ShowReceiveAsync(string? ticket = null)
+    {
+        if (Dialogs.HasActiveDialog || !Model.Ready) return Task.CompletedTask;
+        // A running receive keeps its page; it is not replaced by another invitation.
+        if (ContentFrame.Content is ReceivePage { IsReceiving: true }) return Task.CompletedTask;
+        NavigateTo(typeof(ReceivePage), new ReceiveRequest(ticket));
+        return Task.CompletedTask;
+    }
     public void EnableNavigation(bool enabled) => AppTitleBar.IsBackButtonEnabled = enabled && CanNavigate && ContentFrame.CanGoBack;
     public async Task OpenInvitationAsync(string path)
     {
@@ -201,7 +214,7 @@ public sealed partial class MainWindow : Window
 
     private async void OnUpdated()
     {
-        if (Model.Snapshot is { } snapshot) notifications.Update(snapshot, Model.Preferences.Notifications && !active);
+        if (Model.Snapshot is { } snapshot) notifications.Update(snapshot, Model.Preferences.Notifications && !active, Model.Preferences.NotificationTopics);
         if (Model.Ready && !checkingRequests && !closing) await CheckRequestsAsync();
         await DrainInvitationsAsync();
     }
@@ -221,6 +234,8 @@ public sealed partial class MainWindow : Window
                 {
                     var key = "invitation:" + request.Value.id;
                     shownRequests.Add(key);
+                    // The invitation page answers its own receivers inline.
+                    if (ContentFrame.Content is TransferDetailsPage page && page.TransferId == request.Value.transferId) continue;
                     var position = Array.IndexOf(pendingRequests, request) + 1;
                     var result = await DialogAsync(
                         Strings.Get("approval_connection_request"),

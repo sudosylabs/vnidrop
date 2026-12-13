@@ -13,6 +13,8 @@ public sealed partial class PageHeader : UserControl
         nameof(Subtitle), typeof(string), typeof(PageHeader), new PropertyMetadata("", Changed));
     public static readonly DependencyProperty ShowBackButtonProperty = DependencyProperty.Register(
         nameof(ShowBackButton), typeof(bool), typeof(PageHeader), new PropertyMetadata(false, Changed));
+    public static readonly DependencyProperty BreadcrumbProperty = DependencyProperty.Register(
+        nameof(Breadcrumb), typeof(string), typeof(PageHeader), new PropertyMetadata("", Changed));
     public static readonly DependencyProperty ActionsProperty = DependencyProperty.Register(
         nameof(Actions), typeof(object), typeof(PageHeader), new PropertyMetadata(null, Changed));
 
@@ -26,6 +28,13 @@ public sealed partial class PageHeader : UserControl
     {
         get => (string)GetValue(SubtitleProperty);
         set => SetValue(SubtitleProperty, value);
+    }
+
+    /// The parent page's name, shown above the title on sub-pages.
+    public string Breadcrumb
+    {
+        get => (string)GetValue(BreadcrumbProperty);
+        set => SetValue(BreadcrumbProperty, value);
     }
 
     public bool ShowBackButton
@@ -56,6 +65,8 @@ public sealed partial class PageHeader : UserControl
     private void Render()
     {
         TitleText.Text = Title;
+        BreadcrumbText.Text = Breadcrumb;
+        BreadcrumbPanel.Visibility = string.IsNullOrWhiteSpace(Breadcrumb) ? Visibility.Collapsed : Visibility.Visible;
         SubtitleText.Text = Subtitle;
         SubtitleText.Visibility = string.IsNullOrWhiteSpace(Subtitle) ? Visibility.Collapsed : Visibility.Visible;
         BackButton.Visibility = ShowBackButton ? Visibility.Visible : Visibility.Collapsed;

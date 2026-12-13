@@ -82,6 +82,7 @@
   <data name="bug_report_submitting" xml:space="preserve"><value>A enviar…</value></data>
   <data name="bug_report_what_hint" xml:space="preserve"><value>Descreva o que aconteceu</value></data>
   <data name="bug_report_what_label" xml:space="preserve"><value>O que aconteceu?</value></data>
+  <data name="button_add_files" xml:space="preserve"><value>Adicionar ficheiros</value></data>
   <data name="button_approve" xml:space="preserve"><value>Aprovar</value></data>
   <data name="button_back" xml:space="preserve"><value>Voltar</value></data>
   <data name="button_cancel" xml:space="preserve"><value>Cancelar</value></data>
@@ -143,6 +144,7 @@
   <data name="error_starting_up" xml:space="preserve"><value>O VniDrop ainda está a iniciar. Abra o convite novamente dentro de momentos.</value></data>
   <data name="error_storage_full" xml:space="preserve"><value>Não existe espaço de armazenamento suficiente para guardar esta transferência. Liberte espaço e tente novamente.</value></data>
   <data name="error_transfer" xml:space="preserve"><value>Não foi possível ler esta transferência. Peça ao remetente para a partilhar novamente.</value></data>
+  <data name="field_name" xml:space="preserve"><value>Nome</value></data>
   <data name="field_receiver_name" xml:space="preserve"><value>Nome do destinatário</value></data>
   <data name="field_save_to" xml:space="preserve"><value>Guardar em</value></data>
   <data name="field_sender_name" xml:space="preserve"><value>Nome do remetente</value></data>
@@ -156,6 +158,7 @@
   <data name="format_percent" xml:space="preserve"><value>{percent}%</value></data>
   <data name="format_separated_pair" xml:space="preserve"><value>{first} · {second}</value></data>
   <data name="invite_privacy_hint" xml:space="preserve"><value>Um convite funciona como uma ligação privada. Partilhe-o apenas com pessoas de confiança.</value></data>
+  <data name="ios_no_receivers" xml:space="preserve"><value>Ainda ninguém pediu. Os destinatários aparecem aqui quando abrem o convite.</value></data>
   <data name="linux_about" xml:space="preserve"><value>Sobre o VniDrop</value></data>
   <data name="linux_device_attention" xml:space="preserve"><value>Dispositivos a rever · {count}</value></data>
   <data name="linux_review_requests" xml:space="preserve"><value>Rever</value></data>
@@ -165,6 +168,11 @@
   <data name="linux_unblock_description" xml:space="preserve"><value>Desbloquear permite que este dispositivo volte a pedir acesso. Não restaura o acesso guardado.</value></data>
   <data name="linux_yesterday" xml:space="preserve"><value>Ontem</value></data>
   <data name="live_activity_receiving_from" xml:space="preserve"><value>A receber de {device}</value></data>
+  <data name="mac_anyone_caution" xml:space="preserve"><value>Qualquer pessoa com o convite pode receber estes ficheiros até parar de partilhar.</value></data>
+  <data name="mac_stop_sharing_title" xml:space="preserve"><value>Parar de partilhar “{name}”?</value></data>
+  <data name="mac_time_left" xml:space="preserve"><value>Faltam cerca de {time}</value></data>
+  <data name="mac_wants_to_receive" xml:space="preserve"><value>Pretende receber</value></data>
+  <data name="macos_action_stop" xml:space="preserve"><value>Parar</value></data>
   <data name="metadata_files" xml:space="preserve"><value>Ficheiros</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Tamanho</value></data>
   <data name="metadata_status" xml:space="preserve"><value>Estado</value></data>
@@ -411,6 +419,7 @@
   <data name="storage_delete_transfers_description" xml:space="preserve"><value>A lista de transferências enviadas e recebidas é apagada e o espaço usado para partilhar é libertado. As transferências em curso e os ficheiros recebidos não são afetados. Não é possível anular.</value></data>
   <data name="storage_deleting" xml:space="preserve"><value>A eliminar…</value></data>
   <data name="storage_footer" xml:space="preserve"><value>Os dados de transferência incluem a lista de transferências e as cópias guardadas para partilhas ativas. O espaço é libertado automaticamente após remover transferências, o que pode demorar um pouco. Os ficheiros recebidos são contados aqui, mas nunca eliminados.</value></data>
+  <data name="storage_free_up_action" xml:space="preserve"><value>Libertar</value></data>
   <data name="storage_free_up_space" xml:space="preserve"><value>Libertar espaço</value></data>
   <data name="storage_free_up_space_caption" xml:space="preserve"><value>Remove ficheiros temporários deixados por transferências anteriores. As suas transferências e ficheiros recebidos são mantidos.</value></data>
   <data name="storage_received_files" xml:space="preserve"><value>Ficheiros recebidos</value></data>
@@ -496,6 +505,10 @@
   <data name="tray_quit" xml:space="preserve"><value>Sair do VniDrop</value></data>
   <data name="value_unavailable" xml:space="preserve"><value>Indisponível</value></data>
   <data name="version_title" xml:space="preserve"><value>Versão</value></data>
+  <data name="windows_add_folder" xml:space="preserve"><value>Adicionar pasta</value></data>
+  <data name="windows_allowed_in_settings" xml:space="preserve"><value>Permitidas nas definições do Windows</value></data>
+  <data name="windows_ask_share_again" xml:space="preserve"><value>Peça para partilhar novamente e tente outra vez.</value></data>
+  <data name="windows_block_ellipsis" xml:space="preserve"><value>Bloquear…</value></data>
   <data name="windows_blocked_devices" xml:space="preserve"><value>Dispositivos bloqueados</value></data>
   <data name="windows_bug_report_description" xml:space="preserve"><value>Descreva o problema e, em seguida, escolha um destino no painel de partilha do Windows. O relatório inclui informações do dispositivo e, opcionalmente, registos com valores sensíveis ocultados.</value></data>
   <data name="windows_bug_report_include_logs_description" xml:space="preserve"><value>Adiciona registos recentes do núcleo ao relatório. Os valores sensíveis são ocultados antes de abrir o painel de partilha do Windows.</value></data>
@@ -503,23 +516,37 @@
   <data name="windows_bug_report_row_description" xml:space="preserve"><value>Abre a folha de partilha do Windows com o seu relatório</value></data>
   <data name="windows_bug_report_share" xml:space="preserve"><value>Partilhar relatório</value></data>
   <data name="windows_bug_report_share_failed" xml:space="preserve"><value>Não foi possível abrir o painel de partilha do Windows. O relatório continua aqui.</value></data>
+  <data name="windows_change_ellipsis" xml:space="preserve"><value>Alterar…</value></data>
+  <data name="windows_choose_file" xml:space="preserve"><value>Escolher ficheiro…</value></data>
   <data name="windows_close_body" xml:space="preserve"><value>As transferências e a partilha serão interrompidas ao fechar o VniDrop.</value></data>
   <data name="windows_close_still_receiving" xml:space="preserve"><value>{device} ainda está a receber «{transferName}» ({percent}%).</value></data>
   <data name="windows_close_title" xml:space="preserve"><value>Fechar o VniDrop?</value></data>
+  <data name="windows_copied" xml:space="preserve"><value>Copiado</value></data>
+  <data name="windows_could_not_connect" xml:space="preserve"><value>Não foi possível ligar a {device}</value></data>
+  <data name="windows_create_invitation" xml:space="preserve"><value>Criar convite</value></data>
   <data name="windows_delete_body" xml:space="preserve"><value>Remover esta transferência do histórico? Os ficheiros recebidos permanecerão neste dispositivo.</value></data>
+  <data name="windows_delete_ellipsis" xml:space="preserve"><value>Eliminar…</value></data>
+  <data name="windows_direct_hint" xml:space="preserve"><value>Os ficheiros vão diretamente do dispositivo do remetente para este PC.</value></data>
+  <data name="windows_drop_invitation" xml:space="preserve"><value>Largue aqui o ficheiro de convite</value></data>
   <data name="windows_drop_to_send" xml:space="preserve"><value>Largue para enviar</value></data>
+  <data name="windows_forget_device_ellipsis" xml:space="preserve"><value>Esquecer este dispositivo…</value></data>
   <data name="windows_home_drop_tip" xml:space="preserve"><value>Sugestão: largue ficheiros em qualquer ponto desta janela para os enviar.</value></data>
   <data name="windows_home_receive_detail" xml:space="preserve"><value>Abrir um convite</value></data>
   <data name="windows_home_send_detail" xml:space="preserve"><value>Ficheiros ou uma pasta</value></data>
+  <data name="windows_invitation_file_type" xml:space="preserve"><value>Convite VniDrop (.vnd)</value></data>
   <data name="windows_keep_open" xml:space="preserve"><value>Mantenha o VniDrop aberto enquanto os destinatários recebem esta transferência.</value></data>
   <data name="windows_keep_running_tray" xml:space="preserve"><value>Continuar antes na área de notificação</value></data>
   <data name="windows_metadata_file_count" xml:space="preserve"><value>Número de ficheiros</value></data>
   <data name="windows_metadata_transfer_size" xml:space="preserve"><value>Tamanho da transferência</value></data>
   <data name="windows_name_required" xml:space="preserve"><value>Introduza um nome de apresentação.</value></data>
   <data name="windows_network_busy" xml:space="preserve"><value>Conclua as transferências ativas e pare a partilha antes de alterar a rede ou limpar a cache.</value></data>
+  <data name="windows_no_blocked_devices" xml:space="preserve"><value>Sem dispositivos bloqueados. Os dispositivos que bloquear não lhe podem enviar ficheiros diretamente.</value></data>
   <data name="windows_off" xml:space="preserve"><value>Desativadas</value></data>
   <data name="windows_on" xml:space="preserve"><value>Ativadas</value></data>
+  <data name="windows_on_this_pc" xml:space="preserve"><value>neste PC</value></data>
   <data name="windows_open_folder" xml:space="preserve"><value>Abrir pasta</value></data>
+  <data name="windows_open_invitation_body" xml:space="preserve"><value>Largue nesta janela o ficheiro de convite que o remetente guardou ou partilhou consigo, ou escolha-o.</value></data>
+  <data name="windows_open_invitation_title" xml:space="preserve"><value>Abrir um convite</value></data>
   <data name="windows_operation_failed" xml:space="preserve"><value>Não foi possível concluir esta ação. Tente novamente.</value></data>
   <data name="windows_preferences_invalid" xml:space="preserve"><value>Não foi possível ler as preferências guardadas. O VniDrop manteve-as inalteradas. Restaure o ficheiro de preferências antes de reiniciar.</value></data>
   <data name="windows_preferences_invalid_title" xml:space="preserve"><value>Não foi possível ler as preferências guardadas</value></data>
@@ -527,7 +554,10 @@
   <data name="windows_receive_drop_hint" xml:space="preserve"><value>Fazer duplo clique num ficheiro .vnd no Explorador de Ficheiros também o abre aqui.</value></data>
   <data name="windows_receive_drop_title" xml:space="preserve"><value>Abra ou largue um convite .vnd</value></data>
   <data name="windows_receive_empty" xml:space="preserve"><value>Abra ou arraste um convite .vnd para receber ficheiros de outro dispositivo.</value></data>
+  <data name="windows_receive_from_title" xml:space="preserve"><value>Receber de {device}?</value></data>
   <data name="windows_receivers" xml:space="preserve"><value>Destinatários</value></data>
+  <data name="windows_receiving_ellipsis" xml:space="preserve"><value>A receber…</value></data>
+  <data name="windows_receiving_from" xml:space="preserve"><value>A receber de {device}</value></data>
   <data name="windows_relay_invalid" xml:space="preserve"><value>Introduza entre 1 e 8 URLs HTTPS de retransmissão distintos, sem credenciais nem fragmentos.</value></data>
   <data name="windows_report_connection_failed" xml:space="preserve"><value>Não foi possível contactar o serviço de relatórios. Verifique a ligação e tente novamente. O rascunho foi mantido.</value></data>
   <data name="windows_report_rate_limited" xml:space="preserve"><value>Foram enviados demasiados relatórios recentemente. Aguarde um minuto e tente novamente. O rascunho foi mantido.</value></data>
@@ -537,21 +567,36 @@
   <data name="windows_report_unconfigured" xml:space="preserve"><value>Os relatórios de erros não estão disponíveis nesta versão.</value></data>
   <data name="windows_report_unconfirmed" xml:space="preserve"><value>Não foi possível confirmar o envio. O rascunho foi mantido; uma nova tentativa usará a mesma referência.</value></data>
   <data name="windows_review_requests" xml:space="preserve"><value>Rever pedidos</value></data>
+  <data name="windows_save_as_file" xml:space="preserve"><value>Guardar como ficheiro</value></data>
   <data name="windows_save_invitation" xml:space="preserve"><value>Guardar</value></data>
   <data name="windows_save_preferences" xml:space="preserve"><value>Guardar preferências</value></data>
   <data name="windows_saved_blocked_devices" xml:space="preserve"><value>Dispositivos guardados e bloqueados</value></data>
+  <data name="windows_saved_to" xml:space="preserve"><value>Guardado em {folder}</value></data>
   <data name="windows_scan_invitation" xml:space="preserve"><value>Ler para receber</value></data>
   <data name="windows_selection_invalid" xml:space="preserve"><value>Escolha vários ficheiros ou uma pasta.</value></data>
   <data name="windows_selection_required" xml:space="preserve"><value>Escolha ficheiros e introduza um nome para a transferência.</value></data>
   <data name="windows_send_empty" xml:space="preserve"><value>Escolha ficheiros ou uma pasta e partilhe um convite com o dispositivo destinatário. Também pode arrastar ficheiros para aqui.</value></data>
+  <data name="windows_send_files_ellipsis" xml:space="preserve"><value>Enviar ficheiros…</value></data>
   <data name="windows_share_busy" xml:space="preserve"><value>Conclua ou feche a partilha atual do Windows antes de partilhar novamente.</value></data>
   <data name="windows_share_description" xml:space="preserve"><value>Partilhe com o Windows, leia o código QR ou guarde um ficheiro de convite.</value></data>
+  <data name="windows_share_invitation_title" xml:space="preserve"><value>Partilhar este convite</value></data>
+  <data name="windows_sharing_summary" xml:space="preserve"><value>{device} está a partilhar {summary}.</value></data>
+  <data name="windows_show_in_folder" xml:space="preserve"><value>Mostrar na pasta</value></data>
   <data name="windows_size_unit_byte" xml:space="preserve"><value>B</value></data>
   <data name="windows_size_unit_gigabyte" xml:space="preserve"><value>GB</value></data>
   <data name="windows_size_unit_kilobyte" xml:space="preserve"><value>KB</value></data>
   <data name="windows_size_unit_megabyte" xml:space="preserve"><value>MB</value></data>
   <data name="windows_size_unit_terabyte" xml:space="preserve"><value>TB</value></data>
   <data name="windows_stop_and_close" xml:space="preserve"><value>Parar e fechar</value></data>
+  <data name="windows_stop_sharing_body" xml:space="preserve"><value>O convite deixará de funcionar.</value></data>
+  <data name="windows_stop_sharing_impact" xml:space="preserve"><value>{device} ainda está a receber e será interrompido. O convite deixará de funcionar.</value></data>
+  <data name="windows_summary_from" xml:space="preserve"><value>{summary} de {device}.</value></data>
+  <data name="windows_told_about" xml:space="preserve"><value>Será avisado sobre</value></data>
+  <data name="windows_topic_devices" xml:space="preserve"><value>Transferências recebidas de dispositivos guardados</value></data>
+  <data name="windows_topic_finished" xml:space="preserve"><value>Entregas concluídas e falhadas</value></data>
+  <data name="windows_topic_requests" xml:space="preserve"><value>Pedidos de receção que precisam da sua aprovação</value></data>
   <data name="windows_unblock" xml:space="preserve"><value>Desbloquear</value></data>
   <data name="windows_use_system_setting" xml:space="preserve"><value>Usar definição do sistema</value></data>
+  <data name="windows_waiting_body" xml:space="preserve"><value>{device} tem de permitir. Verá um pedido no dispositivo.</value></data>
+  <data name="windows_waiting_for" xml:space="preserve"><value>A aguardar {device}</value></data>
 </root>

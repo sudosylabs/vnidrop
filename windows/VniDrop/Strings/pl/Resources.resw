@@ -82,6 +82,7 @@
   <data name="bug_report_submitting" xml:space="preserve"><value>Wysyłanie…</value></data>
   <data name="bug_report_what_hint" xml:space="preserve"><value>Opisz, co się stało</value></data>
   <data name="bug_report_what_label" xml:space="preserve"><value>Co się stało?</value></data>
+  <data name="button_add_files" xml:space="preserve"><value>Dodaj pliki</value></data>
   <data name="button_approve" xml:space="preserve"><value>Zatwierdź</value></data>
   <data name="button_back" xml:space="preserve"><value>Wstecz</value></data>
   <data name="button_cancel" xml:space="preserve"><value>Anuluj</value></data>
@@ -143,6 +144,7 @@
   <data name="error_starting_up" xml:space="preserve"><value>VniDrop jeszcze się uruchamia. Otwórz zaproszenie ponownie za chwilę.</value></data>
   <data name="error_storage_full" xml:space="preserve"><value>Brakuje miejsca na zapisanie tego transferu. Zwolnij miejsce i spróbuj ponownie.</value></data>
   <data name="error_transfer" xml:space="preserve"><value>Nie udało się odczytać tego transferu. Poproś nadawcę o ponowne udostępnienie.</value></data>
+  <data name="field_name" xml:space="preserve"><value>Nazwa</value></data>
   <data name="field_receiver_name" xml:space="preserve"><value>Nazwa odbiorcy</value></data>
   <data name="field_save_to" xml:space="preserve"><value>Zapisz w</value></data>
   <data name="field_sender_name" xml:space="preserve"><value>Nazwa nadawcy</value></data>
@@ -156,6 +158,7 @@
   <data name="format_percent" xml:space="preserve"><value>{percent}%</value></data>
   <data name="format_separated_pair" xml:space="preserve"><value>{first} · {second}</value></data>
   <data name="invite_privacy_hint" xml:space="preserve"><value>Zaproszenie działa jak prywatny link. Udostępniaj je tylko zaufanym osobom.</value></data>
+  <data name="ios_no_receivers" xml:space="preserve"><value>Nikt jeszcze nie poprosił. Odbiorcy pojawią się tutaj, gdy otworzą zaproszenie.</value></data>
   <data name="linux_about" xml:space="preserve"><value>O VniDrop</value></data>
   <data name="linux_device_attention" xml:space="preserve"><value>Urządzenia do sprawdzenia · {count}</value></data>
   <data name="linux_review_requests" xml:space="preserve"><value>Przejrzyj</value></data>
@@ -165,6 +168,11 @@
   <data name="linux_unblock_description" xml:space="preserve"><value>Odblokowanie pozwala urządzeniu ponownie poprosić o dostęp. Nie przywraca zapisanego dostępu.</value></data>
   <data name="linux_yesterday" xml:space="preserve"><value>Wczoraj</value></data>
   <data name="live_activity_receiving_from" xml:space="preserve"><value>Odbieranie z {device}</value></data>
+  <data name="mac_anyone_caution" xml:space="preserve"><value>Każdy, kto ma zaproszenie, może odebrać te pliki, dopóki nie zatrzymasz udostępniania.</value></data>
+  <data name="mac_stop_sharing_title" xml:space="preserve"><value>Zatrzymać udostępnianie „{name}”?</value></data>
+  <data name="mac_time_left" xml:space="preserve"><value>Pozostało około {time}</value></data>
+  <data name="mac_wants_to_receive" xml:space="preserve"><value>Chce odebrać</value></data>
+  <data name="macos_action_stop" xml:space="preserve"><value>Zatrzymaj</value></data>
   <data name="metadata_files" xml:space="preserve"><value>Pliki</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Rozmiar</value></data>
   <data name="metadata_status" xml:space="preserve"><value>Status</value></data>
@@ -411,6 +419,7 @@
   <data name="storage_delete_transfers_description" xml:space="preserve"><value>Lista wysłanych i odebranych transferów zostanie wyczyszczona, a miejsce używane do udostępniania zwolnione. Trwające transfery i odebrane pliki pozostaną bez zmian. Tej operacji nie można cofnąć.</value></data>
   <data name="storage_deleting" xml:space="preserve"><value>Usuwanie…</value></data>
   <data name="storage_footer" xml:space="preserve"><value>Dane transferów to lista transferów i kopie przechowywane dla aktywnych udostępnień. Miejsce zwalnia się automatycznie po usunięciu transferów, co może chwilę potrwać. Odebrane pliki są tu liczone, ale nigdy nie są usuwane.</value></data>
+  <data name="storage_free_up_action" xml:space="preserve"><value>Zwolnij</value></data>
   <data name="storage_free_up_space" xml:space="preserve"><value>Zwolnij miejsce</value></data>
   <data name="storage_free_up_space_caption" xml:space="preserve"><value>Usuwa pliki tymczasowe pozostałe po wcześniejszych transferach. Twoje transfery i odebrane pliki zostają zachowane.</value></data>
   <data name="storage_received_files" xml:space="preserve"><value>Odebrane pliki</value></data>
@@ -496,6 +505,10 @@
   <data name="tray_quit" xml:space="preserve"><value>Zakończ VniDrop</value></data>
   <data name="value_unavailable" xml:space="preserve"><value>Niedostępne</value></data>
   <data name="version_title" xml:space="preserve"><value>Wersja</value></data>
+  <data name="windows_add_folder" xml:space="preserve"><value>Dodaj folder</value></data>
+  <data name="windows_allowed_in_settings" xml:space="preserve"><value>Dozwolone w ustawieniach systemu Windows</value></data>
+  <data name="windows_ask_share_again" xml:space="preserve"><value>Poproś o ponowne udostępnienie, a potem spróbuj ponownie.</value></data>
+  <data name="windows_block_ellipsis" xml:space="preserve"><value>Zablokuj…</value></data>
   <data name="windows_blocked_devices" xml:space="preserve"><value>Zablokowane urządzenia</value></data>
   <data name="windows_bug_report_description" xml:space="preserve"><value>Opisz problem, a następnie wybierz miejsce docelowe w panelu udostępniania systemu Windows. Raport zawiera informacje o urządzeniu oraz opcjonalnie ostatnie dzienniki z ukrytymi danymi wrażliwymi.</value></data>
   <data name="windows_bug_report_include_logs_description" xml:space="preserve"><value>Dodaje do raportu ostatnie dzienniki rdzenia. Dane wrażliwe są ukrywane przed otwarciem panelu udostępniania systemu Windows.</value></data>
@@ -503,23 +516,37 @@
   <data name="windows_bug_report_row_description" xml:space="preserve"><value>Otwiera okno udostępniania Windows z Twoim zgłoszeniem</value></data>
   <data name="windows_bug_report_share" xml:space="preserve"><value>Udostępnij raport</value></data>
   <data name="windows_bug_report_share_failed" xml:space="preserve"><value>Nie można otworzyć panelu udostępniania systemu Windows. Raport nadal jest tutaj.</value></data>
+  <data name="windows_change_ellipsis" xml:space="preserve"><value>Zmień…</value></data>
+  <data name="windows_choose_file" xml:space="preserve"><value>Wybierz plik…</value></data>
   <data name="windows_close_body" xml:space="preserve"><value>Zamknięcie VniDrop zatrzyma transfery i udostępnianie.</value></data>
   <data name="windows_close_still_receiving" xml:space="preserve"><value>{device} wciąż odbiera „{transferName}” ({percent}%).</value></data>
   <data name="windows_close_title" xml:space="preserve"><value>Zamknąć VniDrop?</value></data>
+  <data name="windows_copied" xml:space="preserve"><value>Skopiowano</value></data>
+  <data name="windows_could_not_connect" xml:space="preserve"><value>Nie można połączyć się z {device}</value></data>
+  <data name="windows_create_invitation" xml:space="preserve"><value>Utwórz zaproszenie</value></data>
   <data name="windows_delete_body" xml:space="preserve"><value>Usunąć ten transfer z historii? Odebrane pliki pozostaną na tym urządzeniu.</value></data>
+  <data name="windows_delete_ellipsis" xml:space="preserve"><value>Usuń…</value></data>
+  <data name="windows_direct_hint" xml:space="preserve"><value>Pliki trafiają bezpośrednio z urządzenia nadawcy na ten komputer.</value></data>
+  <data name="windows_drop_invitation" xml:space="preserve"><value>Upuść tutaj plik zaproszenia</value></data>
   <data name="windows_drop_to_send" xml:space="preserve"><value>Upuść, aby wysłać</value></data>
+  <data name="windows_forget_device_ellipsis" xml:space="preserve"><value>Zapomnij to urządzenie…</value></data>
   <data name="windows_home_drop_tip" xml:space="preserve"><value>Wskazówka: upuść pliki w dowolnym miejscu tego okna, aby je wysłać.</value></data>
   <data name="windows_home_receive_detail" xml:space="preserve"><value>Otwórz zaproszenie</value></data>
   <data name="windows_home_send_detail" xml:space="preserve"><value>Pliki lub folder</value></data>
+  <data name="windows_invitation_file_type" xml:space="preserve"><value>Zaproszenie VniDrop (.vnd)</value></data>
   <data name="windows_keep_open" xml:space="preserve"><value>Nie zamykaj VniDrop, gdy inni odbierają ten transfer.</value></data>
   <data name="windows_keep_running_tray" xml:space="preserve"><value>Zamiast tego działaj w obszarze powiadomień</value></data>
   <data name="windows_metadata_file_count" xml:space="preserve"><value>Liczba plików</value></data>
   <data name="windows_metadata_transfer_size" xml:space="preserve"><value>Rozmiar transferu</value></data>
   <data name="windows_name_required" xml:space="preserve"><value>Wpisz nazwę wyświetlaną.</value></data>
   <data name="windows_network_busy" xml:space="preserve"><value>Zakończ aktywne transfery i zatrzymaj udostępnianie przed zmianą sieci lub wyczyszczeniem pamięci podręcznej.</value></data>
+  <data name="windows_no_blocked_devices" xml:space="preserve"><value>Brak zablokowanych urządzeń. Zablokowane urządzenia nie mogą wysyłać Ci plików bezpośrednio.</value></data>
   <data name="windows_off" xml:space="preserve"><value>Wyłączone</value></data>
   <data name="windows_on" xml:space="preserve"><value>Włączone</value></data>
+  <data name="windows_on_this_pc" xml:space="preserve"><value>na tym komputerze</value></data>
   <data name="windows_open_folder" xml:space="preserve"><value>Otwórz folder</value></data>
+  <data name="windows_open_invitation_body" xml:space="preserve"><value>Upuść w tym oknie plik zaproszenia zapisany lub udostępniony przez nadawcę albo go wybierz.</value></data>
+  <data name="windows_open_invitation_title" xml:space="preserve"><value>Otwórz zaproszenie</value></data>
   <data name="windows_operation_failed" xml:space="preserve"><value>Nie udało się wykonać tej czynności. Spróbuj ponownie.</value></data>
   <data name="windows_preferences_invalid" xml:space="preserve"><value>Nie udało się odczytać zapisanych preferencji. VniDrop pozostawił je bez zmian. Przywróć plik preferencji przed ponownym uruchomieniem.</value></data>
   <data name="windows_preferences_invalid_title" xml:space="preserve"><value>Nie można odczytać zapisanych preferencji</value></data>
@@ -527,7 +554,10 @@
   <data name="windows_receive_drop_hint" xml:space="preserve"><value>Dwukrotne kliknięcie pliku .vnd w Eksploratorze plików również otworzy go tutaj.</value></data>
   <data name="windows_receive_drop_title" xml:space="preserve"><value>Otwórz lub upuść zaproszenie .vnd</value></data>
   <data name="windows_receive_empty" xml:space="preserve"><value>Otwórz lub upuść zaproszenie .vnd, aby odebrać pliki z innego urządzenia.</value></data>
+  <data name="windows_receive_from_title" xml:space="preserve"><value>Odebrać od {device}?</value></data>
   <data name="windows_receivers" xml:space="preserve"><value>Odbiorcy</value></data>
+  <data name="windows_receiving_ellipsis" xml:space="preserve"><value>Odbieranie…</value></data>
+  <data name="windows_receiving_from" xml:space="preserve"><value>Odbieranie od {device}</value></data>
   <data name="windows_relay_invalid" xml:space="preserve"><value>Wpisz od 1 do 8 różnych adresów HTTPS serwerów pośredniczących, bez danych logowania i fragmentów.</value></data>
   <data name="windows_report_connection_failed" xml:space="preserve"><value>Nie można połączyć się z usługą zgłoszeń. Sprawdź połączenie i spróbuj ponownie. Wersja robocza została zachowana.</value></data>
   <data name="windows_report_rate_limited" xml:space="preserve"><value>Ostatnio wysłano zbyt wiele zgłoszeń. Poczekaj minutę i spróbuj ponownie. Wersja robocza została zachowana.</value></data>
@@ -537,21 +567,36 @@
   <data name="windows_report_unconfigured" xml:space="preserve"><value>Zgłaszanie błędów jest niedostępne w tej wersji.</value></data>
   <data name="windows_report_unconfirmed" xml:space="preserve"><value>Nie udało się potwierdzić wysłania. Wersja robocza została zachowana; ponowna próba użyje tego samego numeru zgłoszenia.</value></data>
   <data name="windows_review_requests" xml:space="preserve"><value>Przejrzyj prośby</value></data>
+  <data name="windows_save_as_file" xml:space="preserve"><value>Zapisz jako plik</value></data>
   <data name="windows_save_invitation" xml:space="preserve"><value>Zapisz</value></data>
   <data name="windows_save_preferences" xml:space="preserve"><value>Zapisz preferencje</value></data>
   <data name="windows_saved_blocked_devices" xml:space="preserve"><value>Zapisane i zablokowane urządzenia</value></data>
+  <data name="windows_saved_to" xml:space="preserve"><value>Zapisano w: {folder}</value></data>
   <data name="windows_scan_invitation" xml:space="preserve"><value>Zeskanuj, aby odebrać</value></data>
   <data name="windows_selection_invalid" xml:space="preserve"><value>Wybierz wiele plików lub jeden folder.</value></data>
   <data name="windows_selection_required" xml:space="preserve"><value>Wybierz pliki i wpisz nazwę transferu.</value></data>
   <data name="windows_send_empty" xml:space="preserve"><value>Wybierz pliki lub folder, a następnie udostępnij zaproszenie urządzeniu odbiorcy. Możesz też upuścić pliki tutaj.</value></data>
+  <data name="windows_send_files_ellipsis" xml:space="preserve"><value>Wyślij pliki…</value></data>
   <data name="windows_share_busy" xml:space="preserve"><value>Zakończ lub zamknij bieżące udostępnianie systemu Windows, zanim udostępnisz ponownie.</value></data>
   <data name="windows_share_description" xml:space="preserve"><value>Udostępnij w systemie Windows, zeskanuj kod QR lub zapisz plik zaproszenia.</value></data>
+  <data name="windows_share_invitation_title" xml:space="preserve"><value>Udostępnij to zaproszenie</value></data>
+  <data name="windows_sharing_summary" xml:space="preserve"><value>{device} udostępnia: {summary}.</value></data>
+  <data name="windows_show_in_folder" xml:space="preserve"><value>Pokaż w folderze</value></data>
   <data name="windows_size_unit_byte" xml:space="preserve"><value>B</value></data>
   <data name="windows_size_unit_gigabyte" xml:space="preserve"><value>GB</value></data>
   <data name="windows_size_unit_kilobyte" xml:space="preserve"><value>KB</value></data>
   <data name="windows_size_unit_megabyte" xml:space="preserve"><value>MB</value></data>
   <data name="windows_size_unit_terabyte" xml:space="preserve"><value>TB</value></data>
   <data name="windows_stop_and_close" xml:space="preserve"><value>Zatrzymaj i zamknij</value></data>
+  <data name="windows_stop_sharing_body" xml:space="preserve"><value>Zaproszenie przestanie działać.</value></data>
+  <data name="windows_stop_sharing_impact" xml:space="preserve"><value>{device} nadal odbiera i zostanie zatrzymane. Zaproszenie przestanie działać.</value></data>
+  <data name="windows_summary_from" xml:space="preserve"><value>{summary} od {device}.</value></data>
+  <data name="windows_told_about" xml:space="preserve"><value>Otrzymasz powiadomienia o</value></data>
+  <data name="windows_topic_devices" xml:space="preserve"><value>Przychodzące przesyłki z zapisanych urządzeń</value></data>
+  <data name="windows_topic_finished" xml:space="preserve"><value>Ukończone i nieudane dostarczenia</value></data>
+  <data name="windows_topic_requests" xml:space="preserve"><value>Prośby o odbiór wymagające zgody</value></data>
   <data name="windows_unblock" xml:space="preserve"><value>Odblokuj</value></data>
   <data name="windows_use_system_setting" xml:space="preserve"><value>Użyj ustawienia systemowego</value></data>
+  <data name="windows_waiting_body" xml:space="preserve"><value>{device} musi na to zezwolić. Na tym urządzeniu pojawi się prośba.</value></data>
+  <data name="windows_waiting_for" xml:space="preserve"><value>Oczekiwanie na {device}</value></data>
 </root>

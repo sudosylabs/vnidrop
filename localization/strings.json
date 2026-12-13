@@ -20474,6 +20474,23 @@
         "nl": "Gekopieerd",
         "ru": "Скопировано"
       }
+    },
+    "copied_confirmation": {
+      "context": "Accessibility label for a Copy button right after it copied a value, such as the Device ID.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Copied",
+        "fr": "Copié",
+        "es": "Copiado",
+        "it": "Copiato",
+        "de": "Kopiert",
+        "pt": "Copiado",
+        "pl": "Skopiowano",
+        "nl": "Gekopieerd",
+        "ru": "Скопировано"
+      }
     }
   }
 }

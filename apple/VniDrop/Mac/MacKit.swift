@@ -66,6 +66,34 @@ extension View {
 }
 
 /// A label on the left, right-aligned to a fixed column, and its control.
+/// An icon Copy button that shows a check for a moment after it copied.
+struct MacCopyButton: View {
+	let value: String
+	@State private var copied = false
+	@State private var resetTask: Task<Void, Never>?
+
+	var body: some View {
+		Button {
+			NSPasteboard.general.clearContents()
+			NSPasteboard.general.setString(value, forType: .string)
+			copied = true
+			resetTask?.cancel()
+			resetTask = Task {
+				try? await Task.sleep(for: .seconds(1.5))
+				if !Task.isCancelled { copied = false }
+			}
+		} label: {
+			Image(systemSymbol: copied ? .checkmark : .docOnDoc)
+				.contentTransition(.symbolEffect(.replace))
+				.frame(width: 16, height: 16)
+		}
+		.buttonStyle(.borderless)
+		.help(String(localized: L10n.Button.copy))
+		.accessibilityLabel(String(localized: copied ? L10n.Copied.confirmation : L10n.Button.copy))
+		.onDisappear { resetTask?.cancel() }
+	}
+}
+
 struct MacFormRow<Control: View>: View {
 	let label: String
 	@ViewBuilder var control: Control

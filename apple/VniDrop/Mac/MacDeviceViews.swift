@@ -48,20 +48,12 @@ struct MacDeviceView: View {
 									Text(device.endpointId)
 										.font(.system(size: 12, design: .monospaced))
 										.foregroundStyle(.secondary)
-										.lineLimit(1)
-										.truncationMode(.middle)
+										// Wraps rather than truncates: the ID is compared by eye.
+										.fixedSize(horizontal: false, vertical: true)
 										.textSelection(.enabled)
 								}
 								.frame(maxWidth: .infinity, alignment: .leading)
-								Button {
-									NSPasteboard.general.clearContents()
-									NSPasteboard.general.setString(device.endpointId, forType: .string)
-								} label: {
-									Image(systemSymbol: .docOnDoc)
-								}
-								.buttonStyle(.borderless)
-								.help(String(localized: L10n.Button.copy))
-								.accessibilityLabel(String(localized: L10n.Button.copy))
+								MacCopyButton(value: device.endpointId)
 							}
 							.macRow()
 						}

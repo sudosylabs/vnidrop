@@ -32,6 +32,25 @@ extension BrandMark {
 	}
 }
 
+#if os(macOS)
+extension BrandMark {
+	/// The mark as a template image for the menu bar, which tints it itself.
+	@MainActor
+	static func menuBarImage(size: CGFloat = 18) -> NSImage {
+		let renderer = ImageRenderer(content: ZStack {
+			BrandMarkCup()
+			BrandMarkDrop()
+		}
+		.foregroundStyle(Color.black)
+		.frame(width: size, height: size))
+		renderer.scale = 2
+		let image = renderer.nsImage ?? NSImage()
+		image.isTemplate = true
+		return image
+	}
+}
+#endif
+
 /// Both paths use the SVG's 100 × 100 view box, scaled to the frame.
 private struct BrandMarkCup: Shape {
 	func path(in rect: CGRect) -> Path {

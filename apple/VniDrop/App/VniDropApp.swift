@@ -15,6 +15,7 @@ struct VniDropApp: App {
 	#endif
 	#if os(macOS)
 	@NSApplicationDelegateAdaptor(MacAppDelegate.self) private var appDelegate
+	@AppStorage(MacMenuBar.storageKey) private var showsMenuBarItem = true
 	#endif
 
 	init() {
@@ -50,6 +51,17 @@ struct VniDropApp: App {
 			SettingsWindow(session: session)
 		}
 
+		MenuBarExtra(isInserted: $showsMenuBarItem) {
+			MacMenuBarMenu(
+				session: session, windowId: mainWindowId,
+				sendModel: session.sendModel, receiveModel: session.receiveModel
+			)
+		} label: {
+			Image(nsImage: BrandMark.menuBarImage())
+				.accessibilityLabel(Text(verbatim: "VniDrop"))
+		}
+		.menuBarExtraStyle(.menu)
+
 		Window(Text(String(localized: L10n.Mac.reportProblem)), id: macReportWindowId) {
 			MacReportWindow(model: session.settingsModel)
 				.appTheme(session.appModel.themeMode)
@@ -72,7 +84,8 @@ struct VniDropApp: App {
 
 #if os(macOS)
 /// Points the Dock menu at the session, reopening the window first when it was
-/// closed so the picker has somewhere to appear.
+/// closed so the picker has somewhere to appear, and moves the app between the
+/// Dock and the menu bar as the window opens and closes.
 private struct DockMenuActions: ViewModifier {
 	let delegate: MacAppDelegate
 	let session: AppSession
@@ -80,16 +93,27 @@ private struct DockMenuActions: ViewModifier {
 	@Environment(\.openWindow) private var openWindow
 
 	func body(content: Content) -> some View {
-		content.onAppear {
-			delegate.sendFiles = {
-				openWindow(id: windowId)
-				session.startSending(.files)
+		content
+			.onAppear {
+				NSApp.setActivationPolicy(.regular)
+				delegate.sendFiles = {
+					openWindow(id: windowId)
+					session.startSending(.files)
+				}
+				delegate.openInvitation = {
+					openWindow(id: windowId)
+					session.startReceiving()
+				}
+				delegate.reopenWindow = {
+					NSApp.setActivationPolicy(.regular)
+					openWindow(id: windowId)
+				}
 			}
-			delegate.openInvitation = {
-				openWindow(id: windowId)
-				session.startReceiving()
+			// With the window closed the app lives in the menu bar only, so it
+			// leaves the Dock and the app switcher until the window returns.
+			.onDisappear {
+				if MacMenuBar.isEnabled { NSApp.setActivationPolicy(.accessory) }
 			}
-		}
 	}
 }
 

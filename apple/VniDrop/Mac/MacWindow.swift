@@ -71,6 +71,10 @@ struct MacWindow: View {
 		// Here, not on a step: the device page asks for files before its send
 		// step exists, and the panel must outlive that switch.
 		.savedDeviceSendPickers(model: savedDevicesModel)
+		// One solid bar on every step; steps without a scroll view otherwise get
+		// a different toolbar material from those with one.
+		.toolbarBackground(Color(nsColor: .windowBackgroundColor), for: .windowToolbar)
+		.toolbarBackgroundVisibility(.visible, for: .windowToolbar)
 		.navigationTitle(Text(title))
 		.toolbar(removing: step == .home ? .title : nil)
 		.toolbar {
@@ -78,6 +82,8 @@ struct MacWindow: View {
 			// every step.
 			if step == .home {
 				ToolbarItem(placement: .navigation) { Color.clear.frame(width: 1, height: 1) }
+					// Without this the empty item draws as a thin glass capsule.
+					.sharedBackgroundVisibility(.hidden)
 			} else {
 				ToolbarItem(placement: .navigation) {
 					Button(action: goBack) {

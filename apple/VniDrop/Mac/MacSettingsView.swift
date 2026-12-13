@@ -37,6 +37,7 @@ struct MacSettingsView: View {
 
 private struct MacGeneralSettings: View {
 	@ObservedObject var model: SettingsModel
+	@AppStorage(MacMenuBar.storageKey) private var showsMenuBarItem = true
 
 	var body: some View {
 		Form {
@@ -52,8 +53,7 @@ private struct MacGeneralSettings: View {
 						Text(String(localized: L10n.Device.idLabel))
 						Text(id)
 							.font(.system(size: 11.5, design: .monospaced))
-							.lineLimit(1)
-							.truncationMode(.middle)
+							.fixedSize(horizontal: false, vertical: true)
 							.textSelection(.enabled)
 					}
 				}
@@ -72,6 +72,17 @@ private struct MacGeneralSettings: View {
 					ForEach(ThemeMode.allCases, id: \.self) { Text(themeModeLabel($0)).tag($0) }
 				}
 				.pickerStyle(.menu)
+			}
+			Section {
+				Toggle(isOn: $showsMenuBarItem) {
+					Text(String(localized: L10n.Macos.menuBarToggle))
+					Text(String(localized: L10n.Macos.menuBarDescription))
+				}
+				// Settings can be the only window left; without the menu bar item
+				// the app must be back in the Dock to be found again.
+				.onChange(of: showsMenuBarItem) { _, shown in
+					if !shown { NSApp.setActivationPolicy(.regular) }
+				}
 			}
 			Section(String(localized: L10n.Mac.notifyMeAbout)) {
 				if model.state.notificationPermission != .granted, model.state.notificationPermission != .unsupported {

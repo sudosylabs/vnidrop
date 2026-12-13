@@ -322,7 +322,7 @@ private struct MacReceiverRow: View {
 		case .accepted:
 			MacProgressBar(fraction: progress?.progress ?? 0).frame(width: 110)
 		case .completed:
-			Image(systemSymbol: .checkmarkCircleFill)
+			Image(systemSymbol: .checkmarkCircle)
 				.foregroundStyle(colors.success)
 				.font(.system(size: 16))
 				.accessibilityLabel(String(localized: L10n.Transfer.receiverCompleted))

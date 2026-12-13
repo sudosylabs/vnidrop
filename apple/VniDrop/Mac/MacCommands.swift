@@ -56,6 +56,17 @@ let macReportWindowId = "report"
 final class MacAppDelegate: NSObject, NSApplicationDelegate {
 	var sendFiles: (() -> Void)?
 	var openInvitation: (() -> Void)?
+	var reopenWindow: (() -> Void)?
+
+	/// The menu bar item keeps the app, and its shares, running without a window.
+	func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+		!MacMenuBar.isEnabled
+	}
+
+	func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+		if !flag { reopenWindow?() }
+		return true
+	}
 
 	func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
 		let menu = NSMenu()

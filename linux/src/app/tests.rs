@@ -292,10 +292,9 @@ fn blocked_relay_apply_keeps_the_preferences_draft_open() {
     app.busy.set(1);
     app.show_preferences();
     let dialog = app.window.visible_dialog().unwrap();
-    let mode = settings_ui_tests::relay(&dialog, "relay_mode_local_only");
+    // Choosing a mode applies it at once; busy work blocks the restart and keeps the dialog.
+    let mode = settings_ui_tests::relay(&dialog, "linux_mode_local");
     mode.set_active(true);
-
-    activate_button(&dialog, "relay_apply");
     assert_eq!(app.window.visible_dialog(), Some(dialog.clone()));
     assert!(mode.is_active());
     assert!(!app.reconfiguring.get());
@@ -446,133 +445,20 @@ fn native_draft_approval_receive_and_shutdown() {
     app.window.present();
     app.initialize();
     until("initial snapshot", || app.snapshot.borrow().is_some());
-    widget_tests::early_close(&app);
     navigation_tests::empty_shell_and_shortcuts(&app);
 
     let source = root.path().join("résumé.txt");
     std::fs::write(&source, b"GTK approval verified bytes").unwrap();
-    application.activate_action("send", None);
-    until("send draft", || app.window.visible_dialog().is_some());
-    let draft = app.window.visible_dialog().unwrap();
-    let files = button(&draft, &|button| {
-        button
-            .child()
-            .and_downcast::<adw::ButtonContent>()
-            .is_some_and(|content| content.icon_name() == "document-open-symbolic")
-    })
-    .unwrap();
-    let file_content = files.child().and_downcast::<adw::ButtonContent>().unwrap();
-    assert_eq!(file_content.label(), text("linux_choose_files_ellipsis"));
-    assert!(
-        entry(&draft, &text("field_transfer_name")).is_none_or(|name| !name.is_mapped()),
-        "an empty draft asks for files before a name"
-    );
-    assert!(button(&draft, &|button| {
-        button
-            .child()
-            .and_downcast::<adw::ButtonContent>()
-            .is_some_and(|content| content.icon_name() == "folder-open-symbolic")
-    })
-    .is_some());
-    let submit = button(&draft, &|button| {
-        button.label().as_deref() == Some(&text("linux_create"))
-    })
-    .unwrap();
-    assert!(!submit.is_sensitive(), "empty draft cannot be submitted");
-    capture(&app.window, "draft-empty");
-    widget_tests::composer_controls(&app);
-    let composer = app.composer.borrow().clone().unwrap();
-    composer.load_files(
-        vec![gio::File::for_path(&source)],
-        vnidrop_gnome::composer::SelectionMode::Replace,
-    );
-    until("selected source ready", || submit.is_sensitive());
-    assert!(
-        !files.parent().unwrap().is_visible(),
-        "once files are chosen, the list's own controls add or remove them"
-    );
-    let name = entry(&draft, &text("field_transfer_name")).unwrap();
-    let sender = entry(&draft, &text("linux_device_name")).unwrap();
-    assert_eq!(name.text(), "résumé.txt");
-    name.set_text("Research notes");
-    sender.set_text("Native Sender");
-    let extra = root.path().join("extra.txt");
-    std::fs::write(&extra, b"extra").unwrap();
-    composer.load_files(
-        vec![gio::File::for_path(&extra)],
-        vnidrop_gnome::composer::SelectionMode::Add,
-    );
-    until("additional source ready", || submit.is_sensitive());
-    assert_eq!(name.text(), "Research notes");
-    button(&draft, &|button| {
-        button.tooltip_text().as_deref() == Some(&text("button_remove_file"))
-    })
-    .unwrap()
-    .emit_clicked();
-    assert_eq!(name.text(), "Research notes");
-    button(&draft, &|button| {
-        button.tooltip_text().as_deref() == Some(&text("button_remove_file"))
-    })
-    .unwrap()
-    .emit_clicked();
-    assert!(!submit.is_sensitive());
-    assert!(
-        files.parent().unwrap().is_visible(),
-        "an emptied draft offers the pickers again"
-    );
-    assert_eq!(name.text(), "");
-    composer.load_files(
-        vec![gio::File::for_path(&source)],
-        vnidrop_gnome::composer::SelectionMode::Replace,
-    );
-    until("replacement source ready", || submit.is_sensitive());
-    name.set_text("Research notes");
-    let invalid = root.path().join("invalid.vnd");
-    std::fs::write(&invalid, b"not an invitation").unwrap();
-    app.enqueue_invitation(gio::File::for_path(&invalid));
-    assert_eq!(
-        app.pending.borrow().len(),
-        1,
-        "invitation review must wait for the draft"
-    );
-    assert_eq!(app.window.visible_dialog().as_ref(), Some(&draft));
-    capture(&app.window, "draft-wide");
-    app.window.set_default_size(390, 700);
-    until("narrow draft", || app.window.width() < 500);
-    capture(&app.window, "draft-narrow");
-    application
-        .style_manager()
-        .set_color_scheme(adw::ColorScheme::ForceDark);
-    capture(&app.window, "draft-narrow-dark");
-    application
-        .style_manager()
-        .set_color_scheme(adw::ColorScheme::ForceLight);
-    app.window.set_default_size(1080, 700);
-    until("wide draft", || app.window.width() > 900);
-    // The source can disappear after picking. A failed preparation must retain the form.
-    std::fs::remove_file(&source).unwrap();
-    submit.emit_clicked();
-    until("preparation failure preserves editable draft", || {
-        submit.is_sensitive()
-    });
-    assert_eq!(name.text(), "Research notes");
-    assert_eq!(sender.text(), "Native Sender");
-    assert_eq!(app.window.visible_dialog().as_ref(), Some(&draft));
-    std::fs::write(&source, b"GTK approval verified bytes").unwrap();
-    capture(&app.window, "draft-preparation-error");
+    // Send Files… shares the pick at once, named after it and sent as this device's name.
+    app.preferences.borrow_mut().username = "Native Sender".into();
+    app.share_files(vec![gio::File::for_path(&source)], None);
     let waiting = Instant::now();
     let reported = Cell::new(false);
-    button(&draft, &|button| {
-        button.label().as_deref() == Some(&text("linux_create"))
-    })
-    .unwrap()
-    .emit_clicked();
     until("published invitation", || {
         if waiting.elapsed() > Duration::from_secs(5) && !reported.replace(true) {
             eprintln!(
-                "GTK publication state: busy={}, dialog={:?}, transfers={:?}",
+                "GTK publication state: busy={}, transfers={:?}",
                 app.busy.get(),
-                app.window.visible_dialog().map(|d| d.title()),
                 app.snapshot.borrow().as_ref().map(|s| s
                     .transfers
                     .iter()
@@ -586,26 +472,41 @@ fn native_draft_approval_receive_and_shutdown() {
             .is_some_and(|s| s.transfers.iter().any(|t| t.status == "sharing"))
             && app.composer.borrow().is_none()
     });
-    until("unreadable queued invitation explained", || {
-        app.window
-            .visible_dialog()
-            .and_downcast::<adw::AlertDialog>()
-            .is_some_and(|d| {
-                d.heading().as_deref() == Some(&text("linux_invitation_unreadable_title"))
+    until("send page shown", || {
+        app.content_nav
+            .visible_page()
+            .is_some_and(|page| page.tag().as_deref() == Some("detail"))
+    });
+    capture(&app.window, "send-page");
+    let shared = app.selected.borrow().clone();
+    let invalid = root.path().join("invalid.vnd");
+    std::fs::write(&invalid, b"not an invitation").unwrap();
+    app.enqueue_invitation(gio::File::for_path(&invalid));
+    until("unreadable invitation explained", || {
+        app.content_nav
+            .visible_page()
+            .is_some_and(|page| page.tag().as_deref() == Some("receive"))
+            && descendant::<gtk::Label>(&app.object::<gtk::Box>("invitation_content"), &|l| {
+                l.label() == text("linux_invitation_unreadable_title")
             })
+            .is_some()
     });
     assert!(app.pending.borrow().is_empty());
-    assert!(app.reviewing.get(), "the queue must wait for the alert");
-    let alert = app
-        .window
-        .visible_dialog()
-        .and_downcast::<adw::AlertDialog>()
-        .unwrap();
-    assert_eq!(alert.body(), text("error_invalid_ticket"));
+    assert!(!app.reviewing.get());
+    assert!(
+        descendant::<gtk::Label>(&app.object::<gtk::Box>("invitation_content"), &|l| {
+            l.label() == text("error_invalid_ticket")
+        })
+        .is_some()
+    );
     capture(&app.window, "invitation-unreadable");
-    activate_button(&alert, "button_close");
-    until("queued invitation processed after draft closes", || {
-        app.window.visible_dialog().is_none() && !app.reviewing.get()
+    app.content_nav.pop_to_tag("home");
+    app.selected.replace(shared);
+    app.show_transfers();
+    until("send page again", || {
+        app.content_nav
+            .visible_page()
+            .is_some_and(|page| page.tag().as_deref() == Some("detail"))
     });
     widget_tests::stop_confirmation(&app);
     let transfer = app
@@ -618,7 +519,7 @@ fn native_draft_approval_receive_and_shutdown() {
         .find(|transfer| transfer.status == "sharing")
         .unwrap()
         .clone();
-    assert_eq!(transfer.transfer_name.as_deref(), Some("Research notes"));
+    assert_eq!(transfer.transfer_name.as_deref(), Some("résumé.txt"));
     let inspection = app
         .session
         .borrow()
@@ -725,7 +626,7 @@ fn native_draft_approval_receive_and_shutdown() {
         Some(&(transfer.transfer_id, "send".into()))
     );
     let approve = button(&app.details, &|button| {
-        button.tooltip_text().as_deref() == Some(&text("button_approve"))
+        button.label().as_deref() == Some(&text("linux_allow"))
     })
     .unwrap();
     let alert = app
@@ -1041,24 +942,6 @@ fn native_draft_approval_receive_and_shutdown() {
         "byte updates preserve detail controls"
     );
     assert!(row.subtitle().unwrap().ends_with(&percent(20)));
-    let headline = preview
-        .detail_progress
-        .borrow()
-        .as_ref()
-        .unwrap()
-        .root
-        .clone();
-    let sending = i18n::format("linux_sending_to_devices", &[("count", "1")]);
-    assert!(
-        descendant::<gtk::Label>(&headline, &|label| label.label() == sending).is_some(),
-        "the status block sums sending receivers"
-    );
-    assert!(descendant::<gtk::Label>(&headline, &|label| label.label() == percent(20)).is_some());
-    assert!(
-        descendant::<gtk::ProgressBar>(&headline, &|bar| bar.is_visible()
-            && (bar.fraction() - 20.0 / transfer.total_size as f64).abs() < 1e-9)
-        .is_some()
-    );
     let scroll = preview
         .details
         .ancestor(gtk::ScrolledWindow::static_type())

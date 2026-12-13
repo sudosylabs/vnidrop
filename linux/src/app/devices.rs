@@ -78,7 +78,7 @@ impl App {
         self.render();
     }
 
-    fn device_action(self: &Rc<Self>, target: Device, action: DeviceAction) {
+    pub(super) fn device_action(self: &Rc<Self>, target: Device, action: DeviceAction) {
         self.clear_review_highlight();
         if !self.device_busy.borrow_mut().insert(target.peer.clone()) {
             return;
@@ -284,10 +284,7 @@ impl DevicesView {
             let title = app.object::<adw::WindowTitle>("detail_title");
             title.set_subtitle("");
             title.set_title(&device_name(target));
-            manage.set_visible(matches!(
-                target.state,
-                DeviceState::Saved { .. } | DeviceState::Blocked
-            ));
+            manage.set_visible(matches!(target.state, DeviceState::Blocked));
         }
         self.render_device(app, target.as_ref(), &busy);
         let offers = app
@@ -364,7 +361,9 @@ impl DevicesView {
         self.device_details.append(&transfers.root);
         transfers.render(app);
         self.transfers.replace(Some(transfers));
-        self.device_details.append(&identity(target));
+        if !matches!(target.state, DeviceState::Saved { .. }) {
+            self.device_details.append(&identity(target));
+        }
     }
 
     fn render_overview(
@@ -577,8 +576,10 @@ impl DevicesView {
                 .spacing(6)
                 .halign(gtk::Align::Center)
                 .build();
-            let picture = avatar(target.icon_name(), 72);
-            picture.set_halign(gtk::Align::Center);
+            let picture = gtk::Image::from_icon_name(target.icon_name());
+            picture.set_pixel_size(40);
+            picture.set_margin_top(18);
+            picture.set_margin_bottom(6);
             header.append(&picture);
             let title = gtk::Label::builder()
                 .label(device_name(&target))
@@ -587,7 +588,10 @@ impl DevicesView {
                 .build();
             title.add_css_class("title-2");
             header.append(&title);
-            let status = gtk::Label::new(Some(&text(target.status_key())));
+            let status = gtk::Label::new(Some(&match target.state {
+                DeviceState::Saved { .. } => saved_status(app, &target),
+                _ => text(target.status_key()),
+            }));
             status.add_css_class("dim-label");
             header.append(&status);
             rows.append(&header);
@@ -764,6 +768,9 @@ impl DevicesView {
         editor
             .controls
             .set_sensitive(!app.device_busy.borrow().contains(&target.peer));
+        if !management && matches!(target.state, DeviceState::Saved { .. }) {
+            saved_groups(app, &target, rows);
+        }
         editor
     }
 }
@@ -786,18 +793,117 @@ fn decisions(state: &DeviceState) -> Vec<(&'static str, DeviceAction, bool)> {
     }
 }
 
-fn avatar(icon: &str, size: i32) -> gtk::Box {
-    let avatar = gtk::Box::builder()
-        .width_request(size)
-        .height_request(size)
-        .valign(gtk::Align::Center)
+fn platform_name(platform: vnidrop::DevicePlatform) -> Option<&'static str> {
+    match platform {
+        vnidrop::DevicePlatform::Android => Some("Android"),
+        vnidrop::DevicePlatform::Ios => Some("iOS"),
+        vnidrop::DevicePlatform::Macos => Some("macOS"),
+        vnidrop::DevicePlatform::Linux => Some("Linux"),
+        vnidrop::DevicePlatform::Windows => Some("Windows"),
+        vnidrop::DevicePlatform::Unknown => None,
+    }
+}
+
+/// “Android · Last seen today” under a saved device's name.
+fn saved_status(app: &App, target: &Device) -> String {
+    let seen = app.snapshot.borrow().as_ref().and_then(|snapshot| {
+        snapshot
+            .devices
+            .saved
+            .iter()
+            .find(|s| s.endpoint_id == target.peer)
+            .and_then(|s| s.last_authenticated_at)
+    });
+    let seen = seen.map(|seen| {
+        format(
+            "saved_devices_last_seen",
+            &[("time", &super::sidebar::last_seen_day(seen))],
+        )
+    });
+    match (platform_name(target.platform), seen) {
+        (Some(platform), Some(seen)) => format(
+            "format_separated_pair",
+            &[("first", platform), ("second", &seen)],
+        ),
+        (Some(only), None) => only.to_owned(),
+        (None, Some(only)) => only,
+        (None, None) => text(target.status_key()),
+    }
+}
+
+/// Name and Device ID, then Block Device and Forget Device, below a saved device's header.
+fn saved_groups(app: &Rc<App>, target: &Device, rows: &gtk::Box) {
+    let facts = super::send_details::boxed_list();
+    facts.set_margin_top(12);
+    let name = adw::ActionRow::builder()
+        .title(text("linux_name"))
+        .subtitle(glib::markup_escape_text(&device_name(target)))
         .build();
-    avatar.add_css_class("device-avatar");
-    let image = gtk::Image::from_icon_name(icon);
-    image.set_pixel_size(size * 4 / 9);
-    image.set_hexpand(true);
-    avatar.append(&image);
-    avatar
+    let rename = super::settings::flat_icon("document-edit-symbolic", "linux_rename_device");
+    let (weak, renamed) = (Rc::downgrade(app), target.clone());
+    rename.connect_clicked(move |_| {
+        let Some(app) = weak.upgrade() else {
+            return;
+        };
+        let target = renamed.clone();
+        glib::spawn_future_local(async move {
+            let current = device_name(&target);
+            if let Some(name) =
+                super::settings::ask_name(&app.window, "linux_rename_device", &current).await
+            {
+                app.device_action(target, DeviceAction::Label(name));
+            }
+        });
+    });
+    name.add_suffix(&rename);
+    facts.append(&name);
+    let id = adw::ActionRow::builder()
+        .title(text("device_id_label"))
+        .subtitle(&target.peer)
+        .subtitle_lines(0)
+        .build();
+    id.add_css_class("device-id");
+    let copy = super::settings::flat_icon("edit-copy-symbolic", "linux_copy_device_id");
+    let (weak, peer) = (Rc::downgrade(app), target.peer.clone());
+    copy.connect_clicked(move |button| {
+        button.clipboard().set_text(&peer);
+        if let Some(app) = weak.upgrade() {
+            app.toasts
+                .add_toast(adw::Toast::new(&text("linux_device_id_copied")));
+        }
+    });
+    id.add_suffix(&copy);
+    facts.append(&id);
+    rows.append(&facts);
+
+    let actions = super::send_details::boxed_list();
+    for (key, action, confirm, destructive) in [
+        (
+            "ios_block_device",
+            DeviceAction::Block,
+            "saved_devices_block_action",
+            false,
+        ),
+        (
+            "ios_forget_device",
+            DeviceAction::Forget,
+            "saved_devices_forget_action",
+            true,
+        ),
+    ] {
+        let row = adw::ButtonRow::builder().title(text(key)).build();
+        if destructive {
+            row.add_css_class("destructive-action");
+        }
+        let (weak, target) = (Rc::downgrade(app), target.clone());
+        row.connect_activated(move |_| {
+            if let Some(app) = weak.upgrade() {
+                confirm_device_action(app, target.clone(), action.clone(), confirm);
+            }
+        });
+        actions.append(&row);
+    }
+    rows.append(&actions);
 }
 
 fn identity(target: &Device) -> adw::PreferencesGroup {
@@ -808,10 +914,7 @@ fn identity(target: &Device) -> adw::PreferencesGroup {
     if let (Some(name), Some(_)) = (&target.remote_name, &target.label) {
         group.add(&dialogs::fact("linux_original_name", name));
     }
-    let row = dialogs::fact(
-        "device_id_label",
-        &vnidrop_gnome::devices::grouped_id(&target.peer),
-    );
+    let row = dialogs::fact("device_id_label", &target.peer);
     row.set_subtitle_lines(0);
     row.add_css_class("device-id");
     let copy = gtk::Button::builder()
@@ -843,7 +946,12 @@ fn clear(app: &App, container: &gtk::Box) {
 }
 
 /// Forget and Block ask first; the management dialog closes so the alert is not stacked on it.
-fn confirm_device_action(app: Rc<App>, target: Device, action: DeviceAction, key: &'static str) {
+pub(super) fn confirm_device_action(
+    app: Rc<App>,
+    target: Device,
+    action: DeviceAction,
+    key: &'static str,
+) {
     glib::spawn_future_local(async move {
         let dialog = app.devices.borrow().as_ref().and_then(|view| {
             view.management

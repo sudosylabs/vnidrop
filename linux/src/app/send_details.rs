@@ -5,16 +5,14 @@ use gtk::{gio, glib};
 use vnidrop::TransferAccessMode;
 use vnidrop_gnome::{
     invitation,
-    presentation::{
-        self, InvitationDirection, InvitationStatus, InvitationTransfer, ReceiverStatus,
-    },
+    presentation::{self, InvitationStatus, InvitationTransfer, ReceiverStatus},
     progress,
     session::Snapshot,
 };
 
 use super::{
     i18n::{format, text},
-    widgets::{Idle, ProgressView},
+    widgets::{status, status_icon, Idle, ProgressView, StatusProgress},
     App,
 };
 
@@ -24,6 +22,37 @@ pub(super) fn boxed_list() -> gtk::ListBox {
         .build();
     list.add_css_class("boxed-list");
     list
+}
+
+/// A boxed-list row that explains an empty list: a bold title over one sentence.
+pub(super) fn placeholder(title: &str, body: &str) -> gtk::ListBoxRow {
+    let column = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(2)
+        .margin_top(18)
+        .margin_bottom(18)
+        .margin_start(24)
+        .margin_end(24)
+        .build();
+    let heading = gtk::Label::builder()
+        .label(text(title))
+        .wrap(true)
+        .justify(gtk::Justification::Center)
+        .build();
+    heading.add_css_class("heading");
+    let detail = gtk::Label::builder()
+        .label(text(body))
+        .wrap(true)
+        .justify(gtk::Justification::Center)
+        .build();
+    detail.add_css_class("dim-label");
+    detail.add_css_class("caption-text");
+    column.append(&heading);
+    column.append(&detail);
+    gtk::ListBoxRow::builder()
+        .activatable(false)
+        .child(&column)
+        .build()
 }
 
 pub(super) fn group(title: Option<&str>, child: &impl IsA<gtk::Widget>) -> gtk::Box {
@@ -37,204 +66,129 @@ pub(super) fn group(title: Option<&str>, child: &impl IsA<gtk::Widget>) -> gtk::
     group
 }
 
-/// The share's own progress while importing, else every sending receiver summed under "Sending to N".
-pub(super) fn send_progress(
-    snapshot: &Snapshot,
-    transfer: &InvitationTransfer,
-) -> (Option<progress::Progress>, Option<String>) {
-    if let Some(own) = progress::for_transfer(&snapshot.events, transfer) {
-        return (Some(own), None);
-    }
-    if transfer.role != InvitationDirection::Send || transfer.lifecycle != InvitationStatus::Sharing
-    {
-        return (None, None);
-    }
-    match progress::for_receivers(&snapshot.events, &snapshot.requests, transfer) {
-        Some((count, sum)) => (
-            Some(sum),
-            Some(format(
-                "linux_sending_to_devices",
-                &[("count", &count.to_string())],
-            )),
-        ),
-        None => (None, None),
-    }
-}
-
 impl App {
     pub(super) fn render_send_details(
         self: &Rc<Self>,
         transfer: &InvitationTransfer,
         snapshot: &Snapshot,
     ) {
-        let summary = vnidrop_gnome::receiving::contents(
-            transfer.file_count,
-            &glib::format_size(transfer.total_size),
-        );
-        let (heading, count) = presentation::share_heading(transfer, &snapshot.requests);
-        let waiting = heading == "linux_waiting_for_receivers";
-        let live = ProgressView::headline(Idle {
-            heading: match count {
-                Some(count) => format(heading, &[("count", &count.to_string())]),
-                None => text(heading),
-            },
-            detail: summary,
-            hint: if waiting {
-                text("linux_share_hint")
-            } else {
-                String::new()
-            },
-        });
-        let (progress, heading) = send_progress(snapshot, transfer);
-        live.update_titled(progress.as_ref(), heading);
-        self.details.append(&live.root);
-        self.detail_progress.replace(Some(live));
-
+        if transfer.lifecycle == InvitationStatus::Importing {
+            let bar = StatusProgress::new();
+            bar.update(progress::for_transfer(&snapshot.events, transfer).as_ref());
+            let page = status(
+                &status_icon("document-send-symbolic"),
+                &text("linux_preparing_files"),
+                &self.contents(transfer),
+                Some(bar.root.upcast_ref()),
+            );
+            self.status_progress.replace(Some(bar));
+            self.show_detail_cancel(transfer.transfer_id, transfer.role);
+            self.details.set_valign(gtk::Align::Center);
+            self.details.append(&page);
+            return;
+        }
+        let sharing = transfer.lifecycle == InvitationStatus::Sharing;
+        if sharing && transfer.access_mode == TransferAccessMode::Public {
+            let banner = self.object::<adw::Banner>("failure_banner");
+            banner.set_title(&text("linux_anyone_banner"));
+            banner.set_button_label(None);
+            banner.set_revealed(true);
+        }
+        let has_receivers = snapshot
+            .requests
+            .iter()
+            .any(|request| request.transfer_id == transfer.transfer_id);
+        if has_receivers {
+            self.append_receivers(transfer, snapshot);
+        } else {
+            self.append_summary(transfer);
+        }
         if let Some(ticket) = presentation::invitation(transfer) {
             self.append_invitation(transfer, ticket);
         }
-        self.append_files(transfer);
-        self.append_receivers(transfer, snapshot);
-        self.append_access(transfer);
+        if !has_receivers {
+            self.append_receivers(transfer, snapshot);
+        }
         self.append_transfer_action(transfer);
     }
 
-    fn append_invitation(self: &Rc<Self>, transfer: &InvitationTransfer, ticket: &str) {
-        let content = gtk::Box::builder()
-            .spacing(18)
-            .margin_top(12)
-            .margin_bottom(12)
-            .margin_start(12)
-            .margin_end(12)
+    fn contents(&self, transfer: &InvitationTransfer) -> String {
+        vnidrop_gnome::receiving::contents(
+            transfer.file_count,
+            &glib::format_size(transfer.total_size),
+        )
+    }
+
+    /// The share as one row: its name, what it holds and a thumbnail or type icon.
+    fn append_summary(self: &Rc<Self>, transfer: &InvitationTransfer) {
+        let row = adw::ActionRow::builder()
+            .title(glib::markup_escape_text(
+                transfer.transfer_name.as_deref().unwrap_or("VniDrop"),
+            ))
+            .subtitle(self.contents(transfer))
             .build();
-        let code = super::qr::inline(self, transfer.transfer_id, ticket);
-        content.append(&code);
-        let column = gtk::Box::builder()
-            .orientation(gtk::Orientation::Vertical)
-            .spacing(12)
-            .valign(gtk::Align::Center)
-            .hexpand(true)
-            .build();
-        let hint = gtk::Label::builder()
-            .label(text("linux_invitation_hint"))
-            .wrap(true)
-            .xalign(0.0)
-            .build();
-        hint.add_css_class("dim-label");
-        column.append(&hint);
-        let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        let copy = gtk::Button::with_label(&text("linux_copy_invitation"));
-        let copied = ticket.to_owned();
-        let weak = Rc::downgrade(self);
-        copy.connect_clicked(move |button| {
-            button.clipboard().set_text(&copied);
-            if let Some(app) = weak.upgrade() {
-                app.toasts
-                    .add_toast(adw::Toast::new(&text("linux_invitation_copied")));
+        let preview = self.previews.borrow().get(&transfer.transfer_id).cloned();
+        let thumbnail = match preview {
+            Some(texture) => {
+                let picture = gtk::Picture::for_paintable(&texture);
+                picture.set_content_fit(gtk::ContentFit::Cover);
+                picture.set_size_request(32, 32);
+                picture.add_css_class("transfer-thumbnail");
+                picture.set_overflow(gtk::Overflow::Hidden);
+                picture.upcast::<gtk::Widget>()
             }
-        });
-        buttons.append(&copy);
-        let save = gtk::Button::with_label(&text("linux_save_as"));
+            None => gtk::Image::from_icon_name(if transfer.file_count == 1 {
+                "text-x-generic-symbolic"
+            } else {
+                "folder-documents-symbolic"
+            })
+            .upcast(),
+        };
+        thumbnail.set_valign(gtk::Align::Center);
+        row.add_prefix(&thumbnail);
+        let list = boxed_list();
+        list.append(&row);
+        self.details.append(&list);
+    }
+
+    /// The QR code on its white card, then Save Invitation File… and the approval switch.
+    fn append_invitation(self: &Rc<Self>, transfer: &InvitationTransfer, ticket: &str) {
+        let code = super::qr::inline(self, transfer.transfer_id, ticket);
+        code.set_halign(gtk::Align::Center);
+        self.details.append(&code);
+
+        let list = boxed_list();
+        let save = adw::ActionRow::builder()
+            .title(text("mac_save_invitation_file"))
+            .activatable(true)
+            .build();
+        save.add_prefix(&gtk::Image::from_icon_name("document-save-symbolic"));
         let (ticket, name) = (
             ticket.to_owned(),
             invitation::file_name(transfer.transfer_name.as_deref().unwrap_or("VniDrop")),
         );
         let weak = Rc::downgrade(self);
-        save.connect_clicked(move |_| {
+        save.connect_activated(move |_| {
             if let Some(app) = weak.upgrade() {
                 app.save_invitation(ticket.clone(), name.clone());
             }
         });
-        buttons.append(&save);
-        column.append(&buttons);
-        content.append(&column);
-        let list = boxed_list();
-        list.append(
-            &gtk::ListBoxRow::builder()
-                .activatable(false)
-                .child(&content)
-                .build(),
-        );
-        self.details.append(&group(Some("linux_invitation"), &list));
-    }
+        list.append(&save);
 
-    /// The shared files, read once per share: the list never changes after import.
-    fn append_files(self: &Rc<Self>, transfer: &InvitationTransfer) {
-        let id = transfer.transfer_id;
-        let Some(files) = self.transfer_files.borrow().get(&id).cloned() else {
-            self.dispatch(
-                move |session| session.call(|core| core.list_transfer_files(id)),
-                move |app, result| {
-                    if let Ok(files) = result {
-                        app.transfer_files.borrow_mut().insert(id, files);
-                        app.detail_fingerprint.borrow_mut().clear();
-                        app.render_details();
-                    }
-                },
-            );
-            return;
-        };
-        if files.is_empty() {
-            return;
-        }
-        const SHOWN: usize = 5;
-        let list = boxed_list();
-        for file in files.iter().take(SHOWN) {
-            let row = adw::ActionRow::builder()
-                .title(glib::markup_escape_text(&file.relative_path))
-                .build();
-            let (content_type, _) = gio::content_type_guess(Some(&file.relative_path), None);
-            row.add_prefix(&gtk::Image::from_gicon(
-                &gio::content_type_get_symbolic_icon(&content_type),
-            ));
-            let size = gtk::Label::new(Some(&glib::format_size(file.size)));
-            size.add_css_class("dim-label");
-            row.add_suffix(&size);
-            list.append(&row);
-        }
-        if files.len() > SHOWN {
-            let more = adw::ActionRow::builder()
-                .title(format(
-                    "send_more_count",
-                    &[("count", &(files.len() - SHOWN).to_string())],
-                ))
-                .build();
-            more.add_css_class("dim-label");
-            list.append(&more);
-        }
-        self.details.append(&group(Some("metadata_files"), &list));
-    }
-
-    fn append_access(self: &Rc<Self>, transfer: &InvitationTransfer) {
-        let row = adw::ComboRow::builder()
-            .title(text("linux_who_can_receive"))
-            .model(&gtk::StringList::new(&[
-                &text("linux_access_ask"),
-                &text("linux_access_anyone"),
-            ]))
-            .selected(u32::from(
-                transfer.access_mode == TransferAccessMode::Public,
-            ))
-            .sensitive(transfer.lifecycle == InvitationStatus::Sharing)
+        let ask = adw::SwitchRow::builder()
+            .title(text("linux_ask_each_receiver"))
+            .subtitle(text("linux_ask_each_receiver_body"))
+            .active(transfer.access_mode != TransferAccessMode::Public)
             .build();
-        let describe = |row: &adw::ComboRow| {
-            row.set_subtitle(&text(if row.selected() == 1 {
-                "linux_access_anyone_description"
-            } else {
-                "linux_access_ask_description"
-            }));
-        };
-        describe(&row);
         let (weak, id) = (Rc::downgrade(self), transfer.transfer_id);
-        row.connect_selected_notify(move |row| {
-            describe(row);
+        ask.connect_active_notify(move |row| {
             let Some(app) = weak.upgrade() else {
                 return;
             };
-            let mode = if row.selected() == 1 {
-                TransferAccessMode::Public
-            } else {
+            let mode = if row.is_active() {
                 TransferAccessMode::ApprovalRequired
+            } else {
+                TransferAccessMode::Public
             };
             app.dispatch(
                 move |session| session.call(|core| core.set_transfer_access_mode(id, mode)),
@@ -246,8 +200,7 @@ impl App {
                 },
             );
         });
-        let list = boxed_list();
-        list.append(&row);
+        list.append(&ask);
         self.details.append(&list);
     }
 
@@ -288,11 +241,10 @@ impl App {
             .filter(|request| request.transfer_id == id)
             .collect();
         if requests.is_empty() {
-            let row = adw::ActionRow::builder()
-                .title(text("linux_no_receivers"))
-                .build();
-            row.add_css_class("dim-label");
-            list.append(&row);
+            list.append(&placeholder(
+                "linux_no_one_asked",
+                "linux_no_one_asked_body",
+            ));
         }
         // Finished receivers stay in view so the page shows who got the files;
         // only an overflow of older ones moves to the history dialog.
@@ -332,7 +284,6 @@ impl App {
                 &row,
                 Idle {
                     heading: text(status),
-                    ..Idle::default()
                 },
             );
             live.update(
@@ -352,10 +303,8 @@ impl App {
                     .spacing(6)
                     .valign(gtk::Align::Center)
                     .build();
-                let refuse = gtk::Button::with_label(&text("button_refuse"));
-                refuse.set_tooltip_text(Some(&text("button_refuse")));
-                let approve = gtk::Button::with_label(&text("button_approve"));
-                approve.set_tooltip_text(Some(&text("button_approve")));
+                let refuse = gtk::Button::with_label(&text("linux_deny"));
+                let approve = gtk::Button::with_label(&text("linux_allow"));
                 approve.add_css_class("suggested-action");
                 for (button, accepted) in [(&approve, true), (&refuse, false)] {
                     let weak = Rc::downgrade(self);

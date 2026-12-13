@@ -225,9 +225,7 @@ impl App {
             .build();
         let extra = gtk::Box::new(gtk::Orientation::Vertical, 8);
         let identity = gtk::Label::builder()
-            .label(vnidrop_gnome::devices::grouped_id(
-                &request.remote_endpoint_id,
-            ))
+            .label(&request.remote_endpoint_id)
             .wrap(true)
             .wrap_mode(gtk::pango::WrapMode::WordChar)
             .justify(gtk::Justification::Center)

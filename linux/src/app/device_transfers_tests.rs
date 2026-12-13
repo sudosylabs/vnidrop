@@ -5,20 +5,27 @@ fn offer_files(app: &Rc<App>, peer: &vnidrop_gnome::devices::Device, source: &st
     app.show_devices();
     let view = app.devices.borrow().clone().unwrap();
     view.show_device(app, peer.clone());
-    activate_button(&view.device_details, "linux_send_files_ellipsis");
-    let dialog = app.window.visible_dialog().unwrap();
-    assert!(
-        entry(&dialog, &text("linux_device_name")).is_none(),
-        "Direct sending must not expose invitation sender controls"
-    );
-    app.compose(vec![gio::File::for_path(source)]);
-    until("direct draft files ready", || app.busy.get() == 0);
     render_window(&app.window);
-    capture(&app.window, "device-send-draft");
-    activate_button(&dialog, "saved_devices_send_action");
+    capture(&app.window, "device-page");
+    assert!(
+        button(&view.device_details, &|b| b.label().as_deref()
+            == Some(&text("linux_send_files_ellipsis")))
+        .is_some_and(|b| b.has_css_class("suggested-action")),
+        "a saved device offers Send Files…"
+    );
+    assert!(action_row(&view.device_details, &text("device_id_label"))
+        .is_some_and(|row| row.subtitle().as_deref() == Some(peer.peer.as_str())));
+    // The picker result goes straight to the device; no draft dialog sits in between.
+    app.share_files(vec![gio::File::for_path(source)], Some(peer.clone()));
     until("direct offer registered", || {
-        app.composer.borrow().is_none()
+        app.busy.get() == 0
+            && app
+                .snapshot
+                .borrow()
+                .as_ref()
+                .is_some_and(|s| !s.targeted.is_empty())
     });
+    assert!(app.window.visible_dialog().is_none());
 }
 
 pub(super) fn native_saved_device_delivery(

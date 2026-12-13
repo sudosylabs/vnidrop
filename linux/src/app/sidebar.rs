@@ -445,7 +445,7 @@ fn boxed_list() -> gtk::ListBox {
 }
 
 /// “today”, “Yesterday”, a weekday or a date, for “Last seen …”.
-fn last_seen_day(milliseconds: i64) -> String {
+pub(super) fn last_seen_day(milliseconds: i64) -> String {
     let (Ok(then), Ok(now)) = (
         glib::DateTime::from_unix_local(milliseconds / 1000),
         glib::DateTime::now_local(),

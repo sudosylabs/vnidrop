@@ -9,9 +9,11 @@ mod dialogs;
 mod i18n;
 mod navigation;
 mod notifications;
+mod prefs_pages;
 mod previews;
 mod qr;
 mod receive_details;
+mod receive_page;
 mod receivers;
 mod send_details;
 mod settings;
@@ -80,7 +82,6 @@ pub(super) struct App {
     reviewing: Cell<bool>,
     pending: RefCell<VecDeque<gio::File>>,
     receive_drafts: RefCell<HashMap<u64, dialogs::ReceiveDraft>>,
-    transfer_files: RefCell<HashMap<u64, Vec<vnidrop::TransferFile>>>,
     rows: RefCell<Vec<sidebar::TransferRow>>,
     sidebar_layout: RefCell<String>,
     detail_fingerprint: RefCell<String>,
@@ -104,7 +105,17 @@ pub(super) struct App {
     reviewed_request: RefCell<Option<String>>,
     reviewed_offer: RefCell<Option<String>>,
     review_actions: RefCell<HashMap<String, gtk::Button>>,
-    detail_progress: RefCell<Option<widgets::ProgressView>>,
+    status_progress: RefCell<Option<widgets::StatusProgress>>,
+    prefs_devices: RefCell<Option<glib::WeakRef<gtk::Box>>>,
+    prefs_devices_rendered: RefCell<String>,
+    #[allow(clippy::type_complexity)]
+    storage_controls: RefCell<
+        Option<(
+            glib::WeakRef<gtk::Button>,
+            glib::WeakRef<gtk::Button>,
+            glib::WeakRef<adw::ButtonRow>,
+        )>,
+    >,
     receiver_progress: RefCell<Vec<(String, widgets::ProgressView)>>,
     banner_ticket: RefCell<Option<String>>,
     completions: RefCell<vnidrop_gnome::receiving::Completions>,
@@ -242,7 +253,6 @@ impl App {
             reviewing: Cell::new(false),
             pending: RefCell::new(VecDeque::new()),
             receive_drafts: RefCell::new(HashMap::new()),
-            transfer_files: RefCell::new(HashMap::new()),
             rows: RefCell::new(Vec::new()),
             sidebar_layout: RefCell::new(String::new()),
             detail_fingerprint: RefCell::new(String::new()),
@@ -265,9 +275,12 @@ impl App {
             reviewed_request: RefCell::new(None),
             reviewed_offer: RefCell::new(None),
             review_actions: RefCell::new(HashMap::new()),
-            detail_progress: RefCell::new(None),
             receiver_progress: RefCell::new(Vec::new()),
             banner_ticket: RefCell::new(None),
+            status_progress: RefCell::new(None),
+            prefs_devices: RefCell::new(None),
+            prefs_devices_rendered: RefCell::new(String::new()),
+            storage_controls: RefCell::new(None),
             completions: RefCell::new(Default::default()),
         });
         app.object::<adw::NavigationPage>("detail_page")
@@ -297,17 +310,8 @@ impl App {
             .set_tooltip_text(Some(&text("linux_transfer_menu")));
         app.object::<gtk::MenuButton>("menu")
             .set_tooltip_text(Some(&text("linux_main_menu")));
-        let banner = app.object::<adw::Banner>("failure_banner");
-        banner.set_button_label(Some(&text("linux_try_again")));
-        let weak = Rc::downgrade(&app);
-        banner.connect_button_clicked(move |_| {
-            if let Some(app) = weak.upgrade() {
-                let ticket = app.banner_ticket.borrow().clone();
-                if let Some(ticket) = ticket {
-                    app.review_saved_invitation(ticket);
-                }
-            }
-        });
+        app.object::<adw::NavigationPage>("open_page")
+            .set_title(&text("nav_receive"));
         app.actions();
         app.setup_notifications();
         app.connect_navigation();
@@ -383,14 +387,14 @@ impl App {
         });
         self.action("review-devices", |app| app.review_device_request());
         self.action("send", |app| app.compose(Vec::new()));
-        self.action("send-folder", |app| {
-            app.compose(Vec::new());
-            let composer = app.composer.borrow().clone();
-            if let Some(composer) = composer {
-                composer.choose_folder();
+        self.action("send-folder", |app| app.compose_folder());
+        self.action("open", |app| app.show_receive());
+        self.action("remove-transfer", |app| {
+            let selected = app.selected.borrow().clone();
+            if let Some((id, _)) = selected {
+                app.confirm_transfer_action(id);
             }
         });
-        self.action("open", |app| app.pick_invitation());
         self.action("devices", |app| app.show_devices());
         self.action("preferences", |app| app.show_preferences());
         self.action("quit", |app| app.request_close());
@@ -415,6 +419,10 @@ impl App {
         self.object::<gtk::MenuButton>("menu")
             .set_menu_model(Some(&menu));
         let transfer = gio::Menu::new();
+        transfer.append(
+            Some(&text("linux_remove_history")),
+            Some("app.remove-transfer"),
+        );
         transfer.append(
             Some(&text("transfer_activity_title")),
             Some("app.transfer-activity"),

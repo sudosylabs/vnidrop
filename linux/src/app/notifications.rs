@@ -46,7 +46,14 @@ impl App {
         };
         let (send, withdraw) = self.notifications.borrow_mut().update(
             snapshot,
-            self.preferences.borrow().notifications,
+            {
+                let prefs = self.preferences.borrow();
+                if prefs.notifications {
+                    prefs.notification_topics
+                } else {
+                    vnidrop_gnome::preferences::NotificationTopics::NONE
+                }
+            },
             self.window.is_active(),
             glib::real_time() / 1000,
         );

@@ -107,9 +107,3 @@ fn devices_show_their_platform_and_a_saved_one_reads_as_saved() {
     data.blocked.push("peer".into());
     assert_eq!(data.list(2)[0].icon_name(), "action-unavailable-symbolic");
 }
-
-#[test]
-fn grouped_id_splits_into_fours() {
-    assert_eq!(grouped_id("7f3a91c2e04d5"), "7f3a · 91c2 · e04d · 5");
-    assert_eq!(grouped_id(""), "");
-}

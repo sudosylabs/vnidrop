@@ -102,7 +102,7 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
         action_row(&view.device_details, &text("device_id_label"))
             .and_then(|row| row.subtitle())
             .as_deref(),
-        Some(vnidrop_gnome::devices::grouped_id(peer).as_str()),
+        Some(peer),
         "the device page shows its grouped identity"
     );
     assert!(button(&view.device_details, &|b| b.label().as_deref()
@@ -305,7 +305,7 @@ pub(super) fn sidebar_lists_active_transfer(app: &Rc<App>, transfer_id: u64) {
         .find(|row| row.key == key)
         .map(|row| (row.row.clone(), row.title.label()))
         .unwrap();
-    assert_eq!(row.1, "Research notes");
+    assert_eq!(row.1, "résumé.txt");
     assert!(row
         .0
         .parent()

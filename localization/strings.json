@@ -15844,7 +15844,8 @@
     "mac_save_invitation_file": {
       "context": "macOS compact window, Invitation step button that saves the invitation as a file. Title Case.",
       "targets": [
-        "apple"
+        "apple",
+        "linux"
       ],
       "translations": {
         "en": "Save Invitation File…",
@@ -16377,7 +16378,8 @@
     "mac_time_left": {
       "context": "macOS compact window, receiving step time estimate. {time} = a duration such as “20 seconds”.",
       "targets": [
-        "apple"
+        "apple",
+        "linux"
       ],
       "args": [
         {
@@ -17803,7 +17805,8 @@
     "ios_block_device": {
       "context": "iOS saved device page, destructive button. Title Case.",
       "targets": [
-        "apple"
+        "apple",
+        "linux"
       ],
       "translations": {
         "en": "Block Device",
@@ -17820,7 +17823,8 @@
     "ios_forget_device": {
       "context": "iOS saved device page, destructive button. Title Case.",
       "targets": [
-        "apple"
+        "apple",
+        "linux"
       ],
       "translations": {
         "en": "Forget Device",
@@ -18507,6 +18511,1285 @@
         "pl": "Zapisane i zablokowane urządzenia",
         "nl": "Opgeslagen en geblokkeerde apparaten",
         "ru": "Сохранённые и заблокированные устройства"
+      }
+    },
+    "linux_ask_each_receiver": {
+      "context": "Linux Send page: switch row title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Ask Before Each Receiver",
+        "fr": "Demander avant chaque destinataire",
+        "es": "Preguntar antes de cada destinatario",
+        "it": "Chiedi prima di ogni destinatario",
+        "de": "Vor jedem Empfänger fragen",
+        "pt": "Perguntar antes de cada destinatário",
+        "pl": "Pytaj przed każdym odbiorcą",
+        "nl": "Vragen vóór elke ontvanger",
+        "ru": "Спрашивать перед каждым получателем"
+      }
+    },
+    "linux_ask_each_receiver_body": {
+      "context": "Linux Send page: subtitle of Ask Before Each Receiver.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Approve each device before it receives",
+        "fr": "Approuvez chaque appareil avant qu’il reçoive",
+        "es": "Apruebe cada dispositivo antes de que reciba",
+        "it": "Approvi ogni dispositivo prima che riceva",
+        "de": "Genehmigen Sie jedes Gerät, bevor es empfängt",
+        "pt": "Aprove cada dispositivo antes de receber",
+        "pl": "Zatwierdzaj każde urządzenie, zanim odbierze pliki",
+        "nl": "Keur elk apparaat goed voordat het ontvangt",
+        "ru": "Одобряйте каждое устройство перед получением"
+      }
+    },
+    "linux_anyone_banner": {
+      "context": "Linux Send page: banner when the approval switch is off.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Anyone with the invitation can receive these files",
+        "fr": "Toute personne ayant l’invitation peut recevoir ces fichiers",
+        "es": "Cualquiera con la invitación puede recibir estos archivos",
+        "it": "Chiunque abbia l’invito può ricevere questi file",
+        "de": "Jeder mit der Einladung kann diese Dateien empfangen",
+        "pt": "Qualquer pessoa com o convite pode receber estes ficheiros",
+        "pl": "Każdy, kto ma zaproszenie, może odebrać te pliki",
+        "nl": "Iedereen met de uitnodiging kan deze bestanden ontvangen",
+        "ru": "Любой, у кого есть приглашение, может получить эти файлы"
+      }
+    },
+    "linux_no_one_asked": {
+      "context": "Linux Send page: placeholder title in Receivers. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "No One Has Asked Yet",
+        "fr": "Personne n’a encore demandé",
+        "es": "Nadie lo ha pedido todavía",
+        "it": "Nessuno l’ha ancora chiesto",
+        "de": "Noch keine Anfragen",
+        "pt": "Ainda ninguém pediu",
+        "pl": "Nikt jeszcze nie poprosił",
+        "nl": "Nog niemand heeft erom gevraagd",
+        "ru": "Пока никто не запросил"
+      }
+    },
+    "linux_no_one_asked_body": {
+      "context": "Linux Send page: placeholder description in Receivers.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Receivers appear here when they open the invitation",
+        "fr": "Les destinataires apparaissent ici lorsqu’ils ouvrent l’invitation",
+        "es": "Los destinatarios aparecen aquí cuando abren la invitación",
+        "it": "I destinatari compaiono qui quando aprono l’invito",
+        "de": "Empfänger erscheinen hier, wenn sie die Einladung öffnen",
+        "pt": "Os destinatários aparecem aqui quando abrem o convite",
+        "pl": "Odbiorcy pojawią się tutaj, gdy otworzą zaproszenie",
+        "nl": "Ontvangers verschijnen hier zodra ze de uitnodiging openen",
+        "ru": "Получатели появятся здесь, когда откроют приглашение"
+      }
+    },
+    "linux_stop_sharing_ellipsis": {
+      "context": "Linux Send page: destructive button row that asks before stopping.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Stop Sharing…",
+        "fr": "Arrêter le partage…",
+        "es": "Dejar de compartir…",
+        "it": "Interrompi condivisione…",
+        "de": "Freigabe beenden…",
+        "pt": "Parar a partilha…",
+        "pl": "Zatrzymaj udostępnianie…",
+        "nl": "Delen stoppen…",
+        "ru": "Остановить отправку…"
+      }
+    },
+    "linux_deny": {
+      "context": "Linux Send page: refuse a receiver request.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Deny",
+        "fr": "Refuser",
+        "es": "Denegar",
+        "it": "Nega",
+        "de": "Ablehnen",
+        "pt": "Recusar",
+        "pl": "Odmów",
+        "nl": "Weigeren",
+        "ru": "Отклонить"
+      }
+    },
+    "linux_allow": {
+      "context": "Linux Send page: approve a receiver request.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Allow",
+        "fr": "Autoriser",
+        "es": "Permitir",
+        "it": "Consenti",
+        "de": "Erlauben",
+        "pt": "Permitir",
+        "pl": "Zezwól",
+        "nl": "Toestaan",
+        "ru": "Разрешить"
+      }
+    },
+    "linux_open_invitation_title": {
+      "context": "Linux Receive page: status title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Open an Invitation",
+        "fr": "Ouvrir une invitation",
+        "es": "Abrir una invitación",
+        "it": "Apri un invito",
+        "de": "Einladung öffnen",
+        "pt": "Abrir um convite",
+        "pl": "Otwórz zaproszenie",
+        "nl": "Een uitnodiging openen",
+        "ru": "Откройте приглашение"
+      }
+    },
+    "linux_open_invitation_body": {
+      "context": "Linux Receive page: status description.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Drop the invitation file the sender saved or shared with you, or select it",
+        "fr": "Déposez le fichier d’invitation que l’expéditeur a enregistré ou partagé avec vous, ou sélectionnez-le",
+        "es": "Suelte el archivo de invitación que el remitente guardó o compartió con usted, o selecciónelo",
+        "it": "Trascini il file di invito che il mittente ha salvato o condiviso con lei, oppure lo selezioni",
+        "de": "Legen Sie die Einladungsdatei ab, die der Absender gespeichert oder mit Ihnen geteilt hat, oder wählen Sie sie aus",
+        "pt": "Largue o ficheiro de convite que o remetente guardou ou partilhou consigo, ou selecione-o",
+        "pl": "Upuść plik zaproszenia zapisany lub udostępniony przez nadawcę albo go wybierz",
+        "nl": "Zet het uitnodigingsbestand neer dat de afzender heeft opgeslagen of met u heeft gedeeld, of selecteer het",
+        "ru": "Перетащите файл приглашения, который отправитель сохранил или прислал вам, или выберите его"
+      }
+    },
+    "linux_select_file": {
+      "context": "Linux Receive page: suggested pill that opens the file chooser.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Select File…",
+        "fr": "Sélectionner un fichier…",
+        "es": "Seleccionar archivo…",
+        "it": "Seleziona file…",
+        "de": "Datei auswählen…",
+        "pt": "Selecionar ficheiro…",
+        "pl": "Wybierz plik…",
+        "nl": "Bestand selecteren…",
+        "ru": "Выбрать файл…"
+      }
+    },
+    "linux_accept_files": {
+      "context": "Linux Receive page: status title asking to accept. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Accept Files?",
+        "fr": "Accepter les fichiers ?",
+        "es": "¿Aceptar archivos?",
+        "it": "Accettare i file?",
+        "de": "Dateien annehmen?",
+        "pt": "Aceitar ficheiros?",
+        "pl": "Przyjąć pliki?",
+        "nl": "Bestanden accepteren?",
+        "ru": "Принять файлы?"
+      }
+    },
+    "linux_wants_to_send": {
+      "context": "Linux Receive page: description. {device} = sender name; {contents} = item count and size, such as “2 files, 96.6 MB”.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "contents",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} wants to send {contents}",
+        "fr": "{device} veut envoyer {contents}",
+        "es": "{device} quiere enviar {contents}",
+        "it": "{device} vuole inviare {contents}",
+        "de": "{device} möchte {contents} senden",
+        "pt": "{device} pretende enviar {contents}",
+        "pl": "{device} chce wysłać {contents}",
+        "nl": "{device} wil {contents} sturen",
+        "ru": "{device} хочет отправить {contents}"
+      }
+    },
+    "linux_accept": {
+      "context": "Linux Receive page: suggested pill that starts receiving.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Accept",
+        "fr": "Accepter",
+        "es": "Aceptar",
+        "it": "Accetta",
+        "de": "Annehmen",
+        "pt": "Aceitar",
+        "pl": "Przyjmij",
+        "nl": "Accepteren",
+        "ru": "Принять"
+      }
+    },
+    "linux_the_sender": {
+      "context": "Linux Receive page: sender name when the invitation has none.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "The sender",
+        "fr": "L’expéditeur",
+        "es": "El remitente",
+        "it": "Il mittente",
+        "de": "Der Absender",
+        "pt": "O remetente",
+        "pl": "Nadawca",
+        "nl": "De afzender",
+        "ru": "Отправитель"
+      }
+    },
+    "linux_waiting_approval": {
+      "context": "Linux Receive page: status title while the sender decides. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Waiting for Approval",
+        "fr": "En attente d’approbation",
+        "es": "Esperando aprobación",
+        "it": "In attesa di approvazione",
+        "de": "Warten auf Genehmigung",
+        "pt": "A aguardar aprovação",
+        "pl": "Oczekiwanie na zgodę",
+        "nl": "Wachten op goedkeuring",
+        "ru": "Ожидание одобрения"
+      }
+    },
+    "linux_waiting_approval_body": {
+      "context": "Linux Receive page: description while waiting. {device} = sender name.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} needs to allow this on their device",
+        "fr": "{device} doit l’autoriser sur son appareil",
+        "es": "{device} debe permitirlo en su dispositivo",
+        "it": "{device} deve consentirlo sul suo dispositivo",
+        "de": "{device} muss dies auf dem eigenen Gerät erlauben",
+        "pt": "{device} tem de permitir isto no respetivo dispositivo",
+        "pl": "{device} musi na to zezwolić na swoim urządzeniu",
+        "nl": "{device} moet dit toestaan op het eigen apparaat",
+        "ru": "{device} должен разрешить это на своём устройстве"
+      }
+    },
+    "linux_receiving_files": {
+      "context": "Linux Receive page: status title while receiving. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Receiving Files",
+        "fr": "Réception des fichiers",
+        "es": "Recibiendo archivos",
+        "it": "Ricezione dei file",
+        "de": "Dateien werden empfangen",
+        "pt": "A receber ficheiros",
+        "pl": "Odbieranie plików",
+        "nl": "Bestanden ontvangen",
+        "ru": "Получение файлов"
+      }
+    },
+    "linux_contents_from": {
+      "context": "Linux Receive page: description. {contents} = item count and size; {device} = sender name.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "contents",
+          "type": "string"
+        },
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{contents} from {device}",
+        "fr": "{contents} de {device}",
+        "es": "{contents} de {device}",
+        "it": "{contents} da {device}",
+        "de": "{contents} von {device}",
+        "pt": "{contents} de {device}",
+        "pl": "{contents} od {device}",
+        "nl": "{contents} van {device}",
+        "ru": "{contents} от {device}"
+      }
+    },
+    "linux_files_received": {
+      "context": "Linux Receive page: status title when done. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Files Received",
+        "fr": "Fichiers reçus",
+        "es": "Archivos recibidos",
+        "it": "File ricevuti",
+        "de": "Dateien empfangen",
+        "pt": "Ficheiros recebidos",
+        "pl": "Pliki odebrane",
+        "nl": "Bestanden ontvangen",
+        "ru": "Файлы получены"
+      }
+    },
+    "linux_not_reachable": {
+      "context": "Linux Receive page: status title when the sender can’t be reached. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Device Not Reachable",
+        "fr": "Appareil injoignable",
+        "es": "Dispositivo inaccesible",
+        "it": "Dispositivo non raggiungibile",
+        "de": "Gerät nicht erreichbar",
+        "pt": "Dispositivo inacessível",
+        "pl": "Urządzenie nieosiągalne",
+        "nl": "Apparaat niet bereikbaar",
+        "ru": "Устройство недоступно"
+      }
+    },
+    "linux_not_reachable_body": {
+      "context": "Linux Receive page: description when the sender can’t be reached. {device} = sender name.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} may have stopped sharing. Ask them to share again, then try again",
+        "fr": "{device} a peut-être arrêté le partage. Demandez-lui de partager à nouveau, puis réessayez",
+        "es": "Puede que {device} haya dejado de compartir. Pídale que vuelva a compartir y vuelva a intentarlo",
+        "it": "{device} potrebbe aver interrotto la condivisione. Chieda di condividere di nuovo, poi riprovi",
+        "de": "{device} hat die Freigabe möglicherweise beendet. Bitten Sie um eine neue Freigabe und versuchen Sie es dann erneut",
+        "pt": "{device} pode ter parado a partilha. Peça que partilhe novamente e tente outra vez",
+        "pl": "{device} mogło przestać udostępniać. Poproś o ponowne udostępnienie i spróbuj jeszcze raz",
+        "nl": "{device} is misschien gestopt met delen. Vraag om opnieuw te delen en probeer het dan opnieuw",
+        "ru": "Возможно, {device} прекратил отправку. Попросите отправить ещё раз и повторите попытку"
+      }
+    },
+    "linux_preparing_files": {
+      "context": "Linux Send page: status title while files are being prepared. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Preparing Files",
+        "fr": "Préparation des fichiers",
+        "es": "Preparando archivos",
+        "it": "Preparazione dei file",
+        "de": "Dateien werden vorbereitet",
+        "pt": "A preparar ficheiros",
+        "pl": "Przygotowywanie plików",
+        "nl": "Bestanden voorbereiden",
+        "ru": "Подготовка файлов"
+      }
+    },
+    "linux_name": {
+      "context": "Linux device page: row title for the device’s name. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Name",
+        "fr": "Nom",
+        "es": "Nombre",
+        "it": "Nome",
+        "de": "Name",
+        "pt": "Nome",
+        "pl": "Nazwa",
+        "nl": "Naam",
+        "ru": "Имя"
+      }
+    },
+    "linux_rename_device": {
+      "context": "Linux: heading of the dialog that renames a device. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Rename Device",
+        "fr": "Renommer l’appareil",
+        "es": "Cambiar nombre del dispositivo",
+        "it": "Rinomina dispositivo",
+        "de": "Gerät umbenennen",
+        "pt": "Mudar o nome do dispositivo",
+        "pl": "Zmień nazwę urządzenia",
+        "nl": "Apparaat hernoemen",
+        "ru": "Переименовать устройство"
+      }
+    },
+    "linux_device_id_copied": {
+      "context": "Linux toast after copying a Device ID.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Device ID copied",
+        "fr": "Identifiant de l’appareil copié",
+        "es": "ID del dispositivo copiado",
+        "it": "ID dispositivo copiato",
+        "de": "Geräte-ID kopiert",
+        "pt": "ID do dispositivo copiado",
+        "pl": "Skopiowano identyfikator urządzenia",
+        "nl": "Apparaat-ID gekopieerd",
+        "ru": "ID устройства скопирован"
+      }
+    },
+    "linux_copy_device_id": {
+      "context": "Linux: tooltip of the button that copies a Device ID.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Copy Device ID",
+        "fr": "Copier l’identifiant",
+        "es": "Copiar ID del dispositivo",
+        "it": "Copia ID dispositivo",
+        "de": "Geräte-ID kopieren",
+        "pt": "Copiar ID do dispositivo",
+        "pl": "Kopiuj identyfikator urządzenia",
+        "nl": "Apparaat-ID kopiëren",
+        "ru": "Скопировать ID устройства"
+      }
+    },
+    "linux_name_shown": {
+      "context": "Linux Preferences: description of the This Device group.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Your name is shown to people you send to and receive from",
+        "fr": "Votre nom est visible par les personnes avec qui vous échangez des fichiers",
+        "es": "Su nombre lo ven las personas a las que envía archivos y de las que los recibe",
+        "it": "Il suo nome è visibile alle persone a cui invia e da cui riceve file",
+        "de": "Ihr Name wird den Personen angezeigt, mit denen Sie Dateien austauschen",
+        "pt": "O seu nome é mostrado às pessoas a quem envia e de quem recebe ficheiros",
+        "pl": "Twoja nazwa jest widoczna dla osób, którym wysyłasz pliki i od których je odbierasz",
+        "nl": "Uw naam is zichtbaar voor mensen naar wie u verstuurt en van wie u ontvangt",
+        "ru": "Ваше имя видят те, кому вы отправляете файлы и от кого их получаете"
+      }
+    },
+    "linux_receiving": {
+      "context": "Linux Preferences: group title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Receiving",
+        "fr": "Réception",
+        "es": "Recepción",
+        "it": "Ricezione",
+        "de": "Empfangen",
+        "pt": "Receção",
+        "pl": "Odbieranie",
+        "nl": "Ontvangen",
+        "ru": "Получение"
+      }
+    },
+    "linux_download_folder": {
+      "context": "Linux Preferences: row title for where received files go. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Download Folder",
+        "fr": "Dossier de téléchargement",
+        "es": "Carpeta de descargas",
+        "it": "Cartella di download",
+        "de": "Download-Ordner",
+        "pt": "Pasta de transferências",
+        "pl": "Folder pobierania",
+        "nl": "Downloadmap",
+        "ru": "Папка загрузок"
+      }
+    },
+    "linux_topic_requests": {
+      "context": "Linux Preferences: notification switch title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Receive Requests",
+        "fr": "Demandes de réception",
+        "es": "Solicitudes de recepción",
+        "it": "Richieste di ricezione",
+        "de": "Empfangsanfragen",
+        "pt": "Pedidos de receção",
+        "pl": "Prośby o odbiór",
+        "nl": "Ontvangstverzoeken",
+        "ru": "Запросы на получение"
+      }
+    },
+    "linux_topic_requests_body": {
+      "context": "Linux Preferences: subtitle of the Receive Requests switch.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Requests that need your approval",
+        "fr": "Demandes qui nécessitent votre approbation",
+        "es": "Solicitudes que necesitan su aprobación",
+        "it": "Richieste che richiedono la sua approvazione",
+        "de": "Anfragen, die Ihre Genehmigung brauchen",
+        "pt": "Pedidos que precisam da sua aprovação",
+        "pl": "Prośby wymagające Twojej zgody",
+        "nl": "Verzoeken die uw goedkeuring nodig hebben",
+        "ru": "Запросы, которым нужно ваше одобрение"
+      }
+    },
+    "linux_topic_devices": {
+      "context": "Linux Preferences: notification switch title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Saved Devices",
+        "fr": "Appareils enregistrés",
+        "es": "Dispositivos guardados",
+        "it": "Dispositivi salvati",
+        "de": "Gespeicherte Geräte",
+        "pt": "Dispositivos guardados",
+        "pl": "Zapisane urządzenia",
+        "nl": "Opgeslagen apparaten",
+        "ru": "Сохранённые устройства"
+      }
+    },
+    "linux_topic_devices_body": {
+      "context": "Linux Preferences: subtitle of the Saved Devices notification switch.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Incoming transfers from saved devices",
+        "fr": "Transferts entrants des appareils enregistrés",
+        "es": "Transferencias entrantes de dispositivos guardados",
+        "it": "Trasferimenti in arrivo dai dispositivi salvati",
+        "de": "Eingehende Übertragungen von gespeicherten Geräten",
+        "pt": "Transferências recebidas de dispositivos guardados",
+        "pl": "Przychodzące transfery z zapisanych urządzeń",
+        "nl": "Inkomende overdrachten van opgeslagen apparaten",
+        "ru": "Входящие передачи с сохранённых устройств"
+      }
+    },
+    "linux_topic_finished": {
+      "context": "Linux Preferences: notification switch title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Finished Transfers",
+        "fr": "Transferts terminés",
+        "es": "Transferencias finalizadas",
+        "it": "Trasferimenti completati",
+        "de": "Abgeschlossene Übertragungen",
+        "pt": "Transferências concluídas",
+        "pl": "Zakończone transfery",
+        "nl": "Voltooide overdrachten",
+        "ru": "Завершённые передачи"
+      }
+    },
+    "linux_topic_finished_body": {
+      "context": "Linux Preferences: subtitle of the Finished Transfers switch.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Completed and failed deliveries",
+        "fr": "Envois terminés ou échoués",
+        "es": "Entregas completadas y fallidas",
+        "it": "Consegne completate e non riuscite",
+        "de": "Abgeschlossene und fehlgeschlagene Zustellungen",
+        "pt": "Entregas concluídas e falhadas",
+        "pl": "Dostarczone i nieudane przesyłki",
+        "nl": "Voltooide en mislukte leveringen",
+        "ru": "Завершённые и неудавшиеся доставки"
+      }
+    },
+    "linux_appearance": {
+      "context": "Linux Preferences: group title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Appearance",
+        "fr": "Apparence",
+        "es": "Apariencia",
+        "it": "Aspetto",
+        "de": "Erscheinungsbild",
+        "pt": "Aspeto",
+        "pl": "Wygląd",
+        "nl": "Weergave",
+        "ru": "Оформление"
+      }
+    },
+    "linux_devices": {
+      "context": "Linux Preferences: page title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Devices",
+        "fr": "Appareils",
+        "es": "Dispositivos",
+        "it": "Dispositivi",
+        "de": "Geräte",
+        "pt": "Dispositivos",
+        "pl": "Urządzenia",
+        "nl": "Apparaten",
+        "ru": "Устройства"
+      }
+    },
+    "linux_blocked_devices_title": {
+      "context": "Linux Preferences: group title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Blocked Devices",
+        "fr": "Appareils bloqués",
+        "es": "Dispositivos bloqueados",
+        "it": "Dispositivi bloccati",
+        "de": "Blockierte Geräte",
+        "pt": "Dispositivos bloqueados",
+        "pl": "Zablokowane urządzenia",
+        "nl": "Geblokkeerde apparaten",
+        "ru": "Заблокированные устройства"
+      }
+    },
+    "linux_no_blocked_devices": {
+      "context": "Linux Preferences: placeholder title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "No Blocked Devices",
+        "fr": "Aucun appareil bloqué",
+        "es": "No hay dispositivos bloqueados",
+        "it": "Nessun dispositivo bloccato",
+        "de": "Keine blockierten Geräte",
+        "pt": "Nenhum dispositivo bloqueado",
+        "pl": "Brak zablokowanych urządzeń",
+        "nl": "Geen geblokkeerde apparaten",
+        "ru": "Нет заблокированных устройств"
+      }
+    },
+    "linux_no_blocked_devices_body": {
+      "context": "Linux Preferences: placeholder description.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Devices you block can’t send you files directly",
+        "fr": "Les appareils bloqués ne peuvent pas vous envoyer de fichiers directement",
+        "es": "Los dispositivos que bloquee no pueden enviarle archivos directamente",
+        "it": "I dispositivi bloccati non possono inviarle file direttamente",
+        "de": "Blockierte Geräte können Ihnen keine Dateien direkt senden",
+        "pt": "Os dispositivos que bloquear não lhe podem enviar ficheiros diretamente",
+        "pl": "Zablokowane urządzenia nie mogą wysyłać Ci plików bezpośrednio",
+        "nl": "Apparaten die u blokkeert, kunnen u geen bestanden rechtstreeks sturen",
+        "ru": "Заблокированные устройства не могут отправлять вам файлы напрямую"
+      }
+    },
+    "linux_direct_needs_approval": {
+      "context": "Linux Preferences: description under Saved Devices.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Every direct transfer still needs approval on the receiving device",
+        "fr": "Chaque transfert direct doit toujours être approuvé sur l’appareil destinataire",
+        "es": "Cada transferencia directa sigue necesitando aprobación en el dispositivo que recibe",
+        "it": "Ogni trasferimento diretto richiede comunque l’approvazione sul dispositivo che riceve",
+        "de": "Jede direkte Übertragung muss weiterhin auf dem empfangenden Gerät genehmigt werden",
+        "pt": "Cada transferência direta continua a precisar de aprovação no dispositivo que recebe",
+        "pl": "Każdy bezpośredni transfer nadal wymaga zgody na urządzeniu odbierającym",
+        "nl": "Elke directe overdracht moet nog steeds worden goedgekeurd op het ontvangende apparaat",
+        "ru": "Каждую прямую передачу по-прежнему нужно одобрить на принимающем устройстве"
+      }
+    },
+    "linux_blocked_on": {
+      "context": "Linux Preferences: blocked device subtitle. {date} = short date such as “2 Dec”.",
+      "targets": [
+        "linux"
+      ],
+      "args": [
+        {
+          "name": "date",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Blocked {date}",
+        "fr": "Bloqué le {date}",
+        "es": "Bloqueado el {date}",
+        "it": "Bloccato il {date}",
+        "de": "Blockiert am {date}",
+        "pt": "Bloqueado a {date}",
+        "pl": "Zablokowano {date}",
+        "nl": "Geblokkeerd op {date}",
+        "ru": "Заблокировано {date}"
+      }
+    },
+    "linux_device_menu": {
+      "context": "Linux Preferences: tooltip of a saved device’s menu button.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Device Menu",
+        "fr": "Menu de l’appareil",
+        "es": "Menú del dispositivo",
+        "it": "Menu dispositivo",
+        "de": "Gerätemenü",
+        "pt": "Menu do dispositivo",
+        "pl": "Menu urządzenia",
+        "nl": "Apparaatmenu",
+        "ru": "Меню устройства"
+      }
+    },
+    "linux_rename_ellipsis": {
+      "context": "Linux Preferences: device menu item. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Rename…",
+        "fr": "Renommer…",
+        "es": "Cambiar nombre…",
+        "it": "Rinomina…",
+        "de": "Umbenennen…",
+        "pt": "Mudar o nome…",
+        "pl": "Zmień nazwę…",
+        "nl": "Hernoemen…",
+        "ru": "Переименовать…"
+      }
+    },
+    "linux_forget_ellipsis": {
+      "context": "Linux Preferences: device menu item. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Forget…",
+        "fr": "Oublier…",
+        "es": "Olvidar…",
+        "it": "Dimentica…",
+        "de": "Vergessen…",
+        "pt": "Esquecer…",
+        "pl": "Zapomnij…",
+        "nl": "Vergeten…",
+        "ru": "Забыть…"
+      }
+    },
+    "linux_block_ellipsis": {
+      "context": "Linux Preferences: device menu item. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Block…",
+        "fr": "Bloquer…",
+        "es": "Bloquear…",
+        "it": "Blocca…",
+        "de": "Blockieren…",
+        "pt": "Bloquear…",
+        "pl": "Zablokuj…",
+        "nl": "Blokkeren…",
+        "ru": "Заблокировать…"
+      }
+    },
+    "linux_relay_servers": {
+      "context": "Linux Preferences: group title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Relay Servers",
+        "fr": "Serveurs relais",
+        "es": "Servidores de retransmisión",
+        "it": "Server di inoltro",
+        "de": "Relay-Server",
+        "pt": "Servidores de retransmissão",
+        "pl": "Serwery przekazujące",
+        "nl": "Relayservers",
+        "ru": "Серверы ретрансляции"
+      }
+    },
+    "linux_mode_automatic_body": {
+      "context": "Linux Preferences: Automatic relay mode subtitle.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Public relays pass the encrypted connection along when devices can’t connect directly",
+        "fr": "Des relais publics transmettent la connexion chiffrée quand les appareils ne peuvent pas se connecter directement",
+        "es": "Los servidores públicos retransmiten la conexión cifrada cuando los dispositivos no pueden conectarse directamente",
+        "it": "I server pubblici inoltrano la connessione crittografata quando i dispositivi non riescono a connettersi direttamente",
+        "de": "Öffentliche Relays leiten die verschlüsselte Verbindung weiter, wenn sich Geräte nicht direkt verbinden können",
+        "pt": "Servidores públicos retransmitem a ligação encriptada quando os dispositivos não conseguem ligar-se diretamente",
+        "pl": "Publiczne serwery przekazują szyfrowane połączenie, gdy urządzenia nie mogą połączyć się bezpośrednio",
+        "nl": "Openbare relays geven de versleutelde verbinding door als apparaten niet rechtstreeks kunnen verbinden",
+        "ru": "Публичные серверы передают зашифрованное соединение, когда устройства не могут соединиться напрямую"
+      }
+    },
+    "linux_mode_local": {
+      "context": "Linux Preferences: relay mode title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Same Network Only",
+        "fr": "Même réseau uniquement",
+        "es": "Solo la misma red",
+        "it": "Solo stessa rete",
+        "de": "Nur gleiches Netzwerk",
+        "pt": "Apenas a mesma rede",
+        "pl": "Tylko ta sama sieć",
+        "nl": "Alleen hetzelfde netwerk",
+        "ru": "Только та же сеть"
+      }
+    },
+    "linux_mode_local_body": {
+      "context": "Linux Preferences: Same Network Only subtitle.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Connect only directly, without relay servers",
+        "fr": "Connexion directe uniquement, sans serveurs relais",
+        "es": "Conectar solo directamente, sin servidores de retransmisión",
+        "it": "Connetti solo direttamente, senza server di inoltro",
+        "de": "Nur direkt verbinden, ohne Relay-Server",
+        "pt": "Ligar apenas diretamente, sem servidores de retransmissão",
+        "pl": "Łącz tylko bezpośrednio, bez serwerów przekazujących",
+        "nl": "Alleen rechtstreeks verbinden, zonder relayservers",
+        "ru": "Подключаться только напрямую, без серверов ретрансляции"
+      }
+    },
+    "linux_mode_first": {
+      "context": "Linux Preferences: relay mode title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Your Servers First",
+        "fr": "Vos serveurs d’abord",
+        "es": "Primero sus servidores",
+        "it": "Prima i suoi server",
+        "de": "Zuerst Ihre Server",
+        "pt": "Primeiro os seus servidores",
+        "pl": "Najpierw Twoje serwery",
+        "nl": "Eerst uw servers",
+        "ru": "Сначала ваши серверы"
+      }
+    },
+    "linux_mode_first_body": {
+      "context": "Linux Preferences: Your Servers First subtitle.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "If your relays can’t be reached, connect directly",
+        "fr": "Si vos relais sont injoignables, connexion directe",
+        "es": "Si no se puede acceder a sus servidores, conectar directamente",
+        "it": "Se i suoi server non sono raggiungibili, connetti direttamente",
+        "de": "Wenn Ihre Relays nicht erreichbar sind, direkt verbinden",
+        "pt": "Se os seus servidores estiverem inacessíveis, ligar diretamente",
+        "pl": "Jeśli Twoje serwery są nieosiągalne, łącz bezpośrednio",
+        "nl": "Als uw relays niet bereikbaar zijn, rechtstreeks verbinden",
+        "ru": "Если ваши серверы недоступны, подключаться напрямую"
+      }
+    },
+    "linux_mode_only": {
+      "context": "Linux Preferences: relay mode title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Your Servers Only",
+        "fr": "Vos serveurs uniquement",
+        "es": "Solo sus servidores",
+        "it": "Solo i suoi server",
+        "de": "Nur Ihre Server",
+        "pt": "Apenas os seus servidores",
+        "pl": "Tylko Twoje serwery",
+        "nl": "Alleen uw servers",
+        "ru": "Только ваши серверы"
+      }
+    },
+    "linux_mode_only_body": {
+      "context": "Linux Preferences: Your Servers Only subtitle.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Use only the relay servers you add",
+        "fr": "Utiliser uniquement les serveurs relais que vous ajoutez",
+        "es": "Usar solo los servidores de retransmisión que añada",
+        "it": "Usa solo i server di inoltro che aggiunge",
+        "de": "Nur die von Ihnen hinzugefügten Relay-Server verwenden",
+        "pt": "Usar apenas os servidores de retransmissão que adicionar",
+        "pl": "Używaj tylko dodanych przez siebie serwerów",
+        "nl": "Alleen de relayservers gebruiken die u toevoegt",
+        "ru": "Использовать только добавленные вами серверы"
+      }
+    },
+    "linux_relay_privacy": {
+      "context": "Linux Preferences: description under Relay Servers.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Relay servers can’t read your files, but whoever runs them can see when and where connections happen",
+        "fr": "Les serveurs relais ne peuvent pas lire vos fichiers, mais leur exploitant peut voir quand et où les connexions ont lieu",
+        "es": "Los servidores de retransmisión no pueden leer sus archivos, pero quien los gestiona puede ver cuándo y desde dónde se conecta",
+        "it": "I server di inoltro non possono leggere i suoi file, ma chi li gestisce può vedere quando e dove avvengono le connessioni",
+        "de": "Relay-Server können Ihre Dateien nicht lesen, aber ihre Betreiber sehen, wann und wo Verbindungen stattfinden",
+        "pt": "Os servidores de retransmissão não conseguem ler os seus ficheiros, mas quem os gere pode ver quando e onde ocorrem as ligações",
+        "pl": "Serwery przekazujące nie mogą czytać Twoich plików, ale ich operator widzi, kiedy i skąd następują połączenia",
+        "nl": "Relayservers kunnen uw bestanden niet lezen, maar wie ze beheert, kan zien wanneer en waar verbindingen plaatsvinden",
+        "ru": "Серверы ретрансляции не могут читать ваши файлы, но их владелец видит, когда и откуда происходят подключения"
+      }
+    },
+    "linux_your_servers": {
+      "context": "Linux Preferences: group title for custom relay servers. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Your Servers",
+        "fr": "Vos serveurs",
+        "es": "Sus servidores",
+        "it": "I suoi server",
+        "de": "Ihre Server",
+        "pt": "Os seus servidores",
+        "pl": "Twoje serwery",
+        "nl": "Uw servers",
+        "ru": "Ваши серверы"
+      }
+    },
+    "linux_add_relay": {
+      "context": "Linux Preferences: row that adds a relay server, and its dialog heading. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Add Relay Server",
+        "fr": "Ajouter un serveur relais",
+        "es": "Añadir servidor de retransmisión",
+        "it": "Aggiungi server di inoltro",
+        "de": "Relay-Server hinzufügen",
+        "pt": "Adicionar servidor de retransmissão",
+        "pl": "Dodaj serwer przekazujący",
+        "nl": "Relayserver toevoegen",
+        "ru": "Добавить сервер ретрансляции"
+      }
+    },
+    "linux_add": {
+      "context": "Linux: confirm button that adds an item.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Add",
+        "fr": "Ajouter",
+        "es": "Añadir",
+        "it": "Aggiungi",
+        "de": "Hinzufügen",
+        "pt": "Adicionar",
+        "pl": "Dodaj",
+        "nl": "Toevoegen",
+        "ru": "Добавить"
+      }
+    },
+    "linux_remove_relay": {
+      "context": "Linux Preferences: tooltip of the button that removes a relay server.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Remove Server",
+        "fr": "Retirer le serveur",
+        "es": "Quitar servidor",
+        "it": "Rimuovi server",
+        "de": "Server entfernen",
+        "pt": "Remover servidor",
+        "pl": "Usuń serwer",
+        "nl": "Server verwijderen",
+        "ru": "Удалить сервер"
+      }
+    },
+    "linux_relay_address": {
+      "context": "Linux Preferences: entry title in Add Relay Server.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "HTTPS Address",
+        "fr": "Adresse HTTPS",
+        "es": "Dirección HTTPS",
+        "it": "Indirizzo HTTPS",
+        "de": "HTTPS-Adresse",
+        "pt": "Endereço HTTPS",
+        "pl": "Adres HTTPS",
+        "nl": "HTTPS-adres",
+        "ru": "Адрес HTTPS"
+      }
+    },
+    "linux_on_this_device": {
+      "context": "Linux Preferences Storage: caption after the total size.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "on this device",
+        "fr": "sur cet appareil",
+        "es": "en este dispositivo",
+        "it": "su questo dispositivo",
+        "de": "auf diesem Gerät",
+        "pt": "neste dispositivo",
+        "pl": "na tym urządzeniu",
+        "nl": "op dit apparaat",
+        "ru": "на этом устройстве"
+      }
+    },
+    "linux_free_up_space": {
+      "context": "Linux Preferences Storage: row title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Free Up Space",
+        "fr": "Libérer de l’espace",
+        "es": "Liberar espacio",
+        "it": "Libera spazio",
+        "de": "Speicherplatz freigeben",
+        "pt": "Libertar espaço",
+        "pl": "Zwolnij miejsce",
+        "nl": "Ruimte vrijmaken",
+        "ru": "Освободить место"
+      }
+    },
+    "linux_free_up_body": {
+      "context": "Linux Preferences Storage: Free Up Space subtitle.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Remove temporary files from earlier transfers",
+        "fr": "Supprimer les fichiers temporaires des transferts précédents",
+        "es": "Eliminar archivos temporales de transferencias anteriores",
+        "it": "Rimuovi i file temporanei dei trasferimenti precedenti",
+        "de": "Temporäre Dateien früherer Übertragungen entfernen",
+        "pt": "Remover ficheiros temporários de transferências anteriores",
+        "pl": "Usuń pliki tymczasowe z wcześniejszych transferów",
+        "nl": "Tijdelijke bestanden van eerdere overdrachten verwijderen",
+        "ru": "Удалить временные файлы прошлых передач"
+      }
+    },
+    "linux_free_up": {
+      "context": "Linux Preferences Storage: button.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Free Up",
+        "fr": "Libérer",
+        "es": "Liberar",
+        "it": "Libera",
+        "de": "Freigeben",
+        "pt": "Libertar",
+        "pl": "Zwolnij",
+        "nl": "Vrijmaken",
+        "ru": "Освободить"
+      }
+    },
+    "linux_clear_cache": {
+      "context": "Linux Preferences Storage: row title. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Clear Transfer Cache",
+        "fr": "Vider le cache des transferts",
+        "es": "Borrar caché de transferencias",
+        "it": "Svuota cache dei trasferimenti",
+        "de": "Übertragungscache leeren",
+        "pt": "Limpar cache de transferências",
+        "pl": "Wyczyść pamięć podręczną transferów",
+        "nl": "Overdrachtcache wissen",
+        "ru": "Очистить кэш передач"
+      }
+    },
+    "linux_clear_cache_body": {
+      "context": "Linux Preferences Storage: Clear Transfer Cache subtitle.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "VniDrop restarts briefly",
+        "fr": "VniDrop redémarre brièvement",
+        "es": "VniDrop se reinicia brevemente",
+        "it": "VniDrop si riavvia brevemente",
+        "de": "VniDrop startet kurz neu",
+        "pt": "O VniDrop reinicia brevemente",
+        "pl": "VniDrop na chwilę się uruchomi ponownie",
+        "nl": "VniDrop start kort opnieuw",
+        "ru": "VniDrop ненадолго перезапустится"
+      }
+    },
+    "linux_clear": {
+      "context": "Linux Preferences Storage: button.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Clear",
+        "fr": "Vider",
+        "es": "Borrar",
+        "it": "Svuota",
+        "de": "Leeren",
+        "pt": "Limpar",
+        "pl": "Wyczyść",
+        "nl": "Wissen",
+        "ru": "Очистить"
+      }
+    },
+    "linux_delete_all_ellipsis": {
+      "context": "Linux Preferences Storage: destructive button row. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Delete All Transfers…",
+        "fr": "Supprimer tous les transferts…",
+        "es": "Eliminar todas las transferencias…",
+        "it": "Elimina tutti i trasferimenti…",
+        "de": "Alle Übertragungen löschen…",
+        "pt": "Eliminar todas as transferências…",
+        "pl": "Usuń wszystkie transfery…",
+        "nl": "Alle overdrachten verwijderen…",
+        "ru": "Удалить все передачи…"
+      }
+    },
+    "linux_delete_all_title": {
+      "context": "Linux: confirmation heading. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Delete All Transfers?",
+        "fr": "Supprimer tous les transferts ?",
+        "es": "¿Eliminar todas las transferencias?",
+        "it": "Eliminare tutti i trasferimenti?",
+        "de": "Alle Übertragungen löschen?",
+        "pt": "Eliminar todas as transferências?",
+        "pl": "Usunąć wszystkie transfery?",
+        "nl": "Alle overdrachten verwijderen?",
+        "ru": "Удалить все передачи?"
+      }
+    },
+    "linux_delete_all": {
+      "context": "Linux: destructive confirm button.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Delete All",
+        "fr": "Tout supprimer",
+        "es": "Eliminar todo",
+        "it": "Elimina tutto",
+        "de": "Alle löschen",
+        "pt": "Eliminar tudo",
+        "pl": "Usuń wszystko",
+        "nl": "Alles verwijderen",
+        "ru": "Удалить все"
+      }
+    },
+    "linux_transfer_data": {
+      "context": "Linux Preferences Storage: legend row. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Transfer Data",
+        "fr": "Données de transfert",
+        "es": "Datos de transferencia",
+        "it": "Dati dei trasferimenti",
+        "de": "Übertragungsdaten",
+        "pt": "Dados de transferência",
+        "pl": "Dane transferów",
+        "nl": "Overdrachtgegevens",
+        "ru": "Данные передач"
+      }
+    },
+    "linux_temporary_files": {
+      "context": "Linux Preferences Storage: legend row. Header capitalization.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Temporary Files",
+        "fr": "Fichiers temporaires",
+        "es": "Archivos temporales",
+        "it": "File temporanei",
+        "de": "Temporäre Dateien",
+        "pt": "Ficheiros temporários",
+        "pl": "Pliki tymczasowe",
+        "nl": "Tijdelijke bestanden",
+        "ru": "Временные файлы"
       }
     }
   }

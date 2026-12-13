@@ -104,12 +104,19 @@ final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UID
 final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
 	private let onResult: (Result<String, Error>) -> Void
 	private let onOpenFile: () -> Void
+	private let captureDevice: () -> AVCaptureDevice?
 	private let session = AVCaptureSession()
 	private var previewLayer: AVCaptureVideoPreviewLayer?
 	private var finished = false
+	private var sessionConfigured = false
 
-	init(onOpenFile: @escaping () -> Void, onResult: @escaping (Result<String, Error>) -> Void) {
+	init(
+		onOpenFile: @escaping () -> Void,
+		captureDevice: @escaping () -> AVCaptureDevice? = { AVCaptureDevice.default(for: .video) },
+		onResult: @escaping (Result<String, Error>) -> Void
+	) {
 		self.onOpenFile = onOpenFile
+		self.captureDevice = captureDevice
 		self.onResult = onResult
 		super.init(nibName: nil, bundle: nil)
 	}
@@ -131,7 +138,15 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 		addChild(overlay)
 		view.addSubview(overlay.view)
 		overlay.didMove(toParent: self)
+	}
 
+	// Not in viewDidLoad: a missing camera finishes at once, and a finish that
+	// runs before the presentation completes cannot dismiss, which left the
+	// scanner on screen with every button ignored.
+	override func viewDidAppear(_ animated: Bool) {
+		super.viewDidAppear(animated)
+		guard !sessionConfigured else { return }
+		sessionConfigured = true
 		configureSession()
 	}
 
@@ -157,7 +172,7 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 	}
 
 	private func configureSession() {
-		guard let device = AVCaptureDevice.default(for: .video),
+		guard let device = captureDevice(),
 			  let input = try? AVCaptureDeviceInput(device: device),
 			  session.canAddInput(input) else {
 			return finish(.failure(InvitationError.cameraUnavailable))

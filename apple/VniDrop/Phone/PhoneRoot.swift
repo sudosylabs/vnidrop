@@ -118,12 +118,15 @@ struct PhoneRoot: View {
 		})
 	}
 
-	/// Receive opens the camera straight away; a receive already running opens
-	/// its sheet instead.
+	/// Receive opens the camera straight away, or the file picker when there is
+	/// no camera; a receive already running opens its sheet instead.
 	private func startReceiving() {
 		receiveModel.dismissAcquisition()
 		receiveModel.openAcquisition()
 		guard receiveModel.state.isAcquisitionOpen else { return }
+		// Without a camera (the Simulator, or one in use elsewhere) the file is
+		// the only route, so go straight to it.
+		guard actions.qrAvailability == .available else { return pickInvitation() }
 		actions.scanQrCode(onOpenFile: pickInvitation) { result in
 			handle(.qrCode, result)
 		}

@@ -17337,6 +17337,907 @@
         "nl": "Voor een antwoord",
         "ru": "Для ответа"
       }
+    },
+    "ios_home_body": {
+      "context": "iOS Home screen, line under the title.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Send to someone nearby, or scan their invitation.",
+        "fr": "Envoyez à quelqu’un à proximité, ou scannez son invitation.",
+        "es": "Envíe a alguien cercano o escanee su invitación.",
+        "it": "Invii a qualcuno vicino o scansioni il suo invito.",
+        "de": "Senden Sie an jemanden in der Nähe oder scannen Sie dessen Einladung.",
+        "pt": "Envie a alguém por perto ou digitalize o convite dessa pessoa.",
+        "pl": "Wyślij komuś w pobliżu lub zeskanuj jego zaproszenie.",
+        "nl": "Stuur naar iemand in de buurt, of scan diens uitnodiging.",
+        "ru": "Отправьте файлы тому, кто рядом, или отсканируйте его приглашение."
+      }
+    },
+    "ios_photos": {
+      "context": "iOS Home screen, Send menu item that opens the photo picker.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Photos",
+        "fr": "Photos",
+        "es": "Fotos",
+        "it": "Foto",
+        "de": "Fotos",
+        "pt": "Fotografias",
+        "pl": "Zdjęcia",
+        "nl": "Foto’s",
+        "ru": "Фото"
+      }
+    },
+    "ios_files": {
+      "context": "iOS Home screen, Send menu item that opens the file picker.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Files",
+        "fr": "Fichiers",
+        "es": "Archivos",
+        "it": "File",
+        "de": "Dateien",
+        "pt": "Ficheiros",
+        "pl": "Pliki",
+        "nl": "Bestanden",
+        "ru": "Файлы"
+      }
+    },
+    "ios_see_all": {
+      "context": "iOS Home screen, link under the first saved devices. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "See All",
+        "fr": "Tout afficher",
+        "es": "Ver todo",
+        "it": "Mostra tutto",
+        "de": "Alle anzeigen",
+        "pt": "Ver tudo",
+        "pl": "Pokaż wszystkie",
+        "nl": "Toon alles",
+        "ru": "Показать все"
+      }
+    },
+    "ios_sending_to": {
+      "context": "iOS Home screen, Active row while one device receives. {device} = its name.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Sending to {device}",
+        "fr": "Envoi à {device}",
+        "es": "Enviando a {device}",
+        "it": "Invio a {device}",
+        "de": "Wird an {device} gesendet",
+        "pt": "A enviar para {device}",
+        "pl": "Wysyłanie do: {device}",
+        "nl": "Versturen naar {device}",
+        "ru": "Отправка на {device}"
+      }
+    },
+    "ios_items_header": {
+      "context": "iOS Send sheet, section header with the number of picked items. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} Item",
+          "other": "{count} Items"
+        },
+        "fr": {
+          "one": "{count} élément",
+          "other": "{count} éléments"
+        },
+        "es": {
+          "one": "{count} elemento",
+          "other": "{count} elementos"
+        },
+        "it": {
+          "one": "{count} elemento",
+          "other": "{count} elementi"
+        },
+        "de": {
+          "one": "{count} Objekt",
+          "other": "{count} Objekte"
+        },
+        "pt": {
+          "one": "{count} item",
+          "other": "{count} itens"
+        },
+        "pl": {
+          "one": "{count} element",
+          "few": "{count} elementy",
+          "many": "{count} elementów",
+          "other": "{count} elementu"
+        },
+        "nl": {
+          "one": "{count} onderdeel",
+          "other": "{count} onderdelen"
+        },
+        "ru": {
+          "one": "{count} объект",
+          "few": "{count} объекта",
+          "many": "{count} объектов",
+          "other": "{count} объекта"
+        }
+      }
+    },
+    "ios_ask_me_first": {
+      "context": "iOS Send sheet, Who Can Receive choice. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Ask Me First",
+        "fr": "Me demander d’abord",
+        "es": "Preguntarme primero",
+        "it": "Chiedimi prima",
+        "de": "Mich zuerst fragen",
+        "pt": "Perguntar-me primeiro",
+        "pl": "Najpierw zapytaj mnie",
+        "nl": "Eerst aan mij vragen",
+        "ru": "Сначала спрашивать меня"
+      }
+    },
+    "ios_waiting_for_you": {
+      "context": "iOS Invitation sheet, receiver row trailing text while it waits for the sender to allow.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Waiting for you",
+        "fr": "Attend votre réponse",
+        "es": "Espera su respuesta",
+        "it": "Attende la Sua risposta",
+        "de": "Wartet auf Sie",
+        "pt": "Aguarda a sua resposta",
+        "pl": "Czeka na Ciebie",
+        "nl": "Wacht op u",
+        "ru": "Ждёт вашего ответа"
+      }
+    },
+    "ios_no_receivers": {
+      "context": "iOS Invitation sheet, Receivers section before anyone opens the invitation.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "No one has asked yet. Receivers appear here when they open the invitation.",
+        "fr": "Personne n’a encore demandé. Les destinataires apparaissent ici lorsqu’ils ouvrent l’invitation.",
+        "es": "Nadie lo ha pedido todavía. Los destinatarios aparecen aquí cuando abren la invitación.",
+        "it": "Nessuno l’ha ancora chiesto. I destinatari compaiono qui quando aprono l’invito.",
+        "de": "Noch hat niemand angefragt. Empfänger erscheinen hier, sobald sie die Einladung öffnen.",
+        "pt": "Ainda ninguém pediu. Os destinatários aparecem aqui quando abrem o convite.",
+        "pl": "Nikt jeszcze nie poprosił. Odbiorcy pojawią się tutaj, gdy otworzą zaproszenie.",
+        "nl": "Nog niemand heeft het gevraagd. Ontvangers verschijnen hier zodra ze de uitnodiging openen.",
+        "ru": "Пока никто не запросил. Получатели появятся здесь, когда откроют приглашение."
+      }
+    },
+    "ios_allow_title": {
+      "context": "iOS alert asking to allow a receiver. {device} = its name, {items} = e.g. 3 items.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "items",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Allow {device} to receive {items}?",
+        "fr": "Autoriser {device} à recevoir {items} ?",
+        "es": "¿Permitir que {device} reciba {items}?",
+        "it": "Consentire a {device} di ricevere {items}?",
+        "de": "{device} erlauben, {items} zu empfangen?",
+        "pt": "Permitir que {device} receba {items}?",
+        "pl": "Pozwolić urządzeniu {device} odebrać: {items}?",
+        "nl": "{device} toestaan om {items} te ontvangen?",
+        "ru": "Разрешить {device} получить {items}?"
+      }
+    },
+    "ios_allow_body": {
+      "context": "iOS alert asking to allow a receiver, message.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Only allow devices you know.",
+        "fr": "N’autorisez que les appareils que vous connaissez.",
+        "es": "Permita solo dispositivos que conozca.",
+        "it": "Consenta solo dispositivi che conosce.",
+        "de": "Erlauben Sie nur Geräte, die Sie kennen.",
+        "pt": "Permita apenas dispositivos que conhece.",
+        "pl": "Zezwalaj tylko znanym urządzeniom.",
+        "nl": "Sta alleen apparaten toe die u kent.",
+        "ru": "Разрешайте только знакомым устройствам."
+      }
+    },
+    "ios_deny": {
+      "context": "iOS alert button that refuses a receiver.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Deny",
+        "fr": "Refuser",
+        "es": "Denegar",
+        "it": "Rifiuta",
+        "de": "Ablehnen",
+        "pt": "Recusar",
+        "pl": "Odmów",
+        "nl": "Weigeren",
+        "ru": "Отклонить"
+      }
+    },
+    "ios_scan_point": {
+      "context": "iOS receive flow, hint over the camera.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Point at the QR code on the other device",
+        "fr": "Visez le code QR sur l’autre appareil",
+        "es": "Apunte al código QR del otro dispositivo",
+        "it": "Inquadri il codice QR sull’altro dispositivo",
+        "de": "Richten Sie die Kamera auf den QR-Code des anderen Geräts",
+        "pt": "Aponte para o código QR no outro dispositivo",
+        "pl": "Skieruj aparat na kod QR na drugim urządzeniu",
+        "nl": "Richt op de QR-code op het andere apparaat",
+        "ru": "Наведите камеру на QR-код на другом устройстве"
+      }
+    },
+    "ios_open_invitation_file": {
+      "context": "iOS receive flow, button over the camera that opens the file picker. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Open Invitation File",
+        "fr": "Ouvrir un fichier d’invitation",
+        "es": "Abrir archivo de invitación",
+        "it": "Apri file di invito",
+        "de": "Einladungsdatei öffnen",
+        "pt": "Abrir ficheiro de convite",
+        "pl": "Otwórz plik zaproszenia",
+        "nl": "Uitnodigingsbestand openen",
+        "ru": "Открыть файл приглашения"
+      }
+    },
+    "ios_review": {
+      "context": "iOS receive flow, sheet title while reviewing an invitation.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Review",
+        "fr": "Vérifier",
+        "es": "Revisar",
+        "it": "Verifica",
+        "de": "Prüfen",
+        "pt": "Rever",
+        "pl": "Sprawdź",
+        "nl": "Controleren",
+        "ru": "Проверка"
+      }
+    },
+    "ios_save_to": {
+      "context": "iOS row that picks the folder for received files. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Save To",
+        "fr": "Enregistrer dans",
+        "es": "Guardar en",
+        "it": "Salva in",
+        "de": "Sichern in",
+        "pt": "Guardar em",
+        "pl": "Zapisz w",
+        "nl": "Bewaar in",
+        "ru": "Сохранять в"
+      }
+    },
+    "ios_items_received": {
+      "context": "iOS receive flow, title when the transfer finished. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} Item Received",
+          "other": "{count} Items Received"
+        },
+        "fr": {
+          "one": "{count} élément reçu",
+          "other": "{count} éléments reçus"
+        },
+        "es": {
+          "one": "{count} elemento recibido",
+          "other": "{count} elementos recibidos"
+        },
+        "it": {
+          "one": "{count} elemento ricevuto",
+          "other": "{count} elementi ricevuti"
+        },
+        "de": {
+          "one": "{count} Objekt empfangen",
+          "other": "{count} Objekte empfangen"
+        },
+        "pt": {
+          "one": "{count} item recebido",
+          "other": "{count} itens recebidos"
+        },
+        "pl": {
+          "one": "Odebrano {count} element",
+          "few": "Odebrano {count} elementy",
+          "many": "Odebrano {count} elementów",
+          "other": "Odebrano {count} elementu"
+        },
+        "nl": {
+          "one": "{count} onderdeel ontvangen",
+          "other": "{count} onderdelen ontvangen"
+        },
+        "ru": {
+          "one": "Получен {count} объект",
+          "few": "Получено {count} объекта",
+          "many": "Получено {count} объектов",
+          "other": "Получено {count} объекта"
+        }
+      }
+    },
+    "ios_saved_in_files": {
+      "context": "iOS receive flow, line under the finished title. {folder} = folder name.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "folder",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Saved to {folder} in Files",
+        "fr": "Enregistré dans {folder} dans Fichiers",
+        "es": "Guardado en {folder} en Archivos",
+        "it": "Salvato in {folder} in File",
+        "de": "In {folder} in der Dateien-App gesichert",
+        "pt": "Guardado em {folder} na app Ficheiros",
+        "pl": "Zapisano w folderze {folder} w aplikacji Pliki",
+        "nl": "Bewaard in {folder} in Bestanden",
+        "ru": "Сохранено в {folder} в приложении «Файлы»"
+      }
+    },
+    "ios_show_in_files": {
+      "context": "iOS receive flow, button that opens the Files app. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Show in Files",
+        "fr": "Afficher dans Fichiers",
+        "es": "Mostrar en Archivos",
+        "it": "Mostra in File",
+        "de": "In Dateien zeigen",
+        "pt": "Mostrar em Ficheiros",
+        "pl": "Pokaż w Plikach",
+        "nl": "Toon in Bestanden",
+        "ru": "Показать в «Файлах»"
+      }
+    },
+    "ios_send_files": {
+      "context": "iOS saved device page, prominent button. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Send Files",
+        "fr": "Envoyer des fichiers",
+        "es": "Enviar archivos",
+        "it": "Invia file",
+        "de": "Dateien senden",
+        "pt": "Enviar ficheiros",
+        "pl": "Wyślij pliki",
+        "nl": "Bestanden versturen",
+        "ru": "Отправить файлы"
+      }
+    },
+    "ios_device_footer": {
+      "context": "iOS saved device page, note under the name and device ID.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Every direct transfer still needs approval on the receiving device.",
+        "fr": "Chaque transfert direct doit toujours être accepté sur l’appareil qui reçoit.",
+        "es": "Cada transferencia directa sigue necesitando aprobación en el dispositivo que recibe.",
+        "it": "Ogni trasferimento diretto richiede comunque l’approvazione sul dispositivo che riceve.",
+        "de": "Jede direkte Übertragung muss auf dem empfangenden Gerät trotzdem bestätigt werden.",
+        "pt": "Cada transferência direta continua a precisar de aprovação no dispositivo que recebe.",
+        "pl": "Każde bezpośrednie przesłanie nadal wymaga zgody na urządzeniu odbierającym.",
+        "nl": "Elke directe overdracht moet nog steeds worden goedgekeurd op het ontvangende apparaat.",
+        "ru": "Каждая прямая передача всё равно требует согласия на принимающем устройстве."
+      }
+    },
+    "ios_block_device": {
+      "context": "iOS saved device page, destructive button. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Block Device",
+        "fr": "Bloquer l’appareil",
+        "es": "Bloquear dispositivo",
+        "it": "Blocca dispositivo",
+        "de": "Gerät blockieren",
+        "pt": "Bloquear dispositivo",
+        "pl": "Zablokuj urządzenie",
+        "nl": "Apparaat blokkeren",
+        "ru": "Заблокировать устройство"
+      }
+    },
+    "ios_forget_device": {
+      "context": "iOS saved device page, destructive button. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Forget Device",
+        "fr": "Oublier l’appareil",
+        "es": "Olvidar dispositivo",
+        "it": "Dimentica dispositivo",
+        "de": "Gerät vergessen",
+        "pt": "Esquecer dispositivo",
+        "pl": "Zapomnij urządzenie",
+        "nl": "Apparaat vergeten",
+        "ru": "Забыть устройство"
+      }
+    },
+    "ios_this_device": {
+      "context": "iOS Settings, section header. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "This Device",
+        "fr": "Cet appareil",
+        "es": "Este dispositivo",
+        "it": "Questo dispositivo",
+        "de": "Dieses Gerät",
+        "pt": "Este dispositivo",
+        "pl": "To urządzenie",
+        "nl": "Dit apparaat",
+        "ru": "Это устройство"
+      }
+    },
+    "ios_on": {
+      "context": "iOS Settings, row value: notifications are on.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "On",
+        "fr": "Activées",
+        "es": "Activadas",
+        "it": "Attive",
+        "de": "Ein",
+        "pt": "Ativadas",
+        "pl": "Włączone",
+        "nl": "Aan",
+        "ru": "Вкл."
+      }
+    },
+    "ios_off": {
+      "context": "iOS Settings, row value: notifications are off.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Off",
+        "fr": "Désactivées",
+        "es": "Desactivadas",
+        "it": "Disattivate",
+        "de": "Aus",
+        "pt": "Desativadas",
+        "pl": "Wyłączone",
+        "nl": "Uit",
+        "ru": "Выкл."
+      }
+    },
+    "ios_about_vnidrop": {
+      "context": "iOS Settings, row that opens About. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "About VniDrop",
+        "fr": "À propos de VniDrop",
+        "es": "Acerca de VniDrop",
+        "it": "Informazioni su VniDrop",
+        "de": "Über VniDrop",
+        "pt": "Acerca do VniDrop",
+        "pl": "VniDrop – informacje",
+        "nl": "Over VniDrop",
+        "ru": "О VniDrop"
+      }
+    },
+    "ios_notifications_footer": {
+      "context": "iOS Settings, Notifications page note under Allow Notifications.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Get notified about transfers while VniDrop is in the background.",
+        "fr": "Soyez averti des transferts lorsque VniDrop est en arrière-plan.",
+        "es": "Reciba avisos de las transferencias mientras VniDrop está en segundo plano.",
+        "it": "Ricevi notifiche sui trasferimenti mentre VniDrop è in background.",
+        "de": "Erhalten Sie Mitteilungen zu Übertragungen, während VniDrop im Hintergrund läuft.",
+        "pt": "Receba notificações sobre transferências enquanto o VniDrop está em segundo plano.",
+        "pl": "Otrzymuj powiadomienia o przesyłaniu, gdy VniDrop działa w tle.",
+        "nl": "Ontvang meldingen over overdrachten terwijl VniDrop op de achtergrond draait.",
+        "ru": "Получайте уведомления о передачах, пока VniDrop работает в фоне."
+      }
+    },
+    "ios_topic_requests": {
+      "context": "iOS Settings, Notifications page toggle title. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Receive Requests",
+        "fr": "Demandes de réception",
+        "es": "Solicitudes de recepción",
+        "it": "Richieste di ricezione",
+        "de": "Empfangsanfragen",
+        "pt": "Pedidos de receção",
+        "pl": "Prośby o odbiór",
+        "nl": "Ontvangstverzoeken",
+        "ru": "Запросы на получение"
+      }
+    },
+    "ios_topic_finished": {
+      "context": "iOS Settings, Notifications page toggle title. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Finished Transfers",
+        "fr": "Transferts terminés",
+        "es": "Transferencias terminadas",
+        "it": "Trasferimenti terminati",
+        "de": "Abgeschlossene Übertragungen",
+        "pt": "Transferências concluídas",
+        "pl": "Zakończone przesyłania",
+        "nl": "Voltooide overdrachten",
+        "ru": "Завершённые передачи"
+      }
+    },
+    "ios_saved_devices_footer": {
+      "context": "iOS Settings, Devices page note under saved devices.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "A saved device is a copy of VniDrop, not a person. Reinstalling VniDrop makes it a new device.",
+        "fr": "Un appareil enregistré est une copie de VniDrop, pas une personne. Réinstaller VniDrop en fait un nouvel appareil.",
+        "es": "Un dispositivo guardado es una copia de VniDrop, no una persona. Si reinstala VniDrop, pasa a ser un dispositivo nuevo.",
+        "it": "Un dispositivo salvato è una copia di VniDrop, non una persona. Reinstallando VniDrop diventa un nuovo dispositivo.",
+        "de": "Ein gesichertes Gerät ist eine VniDrop-Installation, keine Person. Nach einer Neuinstallation gilt es als neues Gerät.",
+        "pt": "Um dispositivo guardado é uma cópia do VniDrop, não uma pessoa. Reinstalar o VniDrop torna-o um dispositivo novo.",
+        "pl": "Zapisane urządzenie to kopia VniDrop, a nie osoba. Ponowna instalacja VniDrop tworzy nowe urządzenie.",
+        "nl": "Een bewaard apparaat is een exemplaar van VniDrop, geen persoon. Na herinstallatie van VniDrop is het een nieuw apparaat.",
+        "ru": "Сохранённое устройство — это копия VniDrop, а не человек. После переустановки VniDrop оно станет новым устройством."
+      }
+    },
+    "ios_blocked_footer": {
+      "context": "iOS Settings, Devices page note under blocked devices.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Devices you block can’t send you files directly.",
+        "fr": "Les appareils que vous bloquez ne peuvent pas vous envoyer de fichiers directement.",
+        "es": "Los dispositivos que bloquee no pueden enviarle archivos directamente.",
+        "it": "I dispositivi che blocca non possono inviarLe file direttamente.",
+        "de": "Geräte, die Sie blockieren, können Ihnen keine Dateien direkt senden.",
+        "pt": "Os dispositivos que bloquear não lhe podem enviar ficheiros diretamente.",
+        "pl": "Zablokowane przez Ciebie urządzenia nie mogą wysyłać Ci plików bezpośrednio.",
+        "nl": "Apparaten die u blokkeert, kunnen u niet rechtstreeks bestanden sturen.",
+        "ru": "Заблокированные вами устройства не могут отправлять вам файлы напрямую."
+      }
+    },
+    "ios_no_saved_devices_body": {
+      "context": "iOS Settings, Devices page when nothing is saved.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "After a transfer, you can choose to remember the other device.",
+        "fr": "Après un transfert, vous pouvez choisir de mémoriser l’autre appareil.",
+        "es": "Tras una transferencia, puede elegir recordar el otro dispositivo.",
+        "it": "Dopo un trasferimento, può scegliere di ricordare l’altro dispositivo.",
+        "de": "Nach einer Übertragung können Sie das andere Gerät speichern.",
+        "pt": "Após uma transferência, pode optar por memorizar o outro dispositivo.",
+        "pl": "Po przesłaniu możesz zapamiętać drugie urządzenie.",
+        "nl": "Na een overdracht kunt u het andere apparaat onthouden.",
+        "ru": "После передачи можно запомнить другое устройство."
+      }
+    },
+    "ios_mode_automatic": {
+      "context": "iOS Settings, Network page, relay choice. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Automatic",
+        "fr": "Automatique",
+        "es": "Automático",
+        "it": "Automatico",
+        "de": "Automatisch",
+        "pt": "Automático",
+        "pl": "Automatycznie",
+        "nl": "Automatisch",
+        "ru": "Автоматически"
+      }
+    },
+    "ios_mode_automatic_description": {
+      "context": "iOS Settings, Network page, line under the relay choice.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Public relays pass the encrypted connection along when devices can’t connect directly.",
+        "fr": "Les relais publics transmettent la connexion chiffrée lorsque les appareils ne peuvent pas se connecter directement.",
+        "es": "Los relés públicos transmiten la conexión cifrada cuando los dispositivos no pueden conectarse directamente.",
+        "it": "I relay pubblici inoltrano la connessione cifrata quando i dispositivi non riescono a collegarsi direttamente.",
+        "de": "Öffentliche Relays leiten die verschlüsselte Verbindung weiter, wenn sich Geräte nicht direkt verbinden können.",
+        "pt": "Os relays públicos transmitem a ligação encriptada quando os dispositivos não se conseguem ligar diretamente.",
+        "pl": "Publiczne przekaźniki przekazują szyfrowane połączenie, gdy urządzenia nie mogą połączyć się bezpośrednio.",
+        "nl": "Openbare relays sturen de versleutelde verbinding door als apparaten geen directe verbinding kunnen maken.",
+        "ru": "Публичные ретрансляторы передают зашифрованное подключение, когда устройства не могут соединиться напрямую."
+      }
+    },
+    "ios_mode_local": {
+      "context": "iOS Settings, Network page, relay choice. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Same Network Only",
+        "fr": "Même réseau uniquement",
+        "es": "Solo la misma red",
+        "it": "Solo stessa rete",
+        "de": "Nur gleiches Netzwerk",
+        "pt": "Apenas a mesma rede",
+        "pl": "Tylko ta sama sieć",
+        "nl": "Alleen hetzelfde netwerk",
+        "ru": "Только та же сеть"
+      }
+    },
+    "ios_mode_local_description": {
+      "context": "iOS Settings, Network page, line under the relay choice.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Connect only directly, without relay servers.",
+        "fr": "Se connecter uniquement en direct, sans serveurs relais.",
+        "es": "Conectar solo directamente, sin servidores de relé.",
+        "it": "Collegarsi solo direttamente, senza server relay.",
+        "de": "Nur direkt verbinden, ohne Relay-Server.",
+        "pt": "Ligar apenas diretamente, sem servidores relay.",
+        "pl": "Łącz tylko bezpośrednio, bez serwerów przekaźnikowych.",
+        "nl": "Alleen direct verbinden, zonder relayservers.",
+        "ru": "Подключаться только напрямую, без ретрансляторов."
+      }
+    },
+    "ios_mode_first": {
+      "context": "iOS Settings, Network page, relay choice. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Your Servers First",
+        "fr": "Vos serveurs d’abord",
+        "es": "Sus servidores primero",
+        "it": "Prima i Suoi server",
+        "de": "Zuerst Ihre Server",
+        "pt": "Primeiro os seus servidores",
+        "pl": "Najpierw Twoje serwery",
+        "nl": "Eerst uw servers",
+        "ru": "Сначала ваши серверы"
+      }
+    },
+    "ios_mode_first_description": {
+      "context": "iOS Settings, Network page, line under the relay choice.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "If your relays can’t be reached, connect directly.",
+        "fr": "Si vos relais sont injoignables, se connecter en direct.",
+        "es": "Si no se puede acceder a sus relés, conectar directamente.",
+        "it": "Se i Suoi relay non sono raggiungibili, collegarsi direttamente.",
+        "de": "Wenn Ihre Relays nicht erreichbar sind, direkt verbinden.",
+        "pt": "Se os seus relays não estiverem acessíveis, ligar diretamente.",
+        "pl": "Jeśli Twoje przekaźniki są niedostępne, łącz bezpośrednio.",
+        "nl": "Als uw relays onbereikbaar zijn, direct verbinden.",
+        "ru": "Если ваши ретрансляторы недоступны, подключаться напрямую."
+      }
+    },
+    "ios_mode_only": {
+      "context": "iOS Settings, Network page, relay choice. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Your Servers Only",
+        "fr": "Vos serveurs uniquement",
+        "es": "Solo sus servidores",
+        "it": "Solo i Suoi server",
+        "de": "Nur Ihre Server",
+        "pt": "Apenas os seus servidores",
+        "pl": "Tylko Twoje serwery",
+        "nl": "Alleen uw servers",
+        "ru": "Только ваши серверы"
+      }
+    },
+    "ios_mode_only_description": {
+      "context": "iOS Settings, Network page, line under the relay choice.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Use only the relay servers you add.",
+        "fr": "Utiliser uniquement les serveurs relais que vous ajoutez.",
+        "es": "Usar solo los servidores de relé que añada.",
+        "it": "Usare solo i server relay che aggiunge.",
+        "de": "Nur die Relay-Server verwenden, die Sie hinzufügen.",
+        "pt": "Usar apenas os servidores relay que adicionar.",
+        "pl": "Używaj tylko dodanych przez siebie serwerów przekaźnikowych.",
+        "nl": "Alleen de relayservers gebruiken die u toevoegt.",
+        "ru": "Использовать только добавленные вами ретрансляторы."
+      }
+    },
+    "ios_network_footer": {
+      "context": "iOS Settings, Network page, note under the relay choices.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Relay servers can’t read your files, but whoever runs them can see when and where connections happen.",
+        "fr": "Les serveurs relais ne peuvent pas lire vos fichiers, mais leur exploitant peut voir quand et où les connexions ont lieu.",
+        "es": "Los servidores de relé no pueden leer sus archivos, pero quien los gestiona puede ver cuándo y dónde se producen las conexiones.",
+        "it": "I server relay non possono leggere i Suoi file, ma chi li gestisce può vedere quando e dove avvengono le connessioni.",
+        "de": "Relay-Server können Ihre Dateien nicht lesen, aber ihre Betreiber sehen, wann und wo Verbindungen stattfinden.",
+        "pt": "Os servidores relay não conseguem ler os seus ficheiros, mas quem os gere pode ver quando e onde as ligações acontecem.",
+        "pl": "Serwery przekaźnikowe nie mogą odczytać Twoich plików, ale ich operator widzi, kiedy i gdzie następują połączenia.",
+        "nl": "Relayservers kunnen uw bestanden niet lezen, maar wie ze beheert, ziet wanneer en waar verbindingen plaatsvinden.",
+        "ru": "Ретрансляторы не могут прочитать ваши файлы, но их владелец видит, когда и откуда происходят подключения."
+      }
+    },
+    "ios_your_servers": {
+      "context": "iOS Settings, Network page, section header over the user’s relay servers. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Your Servers",
+        "fr": "Vos serveurs",
+        "es": "Sus servidores",
+        "it": "I Suoi server",
+        "de": "Ihre Server",
+        "pt": "Os seus servidores",
+        "pl": "Twoje serwery",
+        "nl": "Uw servers",
+        "ru": "Ваши серверы"
+      }
+    },
+    "ios_add_relay": {
+      "context": "iOS Settings, Network page, button that adds a relay server row. Title Case.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Add Relay Server",
+        "fr": "Ajouter un serveur relais",
+        "es": "Añadir servidor de relé",
+        "it": "Aggiungi server relay",
+        "de": "Relay-Server hinzufügen",
+        "pt": "Adicionar servidor relay",
+        "pl": "Dodaj serwer przekaźnikowy",
+        "nl": "Relayserver toevoegen",
+        "ru": "Добавить ретранслятор"
+      }
+    },
+    "ios_on_this_device": {
+      "context": "iOS Settings, Storage page line after the total. {device} = iPhone or iPad.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "on this {device}",
+        "fr": "sur cet {device}",
+        "es": "en este {device}",
+        "it": "su questo {device}",
+        "de": "auf diesem {device}",
+        "pt": "neste {device}",
+        "pl": "na tym urządzeniu ({device})",
+        "nl": "op deze {device}",
+        "ru": "на этом {device}"
+      }
+    },
+    "ios_optional": {
+      "context": "iOS Report a Problem, placeholder in an optional field.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Optional",
+        "fr": "Facultatif",
+        "es": "Opcional",
+        "it": "Facoltativo",
+        "de": "Optional",
+        "pt": "Opcional",
+        "pl": "Opcjonalnie",
+        "nl": "Optioneel",
+        "ru": "Необязательно"
+      }
+    },
+    "ios_topic_requests_detail": {
+      "context": "iPhone Settings > Notifications: subtitle under Receive Requests.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Requests that need your approval",
+        "fr": "Demandes nécessitant votre approbation",
+        "es": "Solicitudes que necesitan su aprobación",
+        "it": "Richieste che richiedono la sua approvazione",
+        "de": "Anfragen, die Ihre Bestätigung benötigen",
+        "pt": "Pedidos que precisam da sua aprovação",
+        "pl": "Prośby wymagające zatwierdzenia",
+        "nl": "Verzoeken die uw goedkeuring nodig hebben",
+        "ru": "Запросы, требующие вашего одобрения"
+      }
     }
   }
 }

@@ -1,0 +1,193 @@
+#if os(iOS)
+import SFSafeSymbols
+import SwiftUI
+
+/// A saved device: Send Files is the one prominent action. Name and device ID
+/// below, then Block and Forget.
+struct PhoneDeviceView: View {
+	@Environment(\.dismiss) private var dismiss
+	@ObservedObject var model: SavedDevicesModel
+	let peerId: String
+
+	@State private var confirmation: Confirmation?
+
+	private enum Confirmation: Identifiable {
+		case forget, block
+		var id: Self { self }
+	}
+
+	private var device: SavedDeviceModel? { model.state.device(peerId) }
+	private var transfers: [SavedDeviceTransferItem] { model.state.transfers(for: peerId) }
+	private var busy: Bool { model.state.busyPeerIds.contains(peerId) }
+
+	var body: some View {
+		Group {
+			if let device {
+				list(device)
+			} else {
+				Color.clear.onAppear { dismiss() }
+			}
+		}
+		.navigationTitle(Text(device?.displayName ?? ""))
+		.navigationBarTitleDisplayMode(.inline)
+		.onAppear { model.openDevice(peerId) }
+		.sheet(isPresented: Binding(
+			get: { model.state.sendTargetPeerId == peerId },
+			set: { if !$0 { model.cancelSend() } }
+		)) {
+			NavigationStack {
+				TargetedSendComposer(model: model, deviceName: device?.displayName ?? "", onClose: model.cancelSend)
+			}
+		}
+		.alert(
+			Text(String(localized: L10n.Saved.devicesLabelTitle)),
+			isPresented: Binding(
+				get: { model.state.labelingPeerId == peerId },
+				set: { if !$0 { model.dismissLabelEditor() } }
+			)
+		) {
+			TextField(String(localized: L10n.Saved.devicesLabelPlaceholder), text: Binding(
+				get: { model.state.labelDraft }, set: model.setLabelDraft
+			))
+			Button(String(localized: L10n.Saved.devicesLabelSave), action: model.saveLabel)
+				.disabled(!model.state.canSaveLabel)
+			Button(String(localized: L10n.Button.cancel), role: .cancel, action: model.dismissLabelEditor)
+		}
+		.confirmationDialog(
+			Text(confirmationTitle),
+			isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
+			titleVisibility: .visible,
+			presenting: confirmation
+		) { kind in
+			switch kind {
+			case .forget:
+				Button(String(localized: L10n.Ios.forgetDevice), role: .destructive) { model.forget(peerId) }
+			case .block:
+				Button(String(localized: L10n.Ios.blockDevice), role: .destructive) { model.block(peerId) }
+			}
+		} message: { kind in
+			let name = device?.displayName ?? String(localized: L10n.Saved.devicesUnnamed)
+			Text(kind == .forget ? L10n.Saved.devicesForgetConfirmBody(device: name) : L10n.Saved.devicesBlockConfirmBody(device: name))
+		}
+	}
+
+	private var confirmationTitle: String {
+		switch confirmation {
+		case .forget: String(localized: L10n.Saved.devicesForgetConfirmTitle)
+		case .block: String(localized: L10n.Saved.devicesBlockConfirmTitle)
+		case nil: ""
+		}
+	}
+
+	private func list(_ device: SavedDeviceModel) -> some View {
+		List {
+			Section {
+				VStack(spacing: 4) {
+					Image(systemSymbol: device.remotePlatform.symbol)
+						.font(.system(size: 38, weight: .light))
+						.frame(width: 80, height: 80)
+						.background(Color(.secondarySystemGroupedBackground), in: Circle())
+						.padding(.bottom, 10)
+					Text(device.displayName).font(.title2.bold()).multilineTextAlignment(.center)
+					if let meta = deviceMetaLine(device) {
+						Text(meta).font(.subheadline).foregroundStyle(.secondary)
+					}
+					Button {
+						model.beginSend(to: peerId)
+					} label: {
+						Label(String(localized: L10n.Ios.sendFiles), systemSymbol: .arrowUp).frame(maxWidth: 260)
+					}
+					.prominentButtonStyle()
+					.buttonBorderShape(.capsule)
+					.controlSize(.extraLarge)
+					.fontWeight(.semibold)
+					.disabled(busy)
+					.padding(.top, 18)
+				}
+				.frame(maxWidth: .infinity)
+			}
+			.listRowBackground(Color.clear)
+			Section {
+				Button { model.openLabelEditor(peerId) } label: {
+					LabeledContent(String(localized: L10n.Field.name)) {
+						HStack(spacing: 6) {
+							Text(device.displayName).lineLimit(1)
+							Image(systemSymbol: .chevronRight).font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+						}
+					}
+					.contentShape(Rectangle())
+				}
+				.buttonStyle(.plain)
+				.disabled(busy)
+				PhoneDeviceIdRow(id: device.endpointId)
+			} footer: {
+				Text(String(localized: L10n.Ios.deviceFooter))
+			}
+			if !transfers.isEmpty {
+				Section(String(localized: L10n.Saved.devicesTransfersTitle)) {
+					ForEach(transfers) { PhoneDirectTransferRow(model: model, transfer: $0) }
+				}
+			}
+			Section {
+				destructive(L10n.Ios.blockDevice) { confirmation = .block }
+				destructive(L10n.Ios.forgetDevice) { confirmation = .forget }
+			}
+			.disabled(busy)
+		}
+		.listStyle(.insetGrouped)
+		.headerProminence(.increased)
+	}
+
+	private func destructive(_ title: String.LocalizationValue, action: @escaping () -> Void) -> some View {
+		Button(role: .destructive, action: action) {
+			Text(String(localized: title)).frame(maxWidth: .infinity)
+		}
+	}
+}
+
+/// A direct transfer with this device and the one action it allows now.
+private struct PhoneDirectTransferRow: View {
+	@ObservedObject var model: SavedDevicesModel
+	let transfer: SavedDeviceTransferItem
+
+	private var busy: Bool {
+		model.state.busyTransferIds.contains(transfer.id) || model.state.pullingTransferIds.contains(transfer.id)
+	}
+
+	var body: some View {
+		HStack(spacing: 12) {
+			Image(systemSymbol: transfer.direction == .outgoing ? .arrowUpCircle : .arrowDownCircle)
+				.font(.system(size: 20))
+				.foregroundStyle(.secondary)
+				.frame(width: 30)
+			PhoneRowText(title: transfer.transferName, subtitle: transfer.state.label)
+			if let fraction = transfer.progressFraction, transfer.state == .transferring {
+				PhoneBar(fraction: fraction).frame(width: 70)
+			}
+			ForEach(transfer.availableActions.filter { $0 != .delete }, id: \.self) { action in
+				switch action {
+				case .receive:
+					Button(String(localized: L10n.Button.receive)) { model.receiveTargetedTransfer(transfer.id) }
+				case .resume:
+					Button(String(localized: L10n.Saved.devicesTransferResume)) { model.resumeTargetedTransfer(transfer.id) }
+				case .cancel:
+					Button(String(localized: L10n.Button.cancel)) { model.cancelTargetedTransfer(transfer.id) }
+				case .delete:
+					EmptyView()
+				}
+			}
+			.buttonStyle(.bordered)
+			.buttonBorderShape(.capsule)
+			.controlSize(.small)
+		}
+		.disabled(busy)
+		.swipeActions {
+			if transfer.availableActions.contains(.delete) {
+				Button(String(localized: L10n.Macos.actionDelete), role: .destructive) {
+					model.deleteTargetedTransfer(transfer.id)
+				}
+			}
+		}
+	}
+}
+#endif

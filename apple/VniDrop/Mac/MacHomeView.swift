@@ -206,7 +206,7 @@ private struct MacActiveTransferRow: View {
 			return String(localized: L10n.Status.receiving)
 		}
 		let receivers = sendModel.receiversByTransfer[transfer.transferId] ?? []
-		return macInvitationStatus(receivers: receivers, transfer: transfer)
+		return invitationStatusLine(receivers: receivers, transfer: transfer)
 	}
 
 	private func open() {
@@ -215,23 +215,6 @@ private struct MacActiveTransferRow: View {
 		} else {
 			sendModel.openTransfer(transfer.transferId)
 		}
-	}
-}
-
-/// The invitation's status line: who is receiving and who waits for you.
-func macInvitationStatus(receivers: [ReceiverRequestModel], transfer: Transfer) -> String {
-	if transfer.status == .importing { return String(localized: L10n.Status.preparing) }
-	let receiving = receivers.filter { $0.status == .accepted }.count
-	let waiting = receivers.filter { $0.status == .requested }.count
-	switch (receiving, waiting) {
-	case (0, 0):
-		return receivers.isEmpty ? String(localized: L10n.Mac.waitingForOpen) : String(localized: L10n.Status.available)
-	case (_, 0): return L10n.Mac.receivingCount(count: receiving)
-	case (0, _): return L10n.Mac.waitingCount(count: waiting)
-	default:
-		return ListFormatter.localizedString(byJoining: [
-			L10n.Mac.receivingCount(count: receiving), L10n.Mac.waitingCount(count: waiting),
-		])
 	}
 }
 

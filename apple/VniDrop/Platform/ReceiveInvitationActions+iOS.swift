@@ -203,37 +203,70 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 	}
 }
 
-/// Instruction, viewfinder and actions over the live camera preview.
+/// Close, the viewfinder corners, the hint and the file route over the live
+/// camera preview.
 private struct ScannerOverlay: View {
 	let onCancel: () -> Void
 	let onOpenFile: () -> Void
 
 	var body: some View {
-		VStack(spacing: 16) {
+		VStack(spacing: 0) {
 			HStack {
-				Button(String(localized: L10n.Button.cancel), action: onCancel)
-					.buttonStyle(.glass)
+				Button(action: onCancel) {
+					Image(systemSymbol: .xmark)
+						.font(.system(size: 17, weight: .semibold))
+						.frame(width: 30, height: 30)
+				}
+				.buttonStyle(.glass)
+				.buttonBorderShape(.circle)
+				.controlSize(.large)
+				.accessibilityLabel(String(localized: L10n.Button.close))
 				Spacer()
 			}
 			Spacer()
-			RoundedRectangle(cornerRadius: 28)
-				.strokeBorder(.white.opacity(0.9), lineWidth: 3)
+			ViewfinderCorners()
+				.stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
 				.frame(width: 250, height: 250)
 				.accessibilityHidden(true)
-			Text(String(localized: L10n.Scanner.instruction))
+			Text(String(localized: L10n.Ios.scanPoint))
 				.font(.headline)
 				.multilineTextAlignment(.center)
+				.shadow(color: .black.opacity(0.4), radius: 6)
+				.padding(.top, 28)
 			Spacer()
-			Button(String(localized: L10n.Scanner.openFileInstead), action: onOpenFile)
-				.buttonStyle(.glass)
-				.controlSize(.large)
-			Text(String(localized: L10n.Scanner.privacyNote))
-				.font(.footnote)
-				.multilineTextAlignment(.center)
-				.opacity(0.8)
+			Button(action: onOpenFile) {
+				Label(String(localized: L10n.Ios.openInvitationFile), systemSymbol: .docText)
+					.font(.body.weight(.semibold))
+			}
+			.buttonStyle(.glass)
+			.buttonBorderShape(.capsule)
+			.controlSize(.extraLarge)
+			.padding(.bottom, 8)
 		}
 		.foregroundStyle(.white)
 		.padding(20)
+	}
+}
+
+/// The four corner brackets of the viewfinder.
+private struct ViewfinderCorners: Shape {
+	func path(in rect: CGRect) -> Path {
+		let arm: CGFloat = 44
+		let radius: CGFloat = 22
+		var path = Path()
+		for (corner, dx, dy) in [
+			(CGPoint(x: rect.minX, y: rect.minY), 1.0, 1.0), (CGPoint(x: rect.maxX, y: rect.minY), -1.0, 1.0),
+			(CGPoint(x: rect.minX, y: rect.maxY), 1.0, -1.0), (CGPoint(x: rect.maxX, y: rect.maxY), -1.0, -1.0),
+		] {
+			path.move(to: CGPoint(x: corner.x, y: corner.y + dy * arm))
+			path.addLine(to: CGPoint(x: corner.x, y: corner.y + dy * radius))
+			path.addQuadCurve(
+				to: CGPoint(x: corner.x + dx * radius, y: corner.y),
+				control: corner
+			)
+			path.addLine(to: CGPoint(x: corner.x + dx * arm, y: corner.y))
+		}
+		return path
 	}
 }
 

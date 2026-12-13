@@ -54,11 +54,13 @@ struct RootView: View {
 				// StateObject. Deriving them in `init` bound the view to a throwaway
 				// AppGraph rebuilt on every re-init, whose coordinator never receives
 				// core events — so the approval modal never appeared.
+				#if os(macOS)
 				ApprovalLayer(
 					approvals: graph.approvalCoordinator,
 					sendModel: sendModel,
 					inlineTransferId: inlineApprovalTransferId
 				)
+				#endif
 				// Top-most so the toast is never covered by the approval overlay's
 				// full-bleed clear layer. Observes the live `graph.messages` directly.
 				if !appModel.isSettingsWindowKey {
@@ -138,8 +140,8 @@ struct RootView: View {
 		#endif
 	}
 
-	/// iOS: a tab bar that becomes a sidebar on iPad. macOS: one fixed window whose
-	/// steps replace each other (`MacWindow`); Settings is its own scene.
+	/// iOS: one navigation stack with sheets (`PhoneRoot`). macOS: one fixed window
+	/// whose steps replace each other (`MacWindow`); Settings is its own scene.
 	@ViewBuilder
 	private func navigation(windowClass: WindowClass) -> some View {
 		#if os(macOS)
@@ -152,72 +154,18 @@ struct RootView: View {
 			approvals: graph.approvalCoordinator
 		)
 		#else
-		TabView(selection: destinationBinding) {
-			ForEach(AppDestination.navigationCases) { destination in
-				Tab(value: destination) {
-					screen(for: destination, windowClass: windowClass)
-				} label: {
-					Label(String(localized: destination.labelKey), systemSymbol: destination.systemSymbol)
-				}
-				.badge(destination == .savedDevices ? savedDevicesModel.state.attentionCount : 0)
-			}
-		}
-		.tabViewStyle(.sidebarAdaptable)
-		.modifier(LiveTransferAccessory(
+		PhoneRoot(
+			session: session,
 			sendModel: sendModel,
 			receiveModel: receiveModel,
-			savedDevices: savedDevicesModel.state.savedDevices,
-			onOpen: openLiveTransfer
-		))
+			savedDevicesModel: savedDevicesModel,
+			settingsModel: settingsModel,
+			approvals: graph.approvalCoordinator
+		)
 		#endif
 	}
 
-	#if os(iOS)
-	private func openLiveTransfer(_ transfer: Transfer) {
-		appModel.selectDestination(.transfers)
-		switch transfer.direction {
-		case .send:
-			receiveModel.closeTransferDetails()
-			sendModel.openTransfer(transfer.transferId)
-		case .receive:
-			sendModel.closeTransferDetails()
-			receiveModel.openTransfer(transfer.transferId)
-		}
-	}
-	#endif
 
-	#if os(iOS)
-	private var destinationBinding: Binding<AppDestination> {
-		// Defer the write out of the current view-update cycle: TabView reconciles
-		// its selection synchronously during body evaluation, and mutating the
-		// published `destination` there triggers a "publishing within view
-		// updates" warning.
-		Binding(get: { appModel.destination }, set: { newValue in
-			Task { @MainActor in appModel.selectDestination(newValue) }
-		})
-	}
-	#endif
-
-	@ViewBuilder
-	private func screen(for destination: AppDestination, windowClass: WindowClass, column: SplitColumn = .whole) -> some View {
-		switch destination {
-		case .transfers:
-			TransfersScreen(
-				sendModel: sendModel,
-				receiveModel: receiveModel,
-				windowClass: windowClass,
-				savedDevicesModel: savedDevicesModel,
-				onSend: { session.startSending($0) },
-				onSendToDevice: { session.startSending(toDevice: $0) },
-				onReceive: session.startReceiving,
-				column: column
-			)
-		case .savedDevices:
-			SavedDevicesScreen(model: savedDevicesModel, windowClass: windowClass, column: column)
-		case .settings:
-			SettingsScreen(model: settingsModel, receiveModel: receiveModel, windowClass: windowClass)
-		}
-	}
 
 	private func consumeExternalInvitations() async {
 		let controller = graph.dependencies.externalInvitations
@@ -237,76 +185,6 @@ struct RootView: View {
 	}
 }
 
-#if os(iOS)
-/// The transfer whose bytes are moving, above the tab bar on every tab. It is
-/// there only while something downloads, and opens that transfer when tapped.
-private struct LiveTransferAccessory: ViewModifier {
-	@ObservedObject var sendModel: SendModel
-	@ObservedObject var receiveModel: ReceiveModel
-	let savedDevices: [SavedDeviceModel]
-	let onOpen: (Transfer) -> Void
-
-	private var live: (Transfer, TransferPresentation)? {
-		for transfer in sendModel.coreState.transfers where transfer.status.isActive {
-			let presentation = TransferPresenter.present(
-				transfer, sendModel: sendModel, receiveModel: receiveModel, savedDevices: savedDevices
-			)
-			if presentation.fraction != nil { return (transfer, presentation) }
-		}
-		return nil
-	}
-
-	func body(content: Content) -> some View {
-		if #available(iOS 26.1, *) {
-			let live = live
-			content.tabViewBottomAccessory(isEnabled: live != nil) {
-				if let (transfer, presentation) = live {
-					LiveTransferBar(presentation: presentation) { onOpen(transfer) }
-				}
-			}
-		} else {
-			content
-		}
-	}
-}
-
-private struct LiveTransferBar: View {
-	@Environment(\.vniColors) private var colors
-	let presentation: TransferPresentation
-	let onTap: () -> Void
-
-	var body: some View {
-		Button(action: onTap) {
-			HStack(spacing: 12) {
-				VStack(alignment: .leading, spacing: 1) {
-					Text(presentation.title)
-						.font(.subheadline.weight(.semibold))
-						.lineLimit(1)
-					Text(presentation.statusWithPercent)
-						.font(.caption)
-						.foregroundStyle(.secondary)
-						.contentTransition(.numericText())
-						.lineLimit(1)
-				}
-				Spacer(minLength: 8)
-				ZStack {
-					Circle().stroke(colors.accent.opacity(0.2), lineWidth: 3)
-					Circle()
-						.trim(from: 0, to: presentation.fraction ?? 0)
-						.stroke(colors.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-						.rotationEffect(.degrees(-90))
-				}
-				.frame(width: 22, height: 22)
-				.animation(.smooth, value: presentation.fraction)
-			}
-			.padding(.horizontal, 16)
-			.contentShape(Rectangle())
-		}
-		.buttonStyle(.plain)
-		.accessibilityElement(children: .combine)
-	}
-}
-#endif
 
 /// Hosts the approval modal, observing the coordinator passed in from the persisted
 /// `AppGraph`. Kept as a child view so the `@ObservedObject` subscription is

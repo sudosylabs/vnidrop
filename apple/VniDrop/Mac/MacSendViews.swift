@@ -212,7 +212,7 @@ struct MacInvitationView: View {
 					.font(.system(size: 15, weight: .semibold))
 					.lineLimit(2)
 				Text(verbatim: "\(L10n.Mac.itemCount(count: Int(transfer.fileCount))), \(formatBytes(transfer.totalSize))").font(.caption).foregroundStyle(.secondary)
-				Text(isActive ? macInvitationStatus(receivers: receivers, transfer: transfer) : String(localized: statusLabelKey(transfer.status)))
+				Text(isActive ? invitationStatusLine(receivers: receivers, transfer: transfer) : String(localized: statusLabelKey(transfer.status)))
 					.font(.caption.weight(.medium))
 					.foregroundStyle(isActive ? colors.accent : .secondary)
 					.padding(.top, 6)

@@ -59,10 +59,9 @@ private struct RootFilePicker: ViewModifier {
 	@State private var selectionTask: Task<Void, Never>?
 
 	private var request: RootFileRequest? {
-		RootFileRequest(
-			newTransfer: sendModel.pendingNewTransferPick,
-			receiveFolder: settingsModel.pendingReceiveFolderPick
-		)
+		// The receive folder is asked for from the sheet that wants it (the
+		// receive review or Settings): a picker can't present from under a sheet.
+		RootFileRequest(newTransfer: sendModel.pendingNewTransferPick, receiveFolder: false)
 	}
 
 	func body(content: Content) -> some View {
@@ -85,7 +84,6 @@ private struct RootFilePicker: ViewModifier {
 
 	private func clear() {
 		sendModel.pendingNewTransferPick = nil
-		settingsModel.pendingReceiveFolderPick = false
 	}
 
 	private func handleShareSource(_ result: Result<[URL], Error>, isDirectory: Bool) {

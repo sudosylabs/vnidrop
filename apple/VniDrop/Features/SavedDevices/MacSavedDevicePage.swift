@@ -147,20 +147,6 @@ struct MacSavedDevicePage: View {
 	}
 }
 
-extension DevicePlatformModel {
-	/// Product names, the same in every language; nil when the peer sent none.
-	var displayName: String? {
-		switch self {
-		case .android: return "Android"
-		case .ios: return "iOS"
-		case .macos: return "macOS"
-		case .linux: return "Linux"
-		case .windows: return "Windows"
-		case .unknown: return nil
-		}
-	}
-}
-
 /// The device name as a borderless title that turns into a field on click.
 /// The label is local, so the tooltip says only this Mac sees it.
 private struct MacDeviceNameField: View {

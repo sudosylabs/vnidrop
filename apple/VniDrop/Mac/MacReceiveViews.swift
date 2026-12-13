@@ -327,24 +327,10 @@ struct MacReceivingView: View {
 			.padding(.horizontal, MacMetrics.margin)
 	}
 
-	/// “58.8 of 96.4 MB · About 20 seconds left”, the estimate from the average
-	/// rate since the bar started.
 	private func progressLine(_ transfer: Transfer) -> String {
-		let total = transfer.totalSize
-		guard let fraction = progress?.progress, total > 0 else {
-			return String(localized: progress?.labelKey ?? L10n.Progress.connecting)
-		}
-		let done = UInt64(Double(total) * fraction)
-		let bytes = L10n.Saved.devicesTransferProgress(verified: formatBytes(done), total: formatBytes(total))
-		guard let startedAt, fraction > 0.02, fraction < 1 else { return bytes }
-		let elapsed = Date.now.timeIntervalSince(startedAt)
-		let remaining = elapsed / fraction * (1 - fraction)
-		let formatter = DateComponentsFormatter()
-		formatter.unitsStyle = .full
-		formatter.allowedUnits = remaining >= 60 ? [.hour, .minute] : [.second]
-		formatter.maximumUnitCount = 1
-		guard let time = formatter.string(from: max(1, remaining.rounded())) else { return bytes }
-		return L10n.Format.separatedPair(first: bytes, second: L10n.Mac.timeLeft(time: time))
+		let parts = receiveProgressParts(total: transfer.totalSize, progress: progress, startedAt: startedAt)
+		guard let timeLeft = parts.timeLeft else { return parts.bytes }
+		return L10n.Format.separatedPair(first: parts.bytes, second: timeLeft)
 	}
 }
 #endif

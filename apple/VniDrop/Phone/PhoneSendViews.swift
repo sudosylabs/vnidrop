@@ -277,7 +277,7 @@ private struct PhoneReceiverRow: View {
 
 	var body: some View {
 		HStack(spacing: 12) {
-			PhoneDeviceGlyph(symbol: receiver.receiverPlatform.symbol)
+			PhoneDeviceGlyph(symbol: receiver.receiverKind.symbol)
 			PhoneRowText(title: receiver.displayName, subtitle: subtitle)
 			trailing
 		}

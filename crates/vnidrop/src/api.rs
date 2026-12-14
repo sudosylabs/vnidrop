@@ -81,19 +81,113 @@ impl DevicePlatform {
     }
 }
 
-/// This device's platform as the app reported it. Shared by everything that
-/// tells a peer about this device; `Unknown` until the app sets it.
+/// The shape of the device a VniDrop app runs on, so a Mac mini does not show
+/// as a laptop. A display hint like [`DevicePlatform`], never for a security
+/// decision.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, uniffi::Enum)]
+pub enum DeviceFormFactor {
+    /// An old peer that sent nothing, or a code this build does not know.
+    #[default]
+    Unknown,
+    Phone,
+    Tablet,
+    Laptop,
+    Desktop,
+}
+
+impl DeviceFormFactor {
+    /// The one-byte wire and storage code. A wire format: once shipped, a code
+    /// is never renumbered or reused.
+    pub fn code(self) -> u8 {
+        match self {
+            Self::Unknown => 0,
+            Self::Phone => 12,
+            Self::Tablet => 24,
+            Self::Laptop => 36,
+            Self::Desktop => 48,
+        }
+    }
+
+    /// Decodes a code; one this build does not know is `Unknown`.
+    pub fn from_code(code: u8) -> Self {
+        match code {
+            12 => Self::Phone,
+            24 => Self::Tablet,
+            36 => Self::Laptop,
+            48 => Self::Desktop,
+            _ => Self::Unknown,
+        }
+    }
+
+    pub(crate) fn from_stored(code: Option<i64>) -> Self {
+        code.and_then(|code| u8::try_from(code).ok())
+            .map_or(Self::Unknown, Self::from_code)
+    }
+
+    /// `None` for `Unknown`, so storing it never overwrites a known value.
+    pub(crate) fn stored(self) -> Option<i64> {
+        (self != Self::Unknown).then(|| i64::from(self.code()))
+    }
+}
+
+impl Serialize for DeviceFormFactor {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_u8(self.code())
+    }
+}
+
+impl<'de> Deserialize<'de> for DeviceFormFactor {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        u8::deserialize(deserializer).map(Self::from_code)
+    }
+}
+
+/// What a peer said about its device: platform and shape, both display hints.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct DeviceKind {
+    pub(crate) platform: DevicePlatform,
+    pub(crate) form_factor: DeviceFormFactor,
+}
+
+impl DeviceKind {
+    pub(crate) fn new(platform: DevicePlatform, form_factor: DeviceFormFactor) -> Self {
+        Self {
+            platform,
+            form_factor,
+        }
+    }
+}
+
+/// This device's platform and shape as the app reported them. Shared by
+/// everything that tells a peer about this device; `Unknown` until set.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct LocalPlatform(std::sync::Arc<std::sync::atomic::AtomicU8>);
+pub(crate) struct LocalPlatform(
+    std::sync::Arc<(std::sync::atomic::AtomicU8, std::sync::atomic::AtomicU8)>,
+);
 
 impl LocalPlatform {
     pub(crate) fn get(&self) -> DevicePlatform {
-        DevicePlatform::from_code(self.0.load(std::sync::atomic::Ordering::Relaxed))
+        DevicePlatform::from_code(self.0 .0.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    pub(crate) fn form_factor(&self) -> DeviceFormFactor {
+        DeviceFormFactor::from_code(self.0 .1.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    pub(crate) fn kind(&self) -> DeviceKind {
+        DeviceKind::new(self.get(), self.form_factor())
     }
 
     pub(crate) fn set(&self, platform: DevicePlatform) {
         self.0
+             .0
             .store(platform.code(), std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub(crate) fn set_form_factor(&self, form_factor: DeviceFormFactor) {
+        self.0
+             .1
+            .store(form_factor.code(), std::sync::atomic::Ordering::Relaxed);
     }
 }
 
@@ -117,6 +211,7 @@ pub struct PairingEligibilitySummary {
     pub peer_endpoint_id: String,
     pub remote_display_name: Option<String>,
     pub remote_platform: DevicePlatform,
+    pub remote_form_factor: DeviceFormFactor,
     pub session_id: String,
     pub protocol_version: u16,
     pub created_at: i64,
@@ -130,6 +225,7 @@ pub struct SavedDevice {
     pub local_label: Option<String>,
     pub remote_display_name: Option<String>,
     pub remote_platform: DevicePlatform,
+    pub remote_form_factor: DeviceFormFactor,
     pub created_at: i64,
     pub last_authenticated_at: Option<i64>,
 }
@@ -157,6 +253,7 @@ pub struct DeviceRelationship {
     /// possible. A pending request has no saved device yet, so this is its only name.
     pub remote_display_name: Option<String>,
     pub remote_platform: DevicePlatform,
+    pub remote_form_factor: DeviceFormFactor,
 }
 
 /// Rust-owned lifecycle for an immutable one-sender, one-receiver transfer.
@@ -719,6 +816,9 @@ pub struct TransferMetadata {
     /// Absent from tickets made before platforms existed, which read as `Unknown`.
     #[serde(default)]
     pub sender_platform: DevicePlatform,
+    /// Absent from tickets made before form factors existed: `Unknown`.
+    #[serde(default)]
+    pub sender_form_factor: DeviceFormFactor,
     pub created_at: i64,
     pub content_hash: String,
     pub file_count: u64,
@@ -730,7 +830,7 @@ impl TransferMetadata {
         transfer_id: u64,
         transfer_name: impl Into<String>,
         sender_name: Option<String>,
-        sender_platform: DevicePlatform,
+        sender: DeviceKind,
         content_hash: Hash,
         file_count: u64,
         total_size: u64,
@@ -740,7 +840,8 @@ impl TransferMetadata {
             transfer_id,
             transfer_name: transfer_name.into(),
             sender_name: sender_name.and_then(non_empty),
-            sender_platform,
+            sender_platform: sender.platform,
+            sender_form_factor: sender.form_factor,
             created_at: now_ms(),
             content_hash: content_hash.to_string(),
             file_count,
@@ -764,6 +865,7 @@ pub struct ReceiverRequest {
     pub receiver_name: Option<String>,
     pub receiver_device_name: Option<String>,
     pub receiver_platform: DevicePlatform,
+    pub receiver_form_factor: DeviceFormFactor,
     pub app_version: String,
     pub status: String,
     pub reason: Option<String>,

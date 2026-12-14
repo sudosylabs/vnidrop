@@ -6,6 +6,7 @@ fn consent_state_overrides_eligibility_and_names_never_fall_back_to_identity() {
         peer_endpoint_id: "peer".into(),
         remote_display_name: Some(" Remote ".into()),
         remote_platform: vnidrop::DevicePlatform::Unknown,
+        remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
         session_id: "session".into(),
         protocol_version: 2,
         created_at: 1,
@@ -26,6 +27,7 @@ fn consent_state_overrides_eligibility_and_names_never_fall_back_to_identity() {
         updated_at: 2,
         remote_display_name: None,
         remote_platform: vnidrop::DevicePlatform::Unknown,
+        remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
     });
     assert_eq!(
         data.list(2)[0].state,
@@ -40,6 +42,7 @@ fn consent_state_overrides_eligibility_and_names_never_fall_back_to_identity() {
         local_label: Some(" My laptop ".into()),
         remote_display_name: Some("Remote".into()),
         remote_platform: vnidrop::DevicePlatform::Unknown,
+        remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
         created_at: 1,
         last_authenticated_at: None,
     });
@@ -68,6 +71,7 @@ fn pending_request_keeps_the_peer_name_after_eligibility_expires() {
             updated_at: 2,
             remote_display_name: Some("Site laptop".into()),
             remote_platform: vnidrop::DevicePlatform::Linux,
+            remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
         }],
         ..Default::default()
     };
@@ -87,12 +91,14 @@ fn devices_show_their_platform_and_a_saved_one_reads_as_saved() {
             updated_at: 2,
             remote_display_name: Some("Site phone".into()),
             remote_platform: vnidrop::DevicePlatform::Unknown,
+            remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
         }],
         saved: vec![SavedDevice {
             endpoint_id: "peer".into(),
             local_label: None,
             remote_display_name: Some("Site phone".into()),
             remote_platform: vnidrop::DevicePlatform::Android,
+            remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
             created_at: 1,
             last_authenticated_at: None,
         }],

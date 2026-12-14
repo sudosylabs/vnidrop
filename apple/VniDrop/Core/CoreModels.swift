@@ -153,9 +153,12 @@ struct TransferMetadataModel: Equatable, Sendable {
 	let transferName: String
 	let senderName: String?
 	var senderPlatform: DevicePlatformModel = .unknown
+	var senderFormFactor: DeviceFormFactorModel = .unknown
 	let contentHash: String
 	let fileCount: UInt64
 	let totalSize: UInt64
+
+	var senderKind: DeviceKindModel { DeviceKindModel(platform: senderPlatform, formFactor: senderFormFactor) }
 }
 
 struct TicketInspectionModel: Equatable, Sendable {
@@ -181,6 +184,7 @@ struct ReceiverRequestModel: Equatable, Identifiable, Sendable {
 	let receiverName: String?
 	let receiverDeviceName: String?
 	var receiverPlatform: DevicePlatformModel = .unknown
+	var receiverFormFactor: DeviceFormFactorModel = .unknown
 	let appVersion: String
 	let status: ReceiverDeliveryStatus
 	let reason: String?
@@ -188,6 +192,8 @@ struct ReceiverRequestModel: Equatable, Identifiable, Sendable {
 	let respondedAt: Int64?
 	let completedAt: Int64?
 	var progressKey: String? = nil
+
+	var receiverKind: DeviceKindModel { DeviceKindModel(platform: receiverPlatform, formFactor: receiverFormFactor) }
 }
 
 struct CoreState: Equatable, Sendable {

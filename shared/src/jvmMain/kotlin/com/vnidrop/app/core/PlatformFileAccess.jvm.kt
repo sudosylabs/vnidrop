@@ -1,5 +1,6 @@
 package com.vnidrop.app.core
 
+import uniffi.vnidrop.DeviceFormFactor
 import uniffi.vnidrop.DevicePlatform
 import uniffi.vnidrop.SourceKind
 
@@ -19,3 +20,5 @@ internal actual fun localDevicePlatform(): DevicePlatform {
 		else -> DevicePlatform.UNKNOWN
 	}
 }
+
+internal actual fun localDeviceFormFactor(): DeviceFormFactor = DeviceFormFactor.UNKNOWN

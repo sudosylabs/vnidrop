@@ -7,7 +7,10 @@
 use sqlx::{Row, SqlitePool};
 
 use crate::{
-    api::{DevicePlatform, DeviceRelationship, DeviceRelationshipState, SavedDevice},
+    api::{
+        DeviceFormFactor, DeviceKind, DevicePlatform, DeviceRelationship, DeviceRelationshipState,
+        SavedDevice,
+    },
     error::VnidropError,
     util::now_ms,
 };
@@ -56,6 +59,7 @@ pub(super) struct RelationshipUpsert<'a> {
     pub(super) session_id: Option<&'a str>,
     pub(super) remote_display_name: Option<&'a str>,
     pub(super) remote_platform: DevicePlatform,
+    pub(super) remote_form_factor: DeviceFormFactor,
     pub(super) last_authenticated_at: Option<i64>,
     pub(super) issued_grant_handle: Option<&'a str>,
     pub(super) held_grant_handle: Option<&'a str>,
@@ -89,6 +93,7 @@ impl DeviceRelationshipStore {
                 session_id TEXT,
                 remote_display_name TEXT,
                 remote_platform INTEGER,
+                remote_form_factor INTEGER,
                 last_authenticated_at INTEGER,
                 issued_grant_handle TEXT,
                 held_grant_handle TEXT,
@@ -134,6 +139,11 @@ impl DeviceRelationshipStore {
         }
         if !has("remote_platform") {
             sqlx::query("ALTER TABLE device_relationships ADD COLUMN remote_platform INTEGER")
+                .execute(pool)
+                .await?;
+        }
+        if !has("remote_form_factor") {
+            sqlx::query("ALTER TABLE device_relationships ADD COLUMN remote_form_factor INTEGER")
                 .execute(pool)
                 .await?;
         }
@@ -200,7 +210,7 @@ impl DeviceRelationshipStore {
         let rows = sqlx::query(
             r#"
             SELECT remote_endpoint_id, state, generation, minimum_protocol_version, created_at, updated_at,
-                remote_display_name, remote_platform
+                remote_display_name, remote_platform, remote_form_factor
             FROM device_relationships
             ORDER BY updated_at DESC
             "#,
@@ -215,7 +225,7 @@ impl DeviceRelationshipStore {
         let rows = sqlx::query(
             r#"
             SELECT remote_endpoint_id, local_label, remote_display_name, remote_platform,
-                   created_at, last_authenticated_at
+                   remote_form_factor, created_at, last_authenticated_at
             FROM device_relationships
             WHERE state = 'saved'
             ORDER BY updated_at DESC
@@ -231,6 +241,7 @@ impl DeviceRelationshipStore {
                 local_label: row.get("local_label"),
                 remote_display_name: row.get("remote_display_name"),
                 remote_platform: DevicePlatform::from_stored(row.get("remote_platform")),
+                remote_form_factor: DeviceFormFactor::from_stored(row.get("remote_form_factor")),
                 created_at: row.get("created_at"),
                 last_authenticated_at: row.get("last_authenticated_at"),
             })
@@ -241,7 +252,7 @@ impl DeviceRelationshipStore {
         &self,
         peer_endpoint_id: &str,
         remote_display_name: Option<&str>,
-        remote_platform: DevicePlatform,
+        remote: DeviceKind,
         authenticated_at: i64,
     ) -> Result<bool, VnidropError> {
         let result = sqlx::query(
@@ -249,6 +260,7 @@ impl DeviceRelationshipStore {
             UPDATE device_relationships
             SET remote_display_name = COALESCE(?2, remote_display_name),
                 remote_platform = COALESCE(?4, remote_platform),
+                remote_form_factor = COALESCE(?5, remote_form_factor),
                 last_authenticated_at = ?3,
                 updated_at = ?3
             WHERE remote_endpoint_id = ?1 AND state = 'saved'
@@ -257,7 +269,8 @@ impl DeviceRelationshipStore {
         .bind(peer_endpoint_id)
         .bind(remote_display_name)
         .bind(authenticated_at)
-        .bind(remote_platform.stored())
+        .bind(remote.platform.stored())
+        .bind(remote.form_factor.stored())
         .execute(&self.pool)
         .await
         .map_err(VnidropError::repository)?;
@@ -525,8 +538,8 @@ impl DeviceRelationshipStore {
                 remote_display_name,
                 last_authenticated_at,
                 issued_grant_handle, held_grant_handle, issued_grant_id, held_grant_id,
-                peer_ack, local_ack, created_at, updated_at, remote_platform
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)
+                peer_ack, local_ack, created_at, updated_at, remote_platform, remote_form_factor
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
             ON CONFLICT(remote_endpoint_id) DO UPDATE SET
                 state = excluded.state,
                 generation = excluded.generation,
@@ -534,6 +547,7 @@ impl DeviceRelationshipStore {
                 session_id = excluded.session_id,
                 remote_display_name = COALESCE(excluded.remote_display_name, device_relationships.remote_display_name),
                 remote_platform = COALESCE(excluded.remote_platform, device_relationships.remote_platform),
+                remote_form_factor = COALESCE(excluded.remote_form_factor, device_relationships.remote_form_factor),
                 last_authenticated_at = COALESCE(excluded.last_authenticated_at, device_relationships.last_authenticated_at),
                 issued_grant_handle = CASE
                     WHEN excluded.generation = device_relationships.generation
@@ -576,6 +590,7 @@ impl DeviceRelationshipStore {
         .bind(entry.created_at)
         .bind(entry.updated_at)
         .bind(entry.remote_platform.stored())
+        .bind(entry.remote_form_factor.stored())
         .execute(&self.pool)
         .await
         .map_err(VnidropError::repository)?;
@@ -747,6 +762,7 @@ fn row_to_relationship(row: sqlx::sqlite::SqliteRow) -> Result<DeviceRelationshi
         updated_at: row.get("updated_at"),
         remote_display_name: row.get("remote_display_name"),
         remote_platform: DevicePlatform::from_stored(row.get("remote_platform")),
+        remote_form_factor: DeviceFormFactor::from_stored(row.get("remote_form_factor")),
     })
 }
 

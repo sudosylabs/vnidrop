@@ -25,6 +25,7 @@ fn request(endpoint: &str) -> ReceiverRequest {
         receiver_name: None,
         receiver_device_name: None,
         receiver_platform: vnidrop::DevicePlatform::Unknown,
+        receiver_form_factor: vnidrop::DeviceFormFactor::Unknown,
         app_version: String::new(),
         status: "accepted".into(),
         reason: None,

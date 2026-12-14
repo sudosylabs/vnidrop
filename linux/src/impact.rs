@@ -89,6 +89,7 @@ mod tests {
             receiver_name: name.map(Into::into),
             receiver_device_name: None,
             receiver_platform: vnidrop::DevicePlatform::Unknown,
+            receiver_form_factor: vnidrop::DeviceFormFactor::Unknown,
             app_version: String::new(),
             status: status.into(),
             reason: None,

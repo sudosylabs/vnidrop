@@ -129,7 +129,7 @@ struct PhoneReceiveReviewView: View {
 
 	private func sender(_ metadata: TransferMetadataModel) -> some View {
 		HStack(spacing: 14) {
-			Image(systemSymbol: metadata.senderPlatform.symbol)
+			Image(systemSymbol: metadata.senderKind.symbol)
 				.font(.system(size: 22))
 				.frame(width: 50, height: 50)
 				.background(Color(.secondarySystemGroupedBackground), in: Circle())

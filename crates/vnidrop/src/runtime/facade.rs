@@ -552,6 +552,13 @@ impl VnidropCore {
         self.inner.local_platform.set(platform);
     }
 
+    /// Tells the core this device's shape (phone, laptop, desktop...), so a
+    /// peer can tell a Mac mini from a MacBook. Call with the platform; until
+    /// then it reads as `Unknown`.
+    pub fn set_device_form_factor(&self, form_factor: crate::api::DeviceFormFactor) {
+        self.inner.local_platform.set_form_factor(form_factor);
+    }
+
     pub fn status(&self) -> RuntimeStatus {
         self.block_on(self.inner.status())
     }

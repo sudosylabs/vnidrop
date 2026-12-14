@@ -142,7 +142,7 @@ private struct MacDevicesSettings: View {
 				} else {
 					ForEach(model.state.savedDevices) { device in
 						HStack(spacing: 10) {
-							MacDeviceSymbol(symbol: device.remotePlatform.symbol)
+							MacDeviceSymbol(symbol: device.remoteKind.symbol)
 							MacTitleSubtitle(title: device.displayName, subtitle: device.lastSeenText())
 							Menu {
 								Button(String(localized: L10n.Mac.renameEllipsis)) { model.openLabelEditor(device.endpointId) }

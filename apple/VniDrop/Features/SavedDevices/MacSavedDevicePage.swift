@@ -40,7 +40,7 @@ struct MacSavedDevicePage: View {
 	private var header: some View {
 		HStack(alignment: .top, spacing: 16) {
 			// A plain glyph, as on the request page: a coloured tile here read as decoration.
-			Image(systemSymbol: device.remotePlatform.symbol)
+			Image(systemSymbol: device.remoteKind.symbol)
 				.font(.system(size: 40, weight: .light))
 				.foregroundStyle(.secondary)
 				.frame(width: 64, height: 64)

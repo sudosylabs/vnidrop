@@ -20,8 +20,8 @@ use uuid::Uuid;
 use crate::{
     access_policy::mode_from_storage,
     api::{
-        CoreEvent, DevicePlatform, ReceivedArtifact, ReceivedLocatorKind, ReceiverRequest,
-        StoredTransfer, TransferFile,
+        CoreEvent, DeviceFormFactor, DeviceKind, DevicePlatform, ReceivedArtifact,
+        ReceivedLocatorKind, ReceiverRequest, StoredTransfer, TransferFile,
     },
     transfer_state::{ReceiverRequestStatus, TransferDirection, TransferStatus},
     util::now_ms,
@@ -93,13 +93,14 @@ pub(crate) struct ReceiverRequestInsert<'a> {
     pub(crate) receiver_name: Option<&'a str>,
     pub(crate) receiver_device_name: Option<&'a str>,
     pub(crate) receiver_platform: DevicePlatform,
+    pub(crate) receiver_form_factor: DeviceFormFactor,
     pub(crate) app_version: &'a str,
 }
 
 pub(crate) enum DeliveryCompletion {
     Recorded {
         remote_display_name: Option<String>,
-        remote_platform: DevicePlatform,
+        remote: DeviceKind,
     },
     AlreadyRecorded,
 }
@@ -839,6 +840,7 @@ fn row_to_receiver_request(row: sqlx::sqlite::SqliteRow) -> ReceiverRequest {
         receiver_name: row.get("receiver_name"),
         receiver_device_name: row.get("receiver_device_name"),
         receiver_platform: DevicePlatform::from_stored(row.get("receiver_platform")),
+        receiver_form_factor: DeviceFormFactor::from_stored(row.get("receiver_form_factor")),
         app_version: row.get("app_version"),
         status: ReceiverRequestStatus::try_from(status.as_str())
             .map(|status| status.as_str().to_string())

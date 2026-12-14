@@ -213,7 +213,7 @@ struct PhoneDeviceRow: View {
 	var body: some View {
 		NavigationLink(value: PhoneRoute.device(device.endpointId)) {
 			HStack(spacing: 12) {
-				PhoneDeviceGlyph(symbol: device.remotePlatform.symbol)
+				PhoneDeviceGlyph(symbol: device.remoteKind.symbol)
 				PhoneRowText(title: device.displayName, subtitle: device.lastSeenText())
 			}
 		}

@@ -112,16 +112,16 @@ enum TransferPresenter {
 		return savedDevices.first { $0.endpointId == peerId }?.displayNameOrNil
 	}
 
-	/// The sender's platform, from the same sources as its name.
-	static func senderPlatform(
+	/// What the sender's device is, from the same sources as its name.
+	static func senderKind(
 		_ transfer: Transfer, model: ReceiveModel, savedDevices: [SavedDeviceModel]
-	) -> DevicePlatformModel {
+	) -> DeviceKindModel {
 		if model.state.activeReceiveTransferId == transfer.transferId,
-		   let platform = model.state.inspection?.metadata.senderPlatform, platform != .unknown {
-			return platform
+		   let kind = model.state.inspection?.metadata.senderKind, kind.platform != .unknown {
+			return kind
 		}
-		guard let peerId = transfer.peerId else { return .unknown }
-		return savedDevices.first { $0.endpointId == peerId }?.remotePlatform ?? .unknown
+		guard let peerId = transfer.peerId else { return DeviceKindModel() }
+		return savedDevices.first { $0.endpointId == peerId }?.remoteKind ?? DeviceKindModel()
 	}
 }
 

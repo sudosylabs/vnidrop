@@ -114,6 +114,7 @@ impl Session {
         )
         .map_err(message_key)?;
         core.set_device_platform(vnidrop::DevicePlatform::Linux);
+        core.set_device_form_factor(local_form_factor());
         Self::with_core(core, changes, events, event_revisions)
     }
 
@@ -301,3 +302,23 @@ impl Drop for CallLease<'_> {
 #[cfg(test)]
 #[path = "session_tests.rs"]
 mod tests;
+
+/// The firmware's chassis type tells a laptop from a desktop; peers use it for
+/// this device's icon. Anything unreadable, such as a sandbox hiding `/sys`,
+/// stays unknown.
+fn local_form_factor() -> vnidrop::DeviceFormFactor {
+    std::fs::read_to_string("/sys/class/dmi/id/chassis_type")
+        .ok()
+        .and_then(|code| code.trim().parse().ok())
+        .map_or(vnidrop::DeviceFormFactor::Unknown, form_factor_for_chassis)
+}
+
+/// SMBIOS chassis types (DMTF DSP0134, section 7.4.1).
+fn form_factor_for_chassis(chassis: u8) -> vnidrop::DeviceFormFactor {
+    match chassis {
+        8 | 9 | 10 | 14 | 31 | 32 => vnidrop::DeviceFormFactor::Laptop,
+        30 => vnidrop::DeviceFormFactor::Tablet,
+        3..=7 | 13 | 15 | 16 | 35 | 36 => vnidrop::DeviceFormFactor::Desktop,
+        _ => vnidrop::DeviceFormFactor::Unknown,
+    }
+}

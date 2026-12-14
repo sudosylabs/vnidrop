@@ -61,8 +61,13 @@ struct NativeCoreBindingFactory: CoreBindingFactory {
 			limits: defaultCoreLimits(),
 			networkConfig: nativeConfiguration(networkConfiguration)
 		)
-		core.setDevicePlatform(platform: Self.devicePlatform)
+		Self.describeDevice(to: core)
 		return core
+	}
+
+	private static func describeDevice(to core: VnidropCore) {
+		core.setDevicePlatform(platform: devicePlatform)
+		core.setDeviceFormFactor(formFactor: LocalDeviceShape.formFactor)
 	}
 
 	/// What peers are told this device is. The iPhone app can also run on an
@@ -86,7 +91,7 @@ struct NativeCoreBindingFactory: CoreBindingFactory {
 			limits: defaultCoreLimits(),
 			networkConfig: nativeConfiguration(networkConfiguration)
 		)
-		core.setDevicePlatform(platform: Self.devicePlatform)
+		Self.describeDevice(to: core)
 		return core
 	}
 }
@@ -800,13 +805,25 @@ private extension TransferMetadata {
 	func toModel() -> TransferMetadataModel {
 		TransferMetadataModel(
 			transferId: transferId, transferName: transferName, senderName: senderName,
-			senderPlatform: senderPlatform.toModel(),
+			senderPlatform: senderPlatform.toModel(), senderFormFactor: senderFormFactor.toModel(),
 			contentHash: contentHash, fileCount: fileCount, totalSize: totalSize
 		)
 	}
 }
 
 // MARK: - Saved-device mapping (ported from CoreRepository.kt)
+
+private extension DeviceFormFactor {
+	func toModel() -> DeviceFormFactorModel {
+		switch self {
+		case .unknown: return .unknown
+		case .phone: return .phone
+		case .tablet: return .tablet
+		case .laptop: return .laptop
+		case .desktop: return .desktop
+		}
+	}
+}
 
 private extension DevicePlatform {
 	func toModel() -> DevicePlatformModel {
@@ -825,7 +842,7 @@ private extension SavedDevice {
 	func toModel() -> SavedDeviceModel {
 		SavedDeviceModel(
 			endpointId: endpointId, localLabel: localLabel, remoteDisplayName: remoteDisplayName,
-			remotePlatform: remotePlatform.toModel(),
+			remotePlatform: remotePlatform.toModel(), remoteFormFactor: remoteFormFactor.toModel(),
 			createdAt: createdAt, lastAuthenticatedAt: lastAuthenticatedAt
 		)
 	}
@@ -848,7 +865,8 @@ private extension DeviceRelationship {
 		DeviceRelationshipModel(
 			remoteEndpointId: remoteEndpointId, state: state.toModel(), generation: generation,
 			minimumProtocolVersion: minimumProtocolVersion, createdAt: createdAt, updatedAt: updatedAt,
-			remoteDisplayName: remoteDisplayName, remotePlatform: remotePlatform.toModel()
+			remoteDisplayName: remoteDisplayName, remotePlatform: remotePlatform.toModel(),
+			remoteFormFactor: remoteFormFactor.toModel()
 		)
 	}
 }
@@ -857,7 +875,8 @@ private extension PairingEligibilitySummary {
 	func toModel() -> PairingEligibilityModel {
 		PairingEligibilityModel(
 			peerEndpointId: peerEndpointId, remoteDisplayName: remoteDisplayName,
-			remotePlatform: remotePlatform.toModel(), sessionId: sessionId,
+			remotePlatform: remotePlatform.toModel(), remoteFormFactor: remoteFormFactor.toModel(),
+			sessionId: sessionId,
 			protocolVersion: protocolVersion, createdAt: createdAt, expiresAt: expiresAt
 		)
 	}
@@ -953,7 +972,8 @@ private extension ReceiverRequest {
 		ReceiverRequestModel(
 			id: id, transferId: transferId, remoteEndpointId: remoteEndpointId,
 			transferName: transferName, receiverName: receiverName, receiverDeviceName: receiverDeviceName,
-			receiverPlatform: receiverPlatform.toModel(), appVersion: appVersion, status: Self.status(status), reason: reason,
+			receiverPlatform: receiverPlatform.toModel(), receiverFormFactor: receiverFormFactor.toModel(),
+			appVersion: appVersion, status: Self.status(status), reason: reason,
 			requestedAt: requestedAt, respondedAt: respondedAt, completedAt: completedAt, progressKey: receiverProgressKey(endpointId: remoteEndpointId)
 		)
 	}

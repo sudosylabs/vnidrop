@@ -290,6 +290,7 @@ mod tests {
                 local_label: Some(" Desk ".into()),
                 remote_display_name: Some("Remote".into()),
                 remote_platform: vnidrop::DevicePlatform::Unknown,
+                remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
                 created_at: 1,
                 last_authenticated_at: None,
             }],
@@ -302,6 +303,7 @@ mod tests {
                 updated_at: 1,
                 remote_display_name: None,
                 remote_platform: vnidrop::DevicePlatform::Unknown,
+                remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
             }],
             ..Default::default()
         }

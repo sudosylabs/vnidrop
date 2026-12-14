@@ -6,7 +6,9 @@ use iroh_blobs::{ticket::BlobTicket, BlobFormat, Hash};
 use serde_json::json;
 
 use crate::{
-    api::{CoreLimits, CoreRelayMode, DevicePlatform, TransferMetadata},
+    api::{
+        CoreLimits, CoreRelayMode, DeviceFormFactor, DeviceKind, DevicePlatform, TransferMetadata,
+    },
     ticket::{
         encode_persisted_sender_address, parse_persisted_sender_address, parse_transfer_ticket,
         parse_transfer_ticket_with_limits, relay_profiles_compatible, ticket_matches_relay_profile,
@@ -27,7 +29,7 @@ fn metadata_ticket_round_trips() {
         42,
         "Summer photos",
         Some("hammed".to_string()),
-        DevicePlatform::Macos,
+        DeviceKind::new(DevicePlatform::Macos, DeviceFormFactor::Laptop),
         blob_ticket.hash(),
         3,
         2048,
@@ -40,6 +42,7 @@ fn metadata_ticket_round_trips() {
     assert_eq!(parsed.blob_ticket.hash(), blob_ticket.hash());
     assert_eq!(parsed.metadata.transfer_name, metadata.transfer_name);
     assert_eq!(parsed.metadata.sender_platform, DevicePlatform::Macos);
+    assert_eq!(parsed.metadata.sender_form_factor, DeviceFormFactor::Laptop);
 }
 
 fn raw_metadata_ticket(blob_ticket: &BlobTicket, sender_platform: Option<u8>) -> String {
@@ -82,6 +85,11 @@ fn ticket_with_a_platform_this_build_does_not_know_still_parses() {
     assert_eq!(parsed.metadata.sender_platform, DevicePlatform::Unknown);
     let parsed = parse_transfer_ticket(&raw_metadata_ticket(&blob_ticket, Some(27))).unwrap();
     assert_eq!(parsed.metadata.sender_platform, DevicePlatform::Android);
+    // Builds from before form factors send a platform and nothing else.
+    assert_eq!(
+        parsed.metadata.sender_form_factor,
+        DeviceFormFactor::Unknown
+    );
 }
 
 #[test]
@@ -91,7 +99,7 @@ fn metadata_ticket_tolerates_wrapped_whitespace() {
         7,
         "Wrapped",
         None,
-        DevicePlatform::Unknown,
+        DeviceKind::default(),
         blob_ticket.hash(),
         1,
         10,
@@ -124,7 +132,7 @@ fn metadata_ticket_restores_backup_relays_without_losing_direct_addresses() {
         11,
         "Backed up",
         None,
-        DevicePlatform::Unknown,
+        DeviceKind::default(),
         blob_ticket.hash(),
         1,
         10,
@@ -169,7 +177,7 @@ fn saved_ticket_relay_profile_matching_is_mode_aware_and_order_insensitive() {
         13,
         "Relay profile",
         None,
-        DevicePlatform::Unknown,
+        DeviceKind::default(),
         blob_ticket.hash(),
         1,
         10,

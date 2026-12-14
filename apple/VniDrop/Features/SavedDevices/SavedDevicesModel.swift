@@ -90,10 +90,10 @@ struct SavedDevicesState: Equatable {
 			?? pendingRelationships.first { $0.remoteEndpointId == peerEndpointId }?.remoteDisplayName
 	}
 
-	func pendingPlatform(for peerEndpointId: String) -> DevicePlatformModel {
-		let eligible = eligibilities.first { $0.peerEndpointId == peerEndpointId }?.remotePlatform ?? .unknown
-		if eligible != .unknown { return eligible }
-		return pendingRelationships.first { $0.remoteEndpointId == peerEndpointId }?.remotePlatform ?? .unknown
+	func pendingKind(for peerEndpointId: String) -> DeviceKindModel {
+		let eligible = eligibilities.first { $0.peerEndpointId == peerEndpointId }?.remoteKind ?? DeviceKindModel()
+		if eligible.platform != .unknown { return eligible }
+		return pendingRelationships.first { $0.remoteEndpointId == peerEndpointId }?.remoteKind ?? DeviceKindModel()
 	}
 
 	func transfers(for peerEndpointId: String) -> [SavedDeviceTransferItem] {

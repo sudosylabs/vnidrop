@@ -18,6 +18,7 @@ import uniffi.vnidrop.CoreEvent
 import uniffi.vnidrop.CoreEventSink
 import uniffi.vnidrop.CoreNetworkConfig
 import uniffi.vnidrop.CoreRelayMode
+import uniffi.vnidrop.DeviceFormFactor
 import uniffi.vnidrop.DevicePlatform
 import uniffi.vnidrop.DeviceRelationship
 import uniffi.vnidrop.DeviceRelationshipState
@@ -519,11 +520,17 @@ private object ProtectedCoreFactory : CoreFactory {
 		eventSink,
 		defaultCoreLimits(),
 		relaySettings.toNative(),
-	).also { it.setDevicePlatform(localDevicePlatform()) }
+	).also {
+		it.setDevicePlatform(localDevicePlatform())
+		it.setDeviceFormFactor(localDeviceFormFactor())
+	}
 }
 
 /** What peers are told this device is; the app knows it at build time. */
 internal expect fun localDevicePlatform(): DevicePlatform
+
+/** This device's shape, so peers can show a tablet as a tablet. */
+internal expect fun localDeviceFormFactor(): DeviceFormFactor
 
 private fun RelaySettings.toNative(): CoreNetworkConfig = when (mode) {
 	RelayMode.Automatic -> defaultCoreNetworkConfig()

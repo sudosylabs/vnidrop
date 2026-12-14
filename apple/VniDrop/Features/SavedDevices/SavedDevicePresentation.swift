@@ -173,14 +173,22 @@ private struct GreyChevronDisclosureStyle: DisclosureGroupStyle {
 /// The SF Symbol for a device, from the platform its app reported. Phones and
 /// computers get their own shapes; a peer too old to say gets a generic one,
 /// never a guess from its name.
-extension DevicePlatformModel {
+extension DeviceKindModel {
+	/// Peers too old to report a shape keep the icon their platform alone gave.
+	/// Apple product symbols are only used for Apple devices.
 	var symbol: SFSymbol {
-		switch self {
-		case .android: return .smartphone
-		case .ios: return .iphone
-		case .macos: return .laptopcomputer
-		case .windows, .linux: return .desktopcomputer
-		case .unknown: return .laptopcomputerAndIphone
+		switch (platform, formFactor) {
+		case (.ios, .tablet): return .ipad
+		case (.ios, _): return .iphone
+		case (.macos, .desktop): return .desktopcomputer
+		case (.macos, _): return .laptopcomputer
+		case (.android, _): return .smartphone
+		case (.windows, .laptop), (.linux, .laptop): return .laptopcomputer
+		case (.windows, _), (.linux, _): return .desktopcomputer
+		case (.unknown, .phone), (.unknown, .tablet): return .smartphone
+		case (.unknown, .laptop): return .laptopcomputer
+		case (.unknown, .desktop): return .desktopcomputer
+		case (.unknown, .unknown): return .laptopcomputerAndIphone
 		}
 	}
 }

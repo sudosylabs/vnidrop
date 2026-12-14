@@ -24,8 +24,8 @@ use super::{
 use crate::{
     access_policy::mode_to_storage,
     api::{
-        ReceiveOutputSink, ReceiveOutputSinkV2, ReceivedLocatorKind, TargetedOutputVerifier,
-        TransferAccessMode, TransferFile, TransferMetadata,
+        DeviceKind, ReceiveOutputSink, ReceiveOutputSinkV2, ReceivedLocatorKind,
+        TargetedOutputVerifier, TransferAccessMode, TransferFile, TransferMetadata,
     },
     error::VnidropError,
     filesystem::{
@@ -427,7 +427,7 @@ impl CoreInner {
             .activate_after_completed_transfer(
                 &peer_endpoint_id,
                 authenticated_sender.name.as_deref(),
-                authenticated_sender.platform,
+                authenticated_sender.kind,
                 &delivery_receipt.request_id,
                 &delivery_receipt.token,
             )
@@ -485,7 +485,7 @@ impl CoreInner {
 
         let client = HandshakeService::client(self.endpoint.clone(), addr);
         match client
-            .request_transfer(metadata, receiver_name, self.local_platform.get())
+            .request_transfer(metadata, receiver_name, self.local_platform.kind())
             .await
             .map_err(|error| {
                 VnidropError::network(anyhow::anyhow!("handshake request failed: {error}"))
@@ -496,6 +496,7 @@ impl CoreInner {
                 expires_at,
                 sender_name,
                 sender_platform,
+                sender_form_factor,
             } => {
                 self.emit_transfer(
                     local_transfer_id,
@@ -515,7 +516,7 @@ impl CoreInner {
                     },
                     AuthenticatedSender {
                         name: sender_name,
-                        platform: sender_platform,
+                        kind: DeviceKind::new(sender_platform, sender_form_factor),
                     },
                 ))
             }
@@ -531,5 +532,5 @@ impl CoreInner {
 /// authenticated connection: display hints, not identity.
 pub(super) struct AuthenticatedSender {
     pub(super) name: Option<String>,
-    pub(super) platform: crate::api::DevicePlatform,
+    pub(super) kind: DeviceKind,
 }

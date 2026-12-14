@@ -14,7 +14,10 @@ mod store;
 pub(crate) use store::PairingEligibilityStore;
 
 use crate::{
-    api::{saved_device_capabilities, DevicePlatform, PairingEligibilitySummary},
+    api::{
+        saved_device_capabilities, DeviceFormFactor, DeviceKind, DevicePlatform,
+        PairingEligibilitySummary,
+    },
     device_relationship::DeviceRelationshipStore,
     error::VnidropError,
     event_hub::EventHub,
@@ -92,7 +95,7 @@ impl PairingEligibilityService {
         &self,
         peer_endpoint_id: &str,
         remote_display_name: Option<&str>,
-        remote_platform: DevicePlatform,
+        remote: DeviceKind,
         session_id: &str,
         approval_token: &str,
     ) -> Result<(), VnidropError> {
@@ -111,7 +114,7 @@ impl PairingEligibilityService {
             .refresh_authenticated_peer(
                 peer_endpoint_id,
                 remote_display_name,
-                remote_platform,
+                remote,
                 authenticated_at,
             )
             .await?
@@ -144,7 +147,8 @@ impl PairingEligibilityService {
             .insert(PairingEligibilityInsert {
                 peer_endpoint_id,
                 remote_display_name,
-                remote_platform,
+                remote_platform: remote.platform,
+                remote_form_factor: remote.form_factor,
                 session_id,
                 protocol_version,
                 secret_handle: handle.as_str(),
@@ -208,6 +212,7 @@ impl PairingEligibilityService {
             protocol_version: entry.protocol_version,
             remote_display_name: entry.remote_display_name,
             remote_platform: entry.remote_platform,
+            remote_form_factor: entry.remote_form_factor,
             authenticated_at: entry.created_at,
             capability,
         }))
@@ -346,6 +351,7 @@ pub(crate) struct PairingEligibilityInsert<'a> {
     pub(crate) peer_endpoint_id: &'a str,
     pub(crate) remote_display_name: Option<&'a str>,
     pub(crate) remote_platform: DevicePlatform,
+    pub(crate) remote_form_factor: DeviceFormFactor,
     pub(crate) session_id: &'a str,
     pub(crate) protocol_version: u16,
     pub(crate) secret_handle: &'a str,
@@ -359,6 +365,7 @@ pub(crate) struct TakenEligibility {
     pub(crate) protocol_version: u16,
     pub(crate) remote_display_name: Option<String>,
     pub(crate) remote_platform: DevicePlatform,
+    pub(crate) remote_form_factor: DeviceFormFactor,
     pub(crate) authenticated_at: i64,
     pub(crate) capability: SecretMaterial,
 }
@@ -368,6 +375,7 @@ pub(crate) struct PairingEligibilityRecord {
     pub(crate) peer_endpoint_id: String,
     pub(crate) remote_display_name: Option<String>,
     pub(crate) remote_platform: DevicePlatform,
+    pub(crate) remote_form_factor: DeviceFormFactor,
     pub(crate) session_id: String,
     pub(crate) protocol_version: u16,
     pub(crate) secret_handle: String,

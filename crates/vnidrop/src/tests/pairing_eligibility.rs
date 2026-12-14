@@ -527,6 +527,7 @@ async fn delivery_receipts_only_create_eligibility_on_first_unblocked_completion
                 receiver_name: Some(peer),
                 receiver_device_name: None,
                 receiver_platform: crate::api::DevicePlatform::Unknown,
+                receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
                 app_version: "0.1.0",
             })
             .await
@@ -658,6 +659,10 @@ fn missing_expired_replayed_and_fabricated_eligibility_are_silently_rejected() {
     // The eligibility is gone, so the request itself must keep the peer's name.
     assert_eq!(pending[0].remote_display_name.as_deref(), Some("receiver"));
     assert_eq!(pending[0].remote_platform, eligibility.remote_platform);
+    assert_eq!(
+        pending[0].remote_form_factor,
+        eligibility.remote_form_factor
+    );
     assert!(receiver
         .core
         .list_device_relationships()

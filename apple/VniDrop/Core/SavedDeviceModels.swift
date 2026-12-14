@@ -19,6 +19,22 @@ enum DevicePlatformModel: Equatable, Sendable {
 	case windows
 }
 
+/// The shape of a peer's device, as its app reported it. Like the platform, a
+/// display hint for the icon only. Older peers report nothing (`unknown`).
+enum DeviceFormFactorModel: Equatable, Sendable {
+	case unknown
+	case phone
+	case tablet
+	case laptop
+	case desktop
+}
+
+/// What a peer said about its device: enough to pick an icon.
+struct DeviceKindModel: Equatable, Sendable {
+	var platform: DevicePlatformModel = .unknown
+	var formFactor: DeviceFormFactorModel = .unknown
+}
+
 struct SavedDeviceModel: Equatable, Identifiable, Sendable {
 	/// The remote iroh endpoint identity. Stable, cryptographic, and the only
 	/// safe way to identify a peer.
@@ -28,10 +44,12 @@ struct SavedDeviceModel: Equatable, Identifiable, Sendable {
 	/// Untrusted display-name hint supplied by the peer.
 	let remoteDisplayName: String?
 	var remotePlatform: DevicePlatformModel = .unknown
+	var remoteFormFactor: DeviceFormFactorModel = .unknown
 	let createdAt: Int64
 	let lastAuthenticatedAt: Int64?
 
 	var id: String { endpointId }
+	var remoteKind: DeviceKindModel { DeviceKindModel(platform: remotePlatform, formFactor: remoteFormFactor) }
 
 	/// The name to show, or nil when neither side supplied one. Callers fall back
 	/// to `L10n.SavedDevices.unnamed` (see `SavedDeviceTransferHistory.kt`).
@@ -64,8 +82,10 @@ struct DeviceRelationshipModel: Equatable, Identifiable, Sendable {
 	/// pending peer has once its eligibility is used up.
 	var remoteDisplayName: String? = nil
 	var remotePlatform: DevicePlatformModel = .unknown
+	var remoteFormFactor: DeviceFormFactorModel = .unknown
 
 	var id: String { remoteEndpointId }
+	var remoteKind: DeviceKindModel { DeviceKindModel(platform: remotePlatform, formFactor: remoteFormFactor) }
 }
 
 /// Single-use permission to *ask* to pair, created by a fully completed
@@ -77,12 +97,14 @@ struct PairingEligibilityModel: Equatable, Identifiable, Sendable {
 	/// name available for a peer that is not saved yet.
 	let remoteDisplayName: String?
 	var remotePlatform: DevicePlatformModel = .unknown
+	var remoteFormFactor: DeviceFormFactorModel = .unknown
 	let sessionId: String
 	let protocolVersion: UInt16
 	let createdAt: Int64
 	let expiresAt: Int64
 
 	var id: String { peerEndpointId }
+	var remoteKind: DeviceKindModel { DeviceKindModel(platform: remotePlatform, formFactor: remoteFormFactor) }
 }
 
 /// A pre-approval targeted offer awaiting a local approve/decline. Lives only in

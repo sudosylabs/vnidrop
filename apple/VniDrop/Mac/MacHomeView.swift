@@ -99,7 +99,7 @@ struct MacHomeView: View {
 				ForEach(saved) { device in
 					Button { savedDevicesModel.openDevice(device.endpointId) } label: {
 						HStack(spacing: 10) {
-							MacDeviceSymbol(symbol: device.remotePlatform.symbol)
+							MacDeviceSymbol(symbol: device.remoteKind.symbol)
 							MacTitleSubtitle(title: device.displayName, subtitle: device.lastSeenText())
 							Image(systemSymbol: .chevronRight)
 								.font(.system(size: 11, weight: .semibold))

@@ -193,6 +193,7 @@ impl Repository {
                 ,receipt_token_hash TEXT
                 ,completed_at INTEGER
                 ,receiver_platform INTEGER
+                ,receiver_form_factor INTEGER
             );
             "#,
         )
@@ -223,6 +224,14 @@ impl Repository {
             .any(|row| row.get::<String, _>(1) == "receiver_platform")
         {
             sqlx::query("ALTER TABLE receiver_requests ADD COLUMN receiver_platform INTEGER")
+                .execute(&mut *transaction)
+                .await?;
+        }
+        if !receiver_columns
+            .iter()
+            .any(|row| row.get::<String, _>(1) == "receiver_form_factor")
+        {
+            sqlx::query("ALTER TABLE receiver_requests ADD COLUMN receiver_form_factor INTEGER")
                 .execute(&mut *transaction)
                 .await?;
         }

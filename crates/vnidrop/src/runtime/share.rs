@@ -162,7 +162,7 @@ impl CoreInner {
             metadata.transfer_id,
             transfer_name.clone(),
             metadata.sender_name,
-            self.local_platform.get(),
+            self.local_platform.kind(),
             import.root_hash,
             import.file_count,
             import.total_size,

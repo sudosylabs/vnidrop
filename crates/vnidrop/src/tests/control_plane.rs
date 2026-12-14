@@ -149,6 +149,7 @@ async fn approval_events_ignore_unverified_transfer_requests() {
         receiver_name: None,
         receiver_device_name: None,
         receiver_platform: crate::api::DevicePlatform::Unknown,
+        receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
         app_version: "0.1.0".to_owned(),
     };
 
@@ -213,6 +214,7 @@ async fn approval_events_bound_delivery_failure_reasons_and_ignore_retries() {
             receiver_name: None,
             receiver_device_name: None,
             receiver_platform: crate::api::DevicePlatform::Unknown,
+            receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
             app_version: "0.1.0",
         })
         .await
@@ -297,6 +299,7 @@ async fn approval_does_not_grant_access_when_receipt_token_cannot_be_saved() {
                         receiver_name: None,
                         receiver_device_name: None,
                         receiver_platform: crate::api::DevicePlatform::Unknown,
+                        receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
                         app_version: "0.1.0".to_owned(),
                     },
                     std::future::pending(),
@@ -382,6 +385,7 @@ async fn receiver_leaving_withdraws_a_pending_approval() {
                         receiver_name: None,
                         receiver_device_name: None,
                         receiver_platform: crate::api::DevicePlatform::Unknown,
+                        receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
                         app_version: "0.1.0".to_owned(),
                     },
                     async {

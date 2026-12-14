@@ -20,7 +20,7 @@ struct MacDeviceView: View {
 			ScrollView {
 				VStack(alignment: .leading, spacing: MacMetrics.groupSpacing) {
 					VStack(spacing: 6) {
-						Image(systemSymbol: device.remotePlatform.symbol)
+						Image(systemSymbol: device.remoteKind.symbol)
 							.font(.system(size: 40, weight: .light))
 							.foregroundStyle(.secondary)
 							.padding(.bottom, 4)

@@ -16,7 +16,7 @@ use tokio::sync::Mutex as TokioMutex;
 
 use crate::{
     api::{
-        saved_device_capabilities, CoreRelayMode, DevicePlatform, DeviceRelationship,
+        saved_device_capabilities, CoreRelayMode, DeviceKind, DeviceRelationship,
         DeviceRelationshipState, SavedDevice,
     },
     blocked_devices::BlockStore,
@@ -353,7 +353,7 @@ impl DeviceRelationshipService {
     pub(crate) async fn record_seen(&self, peer_endpoint_id: &str) -> Result<(), VnidropError> {
         if self
             .store
-            .refresh_authenticated_peer(peer_endpoint_id, None, DevicePlatform::Unknown, now_ms())
+            .refresh_authenticated_peer(peer_endpoint_id, None, DeviceKind::default(), now_ms())
             .await?
         {
             self.emit_changed(peer_endpoint_id, DeviceRelationshipState::Saved);

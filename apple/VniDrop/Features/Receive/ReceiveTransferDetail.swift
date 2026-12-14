@@ -214,7 +214,7 @@ private struct ReceiveTransferPage: View {
 			if let senderName {
 				Label(
 					L10n.Saved.devicesTransferDirectionIncoming(device: senderName),
-					systemSymbol: TransferPresenter.senderPlatform(transfer, model: model, savedDevices: savedDevices).symbol
+					systemSymbol: TransferPresenter.senderKind(transfer, model: model, savedDevices: savedDevices).symbol
 				)
 				.font(.caption)
 				.foregroundStyle(.secondary)

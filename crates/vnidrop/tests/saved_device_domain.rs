@@ -14,6 +14,7 @@ fn saved_devices_relationships_and_targeted_transfers_are_distinct_contracts() {
         local_label: Some("Kitchen tablet".to_string()),
         remote_display_name: Some("Tablet".to_string()),
         remote_platform: vnidrop::DevicePlatform::Android,
+        remote_form_factor: vnidrop::DeviceFormFactor::Tablet,
         created_at: 1_000,
         last_authenticated_at: Some(2_000),
     };
@@ -26,6 +27,7 @@ fn saved_devices_relationships_and_targeted_transfers_are_distinct_contracts() {
         updated_at: 2_000,
         remote_display_name: Some("Tablet".to_string()),
         remote_platform: vnidrop::DevicePlatform::Android,
+        remote_form_factor: vnidrop::DeviceFormFactor::Tablet,
     };
     let transfer = TargetedTransfer {
         id: "targeted-transfer-id".to_string(),

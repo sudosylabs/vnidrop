@@ -50,7 +50,7 @@ private struct AttentionRequestInspector: View {
 			Section {
 				VStack(alignment: .leading, spacing: 12) {
 					HStack(spacing: 14) {
-						Image(systemSymbol: state.pendingPlatform(for: peerEndpointId).symbol)
+						Image(systemSymbol: state.pendingKind(for: peerEndpointId).symbol)
 							.font(.system(size: 32, weight: .light))
 							.foregroundStyle(.secondary)
 							.frame(width: 40)
@@ -346,7 +346,7 @@ private struct DeviceHeader: View {
 
 	var body: some View {
 		HStack(spacing: 14) {
-			Image(systemSymbol: device.remotePlatform.symbol)
+			Image(systemSymbol: device.remoteKind.symbol)
 				.font(.system(size: 36, weight: .light))
 				.foregroundStyle(.secondary)
 				.frame(width: 48, height: 48)

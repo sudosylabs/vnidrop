@@ -302,7 +302,7 @@ private struct MacReceiverRow: View {
 
 	var body: some View {
 		HStack(spacing: 10) {
-			MacDeviceSymbol(symbol: receiver.receiverPlatform.symbol)
+			MacDeviceSymbol(symbol: receiver.receiverKind.symbol)
 			MacTitleSubtitle(title: receiver.displayName, subtitle: subtitle)
 			trailing
 		}

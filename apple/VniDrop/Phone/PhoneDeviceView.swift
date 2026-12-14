@@ -81,7 +81,7 @@ struct PhoneDeviceView: View {
 		List {
 			Section {
 				VStack(spacing: 4) {
-					Image(systemSymbol: device.remotePlatform.symbol)
+					Image(systemSymbol: device.remoteKind.symbol)
 						.font(.system(size: 38, weight: .light))
 						.frame(width: 80, height: 80)
 						.background(Color(.secondarySystemGroupedBackground), in: Circle())

@@ -4,12 +4,16 @@ use iroh::{endpoint::presets, protocol::Router, Endpoint};
 
 use crate::{
     access_policy::AccessPolicy,
-    api::{CoreEvent, CoreEventSink, DevicePlatform, TransferAccessMode, TransferMetadata},
+    api::{
+        CoreEvent, CoreEventSink, DeviceFormFactor, DeviceKind, DevicePlatform, TransferAccessMode,
+        TransferMetadata,
+    },
     approval::ApprovalService,
     event_hub::EventHub,
     handshake::{
-        legacy_request_for_test, HandshakeResponse, HandshakeService, LegacyHandshakeResponse,
-        LegacyRequestTransfer,
+        legacy_request_for_test, platform_request_for_test, HandshakeResponse, HandshakeService,
+        LegacyHandshakeResponse, LegacyRequestTransfer, PlatformHandshakeResponse,
+        PlatformRequestTransfer,
     },
     invitation::{Repository, TransferUpsert},
     persistence,
@@ -37,7 +41,7 @@ impl CoreEventSink for DiscardSink {
 const TRANSFER_ID: u64 = 42;
 const TRANSFER_HASH: &str = "hash";
 
-/// A sender with one public share, reporting itself as a Mac.
+/// A sender with one public share, reporting itself as a desktop Mac.
 async fn public_sender(path: &Path) -> (ApprovalService, Repository, Arc<EventHub>) {
     let stores = persistence::open_all(path).await.unwrap();
     let hub = Arc::new(EventHub::start(
@@ -77,6 +81,9 @@ async fn public_sender(path: &Path) -> (ApprovalService, Repository, Arc<EventHu
         None,
     );
     approval.local_platform().set(DevicePlatform::Macos);
+    approval
+        .local_platform()
+        .set_form_factor(DeviceFormFactor::Desktop);
     (approval, stores.invitation.clone(), hub)
 }
 
@@ -87,6 +94,7 @@ fn metadata() -> TransferMetadata {
         transfer_name: "demo".to_owned(),
         sender_name: None,
         sender_platform: DevicePlatform::Unknown,
+        sender_form_factor: DeviceFormFactor::Unknown,
         created_at: 1,
         content_hash: TRANSFER_HASH.to_owned(),
         file_count: 1,
@@ -94,54 +102,78 @@ fn metadata() -> TransferMetadata {
     }
 }
 
-/// A sender serving the legacy handshake, and the current one too unless it
-/// stands in for a build from before platforms. Registered in the runtime's order.
-async fn serve(handshake: HandshakeService, current: bool) -> Router {
+/// The newest handshake a sender build speaks.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum SenderBuild {
+    /// From before platforms: `/2` only.
+    Legacy,
+    /// From before form factors: `/3` and `/2`.
+    Platform,
+    Current,
+}
+
+/// A sender serving every handshake its build knows, in the runtime's order.
+async fn serve(handshake: HandshakeService, build: SenderBuild) -> Router {
     let endpoint = Endpoint::builder(presets::Minimal).bind().await.unwrap();
     let mut builder = Router::builder(endpoint);
-    if current {
+    if build >= SenderBuild::Current {
         builder = builder.accept(HandshakeService::ALPN, handshake.clone());
+    }
+    if build >= SenderBuild::Platform {
+        builder = builder.accept(HandshakeService::PLATFORM_ALPN, handshake.platform_only());
     }
     builder
         .accept(HandshakeService::LEGACY_ALPN, handshake.legacy())
         .spawn()
 }
 
-async fn recorded_receiver_platform(repository: &Repository) -> DevicePlatform {
+/// What the sender recorded about the one receiver that asked.
+async fn recorded_receiver(repository: &Repository) -> DeviceKind {
     let requests = repository
         .list_receiver_requests(TRANSFER_ID)
         .await
         .unwrap();
     assert_eq!(requests.len(), 1);
-    requests[0].receiver_platform
+    DeviceKind::new(
+        requests[0].receiver_platform,
+        requests[0].receiver_form_factor,
+    )
+}
+
+const ANDROID_PHONE: DeviceKind = DeviceKind {
+    platform: DevicePlatform::Android,
+    form_factor: DeviceFormFactor::Phone,
+};
+
+/// What a receiver learned about the sender from an approval.
+fn approved_sender(response: &HandshakeResponse) -> DeviceKind {
+    match response {
+        HandshakeResponse::Approved {
+            sender_platform,
+            sender_form_factor,
+            ..
+        } => DeviceKind::new(*sender_platform, *sender_form_factor),
+        HandshakeResponse::Denied { reason } => panic!("denied: {reason}"),
+    }
 }
 
 #[tokio::test]
-async fn current_handshake_carries_both_platforms() {
+async fn current_handshake_carries_both_platforms_and_form_factors() {
     let temp = tempfile::tempdir().unwrap();
     let (approval, repository, hub) = public_sender(temp.path()).await;
-    let sender = serve(HandshakeService::new(approval), true).await;
+    let sender = serve(HandshakeService::new(approval), SenderBuild::Current).await;
     let receiver = Endpoint::builder(presets::Minimal).bind().await.unwrap();
 
     let response = HandshakeService::client(receiver.clone(), sender.endpoint().addr())
-        .request_transfer(&metadata(), Some("Pixel 9"), DevicePlatform::Android)
+        .request_transfer(&metadata(), Some("Pixel 9"), ANDROID_PHONE)
         .await
         .unwrap();
 
-    assert!(
-        matches!(
-            response,
-            HandshakeResponse::Approved {
-                sender_platform: DevicePlatform::Macos,
-                ..
-            }
-        ),
-        "{response:?}"
-    );
     assert_eq!(
-        recorded_receiver_platform(&repository).await,
-        DevicePlatform::Android
+        approved_sender(&response),
+        DeviceKind::new(DevicePlatform::Macos, DeviceFormFactor::Desktop)
     );
+    assert_eq!(recorded_receiver(&repository).await, ANDROID_PHONE);
     receiver.close().await;
     sender.shutdown().await.unwrap();
     hub.shutdown().await;
@@ -151,30 +183,18 @@ async fn current_handshake_carries_both_platforms() {
 async fn new_receiver_falls_back_to_a_sender_without_platforms() {
     let temp = tempfile::tempdir().unwrap();
     let (approval, repository, hub) = public_sender(temp.path()).await;
-    let sender = serve(HandshakeService::new(approval), false).await;
+    let sender = serve(HandshakeService::new(approval), SenderBuild::Legacy).await;
     let receiver = Endpoint::builder(presets::Minimal).bind().await.unwrap();
 
     let response = HandshakeService::client(receiver.clone(), sender.endpoint().addr())
-        .request_transfer(&metadata(), Some("Pixel 9"), DevicePlatform::Android)
+        .request_transfer(&metadata(), Some("Pixel 9"), ANDROID_PHONE)
         .await
         .unwrap();
 
     // The old wire has no platform either way: the sender reads as unknown,
     // and the receiver's platform never reaches it.
-    assert!(
-        matches!(
-            response,
-            HandshakeResponse::Approved {
-                sender_platform: DevicePlatform::Unknown,
-                ..
-            }
-        ),
-        "{response:?}"
-    );
-    assert_eq!(
-        recorded_receiver_platform(&repository).await,
-        DevicePlatform::Unknown
-    );
+    assert_eq!(approved_sender(&response), DeviceKind::default());
+    assert_eq!(recorded_receiver(&repository).await, DeviceKind::default());
     receiver.close().await;
     sender.shutdown().await.unwrap();
     hub.shutdown().await;
@@ -184,7 +204,7 @@ async fn new_receiver_falls_back_to_a_sender_without_platforms() {
 async fn receiver_without_platforms_is_still_approved() {
     let temp = tempfile::tempdir().unwrap();
     let (approval, repository, hub) = public_sender(temp.path()).await;
-    let sender = serve(HandshakeService::new(approval), true).await;
+    let sender = serve(HandshakeService::new(approval), SenderBuild::Current).await;
     let receiver = Endpoint::builder(presets::Minimal).bind().await.unwrap();
 
     let response = legacy_request_for_test(
@@ -206,13 +226,92 @@ async fn receiver_without_platforms_is_still_approved() {
         matches!(response, LegacyHandshakeResponse::Approved { .. }),
         "{response:?}"
     );
+    assert_eq!(recorded_receiver(&repository).await, DeviceKind::default());
+    receiver.close().await;
+    sender.shutdown().await.unwrap();
+    hub.shutdown().await;
+}
+
+#[tokio::test]
+async fn new_receiver_keeps_the_platform_from_a_sender_without_form_factors() {
+    let temp = tempfile::tempdir().unwrap();
+    let (approval, repository, hub) = public_sender(temp.path()).await;
+    let sender = serve(HandshakeService::new(approval), SenderBuild::Platform).await;
+    let receiver = Endpoint::builder(presets::Minimal).bind().await.unwrap();
+
+    let response = HandshakeService::client(receiver.clone(), sender.endpoint().addr())
+        .request_transfer(&metadata(), Some("Pixel 9"), ANDROID_PHONE)
+        .await
+        .unwrap();
+
     assert_eq!(
-        recorded_receiver_platform(&repository).await,
-        DevicePlatform::Unknown
+        approved_sender(&response),
+        DeviceKind::new(DevicePlatform::Macos, DeviceFormFactor::Unknown)
+    );
+    assert_eq!(
+        recorded_receiver(&repository).await,
+        DeviceKind::new(DevicePlatform::Android, DeviceFormFactor::Unknown)
     );
     receiver.close().await;
     sender.shutdown().await.unwrap();
     hub.shutdown().await;
+}
+
+#[tokio::test]
+async fn receiver_without_form_factors_is_still_approved() {
+    let temp = tempfile::tempdir().unwrap();
+    let (approval, repository, hub) = public_sender(temp.path()).await;
+    let sender = serve(HandshakeService::new(approval), SenderBuild::Current).await;
+    let receiver = Endpoint::builder(presets::Minimal).bind().await.unwrap();
+
+    let response = platform_request_for_test(
+        &receiver,
+        sender.endpoint().addr(),
+        PlatformRequestTransfer {
+            transfer_id: TRANSFER_ID,
+            transfer_hash: TRANSFER_HASH.to_owned(),
+            transfer_name: "demo".to_owned(),
+            receiver_name: Some("Older phone".to_owned()),
+            receiver_device_name: None,
+            receiver_platform: DevicePlatform::Ios,
+            app_version: "1.0.0".to_owned(),
+        },
+    )
+    .await
+    .unwrap();
+
+    assert!(
+        matches!(
+            response,
+            PlatformHandshakeResponse::Approved {
+                sender_platform: DevicePlatform::Macos,
+                ..
+            }
+        ),
+        "{response:?}"
+    );
+    assert_eq!(
+        recorded_receiver(&repository).await,
+        DeviceKind::new(DevicePlatform::Ios, DeviceFormFactor::Unknown)
+    );
+    receiver.close().await;
+    sender.shutdown().await.unwrap();
+    hub.shutdown().await;
+}
+
+#[test]
+fn form_factor_codes_round_trip_and_unknown_codes_decode_as_unknown() {
+    for form_factor in [
+        DeviceFormFactor::Unknown,
+        DeviceFormFactor::Phone,
+        DeviceFormFactor::Tablet,
+        DeviceFormFactor::Laptop,
+        DeviceFormFactor::Desktop,
+    ] {
+        assert_eq!(DeviceFormFactor::from_code(form_factor.code()), form_factor);
+    }
+    assert_eq!(DeviceFormFactor::from_code(1), DeviceFormFactor::Unknown);
+    assert_eq!(DeviceFormFactor::from_code(255), DeviceFormFactor::Unknown);
 }
 
 #[test]

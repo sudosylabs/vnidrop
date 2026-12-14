@@ -2,7 +2,10 @@
 
 use sqlx::Row;
 
-use crate::{api::DevicePlatform, persistence};
+use crate::{
+    api::{DeviceFormFactor, DeviceKind, DevicePlatform},
+    persistence,
+};
 
 async fn open_profile_pool(app_data_dir: &std::path::Path) -> sqlx::SqlitePool {
     let db = app_data_dir.join("vnidrop.sqlite3");
@@ -264,6 +267,7 @@ async fn open_all_migrates_name_columns_without_losing_existing_local_labels() {
     assert_eq!(saved[0].remote_display_name, None);
     assert_eq!(saved[0].last_authenticated_at, None);
     assert_eq!(saved[0].remote_platform, DevicePlatform::Unknown);
+    assert_eq!(saved[0].remote_form_factor, DeviceFormFactor::Unknown);
 }
 
 #[tokio::test]
@@ -283,10 +287,16 @@ async fn a_saved_device_keeps_its_platform_when_a_later_peer_sends_none() {
     .await
     .unwrap();
 
+    let mac_mini = DeviceKind::new(DevicePlatform::Macos, DeviceFormFactor::Desktop);
     for (sent, kept) in [
-        (DevicePlatform::Android, DevicePlatform::Android),
+        (mac_mini, mac_mini),
         // An old peer build reports nothing; that must not erase what is known.
-        (DevicePlatform::Unknown, DevicePlatform::Android),
+        (DeviceKind::default(), mac_mini),
+        // A build from before form factors sends only its platform.
+        (
+            DeviceKind::new(DevicePlatform::Macos, DeviceFormFactor::Unknown),
+            mac_mini,
+        ),
     ] {
         assert!(stores
             .relationships
@@ -294,6 +304,9 @@ async fn a_saved_device_keeps_its_platform_when_a_later_peer_sends_none() {
             .await
             .unwrap());
         let saved = stores.relationships.list_saved_devices().await.unwrap();
-        assert_eq!(saved[0].remote_platform, kept);
+        assert_eq!(
+            DeviceKind::new(saved[0].remote_platform, saved[0].remote_form_factor),
+            kept
+        );
     }
 }

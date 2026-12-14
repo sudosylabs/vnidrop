@@ -162,7 +162,7 @@ struct MacReceiveReviewView: View {
 
 	private func sender(_ metadata: TransferMetadataModel) -> some View {
 		HStack(spacing: 12) {
-			Image(systemSymbol: metadata.senderPlatform.symbol)
+			Image(systemSymbol: metadata.senderKind.symbol)
 				.font(.system(size: 20))
 				.foregroundStyle(.secondary)
 				.frame(width: 40, height: 40)

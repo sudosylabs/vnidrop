@@ -34,11 +34,12 @@ final class SavedDevicesReadModelTests: XCTestCase {
 		var outgoing = relationship("emulator", .pendingOutgoing, 1)
 		outgoing.remoteDisplayName = "Pixel 9"
 		outgoing.remotePlatform = .android
+		outgoing.remoteFormFactor = .phone
 		var state = SavedDevicesState()
 		state.pendingRelationships = [outgoing]
 
 		XCTAssertEqual(state.pendingName(for: "emulator"), "Pixel 9")
-		XCTAssertEqual(state.pendingPlatform(for: "emulator"), .android)
+		XCTAssertEqual(state.pendingKind(for: "emulator"), DeviceKindModel(platform: .android, formFactor: .phone))
 	}
 
 	func testIncomingPromptNamesThePeerFromItsRequest() {

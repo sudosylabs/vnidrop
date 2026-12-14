@@ -63,7 +63,7 @@ impl ApprovalService {
             Ok(DeliveryCompletion::AlreadyRecorded) => DeliveryReceiptResponse::Recorded,
             Ok(DeliveryCompletion::Recorded {
                 remote_display_name,
-                remote_platform,
+                remote,
             }) => {
                 if let (Some(eligibility), Ok(false)) = (
                     &self.pairing_eligibility,
@@ -73,7 +73,7 @@ impl ApprovalService {
                         .activate_after_completed_transfer(
                             &remote_endpoint_id,
                             remote_display_name.as_deref(),
-                            remote_platform,
+                            remote,
                             &receipt.request_id,
                             &receipt.token,
                         )
@@ -319,6 +319,7 @@ impl ApprovalService {
                 receiver_name: request.receiver_name.as_deref(),
                 receiver_device_name: request.receiver_device_name.as_deref(),
                 receiver_platform: request.receiver_platform,
+                receiver_form_factor: request.receiver_form_factor,
                 app_version: &request.app_version,
             })
             .await
@@ -365,6 +366,7 @@ impl ApprovalService {
                 .await
                 .unwrap_or(None),
             sender_platform: self.local_platform.get(),
+            sender_form_factor: self.local_platform.form_factor(),
         }
     }
 
@@ -400,6 +402,7 @@ impl ApprovalService {
                 receiver_name: request.receiver_name.as_deref(),
                 receiver_device_name: request.receiver_device_name.as_deref(),
                 receiver_platform: request.receiver_platform,
+                receiver_form_factor: request.receiver_form_factor,
                 app_version: &request.app_version,
             })
             .await;
@@ -495,6 +498,7 @@ impl ApprovalService {
                         .await
                         .unwrap_or(None),
                     sender_platform: self.local_platform.get(),
+                    sender_form_factor: self.local_platform.form_factor(),
                 }
             }
             Ok(Ok(decision)) => {

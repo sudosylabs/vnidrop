@@ -20474,6 +20474,40 @@
         "nl": "Gekopieerd",
         "ru": "Скопировано"
       }
+    },
+    "mac_delete_ellipsis": {
+      "context": "macOS context menu item on a transfer: delete it (opens a confirmation).",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Delete…",
+        "fr": "Supprimer…",
+        "es": "Eliminar…",
+        "it": "Elimina…",
+        "de": "Löschen…",
+        "pt": "Eliminar…",
+        "pl": "Usuń…",
+        "nl": "Verwijderen…",
+        "ru": "Удалить…"
+      }
+    },
+    "mac_stop_receiving": {
+      "context": "macOS context menu item on a running receive: stop downloading it.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Stop Receiving",
+        "fr": "Arrêter la réception",
+        "es": "Dejar de recibir",
+        "it": "Interrompi ricezione",
+        "de": "Empfang stoppen",
+        "pt": "Parar receção",
+        "pl": "Zatrzymaj odbieranie",
+        "nl": "Ontvangen stoppen",
+        "ru": "Остановить получение"
+      }
     }
   }
 }

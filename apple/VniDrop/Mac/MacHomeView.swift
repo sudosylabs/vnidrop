@@ -14,6 +14,9 @@ struct MacHomeView: View {
 
 	@State private var dropCount: Int?
 	@State private var dropTask: Task<Void, Never>?
+	@State private var deviceRequest: MacDeviceRequest?
+	@State private var stopTarget: Transfer?
+	@State private var deleteTarget: Transfer?
 
 	private var activeTransfers: [Transfer] {
 		sendModel.coreState.transfers
@@ -34,6 +37,7 @@ struct MacHomeView: View {
 					MacGroup(header: String(localized: L10n.Mac.active)) {
 						ForEach(activeTransfers, id: \.localId) { transfer in
 							MacActiveTransferRow(transfer: transfer, sendModel: sendModel, receiveModel: receiveModel)
+								.contextMenu { transferMenu(transfer) }
 						}
 					}
 				}
@@ -45,6 +49,78 @@ struct MacHomeView: View {
 		}
 		.scrollBounceBehavior(.basedOnSize)
 		.onDisappear { dropTask?.cancel() }
+		.macDeviceConfirmations(model: savedDevicesModel, request: $deviceRequest)
+		.alert(
+			Text(stopTarget.map { L10n.Mac.stopSharingTitle(name: $0.displayName) } ?? ""),
+			isPresented: Binding(get: { stopTarget != nil }, set: { if !$0 { stopTarget = nil } }),
+			presenting: stopTarget
+		) { transfer in
+			Button(String(localized: L10n.Button.cancel), role: .cancel) {}
+				.keyboardShortcut(.defaultAction)
+			Button(String(localized: L10n.Mac.stopSharing), role: .destructive) {
+				sendModel.stopSharing(transferId: transfer.transferId)
+			}
+		} message: { _ in
+			Text(String(localized: L10n.Mac.stopSharingBody))
+		}
+		.alert(
+			Text(String(localized: L10n.Transfer.deleteTitle)),
+			isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } }),
+			presenting: deleteTarget
+		) { transfer in
+			Button(String(localized: L10n.Button.cancel), role: .cancel) {}
+				.keyboardShortcut(.defaultAction)
+			Button(String(localized: L10n.Macos.actionDelete), role: .destructive) {
+				sendModel.deleteTransfer(id: transfer.transferId)
+			}
+		} message: { transfer in
+			Text(L10n.Transfer.deleteDescription(transferName: transfer.displayName))
+		}
+	}
+
+	/// What a running transfer allows: a share can stop or go, a receive can stop.
+	@ViewBuilder
+	private func transferMenu(_ transfer: Transfer) -> some View {
+		switch transfer.direction {
+		case .send:
+			if transfer.status == .sharing, transfer.ticket != nil {
+				Button(String(localized: L10n.Macos.showInvitation)) { sendModel.openTransfer(transfer.transferId) }
+			} else {
+				Button(String(localized: L10n.Macos.showDetails)) { sendModel.openTransfer(transfer.transferId) }
+			}
+			Divider()
+			if transfer.status == .sharing {
+				Button(String(localized: L10n.Mac.stopSharingEllipsis)) { stopTarget = transfer }
+			}
+			Button(String(localized: L10n.Mac.deleteEllipsis), role: .destructive) { deleteTarget = transfer }
+		case .receive:
+			Button(String(localized: L10n.Macos.showDetails)) { receiveModel.openTransfer(transfer.transferId) }
+			if receiveModel.state.activeReceiveTransferId == transfer.transferId {
+				Divider()
+				Button(String(localized: L10n.Mac.stopReceiving), role: .destructive) {
+					receiveModel.cancelActiveReceive()
+				}
+			}
+		}
+	}
+
+	@ViewBuilder
+	private func deviceMenu(_ device: SavedDeviceModel) -> some View {
+		Button(String(localized: L10n.Button.sendFilesEllipsis)) {
+			savedDevicesModel.beginSend(to: device.endpointId)
+			savedDevicesModel.selectSendFiles()
+		}
+		Divider()
+		Button(String(localized: L10n.Mac.renameEllipsis)) {
+			savedDevicesModel.openDevice(device.endpointId)
+			savedDevicesModel.openLabelEditor(device.endpointId)
+		}
+		Button(String(localized: L10n.Mac.forgetEllipsis)) {
+			deviceRequest = MacDeviceRequest(peerId: device.endpointId, kind: .forget)
+		}
+		Button(String(localized: L10n.Mac.blockEllipsis), role: .destructive) {
+			deviceRequest = MacDeviceRequest(peerId: device.endpointId, kind: .block)
+		}
 	}
 
 	private var zone: some View {
@@ -109,6 +185,8 @@ struct MacHomeView: View {
 						.contentShape(Rectangle())
 					}
 					.buttonStyle(.plain)
+					.contextMenu { deviceMenu(device) }
+					.disabled(savedDevicesModel.state.busyPeerIds.contains(device.endpointId))
 				}
 			}
 		}

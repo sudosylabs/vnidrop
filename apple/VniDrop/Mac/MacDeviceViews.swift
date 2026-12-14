@@ -116,9 +116,8 @@ private struct MacDirectTransferRow: View {
 
 	var body: some View {
 		HStack(spacing: 10) {
-			Image(systemSymbol: transfer.direction == .outgoing ? .arrowUpCircle : .arrowDownCircle)
-				.foregroundStyle(.secondary)
-				.frame(width: 24)
+			// A fixed size: the row's small control size would shrink a plain image.
+			MacDeviceSymbol(symbol: transfer.direction == .outgoing ? .arrowUpCircle : .arrowDownCircle)
 			MacTitleSubtitle(title: transfer.transferName, subtitle: transfer.state.label)
 			if let fraction = transfer.progressFraction, transfer.state == .transferring {
 				MacProgressBar(fraction: fraction).frame(width: 80)
@@ -137,6 +136,15 @@ private struct MacDirectTransferRow: View {
 			}
 			if isReceived {
 				Button(String(localized: L10n.Apple.showInFinder)) { model.showReceivedTransfer(transfer.id) }
+			}
+			if transfer.availableActions.contains(.delete) {
+				Button { model.deleteTargetedTransfer(transfer.id) } label: {
+					Image(systemSymbol: .trash)
+				}
+				.buttonStyle(.borderless)
+				.foregroundStyle(.secondary)
+				.help(String(localized: L10n.Macos.actionDelete))
+				.accessibilityLabel(String(localized: L10n.Macos.actionDelete))
 			}
 		}
 		.controlSize(.small)

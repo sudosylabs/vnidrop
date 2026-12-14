@@ -225,6 +225,8 @@ struct MacReceivingView: View {
 		if let transfer {
 			VStack(spacing: 0) {
 				content(transfer)
+					.id(stage(transfer))
+					.motionTransition()
 				MacFooter {
 					if transfer.status == .done {
 						Button(String(localized: L10n.Mac.receiveMore)) {
@@ -244,6 +246,7 @@ struct MacReceivingView: View {
 					}
 				}
 			}
+			.motionChange(value: stage(transfer))
 			.task(id: "\(transfer.status)") {
 				if transfer.status == .receiving, startedAt == nil { startedAt = .now }
 				files = await model.transferFiles(transferId)
@@ -272,6 +275,7 @@ struct MacReceivingView: View {
 					.padding(.top, 10)
 					.padding(.bottom, 2)
 				Text(progressLine(transfer)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+					.rollingDigits(value: progressLine(transfer))
 			}
 		case .done:
 			ScrollView {
@@ -280,6 +284,7 @@ struct MacReceivingView: View {
 						Image(systemSymbol: .checkmarkCircle)
 							.font(.system(size: 44, weight: .light))
 							.foregroundStyle(colors.success)
+							.finishPulse()
 						Text(L10n.Mac.itemsReceived(count: Int(transfer.fileCount)))
 							.font(.system(size: 17, weight: .semibold))
 						if let folder = model.state.receiveFolder?.displayName {
@@ -325,6 +330,13 @@ struct MacReceivingView: View {
 			.multilineTextAlignment(.center)
 			.frame(maxWidth: .infinity, maxHeight: .infinity)
 			.padding(.horizontal, MacMetrics.margin)
+	}
+
+	/// Which of the page's layouts shows; a change between them animates.
+	private func stage(_ transfer: Transfer) -> String {
+		let waiting = transfer.status == .receiving
+			&& isAwaitingSenderApproval(events: model.coreState.events, transferId: transferId)
+		return waiting ? "waiting" : "\(transfer.status)"
 	}
 
 	private func progressLine(_ transfer: Transfer) -> String {

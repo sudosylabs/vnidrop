@@ -16,11 +16,16 @@ struct PhoneReceiveSheet: View {
 
 	var body: some View {
 		NavigationStack {
-			if reviewing {
-				PhoneReceiveReviewView(model: model, settingsModel: settingsModel, onScanAgain: onScanAgain)
-			} else if let id = model.state.selectedTransferId {
-				PhoneReceivingView(model: model, savedDevices: savedDevices, transferId: id)
+			Group {
+				if reviewing {
+					PhoneReceiveReviewView(model: model, settingsModel: settingsModel, onScanAgain: onScanAgain)
+						.motionTransition()
+				} else if let id = model.state.selectedTransferId {
+					PhoneReceivingView(model: model, savedDevices: savedDevices, transferId: id)
+						.motionTransition()
+				}
 			}
+			.motionChange(value: reviewing)
 		}
 		.interactiveDismissDisabled(model.state.isInspecting)
 	}
@@ -166,6 +171,16 @@ struct PhoneReceivingView: View {
 	var body: some View {
 		if let transfer {
 			content(transfer)
+				.id(stage(transfer))
+				.motionTransition()
+				.motionChange(value: stage(transfer))
+				.sensoryFeedback(trigger: transfer.status) { _, new in
+					switch new {
+					case .done: .success
+					case .failed: .error
+					default: nil
+					}
+				}
 				.navigationTitle(Text(title(transfer)))
 				.navigationBarTitleDisplayMode(.inline)
 				.toolbar {
@@ -187,6 +202,13 @@ struct PhoneReceivingView: View {
 					files = await model.transferFiles(transferId)
 				}
 		}
+	}
+
+	/// Which of the sheet's layouts shows; a change between them animates.
+	private func stage(_ transfer: Transfer) -> String {
+		let waiting = transfer.status == .receiving
+			&& isAwaitingSenderApproval(events: model.coreState.events, transferId: transferId)
+		return waiting ? "waiting" : "\(transfer.status)"
 	}
 
 	private func title(_ transfer: Transfer) -> String {
@@ -213,6 +235,7 @@ struct PhoneReceivingView: View {
 						let parts = receiveProgressParts(total: transfer.totalSize, progress: progress, startedAt: startedAt)
 						HStack {
 							Text(parts.bytes)
+								.rollingDigits(value: parts.bytes)
 							Spacer()
 							if let timeLeft = parts.timeLeft { Text(timeLeft) }
 						}
@@ -231,6 +254,7 @@ struct PhoneReceivingView: View {
 				Image(systemSymbol: .checkmarkCircle)
 					.font(.system(size: 64, weight: .light))
 					.foregroundStyle(colors.success)
+					.finishPulse()
 					.padding(.bottom, 8)
 				Text(L10n.Ios.itemsReceived(count: Int(transfer.fileCount))).font(.title2.bold())
 				if let folder = model.state.receiveFolder?.displayName {

@@ -31,6 +31,23 @@ enum PhoneSheet: String, Identifiable {
 	}
 }
 
+extension EnvironmentValues {
+	/// Where a saved device row registers itself, so its page zooms out of it.
+	@Entry var phoneZoomNamespace: Namespace.ID?
+}
+
+extension View {
+	/// The row a pushed page zooms out of, when there is a namespace to join.
+	@ViewBuilder
+	func zoomSource(id: String, in namespace: Namespace.ID?) -> some View {
+		if let namespace {
+			matchedTransitionSource(id: id, in: namespace)
+		} else {
+			self
+		}
+	}
+}
+
 /// Pushed pages on Home's stack.
 enum PhoneRoute: Hashable {
 	case device(String)
@@ -47,6 +64,8 @@ struct PhoneRoot: View {
 	@ObservedObject var settingsModel: SettingsModel
 	@ObservedObject var approvals: ApprovalCoordinator
 
+	@Namespace private var zoom
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@State private var path: [PhoneRoute] = []
 	@State private var showsSettings = false
 	@State private var actions: ReceiveInvitationActions = makeReceiveInvitationActions()
@@ -65,11 +84,15 @@ struct PhoneRoot: View {
 			)
 			.navigationDestination(for: PhoneRoute.self) { route in
 				switch route {
-				case .device(let peerId): PhoneDeviceView(model: savedDevicesModel, peerId: peerId)
+				case .device(let peerId):
+					// Zooms out of its row; Reduce Motion keeps the plain push.
+					PhoneDeviceView(model: savedDevicesModel, peerId: peerId)
+						.zoomTransition(from: reduceMotion ? nil : peerId, in: zoom)
 				case .allDevices: PhoneAllDevicesView(model: savedDevicesModel)
 				}
 			}
 		}
+		.environment(\.phoneZoomNamespace, zoom)
 		.sheet(item: sheetBinding) { sheet in
 			Group {
 				switch sheet {

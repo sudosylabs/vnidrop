@@ -33,6 +33,7 @@ struct PhoneDeviceView: View {
 		}
 		.navigationTitle(Text(device?.displayName ?? ""))
 		.navigationBarTitleDisplayMode(.inline)
+		.motionChange(value: transfers)
 		.onAppear { model.openDevice(peerId) }
 		.photosPicker(isPresented: $showsPhotos, selection: $photoItems, matching: .any(of: [.images, .videos]))
 		.onChange(of: photoItems) { _, items in

@@ -40,9 +40,12 @@ struct MacHomeView: View {
 								.contextMenu { transferMenu(transfer) }
 						}
 					}
+					.motionTransition()
 				}
 				devices
 			}
+			.motionChange(value: activeTransfers.map(\.localId))
+			.motionChange(value: savedDevicesModel.state.savedDevices.map(\.endpointId))
 			.padding(.horizontal, MacMetrics.margin)
 			.padding(.top, 14)
 			.padding(.bottom, MacMetrics.margin)

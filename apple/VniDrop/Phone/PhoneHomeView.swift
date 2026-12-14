@@ -80,6 +80,8 @@ struct PhoneHomeView: View {
 		}
 		.listStyle(.insetGrouped)
 		.headerProminence(.increased)
+		.motionChange(value: active.map(\.localId))
+		.motionChange(value: devices.map(\.endpointId))
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
 				Button(action: onSettings) {
@@ -208,6 +210,7 @@ private struct PhoneActiveRow: View {
 
 /// A saved device that opens its page.
 struct PhoneDeviceRow: View {
+	@Environment(\.phoneZoomNamespace) private var zoom
 	let device: SavedDeviceModel
 
 	var body: some View {
@@ -217,6 +220,7 @@ struct PhoneDeviceRow: View {
 				PhoneRowText(title: device.displayName, subtitle: device.lastSeenText())
 			}
 		}
+		.zoomSource(id: device.endpointId, in: zoom)
 	}
 }
 

@@ -29,11 +29,16 @@ struct MacGroup<Content: View>: View {
 			}
 			VStack(spacing: 0) {
 				Group(subviews: content) { rows in
-					ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-						if index > 0 {
-							Divider().padding(.horizontal, 12)
+					// By each row's own identity, not its position, so a row
+					// that comes or goes animates as itself.
+					ForEach(rows) { row in
+						VStack(spacing: 0) {
+							if row.id != rows.first?.id {
+								Divider().padding(.horizontal, 12)
+							}
+							row
 						}
-						row
+						.motionTransition()
 					}
 				}
 			}
@@ -151,6 +156,7 @@ struct MacProgressBar: View {
 				Capsule().fill(colors.accent)
 					.frame(width: proxy.size.width * min(max(fraction, 0), 1))
 			}
+			.animation(Motion.progress, value: fraction)
 		}
 		.frame(height: 6)
 		.accessibilityElement()

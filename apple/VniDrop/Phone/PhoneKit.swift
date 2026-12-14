@@ -15,6 +15,7 @@ struct PhoneBar: View {
 				Capsule().fill(colors.accentFilled)
 					.frame(width: max(height, proxy.size.width * min(max(fraction, 0), 1)))
 			}
+			.animation(Motion.progress, value: fraction)
 		}
 		.frame(height: height)
 		.accessibilityElement()

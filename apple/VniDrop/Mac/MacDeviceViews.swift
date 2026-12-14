@@ -69,8 +69,10 @@ struct MacDeviceView: View {
 								MacDirectTransferRow(model: model, transfer: transfer)
 							}
 						}
+						.motionTransition()
 					}
 				}
+				.motionChange(value: transfers)
 				.padding(.horizontal, MacMetrics.margin)
 				.padding(.top, 14)
 				.padding(.bottom, MacMetrics.margin)

@@ -168,6 +168,7 @@ struct MacInvitationView: View {
 						header(transfer)
 						receiversGroup(transfer)
 					}
+					.motionChange(value: receivers.map { "\($0.id)-\($0.status)" })
 					.padding(.horizontal, MacMetrics.margin)
 					.padding(.top, 14)
 				}
@@ -325,6 +326,7 @@ private struct MacReceiverRow: View {
 			Image(systemSymbol: .checkmarkCircle)
 				.foregroundStyle(colors.success)
 				.font(.system(size: 16))
+				.finishPulse()
 				.accessibilityLabel(String(localized: L10n.Transfer.receiverCompleted))
 		case .refused, .expired, .failed, .unknown:
 			EmptyView()

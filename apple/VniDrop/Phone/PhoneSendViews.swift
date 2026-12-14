@@ -15,11 +15,16 @@ struct PhoneSendSheet: View {
 
 	var body: some View {
 		NavigationStack {
-			if let transfer {
-				PhoneInvitationView(model: model, approvals: approvals, transfer: transfer)
-			} else {
-				PhoneSendReviewView(model: model)
+			Group {
+				if let transfer {
+					PhoneInvitationView(model: model, approvals: approvals, transfer: transfer)
+						.motionTransition()
+				} else {
+					PhoneSendReviewView(model: model)
+						.motionTransition()
+				}
 			}
+			.motionChange(value: transfer?.transferId)
 		}
 		.interactiveDismissDisabled(model.state.isSharing)
 	}
@@ -163,6 +168,8 @@ struct PhoneInvitationView: View {
 		.headerProminence(.increased)
 		.navigationTitle(Text(String(localized: L10n.Linux.invitation)))
 		.navigationBarTitleDisplayMode(.inline)
+		.motionChange(value: receivers.map { "\($0.id)-\($0.status)" })
+		.sensoryFeedback(.success, trigger: receivers.count { $0.status == .completed }) { old, new in new > old }
 		.toolbar {
 			ToolbarItem(placement: .confirmationAction) {
 				Button(role: .confirm, action: model.closeTransferDetails) {
@@ -302,6 +309,7 @@ private struct PhoneReceiverRow: View {
 			Image(systemSymbol: .checkmarkCircle)
 				.font(.system(size: 20))
 				.foregroundStyle(colors.success)
+				.finishPulse()
 				.accessibilityLabel(String(localized: L10n.Transfer.receiverCompleted))
 		case .refused, .expired, .failed, .unknown:
 			EmptyView()

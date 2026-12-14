@@ -40,11 +40,15 @@ private struct PairingPromptHost: ViewModifier {
 			),
 			presenting: prompt
 		) { prompt in
-			Button(String(localized: acceptLabel(prompt)), action: model.acceptPairingPrompt)
+			Button(String(localized: acceptLabel(prompt))) { model.acceptPairingPrompt(prompt) }
 			// Declining deletes nothing; macOS draws a destructive alert button
 			// filled red, which shouts louder than Remember.
-			Button(String(localized: L10n.Saved.devicesDeclineAction), role: declineRole, action: model.declinePairingPrompt)
-			Button(String(localized: L10n.Pairing.decline), role: .cancel, action: model.dismissPairingPrompt)
+			Button(String(localized: L10n.Saved.devicesDeclineAction), role: declineRole) {
+				model.declinePairingPrompt(prompt)
+			}
+			Button(String(localized: L10n.Pairing.decline), role: .cancel) {
+				if model.state.pairingPrompt.prompt == prompt { model.dismissPairingPrompt() }
+			}
 		} message: { prompt in
 			messageText(prompt)
 		}
@@ -102,7 +106,11 @@ private struct TargetedOfferPromptHost: ViewModifier {
 			presenting: offer
 		) { offer in
 			Button(String(localized: L10n.Button.approve)) {
-				model.acceptTargetedOffer(offer.transferId)
+				// The offer can be replaced while its alert is up; only the offer
+				// still current may be approved.
+				if model.state.targetedOffers.current?.transferId == offer.transferId {
+					model.acceptTargetedOffer(offer.transferId)
+				}
 			}
 			// The cancel role: the Mac adds its own Cancel beside a destructive
 			// button, and dismissing declines anyway.

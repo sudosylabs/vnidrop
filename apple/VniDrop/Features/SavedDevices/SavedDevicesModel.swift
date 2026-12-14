@@ -191,12 +191,16 @@ final class SavedDevicesModel: ObservableObject {
 
 	// MARK: - Pairing prompt
 
-	func acceptPairingPrompt() {
-		respondToPrompt(accepted: true)
+	/// `answered` is the prompt the button belonged to. The prompt can change
+	/// under the user's finger (the peer's own request replaces our eligibility
+	/// question), and an answer to anything but the current prompt is dropped:
+	/// otherwise Remember would accept a request nobody saw.
+	func acceptPairingPrompt(_ answered: PairingPrompt) {
+		respondToPrompt(answered, accepted: true)
 	}
 
-	func declinePairingPrompt() {
-		respondToPrompt(accepted: false)
+	func declinePairingPrompt(_ answered: PairingPrompt) {
+		respondToPrompt(answered, accepted: false)
 	}
 
 	/// Hides the prompt without answering it. Only meaningful for an eligibility —
@@ -207,8 +211,8 @@ final class SavedDevicesModel: ObservableObject {
 		state.pairingPrompt.prompt = nil
 	}
 
-	private func respondToPrompt(accepted: Bool) {
-		guard let prompt = state.pairingPrompt.prompt, !state.pairingPrompt.busy else { return }
+	private func respondToPrompt(_ answered: PairingPrompt, accepted: Bool) {
+		guard let prompt = state.pairingPrompt.prompt, prompt == answered, !state.pairingPrompt.busy else { return }
 		state.pairingPrompt.busy = true
 		// Retire the prompt as soon as it is answered. It is still pending in the
 		// core until the response round-trips, and an answered-but-present prompt

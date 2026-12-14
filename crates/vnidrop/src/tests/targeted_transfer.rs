@@ -899,6 +899,76 @@ fn direct_transfer_refreshes_last_seen_on_both_devices() {
     );
 }
 
+/// One side's Remember must never save the device on the other side; only
+/// that side's own answer may. Covers the fresh case and re-pairing after
+/// a forget.
+#[test]
+fn one_sided_remember_never_saves_the_other_device() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    let alice_id = alice.core().status().endpoint_id.clone();
+    let bob_id = bob.core().status().endpoint_id.clone();
+
+    let assert_bob_waits = |label: &str| {
+        wait_for_relationship(
+            &bob.core(),
+            &alice_id,
+            DeviceRelationshipState::PendingIncoming,
+        );
+        std::thread::sleep(Duration::from_secs(2));
+        let states: Vec<_> = bob
+            .core()
+            .list_device_relationships()
+            .unwrap()
+            .into_iter()
+            .filter(|entry| entry.remote_endpoint_id == alice_id)
+            .map(|entry| entry.state)
+            .collect();
+        assert_eq!(
+            states,
+            vec![DeviceRelationshipState::PendingIncoming],
+            "{label}: bob was saved without answering"
+        );
+    };
+
+    complete_transfer(&alice, &bob, 10_012);
+    assert!(alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    assert_bob_waits("fresh pairing");
+
+    assert!(bob
+        .core()
+        .respond_to_device_pairing(alice_id.clone(), true)
+        .unwrap());
+    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+    wait_for_relationship(&bob.core(), &alice_id, DeviceRelationshipState::Saved);
+
+    alice.core().forget_saved_device(bob_id.clone()).unwrap();
+    let started = Instant::now();
+    while bob
+        .core()
+        .list_device_relationships()
+        .unwrap()
+        .iter()
+        .any(|entry| entry.remote_endpoint_id == alice_id)
+    {
+        assert!(
+            started.elapsed() < Duration::from_secs(15),
+            "forget never reached bob"
+        );
+        std::thread::sleep(Duration::from_millis(25));
+    }
+
+    complete_transfer(&alice, &bob, 10_013);
+    assert!(alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    assert_bob_waits("re-pairing after forget");
+}
+
 fn alice_id_from(bob: &VnidropCore) -> String {
     bob.list_saved_devices()
         .unwrap()

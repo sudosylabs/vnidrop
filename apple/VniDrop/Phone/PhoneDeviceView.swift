@@ -67,22 +67,6 @@ struct PhoneDeviceView: View {
 				.disabled(!model.state.canSaveLabel)
 			Button(String(localized: L10n.Button.cancel), role: .cancel, action: model.dismissLabelEditor)
 		}
-		.confirmationDialog(
-			Text(confirmationTitle),
-			isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
-			titleVisibility: .visible,
-			presenting: confirmation
-		) { kind in
-			switch kind {
-			case .forget:
-				Button(String(localized: L10n.Ios.forgetDevice), role: .destructive) { model.forget(peerId) }
-			case .block:
-				Button(String(localized: L10n.Ios.blockDevice), role: .destructive) { model.block(peerId) }
-			}
-		} message: { kind in
-			let name = device?.displayName ?? String(localized: L10n.Saved.devicesUnnamed)
-			Text(kind == .forget ? L10n.Saved.devicesForgetConfirmBody(device: name) : L10n.Saved.devicesBlockConfirmBody(device: name))
-		}
 	}
 
 	private var confirmationTitle: String {
@@ -153,6 +137,24 @@ struct PhoneDeviceView: View {
 				destructive(L10n.Ios.forgetDevice) { confirmation = .forget }
 			}
 			.disabled(busy)
+			// On the buttons' section, so the confirmation points at them and
+			// not at the top of the page.
+			.confirmationDialog(
+				Text(confirmationTitle),
+				isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
+				titleVisibility: .visible,
+				presenting: confirmation
+			) { kind in
+				switch kind {
+				case .forget:
+					Button(String(localized: L10n.Ios.forgetDevice), role: .destructive) { model.forget(peerId) }
+				case .block:
+					Button(String(localized: L10n.Ios.blockDevice), role: .destructive) { model.block(peerId) }
+				}
+			} message: { kind in
+				let name = device.displayName
+				Text(kind == .forget ? L10n.Saved.devicesForgetConfirmBody(device: name) : L10n.Saved.devicesBlockConfirmBody(device: name))
+			}
 		}
 		.listStyle(.insetGrouped)
 		.headerProminence(.increased)

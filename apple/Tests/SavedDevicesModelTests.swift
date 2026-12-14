@@ -274,9 +274,9 @@ final class SavedDevicesModelTests: XCTestCase {
 	func testAnsweredPairingPromptLeavesImmediately() async {
 		gateway.deviceRelationships = [relationship(state: .pendingIncoming)]
 		let model = await makeModel()
-		XCTAssertNotNil(model.state.pairingPrompt.prompt)
+		let prompt = try! XCTUnwrap(model.state.pairingPrompt.prompt)
 
-		model.acceptPairingPrompt()
+		model.acceptPairingPrompt(prompt)
 
 		XCTAssertNil(model.state.pairingPrompt.prompt)
 	}
@@ -286,7 +286,7 @@ final class SavedDevicesModelTests: XCTestCase {
 		gateway.respondToPairingResult = .failure(TestError.unimplemented)
 		let model = await makeModel()
 
-		model.acceptPairingPrompt()
+		model.acceptPairingPrompt(try! XCTUnwrap(model.state.pairingPrompt.prompt))
 		await waitUntil { !model.state.pairingPrompt.busy && !model.state.isLoading }
 
 		XCTAssertNotNil(model.state.pairingPrompt.prompt)
@@ -296,10 +296,37 @@ final class SavedDevicesModelTests: XCTestCase {
 		gateway.pairingEligibilities = [eligibility()]
 		let model = await makeModel()
 
-		model.declinePairingPrompt()
+		model.declinePairingPrompt(try! XCTUnwrap(model.state.pairingPrompt.prompt))
 		await waitUntil { !model.state.pairingPrompt.busy }
 
 		XCTAssertEqual(gateway.declinedEligibilities, [Self.peer])
+	}
+
+	/// The peer's own request can replace "Let this device send to you?" while
+	/// that question is on screen. Remember tapped on the old question must not
+	/// accept the new request: an answer counts only for the question it was
+	/// given to.
+	func testAnswerToAReplacedPromptIsIgnored() async {
+		gateway.pairingEligibilities = [eligibility()]
+		let model = await makeModel()
+		let shown = try! XCTUnwrap(model.state.pairingPrompt.prompt)
+
+		gateway.deviceRelationships = [relationship(state: .pendingIncoming)]
+		gateway.emit(.pairingChanged)
+		await waitUntil {
+			if case .incomingRequest = model.state.pairingPrompt.prompt { return true }
+			return false
+		}
+		model.acceptPairingPrompt(shown)
+		model.declinePairingPrompt(shown)
+		await waitUntil { !model.state.pairingPrompt.busy && !model.state.isLoading }
+
+		XCTAssertTrue(gateway.pairingResponses.isEmpty)
+		XCTAssertTrue(gateway.requestedPairings.isEmpty)
+		XCTAssertTrue(gateway.declinedEligibilities.isEmpty)
+		if case .incomingRequest = model.state.pairingPrompt.prompt {} else {
+			XCTFail("the incoming request must still be waiting for an answer")
+		}
 	}
 
 	// MARK: - Label editing

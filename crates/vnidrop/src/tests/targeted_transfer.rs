@@ -10,9 +10,9 @@ use iroh_blobs::{get::request::get_hash_seq_and_sizes, ticket::BlobTicket};
 
 use crate::{
     secure_secret::{FaultInjectingSecretStore, ReferenceStoreFailure},
-    CoreEvent, CoreEventSink, CoreNetworkConfig, CoreRelayMode, DeviceRelationshipState,
-    PendingTargetedOffer, PublishedOutput, ReceiveOutputSink, ReceiveOutputSinkV2,
-    ReceivedLocatorKind, ShareMetadataInput, ShareSource, SourceKind,
+    CoreEvent, CoreEventSink, CoreNetworkConfig, CoreRelayMode, DeviceFormFactor, DevicePlatform,
+    DeviceRelationshipState, PendingTargetedOffer, PublishedOutput, ReceiveOutputSink,
+    ReceiveOutputSinkV2, ReceivedLocatorKind, ShareMetadataInput, ShareSource, SourceKind,
     TargetedPreparationStopOutcome, TargetedTransferRole, TargetedTransferState,
     TransferAccessMode, VnidropCore, VnidropError,
 };
@@ -896,6 +896,68 @@ fn direct_transfer_refreshes_last_seen_on_both_devices() {
     assert!(
         last_seen(bob.core().as_ref()) > bob_before,
         "receiver's view of the sender was not refreshed"
+    );
+}
+
+/// Devices saved before either reported its shape (or by a build too old to)
+/// learn it from their next direct transfer, both ways.
+#[test]
+fn direct_transfer_tells_both_saved_devices_what_the_other_is() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    let bob_id = bob.core().status().endpoint_id.clone();
+    establish_saved(&alice, &bob, 10_012);
+    let kind = |core: &VnidropCore| {
+        let device = &core.list_saved_devices().unwrap()[0];
+        (device.remote_platform, device.remote_form_factor)
+    };
+    let unknown = (DevicePlatform::Unknown, DeviceFormFactor::Unknown);
+    assert_eq!(kind(alice.core().as_ref()), unknown);
+    assert_eq!(kind(bob.core().as_ref()), unknown);
+
+    alice.core().set_device_platform(DevicePlatform::Macos);
+    alice
+        .core()
+        .set_device_form_factor(DeviceFormFactor::Desktop);
+    bob.core().set_device_platform(DevicePlatform::Ios);
+    bob.core().set_device_form_factor(DeviceFormFactor::Phone);
+    let source_dir = tempfile::tempdir().unwrap();
+    let source_path = source_dir.path().join("payload.txt");
+    std::fs::write(&source_path, b"described body").unwrap();
+    let bob_core = bob.core().clone();
+    let accept = std::thread::spawn(move || {
+        let offer = wait_for_pending_offer(&bob_core);
+        bob_core
+            .respond_to_targeted_offer(offer.transfer_id, true)
+            .unwrap()
+    });
+    alice
+        .core()
+        .run_targeted_transfer_for_test(
+            bob_id,
+            vec![targeted_source(&source_path)],
+            Some("payload.txt".to_string()),
+        )
+        .unwrap();
+    accept.join().unwrap();
+
+    let expected_alice = (DevicePlatform::Ios, DeviceFormFactor::Phone);
+    let expected_bob = (DevicePlatform::Macos, DeviceFormFactor::Desktop);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while (kind(alice.core().as_ref()), kind(bob.core().as_ref())) != (expected_alice, expected_bob)
+        && Instant::now() < deadline
+    {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(
+        kind(alice.core().as_ref()),
+        expected_alice,
+        "sender's view of the receiver"
+    );
+    assert_eq!(
+        kind(bob.core().as_ref()),
+        expected_bob,
+        "receiver's view of the sender"
     );
 }
 

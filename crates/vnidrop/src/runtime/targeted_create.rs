@@ -15,6 +15,7 @@ use crate::{
         saved_device_capabilities, ShareSource, TargetedTransfer, TargetedTransferState,
         TransferAccessMode,
     },
+    device_relationship::DescriptionProtocol,
     error::VnidropError,
     targeted_transfer::{
         protocol::{
@@ -232,7 +233,7 @@ impl CoreInner {
                 return Err(error);
             }
         };
-        let client = TargetedTransferProtocol::client(self.endpoint.clone(), addr);
+        let client = TargetedTransferProtocol::client(self.endpoint.clone(), addr.clone());
         let challenge =
             match tokio::time::timeout(self.connection_timeout(), client.request_challenge()).await
             {
@@ -366,6 +367,17 @@ impl CoreInner {
         {
             tracing::debug!(error = %error, "could not record last seen for saved peer");
         }
+        // Off the transfer's path: it must never delay or fail the transfer.
+        let endpoint = self.endpoint.clone();
+        let relationships = self.device_relationships.clone();
+        let local = self.local_platform.kind();
+        tokio::spawn(async move {
+            if let Err(error) =
+                DescriptionProtocol::exchange(&endpoint, addr, local, &relationships).await
+            {
+                tracing::debug!(%error, "saved peer did not describe itself");
+            }
+        });
 
         match response {
             WireOfferResponse::Accepted => {}

@@ -351,9 +351,20 @@ impl DeviceRelationshipService {
     /// Records an authenticated exchange with a Saved peer, so "last seen"
     /// follows direct transfers and not only invitation transfers.
     pub(crate) async fn record_seen(&self, peer_endpoint_id: &str) -> Result<(), VnidropError> {
+        self.record_seen_as(peer_endpoint_id, DeviceKind::default())
+            .await
+    }
+
+    /// [`Self::record_seen`], also keeping what the peer said it is. Only a
+    /// Saved peer is updated, and `Unknown` keeps what was known.
+    pub(crate) async fn record_seen_as(
+        &self,
+        peer_endpoint_id: &str,
+        kind: DeviceKind,
+    ) -> Result<(), VnidropError> {
         if self
             .store
-            .refresh_authenticated_peer(peer_endpoint_id, None, DeviceKind::default(), now_ms())
+            .refresh_authenticated_peer(peer_endpoint_id, None, kind, now_ms())
             .await?
         {
             self.emit_changed(peer_endpoint_id, DeviceRelationshipState::Saved);

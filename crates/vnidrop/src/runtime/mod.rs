@@ -73,7 +73,7 @@ use crate::{
     access_policy::{mode_from_storage, AccessPolicy},
     api::{CoreEvent, CoreEventSink, CoreLimits, CoreRelayMode},
     approval::ApprovalService,
-    device_relationship::{DeviceRelationshipService, RelationshipProtocol},
+    device_relationship::{DescriptionProtocol, DeviceRelationshipService, RelationshipProtocol},
     event_hub::EventHub,
     handshake::HandshakeService,
     invitation::Repository,
@@ -563,6 +563,13 @@ impl CoreInner {
             .accept(
                 TargetedTransferProtocol::ALPN,
                 TargetedTransferProtocol::new(targeted_module.clone()),
+            )
+            .accept(
+                DescriptionProtocol::ALPN,
+                DescriptionProtocol::new(
+                    device_relationships.clone(),
+                    approval.local_platform().clone(),
+                ),
             )
             .spawn();
 

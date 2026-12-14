@@ -4,11 +4,13 @@
 //! generation, and Saved only after mutual acknowledgement.
 
 mod crypto;
+mod description;
 mod lifecycle;
 mod protocol;
 mod service;
 mod store;
 
+pub(crate) use description::DescriptionProtocol;
 pub(crate) use protocol::{RelationshipProtocol, WireProof};
 pub(crate) use service::DeviceRelationshipService;
 pub(crate) use store::DeviceRelationshipStore;

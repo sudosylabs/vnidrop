@@ -10,12 +10,52 @@ enum NotificationPermission {
 	case unsupported
 }
 
-struct LocalNotification {
+struct LocalNotification: Equatable {
 	let id: String
 	let title: String
 	let body: String
 	/// The Settings checkbox that can turn this kind off; nil is always shown.
 	var topic: NotificationTopic? = nil
+	/// Buttons that answer the request right from the notification.
+	var answers: NotificationAnswers? = nil
+}
+
+/// The two-button answers a notification can offer, the same as its in-app alert.
+enum NotificationAnswers: String, CaseIterable, Sendable {
+	/// Someone asks to receive, or a saved device offers files: Approve, Decline.
+	case approveOrDecline = "vnidrop.approve-or-decline"
+	/// A device asks to be remembered: Remember, Decline.
+	case rememberOrDecline = "vnidrop.remember-or-decline"
+
+	static let acceptAction = "vnidrop.accept"
+	static let declineAction = "vnidrop.decline"
+
+	var category: UNNotificationCategory {
+		let accept = switch self {
+		case .approveOrDecline: String(localized: L10n.Button.approve)
+		case .rememberOrDecline: String(localized: L10n.Pairing.accept)
+		}
+		return UNNotificationCategory(
+			identifier: rawValue,
+			actions: [
+				// Accepting hands files to, or trusts, another device: never from a
+				// locked phone.
+				UNNotificationAction(identifier: Self.acceptAction, title: accept, options: [.authenticationRequired]),
+				UNNotificationAction(
+					identifier: Self.declineAction,
+					title: String(localized: L10n.Saved.devicesDeclineAction),
+					options: []
+				),
+			],
+			intentIdentifiers: []
+		)
+	}
+}
+
+/// A button pressed on a notification.
+struct NotificationAnswer: Equatable, Sendable {
+	let notificationId: String
+	let accepted: Bool
 }
 
 /// The kinds of notification a person can turn off in Settings.
@@ -44,6 +84,8 @@ enum NotificationTopic: String, CaseIterable, Sendable {
 // crash (see the type doc above); the attribute inserts the runtime hop.
 @MainActor
 private final class NotificationPresenter: NSObject, @preconcurrency UNUserNotificationCenterDelegate {
+	let answers = PassthroughSubject<NotificationAnswer, Never>()
+
 	func userNotificationCenter(
 		_ center: UNUserNotificationCenter,
 		willPresent notification: UNNotification
@@ -59,6 +101,17 @@ private final class NotificationPresenter: NSObject, @preconcurrency UNUserNotif
 		_ center: UNUserNotificationCenter,
 		didReceive response: UNNotificationResponse
 	) async {
+		let id = response.notification.request.identifier
+		switch response.actionIdentifier {
+		case NotificationAnswers.acceptAction:
+			answers.send(NotificationAnswer(notificationId: id, accepted: true))
+			return
+		case NotificationAnswers.declineAction:
+			answers.send(NotificationAnswer(notificationId: id, accepted: false))
+			return
+		default:
+			break
+		}
 		#if os(macOS)
 		NSApp.activate(ignoringOtherApps: true)
 		// Reopen/focus the single main window (activation triggers SwiftUI's
@@ -77,6 +130,8 @@ private final class NotificationPresenter: NSObject, @preconcurrency UNUserNotif
 protocol LocalNotificationPublishing: AnyObject {
 	var permission: NotificationPermission { get }
 	var permissionPublisher: AnyPublisher<NotificationPermission, Never> { get }
+	/// Buttons pressed on this app's notifications.
+	var answerPublisher: AnyPublisher<NotificationAnswer, Never> { get }
 	@discardableResult
 	func publish(_ notification: LocalNotification) async -> Result<Void, Error>
 	func cancel(id: String)
@@ -84,6 +139,7 @@ protocol LocalNotificationPublishing: AnyObject {
 
 extension LocalNotificationService: LocalNotificationPublishing {
 	var permissionPublisher: AnyPublisher<NotificationPermission, Never> { $permission.eraseToAnyPublisher() }
+	var answerPublisher: AnyPublisher<NotificationAnswer, Never> { presenter.answers.eraseToAnyPublisher() }
 }
 
 /// Local notification service backed by `UNUserNotificationCenter`.
@@ -96,6 +152,7 @@ final class LocalNotificationService: ObservableObject {
 
 	init() {
 		center.delegate = presenter
+		center.setNotificationCategories(Set(NotificationAnswers.allCases.map(\.category)))
 		// Seed the permission immediately so gating (approval/lifecycle
 		// notifications) never races a not-yet-refreshed `.notDetermined`.
 		Task { _ = await refreshPermission() }
@@ -146,6 +203,7 @@ final class LocalNotificationService: ObservableObject {
 		content.title = notification.title
 		content.body = notification.body
 		content.sound = .default
+		if let answers = notification.answers { content.categoryIdentifier = answers.rawValue }
 		let request = UNNotificationRequest(identifier: notification.id, content: content, trigger: nil)
 		do {
 			try await center.add(request)

@@ -457,10 +457,17 @@ final class RecordingNotificationPublisher: LocalNotificationPublishing {
 	private(set) var published: [LocalNotification] = []
 
 	var permissionPublisher: AnyPublisher<NotificationPermission, Never> { $permission.eraseToAnyPublisher() }
+	private let answers = PassthroughSubject<NotificationAnswer, Never>()
+	var answerPublisher: AnyPublisher<NotificationAnswer, Never> { answers.eraseToAnyPublisher() }
 
 	func publish(_ notification: LocalNotification) async -> Result<Void, Error> {
 		published.append(notification)
 		return .success(())
+	}
+
+	/// Presses Approve (or Remember) or Decline on a notification.
+	func press(_ notificationId: String, accepted: Bool) {
+		answers.send(NotificationAnswer(notificationId: notificationId, accepted: accepted))
 	}
 
 	func cancel(id: String) {}

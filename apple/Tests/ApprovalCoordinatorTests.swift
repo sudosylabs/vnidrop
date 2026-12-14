@@ -81,4 +81,30 @@ final class ApprovalCoordinatorTests: XCTestCase {
 		XCTAssertEqual(core.responses.count, 1)
 		XCTAssertEqual(core.responses.first?.id, "request")
 	}
+
+	/// The notification carries the alert's two buttons, and pressing one
+	/// answers that request; a notification for a request no longer waiting
+	/// answers nothing.
+	func testNotificationButtonsAnswerTheRequestTheyWereShownFor() async {
+		let core = FakeCoreGateway()
+		core.requests[1] = [Fixtures.request(id: "request", requestedAt: 10)]
+		let publisher = RecordingNotificationPublisher()
+		let visibility = AppVisibility()
+		visibility.setForeground(false)  // iOS notifies only from the background.
+		let coordinator = ApprovalCoordinator(
+			repository: core, notifications: publisher, visibility: visibility, messages: UiMessageController()
+		)
+		core.setState(CoreState(isInitialized: true, transfers: [Fixtures.transfer(id: 1, direction: .send, status: .sharing)]))
+		core.emit(.approvalChanged(transferId: 1))
+		await waitUntil { !publisher.published.isEmpty }
+		XCTAssertEqual(publisher.published.map(\.answers), [.approveOrDecline])
+
+		publisher.press("approval-gone", accepted: true)
+		publisher.press(publisher.published[0].id, accepted: false)
+		await waitUntil { !core.responses.isEmpty }
+
+		XCTAssertEqual(core.responses.map(\.id), ["request"])
+		XCTAssertEqual(core.responses.first?.accepted, false)
+		withExtendedLifetime(coordinator) {}
+	}
 }

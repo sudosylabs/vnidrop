@@ -195,6 +195,45 @@ final class SavedDeviceNotificationTests: XCTestCase {
 		withExtendedLifetime(coordinator) {}
 	}
 
+	/// Offers and pairing requests carry their alert's buttons, and a press
+	/// answers the request that notification was shown for.
+	func testNotificationButtonsAnswerOffersAndPairingRequests() async {
+		let gateway = FakeCoreGateway()
+		var core = CoreState()
+		core.isInitialized = true
+		core.status = CoreStatus(endpointId: "local", activeTransfers: 0, activeShares: 0)
+		gateway.setState(core)
+		gateway.pendingTargetedOffers = [offer("t1")]
+		gateway.deviceRelationships = [relationship(.pendingIncoming)]
+		let publisher = RecordingNotificationPublisher()
+		let visibility = AppVisibility()
+		visibility.setForeground(false)  // iOS notifies only from the background.
+		let model = SavedDevicesModel(
+			repository: gateway, fileSystemService: FakeFileSystemService(),
+			preferences: Fixtures.preferences(), messages: UiMessageController()
+		)
+		let coordinator = SavedDeviceNotificationCoordinator(
+			model: model, notifications: publisher, visibility: visibility, messages: UiMessageController()
+		)
+		await waitUntil { publisher.published.count == 2 }
+		let answers = Dictionary(uniqueKeysWithValues: publisher.published.map { ($0.id, $0.answers) })
+		XCTAssertEqual(answers, [
+			"pairing-request-\(Self.peer)": .rememberOrDecline,
+			"targeted-offer-t1": .approveOrDecline,
+		])
+
+		publisher.press("targeted-offer-gone", accepted: true)
+		publisher.press("targeted-offer-t1", accepted: false)
+		publisher.press("pairing-request-\(Self.peer)", accepted: true)
+		await waitUntil { !gateway.offerResponses.isEmpty && !gateway.pairingResponses.isEmpty }
+
+		XCTAssertEqual(gateway.offerResponses.map(\.transferId), ["t1"])
+		XCTAssertEqual(gateway.offerResponses.first?.accepted, false)
+		XCTAssertEqual(gateway.pairingResponses.map(\.peerEndpointId), [Self.peer])
+		XCTAssertEqual(gateway.pairingResponses.first?.accepted, true)
+		withExtendedLifetime(coordinator) {}
+	}
+
 	private func targeted(_ id: String) -> TargetedTransferModel {
 		TargetedTransferModel(
 			id: id, role: .receiver, senderEndpointId: "peer", receiverEndpointId: "local", manifestId: "m",

@@ -88,7 +88,13 @@
           </Grid>
         </StackPanel>
 
-        <StackPanel x:Name="Files" Spacing="4" Visibility="Collapsed" />
+        <StackPanel x:Name="Files" Spacing="4" Visibility="Collapsed">
+          <StackPanel.ChildrenTransitions>
+            <TransitionCollection>
+              <EntranceThemeTransition IsStaggeringEnabled="True" />
+            </TransitionCollection>
+          </StackPanel.ChildrenTransitions>
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
 

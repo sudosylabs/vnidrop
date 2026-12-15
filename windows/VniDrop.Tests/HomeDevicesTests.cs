@@ -10,7 +10,7 @@ public class HomeDevicesTests
     public void HomeShowsTheThreeMostRecentlySeenDevices()
     {
         SavedDevice Device(string id, long created, long? seen) =>
-            new(id, null, id, DevicePlatform.Android, created, seen);
+            new(id, null, id, DevicePlatform.Android, DeviceFormFactor.Unknown, created, seen);
         var devices = new[]
         {
             Device("never-seen-old", 1, null),

@@ -166,7 +166,7 @@ public sealed partial class ReceivePage : Page
     {
         var total = (double)item.Transfer.totalSize;
         var bytes = item.Progress / 100 * total;
-        ReceiveProgress.Value = item.Progress;
+        Motion.AnimateProgress(ReceiveProgress, item.Progress);
         BytesText.Text = Strings.Format("saved_devices_transfer_progress", ("verified", Strings.Size((ulong)bytes)), ("total", Strings.Size(item.Transfer.totalSize)));
         var now = DateTime.UtcNow;
         firstSample ??= (now, bytes);

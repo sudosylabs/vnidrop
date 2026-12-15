@@ -75,11 +75,11 @@ public class PresentationTests
         Assert.Equal("Site laptop", DeviceNames.For(Snapshot([], []), "peer", "Site laptop"));
         Assert.Equal("peer", DeviceNames.For(Snapshot([], []), "peer", null));
         Assert.Equal("Market stall", DeviceNames.For(
-            Snapshot([], [new PairingEligibilitySummary("peer", "Market stall", DevicePlatform.Android, "session", 1, 1, 2)]),
+            Snapshot([], [new PairingEligibilitySummary("peer", "Market stall", DevicePlatform.Android, DeviceFormFactor.Unknown, "session", 1, 1, 2)]),
             "peer",
             "Site laptop"));
         Assert.Equal("Office", DeviceNames.For(
-            Snapshot([new SavedDevice("peer", "Office", "Site laptop", DevicePlatform.Linux, 1, 1)], []),
+            Snapshot([new SavedDevice("peer", "Office", "Site laptop", DevicePlatform.Linux, DeviceFormFactor.Unknown, 1, 1)], []),
             "peer",
             "Site laptop"));
     }
@@ -89,7 +89,7 @@ public class PresentationTests
     {
         var relationships = new[]
         {
-            new DeviceRelationship("peer", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20, "Site laptop", DevicePlatform.Linux),
+            new DeviceRelationship("peer", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20, "Site laptop", DevicePlatform.Linux, DeviceFormFactor.Unknown),
         };
 
         var prompt = PairingPromptPolicy.Next(relationships, [], new HashSet<string>());
@@ -102,13 +102,13 @@ public class PresentationTests
     {
         var relationships = new[]
         {
-            new DeviceRelationship("older", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20, null, DevicePlatform.Unknown),
-            new DeviceRelationship("newer", DeviceRelationshipState.PendingIncoming, 3, 1, 10, 30, null, DevicePlatform.Unknown),
+            new DeviceRelationship("older", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20, null, DevicePlatform.Unknown, DeviceFormFactor.Unknown),
+            new DeviceRelationship("newer", DeviceRelationshipState.PendingIncoming, 3, 1, 10, 30, null, DevicePlatform.Unknown, DeviceFormFactor.Unknown),
         };
         var eligibilities = new[]
         {
-            new PairingEligibilitySummary("eligible", "Phone", DevicePlatform.Unknown, "session", 1, 40, 100),
-            new PairingEligibilitySummary("newer", "Laptop", DevicePlatform.Unknown, "incoming-session", 1, 25, 100),
+            new PairingEligibilitySummary("eligible", "Phone", DevicePlatform.Unknown, DeviceFormFactor.Unknown, "session", 1, 40, 100),
+            new PairingEligibilitySummary("newer", "Laptop", DevicePlatform.Unknown, DeviceFormFactor.Unknown, "incoming-session", 1, 25, 100),
         };
 
         var incoming = PairingPromptPolicy.Next(relationships, eligibilities, new HashSet<string>());

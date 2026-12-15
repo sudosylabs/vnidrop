@@ -66,7 +66,7 @@ public sealed partial class TransferRow : UserControl
         Badge.Tone = item.StatusTone;
         ProgressPanel.Visibility = item.ShowProgress ? Visibility.Visible : Visibility.Collapsed;
         Progress.IsIndeterminate = item.IsIndeterminate;
-        Progress.Value = item.Progress;
+        Motion.AnimateProgress(Progress, item.Progress);
         ProgressText.Text = item.ProgressText;
         ShareMenuItem.Visibility = item.CanShare ? Visibility.Visible : Visibility.Collapsed;
         StopMenuItem.Text = Strings.Get(TransferPresentation.StopActionKey(item.Direction));

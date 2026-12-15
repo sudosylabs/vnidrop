@@ -1,5 +1,8 @@
 package com.vnidrop.app.support
 
+import kotlinx.coroutines.flow.Flow
+import com.vnidrop.app.notifications.OngoingTransferNotice
+import com.vnidrop.app.notifications.NotificationAction
 import com.vnidrop.app.core.CoreGateway
 import com.vnidrop.app.core.CoreSignal
 import com.vnidrop.app.core.CoreState
@@ -473,6 +476,10 @@ class FakeNotificationService(
 	override suspend fun publish(notification: LocalNotification): Result<Unit> = Result.success(Unit).also { published += notification }
 	override suspend fun cancel(id: String) { cancelled += id }
 	override suspend fun cancelAll() { cancelAllCount += 1 }
+	val mutableActions = MutableSharedFlow<NotificationAction>(extraBufferCapacity = 8)
+	override val actions: Flow<NotificationAction> = mutableActions
+	val ongoing = mutableListOf<OngoingTransferNotice?>()
+	override fun showOngoingTransfer(notice: OngoingTransferNotice?) { ongoing += notice }
 }
 
 class FakeFileSystemService(

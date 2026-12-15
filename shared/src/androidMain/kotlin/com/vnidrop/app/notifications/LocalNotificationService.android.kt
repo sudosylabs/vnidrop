@@ -9,6 +9,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
+import com.vnidrop.app.shared.R
+import kotlinx.coroutines.flow.Flow
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -102,16 +105,25 @@ private class AndroidLocalNotificationService(
 				PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
 			)
 		}
-		val built = Notification.Builder(context, ChannelId)
-			.setSmallIcon(android.R.drawable.stat_sys_download_done)
+		val notificationId = notification.id.hashCode()
+		val builder = Notification.Builder(context, ChannelId)
+			.setSmallIcon(R.drawable.ic_stat_vnidrop)
 			.setContentTitle(notification.title)
 			.setContentText(notification.body)
 			.setStyle(Notification.BigTextStyle().bigText(notification.body))
 			.setAutoCancel(true)
 			.setPriority(Notification.PRIORITY_HIGH)
 			.setContentIntent(pendingIntent)
-			.build()
-		context.getSystemService(NotificationManager::class.java).notify(notification.id.hashCode(), built)
+		notification.actions.forEach { button ->
+			builder.addAction(
+				Notification.Action.Builder(
+					Icon.createWithResource(context, R.drawable.ic_stat_vnidrop),
+					button.label,
+					AndroidTransferNotifications.actionIntent(context, notificationId, button.action),
+				).build(),
+			)
+		}
+		context.getSystemService(NotificationManager::class.java).notify(notificationId, builder.build())
 	}
 
 	override suspend fun cancel(id: String) {
@@ -120,6 +132,14 @@ private class AndroidLocalNotificationService(
 
 	override suspend fun cancelAll() {
 		context.getSystemService(NotificationManager::class.java).cancelAll()
+	}
+
+	override val actions: Flow<NotificationAction> = AndroidTransferNotifications.actions
+
+	override fun showOngoingTransfer(notice: OngoingTransferNotice?) {
+		AndroidTransferNotifications.setOngoing(notice)
+		if (notice != null && currentPermission() != NotificationPermission.Granted) return
+		AndroidTransferNotifications.refreshRuntimeNotification(context, notice)
 	}
 
 	fun completePermissionRequest(granted: Boolean) {

@@ -541,6 +541,8 @@
     <string name="android_let_receive">%1$s „%2$s“ empfangen lassen?</string>
     <string name="android_stop_sharing_title">Freigabe dieser Dateien beenden?</string>
     <string name="android_keep_sharing">Weiter teilen</string>
+    <string name="android_notify_from_progress">Von %1$s · %2$s</string>
+    <string name="android_notify_wants_receive">%1$s möchte %2$s empfangen</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d Datei</item>
         <item quantity="other">%1$d Dateien</item>

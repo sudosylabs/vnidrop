@@ -20920,6 +20920,60 @@
         "nl": "Blijven delen",
         "ru": "Продолжить"
       }
+    },
+    "android_notify_from_progress": {
+      "context": "Android ongoing receive notification line. {device} = sender's name, {progress} = e.g. 58.8 of 96.4 MB.",
+      "targets": [
+        "kmp"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "progress",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "From {device} · {progress}",
+        "fr": "De {device} · {progress}",
+        "es": "De {device} · {progress}",
+        "it": "Da {device} · {progress}",
+        "de": "Von {device} · {progress}",
+        "pt": "De {device} · {progress}",
+        "pl": "Od {device} · {progress}",
+        "nl": "Van {device} · {progress}",
+        "ru": "От {device} · {progress}"
+      }
+    },
+    "android_notify_wants_receive": {
+      "context": "Android notification title asking to approve a receiver. {device} = receiver's name, {transfer} = transfer name.",
+      "targets": [
+        "kmp"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "transfer",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "{device} wants to receive {transfer}",
+        "fr": "{device} veut recevoir {transfer}",
+        "es": "{device} quiere recibir {transfer}",
+        "it": "{device} vuole ricevere {transfer}",
+        "de": "{device} möchte {transfer} empfangen",
+        "pt": "{device} pretende receber {transfer}",
+        "pl": "{device} chce odebrać {transfer}",
+        "nl": "{device} wil {transfer} ontvangen",
+        "ru": "{device} хочет получить {transfer}"
+      }
     }
   }
 }

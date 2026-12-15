@@ -1,5 +1,8 @@
 package com.vnidrop.app.feature.approvals
 
+import com.vnidrop.app.notifications.LocalNotification
+import com.vnidrop.app.notifications.NotificationAction
+import com.vnidrop.app.notifications.LocalNotificationAction
 import com.vnidrop.app.preferences.NotificationTopics
 import com.vnidrop.app.core.CoreSignal
 import com.vnidrop.app.core.CoreState
@@ -122,6 +125,44 @@ class ApprovalCoordinatorTest {
 		advanceUntilIdle()
 		assertEquals(listOf("only"), coordinator.state.value.pending.map(PendingApproval::id))
 		assertTrue(notifications.published.isEmpty())
+	}
+
+	@Test
+	fun notificationOffersDenyAndAllowThatAnswerTheRequest() = runTest {
+		val core = FakeCoreGateway()
+		core.requests[1UL] = listOf(request("only", 10))
+		core.mutableState.value = CoreState(isInitialized = true, transfers = listOf(activeTransfer()))
+		val notifications = FakeNotificationService()
+		ApprovalCoordinator(
+			core,
+			preferences(enabled = true),
+			notifications,
+			AppVisibility(initiallyForeground = false),
+			UiMessageController(),
+			backgroundScope,
+			FakeNotificationTextFormatter,
+		)
+		runCurrent()
+		core.mutableSignals.emit(CoreSignal.ApprovalChanged(1UL))
+		advanceUntilIdle()
+		assertEquals(
+			listOf(
+				LocalNotification(
+					id = "approval-only",
+					title = "Peer wants to receive Photos",
+					body = "1 files, 1 B",
+					actions = listOf(
+						LocalNotificationAction("Deny", NotificationAction.Deny("only")),
+						LocalNotificationAction("Allow", NotificationAction.Approve("only")),
+					),
+				),
+			),
+			notifications.published,
+		)
+
+		notifications.mutableActions.emit(NotificationAction.Approve("only"))
+		runCurrent()
+		assertEquals(listOf(Triple("only", true, null as String?)), core.responses)
 	}
 
 	@Test

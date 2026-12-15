@@ -1,11 +1,25 @@
 package com.vnidrop.app.notifications
 
 internal object FakeNotificationTextFormatter : NotificationTextFormatter {
-	override suspend fun approvalRequest(receiver: String?, transferName: String): NotificationText =
+	override suspend fun approvalRequest(receiver: String?, transferName: String, size: TransferSize?): NotificationText =
 		NotificationText(
-			title = "Connection request",
-			body = "${receiver ?: "Nearby device"} wants to receive “$transferName”.",
+			title = "${receiver ?: "Nearby device"} wants to receive $transferName",
+			body = size?.let { "${it.fileCount} files, ${it.totalBytes} B" } ?: "Only allow devices you know.",
 		)
+
+	override suspend fun ongoingReceive(receive: OngoingReceive): OngoingTransferNotice =
+		OngoingTransferNotice(
+			transferId = receive.transferId,
+			title = "Receiving ${receive.transferName}",
+			text = "From ${receive.sender} · ${receive.verifiedBytes} of ${receive.totalBytes}",
+			fraction = receive.fraction,
+			percent = receive.fraction?.let { "${(it * 100).toInt()}%" },
+			cancelLabel = "Cancel",
+		)
+
+	override suspend fun deny(): String = "Deny"
+
+	override suspend fun allow(): String = "Allow"
 
 	override suspend fun transfer(plan: PlannedTransferNotification): NotificationText {
 		val transferName = plan.transferName ?: "Unknown transfer"

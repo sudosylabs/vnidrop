@@ -2,10 +2,6 @@ package com.vnidrop.app
 
 import android.annotation.SuppressLint
 import android.app.ForegroundServiceStartNotAllowedException
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -16,6 +12,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.vnidrop.app.notifications.AndroidTransferNotifications
 
 internal class AndroidBackgroundRuntimeKeeper(
 	private val context: Context,
@@ -59,34 +56,19 @@ class VniDropBackgroundRuntimeService : Service() {
 
 	override fun onCreate() {
 		super.onCreate()
-		getSystemService(NotificationManager::class.java).createNotificationChannel(
-			NotificationChannel(ChannelId, applicationInfo.loadLabel(packageManager), NotificationManager.IMPORTANCE_LOW),
-		)
+		AndroidTransferNotifications.ensureRuntimeChannel(this)
 		acquireLocks()
 	}
 
 	override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-		val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
-		val contentIntent = launchIntent?.let {
-			PendingIntent.getActivity(
-				this,
-				NotificationId,
-				it,
-				PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-			)
-		}
-		val notification = Notification.Builder(this, ChannelId)
-			.setSmallIcon(android.R.drawable.stat_sys_upload)
-			.setContentTitle(applicationInfo.loadLabel(packageManager))
-			.setOngoing(true)
-			.setContentIntent(contentIntent)
-			.build()
+		val notification = AndroidTransferNotifications.runtimeNotification(this, AndroidTransferNotifications.ongoing.value)
 		try {
 			startForeground(NotificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
 		} catch (_: RuntimeException) {
 			stopSelf()
 			return START_NOT_STICKY
 		}
+		AndroidTransferNotifications.runtimeServiceRunning = true
 		return START_NOT_STICKY
 	}
 
@@ -95,6 +77,7 @@ class VniDropBackgroundRuntimeService : Service() {
 	}
 
 	override fun onDestroy() {
+		AndroidTransferNotifications.runtimeServiceRunning = false
 		releaseLocks()
 		super.onDestroy()
 	}
@@ -127,8 +110,8 @@ class VniDropBackgroundRuntimeService : Service() {
 	}
 
 	internal companion object {
-		private const val ChannelId = "vnidrop-active-sharing"
-		private const val NotificationId = 0x564E44
+		private const val ChannelId = AndroidTransferNotifications.RuntimeChannelId
+		private const val NotificationId = AndroidTransferNotifications.RuntimeNotificationId
 		private const val WakeLockTag = "vnidrop:runtime"
 		private const val WifiLockTag = "vnidrop:runtime-wifi"
 	}

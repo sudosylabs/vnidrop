@@ -541,6 +541,8 @@
     <string name="android_let_receive">Разрешить %1$s получить «%2$s»?</string>
     <string name="android_stop_sharing_title">Остановить общий доступ к этим файлам?</string>
     <string name="android_keep_sharing">Продолжить</string>
+    <string name="android_notify_from_progress">От %1$s · %2$s</string>
+    <string name="android_notify_wants_receive">%1$s хочет получить %2$s</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файла</item>

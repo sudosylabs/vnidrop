@@ -1,5 +1,8 @@
 package com.vnidrop.app.feature.approvals
 
+import com.vnidrop.app.notifications.LocalNotificationAction
+import com.vnidrop.app.notifications.NotificationAction
+import com.vnidrop.app.notifications.TransferSize
 import com.vnidrop.app.core.CoreGateway
 import com.vnidrop.app.core.CoreSignal
 import com.vnidrop.app.core.TransferDirection
@@ -109,6 +112,15 @@ class ApprovalCoordinator internal constructor(
 			}
 		}
 		scope.launch {
+			notifications.actions.collect { action ->
+				when (action) {
+					is NotificationAction.Approve -> accept(action.requestId)
+					is NotificationAction.Deny -> refuse(action.requestId)
+					is NotificationAction.CancelTransfer -> Unit
+				}
+			}
+		}
+		scope.launch {
 			combine(
 				preferencesRepository.preferences,
 				visibility.isForeground,
@@ -175,15 +187,21 @@ class ApprovalCoordinator internal constructor(
 			return
 		}
 		context.pending.filterNot { it.id in publishedNotificationIds }.forEach { request ->
+			val transfer = repository.state.value.transfers.firstOrNull { it.transferId == request.transferId }
 			val text = notificationText.approvalRequest(
 				receiver = request.receiverName ?: request.receiverDeviceName,
 				transferName = request.transferName,
+				size = transfer?.let { TransferSize(it.fileCount, it.totalSize) },
 			)
 			notifications.publish(
 				LocalNotification(
 					id = notificationId(request.id),
 					title = text.title,
 					body = text.body,
+					actions = listOf(
+						LocalNotificationAction(notificationText.deny(), NotificationAction.Deny(request.id)),
+						LocalNotificationAction(notificationText.allow(), NotificationAction.Approve(request.id)),
+					),
 				),
 			).onSuccess {
 				publishedNotificationIds += request.id

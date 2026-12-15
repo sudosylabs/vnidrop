@@ -1,5 +1,13 @@
 package com.vnidrop.app.feature.receive
 
+import vnidrop.shared.generated.resources.saved_devices_transfer_progress
+import vnidrop.shared.generated.resources.mac_time_left
+import vnidrop.shared.generated.resources.duration_seconds
+import vnidrop.shared.generated.resources.duration_minutes
+import vnidrop.shared.generated.resources.button_cancel
+import vnidrop.shared.generated.resources.button_retry
+import com.vnidrop.app.ui.state.formatBytes
+import androidx.compose.runtime.remember
 import com.vnidrop.app.ui.components.androidFilledButtonColors
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.foundation.layout.height
@@ -143,7 +151,16 @@ internal fun AndroidReceiveAcquisition(
 				Box(Modifier.fillMaxSize()) {
 					when (shown) {
 						// The outcome is read again here: the leaving page keeps its own frame.
-						ReceiveStage.Outcome -> state.outcome?.let { OutcomePage(it, actions, callbacks, scan, pickFile) }
+						ReceiveStage.Outcome -> {
+							val shownOutcome = state.outcome
+							when {
+								shownOutcome == null -> Unit
+								// A failed receive keeps the invitation on screen, as the canvas does, so trying again is one tap.
+								shownOutcome is ReceiveOutcome.DownloadFailed && state.inspection != null ->
+									ReviewPage(core, state, callbacks, failure = shownOutcome)
+								else -> OutcomePage(shownOutcome, actions, callbacks, scan, pickFile)
+							}
+						}
 						ReceiveStage.Receiving -> ReceivingPage(core, state, callbacks)
 						ReceiveStage.Review -> ReviewPage(core, state, callbacks)
 						ReceiveStage.Connect -> ConnectPage(actions, callbacks.onDismiss, scan, pickFile)
@@ -209,7 +226,7 @@ private fun PageBody(modifier: Modifier = Modifier, bottomBar: @Composable RowSc
 }
 
 @Composable
-private fun ReviewPage(core: CoreState, state: ReceiveState, callbacks: ReceiveAcquisitionCallbacks) {
+private fun ReviewPage(core: CoreState, state: ReceiveState, callbacks: ReceiveAcquisitionCallbacks, failure: ReceiveOutcome.DownloadFailed? = null) {
 	Column(Modifier.fillMaxSize()) {
 		PageTopBar(Res.string.nav_receive, AppIcon.ArrowBack, Res.string.button_back, callbacks.onDismiss, enabled = !state.isInspecting)
 		if (state.isInspecting) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -217,17 +234,20 @@ private fun ReviewPage(core: CoreState, state: ReceiveState, callbacks: ReceiveA
 		PageBody(
 			bottomBar = {
 				TextButton(onClick = callbacks.onDismiss, modifier = Modifier.height(AndroidBottomButtonHeight)) {
-					Text(stringResource(Res.string.offer_decline), style = MaterialTheme.typography.titleMedium)
+					Text(stringResource(if (failure != null) Res.string.button_cancel else Res.string.offer_decline), style = MaterialTheme.typography.titleMedium)
 				}
-				Button(
+				if (failure == null || failure.canRetry) Button(
 					colors = androidFilledButtonColors(),
-					onClick = callbacks.onReceive,
-					enabled = state.canReceive(core.isInitialized),
+					onClick = if (failure != null) callbacks.onRetry else callbacks.onReceive,
+					enabled = failure != null || state.canReceive(core.isInitialized),
 					modifier = Modifier.height(AndroidBottomButtonHeight).testTag("receive-confirm"),
 					contentPadding = PaddingValues(horizontal = 24.dp),
-				) { Text(stringResource(Res.string.button_receive), style = MaterialTheme.typography.titleMedium) }
+				) {
+					Text(stringResource(if (failure != null) Res.string.button_retry else Res.string.button_receive), style = MaterialTheme.typography.titleMedium)
+				}
 			},
 		) {
+			failure?.let { FailureBanner(it.message) }
 			val sender = metadata.senderName?.takeIf(String::isNotBlank)
 			Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
 				AndroidAvatar(AppIcon.Device, size = 56.dp, iconSize = 24.dp)
@@ -320,14 +340,26 @@ private fun ReceivingPage(core: CoreState, state: ReceiveState, callbacks: Recei
 					val animated by animateFloatAsState(fraction, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "receive-bar")
 					LinearWavyProgressIndicator(progress = { animated }, modifier = Modifier.fillMaxWidth())
 				}
+				val total = metadata?.totalSize?.toLong()
+				val bytes = if (fraction != null && total != null) (fraction * total).toLong() else null
+				val secondsLeft = rememberSecondsLeft(bytes, total)
 				Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
 					Text(
-						progress?.detail ?: stringResource(progress?.label ?: Res.string.progress_receiving),
+						if (bytes != null && total != null) {
+							stringResource(Res.string.saved_devices_transfer_progress, formatBytes(bytes.toULong()), formatBytes(total.toULong()))
+						} else {
+							progress?.detail ?: stringResource(progress?.label ?: Res.string.progress_receiving)
+						},
 						Modifier.weight(1f),
 						style = MaterialTheme.typography.bodyMedium,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
-					fraction?.let { AnimatedDigits(percentLabel(it), MaterialTheme.typography.bodyMedium, MaterialTheme.colorScheme.onSurfaceVariant) }
+					val muted = MaterialTheme.colorScheme.onSurfaceVariant
+					// The estimate needs a second sample; until then the percentage stands in for it.
+					when {
+						secondsLeft != null -> Text(stringResource(Res.string.mac_time_left, durationLabel(secondsLeft)), style = MaterialTheme.typography.bodyMedium, color = muted)
+						fraction != null -> AnimatedDigits(percentLabel(fraction), MaterialTheme.typography.bodyMedium, muted)
+					}
 				}
 			}
 			metadata?.let { ReceiveTransferRow(it.transferName, it.fileCount, it.totalSize) }
@@ -362,7 +394,7 @@ private fun OutcomePage(
 				FinishHaptic(success = true)
 				val count = outcome.fileCount.coerceAtMost(Int.MAX_VALUE.toULong()).toInt()
 				AndroidHero(
-					AppIcon.Check,
+					AppIcon.CheckCircle,
 					pluralStringResource(Res.plurals.android_received_items, count, count),
 					Modifier.semantics { heading() },
 					subtitle = stringResource(Res.string.receive_saved_to, outcome.folder.displayName),
@@ -431,6 +463,39 @@ private fun FailurePage(
 			}
 		}
 	}
+}
+
+@Composable
+private fun FailureBanner(message: UiText) {
+	FinishHaptic(success = false)
+	val scheme = MaterialTheme.colorScheme
+	Surface(color = scheme.errorContainer, shape = RoundedCornerShape(SegmentEndRadius), modifier = Modifier.fillMaxWidth().testTag("receive-failure-banner")) {
+		Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+			PlatformIcon(AppIcon.Warning, contentDescription = null, tint = scheme.onErrorContainer, modifier = Modifier.size(20.dp))
+			Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+				Text(stringResource(Res.string.notifications_receive_failed_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = scheme.onErrorContainer)
+				Text(message.text(), style = MaterialTheme.typography.bodyMedium, color = scheme.onErrorContainer)
+			}
+		}
+	}
+}
+
+/** Seconds until the receive finishes, from the rate since the first byte count; null until there is a rate. */
+@Composable
+private fun rememberSecondsLeft(bytes: Long?, total: Long?): Long? {
+	val start = remember(bytes != null) { kotlin.time.TimeSource.Monotonic.markNow() to (bytes ?: 0L) }
+	if (bytes == null || total == null) return null
+	val elapsed = start.first.elapsedNow().inWholeMilliseconds
+	val moved = bytes - start.second
+	if (elapsed < 1_500 || moved <= 0) return null
+	val left = (total - bytes).coerceAtLeast(0)
+	return (left * elapsed / moved / 1_000).coerceAtLeast(1)
+}
+
+@Composable
+private fun durationLabel(seconds: Long): String = when {
+	seconds < 60 -> stringResource(Res.string.duration_seconds, seconds.toString())
+	else -> stringResource(Res.string.duration_minutes, ((seconds + 30) / 60).toString())
 }
 
 @Composable

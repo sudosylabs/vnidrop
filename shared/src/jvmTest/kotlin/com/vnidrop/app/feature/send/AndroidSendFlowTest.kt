@@ -1,5 +1,8 @@
 package com.vnidrop.app.feature.send
 
+import vnidrop.shared.generated.resources.android_keep_sharing
+import vnidrop.shared.generated.resources.windows_stop_sharing_body
+import vnidrop.shared.generated.resources.android_stop_sharing_title
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
@@ -245,10 +248,10 @@ class AndroidSendFlowTest {
 			}
 		}
 		onNodeWithTag("transfer-stop-sharing-action").assertIsDisplayed().performClick()
-		onNodeWithText(Res.string.send_stop_sharing_title.value).assertIsDisplayed()
-		onNodeWithText(Res.string.send_stop_sharing_description.value).assertIsDisplayed()
-		onNodeWithText(Res.string.button_cancel.value).performClick()
-		onAllNodesWithText(Res.string.send_stop_sharing_title.value).assertCountEquals(0)
+		onNodeWithText(Res.string.android_stop_sharing_title.value).assertIsDisplayed()
+		onNodeWithText(Res.string.windows_stop_sharing_body.value).assertIsDisplayed()
+		onNodeWithText(Res.string.android_keep_sharing.value).performClick()
+		onAllNodesWithText(Res.string.android_stop_sharing_title.value).assertCountEquals(0)
 		runOnIdle { assertEquals(0, stopped) }
 
 		onNodeWithTag("transfer-stop-sharing-action").performClick()

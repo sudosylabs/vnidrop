@@ -301,12 +301,17 @@ fun App(
 								// A device opened from Home closes back to Home.
 								onDetailsClosed = { if (devicesReturn == AppDestination.Transfers) appViewModel.selectDestination(AppDestination.Transfers) },
 							)
-							AppDestination.Settings -> ScreenScrollContainer(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (dependencies.environment.uiPlatform == UiPlatform.Android && settingsState.selectedSection == SettingsSection.Overview) 0.dp else 16.dp, vertical = 12.dp)) {
-								SettingsRoute(
-									settingsViewModel,
-									windowClass,
-									devicesRow = if (android) SettingsDevicesRow(devicesSummary(savedDevicesState)) { openDevices(AppDestination.Settings, null) } else null,
-								)
+							AppDestination.Settings -> androidx.compose.foundation.layout.BoxWithConstraints {
+								val pageHeight = maxHeight - 24.dp
+								ScreenScrollContainer(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (dependencies.environment.uiPlatform == UiPlatform.Android && settingsState.selectedSection == SettingsSection.Overview) 0.dp else 16.dp, vertical = 12.dp)) {
+									androidx.compose.runtime.CompositionLocalProvider(com.vnidrop.app.feature.settings.LocalAndroidSettingsPageHeight provides pageHeight) {
+										SettingsRoute(
+											settingsViewModel,
+											windowClass,
+											devicesRow = if (android) SettingsDevicesRow(devicesSummary(savedDevicesState)) { openDevices(AppDestination.Settings, null) } else null,
+										)
+									}
+								}
 							}
 						}
 					}

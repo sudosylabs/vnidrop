@@ -79,7 +79,6 @@ internal fun StorageSettings(
 				onFreeUpSpace = onFreeUpSpace,
 				onRequestClearTransferCache = { showClearCacheConfirmation = true },
 				onRequestDeleteAllTransfers = { showDeleteConfirmation = true },
-				onRefreshStorage = onRefreshStorage,
 			)
 			return@Column
 		}

@@ -1,5 +1,15 @@
 package com.vnidrop.app.feature.settings
 
+import vnidrop.shared.generated.resources.pairing_allow_confirm
+import vnidrop.shared.generated.resources.ios_deny
+import vnidrop.shared.generated.resources.ios_allow_body
+import vnidrop.shared.generated.resources.android_let_receive
+import vnidrop.shared.generated.resources.storage_clear_transfer_cache
+import vnidrop.shared.generated.resources.storage_free_up_space
+import vnidrop.shared.generated.resources.android_topic_requests
+import com.vnidrop.app.preferences.NotificationTopics
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.verticalScroll
@@ -115,9 +125,28 @@ class AndroidSettingsTest {
 				Settings(SettingsState(selectedSection = SettingsSection.Notifications, notificationPermission = NotificationPermission.Denied))
 			}
 		}
-		onNodeWithText(Res.string.notifications_topic_requests.value).assertExists()
+		onNodeWithText(Res.string.android_topic_requests.value).assertIsNotEnabled()
 		onNodeWithText(Res.string.button_open_settings.value).performClick()
 		runOnIdle { assertEquals(listOf("open-settings"), calls) }
+	}
+
+	@Test
+	fun notificationTopicsSwitchOneKindOffWhileNotificationsAreOn() = runComposeUiTest {
+		setContent {
+			Android {
+				Settings(
+					SettingsState(
+						selectedSection = SettingsSection.Notifications,
+						notificationsEnabled = true,
+						notificationPermission = NotificationPermission.Granted,
+						notificationTopics = NotificationTopics(finished = false),
+					),
+				)
+			}
+		}
+		onNodeWithTag("notification-topic-Requests").assertIsOn().performClick()
+		onNodeWithTag("notification-topic-Finished").assertIsOff().performClick()
+		runOnIdle { assertEquals(listOf("topic:Requests:false", "topic:Finished:true"), calls) }
 	}
 
 	@Test
@@ -155,15 +184,15 @@ class AndroidSettingsTest {
 		onNodeWithContentDescription(
 			Res.string.storage_usage_accessibility.value(formatBytes(storage.receivedBytes), transferData, formatBytes(storage.temporaryBytes)),
 		).assertExists()
-		onNodeWithText(Res.string.storage_free_up_action.value).performClick()
+		onNodeWithText(Res.string.storage_free_up_space.value).performClick()
 		runOnIdle { assertEquals(listOf("free-up"), calls) }
 	}
 
 	@Test
 	fun clearTransferCacheIsDisabledWhileTransfersRun() = runComposeUiTest {
 		setContent { Android { Settings(SettingsState(selectedSection = SettingsSection.Storage, storage = storage, hasActiveNetworkWork = true)) } }
-		onNodeWithText(Res.string.button_clear.value).assertIsNotEnabled()
-		onNodeWithText(Res.string.storage_free_up_action.value).assertIsNotEnabled()
+		onNodeWithText(Res.string.storage_clear_transfer_cache.value).assertIsNotEnabled()
+		onNodeWithText(Res.string.storage_free_up_space.value).assertIsNotEnabled()
 	}
 
 	@Test
@@ -189,9 +218,10 @@ class AndroidSettingsTest {
 		setContent { Android { ApprovalModalHost(approvals, onAccept = { calls += "approve:$it" }, onRefuse = { calls += "refuse:$it" }) } }
 		onNodeWithText(Res.string.device_id_label.value).assertExists()
 		onNodeWithText(endpoint).assertExists()
-		onNodeWithText("${Res.string.approval_sheet_warning.value} ${Res.string.approval_pending_count.value(2)}").assertExists()
-		onNodeWithText(Res.string.button_refuse.value).performClick()
-		onNodeWithText(Res.string.button_approve.value).performClick()
+		onNodeWithText(Res.string.android_let_receive.value("Lena", "Studio renders")).assertExists()
+		onNodeWithText("${Res.string.ios_allow_body.value} ${Res.string.approval_pending_count.value(2)}").assertExists()
+		onNodeWithText(Res.string.ios_deny.value).performClick()
+		onNodeWithText(Res.string.pairing_allow_confirm.value).performClick()
 		runOnIdle { assertEquals(listOf("refuse:r1", "approve:r1"), calls) }
 	}
 
@@ -238,6 +268,7 @@ class AndroidSettingsTest {
 		onResetFolder = {},
 		onNotificationsChanged = {},
 		onOpenNotificationSettings = { calls += "open-settings" },
+		onNotificationTopicChanged = { topic, on -> calls += "topic:${topic.name}:$on" },
 		onBugWhatChanged = {},
 		onBugExpectedChanged = {},
 		onBugStepsChanged = {},

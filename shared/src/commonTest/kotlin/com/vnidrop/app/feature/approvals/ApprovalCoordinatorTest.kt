@@ -1,5 +1,6 @@
 package com.vnidrop.app.feature.approvals
 
+import com.vnidrop.app.preferences.NotificationTopics
 import com.vnidrop.app.core.CoreSignal
 import com.vnidrop.app.core.CoreState
 import com.vnidrop.app.core.ReceiverRequestModel
@@ -101,6 +102,29 @@ class ApprovalCoordinatorTest {
 	}
 
 	@Test
+	fun requestsTopicOffKeepsApprovalsInTheAppOnly() = runTest {
+		val core = FakeCoreGateway()
+		core.requests[1UL] = listOf(request("only", 10))
+		core.mutableState.value = CoreState(isInitialized = true, transfers = listOf(activeTransfer()))
+		val notifications = FakeNotificationService()
+		val coordinator = ApprovalCoordinator(
+			core,
+			preferences(enabled = true, topics = NotificationTopics(requests = false)),
+			notifications,
+			AppVisibility(initiallyForeground = false),
+			UiMessageController(),
+			backgroundScope,
+			FakeNotificationTextFormatter,
+		)
+
+		runCurrent()
+		core.mutableSignals.emit(CoreSignal.ApprovalChanged(1UL))
+		advanceUntilIdle()
+		assertEquals(listOf("only"), coordinator.state.value.pending.map(PendingApproval::id))
+		assertTrue(notifications.published.isEmpty())
+	}
+
+	@Test
 	fun failedResponseKeepsRequestVisible() = runTest {
 		val core = FakeCoreGateway().apply {
 			requests[1UL] = listOf(request("request", 10))
@@ -157,12 +181,13 @@ class ApprovalCoordinatorTest {
 		updatedAt = 1L,
 	)
 
-	private fun preferences(enabled: Boolean) = FakePreferencesRepository(
+	private fun preferences(enabled: Boolean, topics: NotificationTopics = NotificationTopics()) = FakePreferencesRepository(
 		AppPreferences(
 			username = "Sender",
 			receiveFolder = ReceiveFolder(ReceiveFolderKind.FileSystemPath, "/tmp", "tmp"),
 			themeMode = ThemeMode.System,
 			notificationsEnabled = enabled,
+			notificationTopics = topics,
 		),
 	)
 }

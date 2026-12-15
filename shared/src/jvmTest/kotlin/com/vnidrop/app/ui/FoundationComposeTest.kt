@@ -1,5 +1,8 @@
 package com.vnidrop.app.ui
 
+import vnidrop.shared.generated.resources.storage_delete_transfers
+import vnidrop.shared.generated.resources.storage_clear_transfer_cache
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -157,12 +160,14 @@ class FoundationComposeTest {
 	fun approvalBannerInvokesAcceptAction() = runComposeUiTest {
 		var accepted: String? = null
 		setContent {
-			VniDropTheme(isDarkTheme = false) {
-				ApprovalModalHost(
-					state = ApprovalState(pending = listOf(approval())),
-					onAccept = { accepted = it },
-					onRefuse = {},
-				)
+			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Desktop) {
+				VniDropTheme(isDarkTheme = false) {
+					ApprovalModalHost(
+						state = ApprovalState(pending = listOf(approval())),
+						onAccept = { accepted = it },
+						onRefuse = {},
+					)
+				}
 			}
 		}
 		onNodeWithText(Res.string.button_approve.value).performClick()
@@ -320,15 +325,12 @@ class FoundationComposeTest {
 					},
 					onApplyRelaySettings = { applied = true },
 				)
-			}
-		}
+			}		}
 
 		onNodeWithText(Res.string.settings_network_title.value).performClick()
-		onNodeWithText("endpoint…lowlist").assertIsDisplayed()
-		onNodeWithText(Res.string.button_copy.value).assertIsDisplayed()
 		onNodeWithText(Res.string.relay_mode_custom.value).performClick()
 		onNodeWithText(Res.string.relay_strict_warning.value).assertIsDisplayed()
-		onNodeWithText(Res.string.relay_add_url.value).assertIsDisplayed()
+		onNodeWithTag("relay-urls").assertIsEnabled()
 		onNodeWithText(Res.string.relay_apply.value).performClick()
 		runOnIdle { assertTrue(applied) }
 	}
@@ -358,16 +360,15 @@ class FoundationComposeTest {
 					onDeleteAllTransfers = { deleteRequested = true },
 					onClearTransferCache = { cacheClearRequested = true },
 				)
-			}
-		}
+			}		}
 
-		onNodeWithText(Res.string.button_clear.value).performClick()
-		onAllNodesWithText(Res.string.storage_clear_transfer_cache_description.value).assertCountEquals(2)
+		onNodeWithText(Res.string.storage_clear_transfer_cache.value).performClick()
+		onNodeWithText(Res.string.storage_clear_transfer_cache_description.value).assertIsDisplayed()
 		runOnIdle { assertFalse(cacheClearRequested) }
 		onNodeWithTag("confirm-clear-transfer-cache").performClick()
 		runOnIdle { assertTrue(cacheClearRequested) }
 
-		onNodeWithText(Res.string.button_delete.value).performClick()
+		onNodeWithText(Res.string.storage_delete_transfers.value).performClick()
 		onNodeWithText(Res.string.storage_delete_transfers_description.value).assertIsDisplayed()
 		runOnIdle { assertFalse(deleteRequested) }
 
@@ -419,25 +420,27 @@ class FoundationComposeTest {
 	@Test
 	fun aboutSettingsShowsTheSharedProductAndPrivacyContent() = runComposeUiTest {
 		setContent {
-			VniDropTheme(isDarkTheme = false) {
-				Box(Modifier.width(393.dp)) {
-					SettingsScreen(
-						state = SettingsState(selectedSection = SettingsSection.About),
-						windowClass = WindowClass.Phone,
-						onSectionSelected = {},
-						onUsernameChanged = {},
-						onThemeModeChanged = {},
-						onChooseFolder = {},
-						onResetFolder = {},
-						onNotificationsChanged = {},
-						onOpenNotificationSettings = {},
-						onBugWhatChanged = {},
-						onBugExpectedChanged = {},
-						onBugStepsChanged = {},
-						onBugContactChanged = {},
-						onBugIncludeLogsChanged = {},
-						onSubmitBugReport = {},
-					)
+			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Desktop) {
+				VniDropTheme(isDarkTheme = false) {
+					Box(Modifier.width(393.dp)) {
+						SettingsScreen(
+							state = SettingsState(selectedSection = SettingsSection.About),
+							windowClass = WindowClass.Phone,
+							onSectionSelected = {},
+							onUsernameChanged = {},
+							onThemeModeChanged = {},
+							onChooseFolder = {},
+							onResetFolder = {},
+							onNotificationsChanged = {},
+							onOpenNotificationSettings = {},
+							onBugWhatChanged = {},
+							onBugExpectedChanged = {},
+							onBugStepsChanged = {},
+							onBugContactChanged = {},
+							onBugIncludeLogsChanged = {},
+							onSubmitBugReport = {},
+						)
+					}
 				}
 			}
 		}

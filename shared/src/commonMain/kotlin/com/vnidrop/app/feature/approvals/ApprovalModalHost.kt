@@ -1,24 +1,17 @@
 package com.vnidrop.app.feature.approvals
 
-import com.vnidrop.app.ui.components.androidFilledButtonColors
 import vnidrop.shared.generated.resources.device_id_label
-import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.ModalBottomSheetProperties
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.Button
 import androidx.compose.ui.text.font.FontFamily
+import vnidrop.shared.generated.resources.pairing_allow_confirm
+import vnidrop.shared.generated.resources.ios_deny
+import vnidrop.shared.generated.resources.ios_allow_body
+import vnidrop.shared.generated.resources.android_let_receive
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.Arrangement
 import com.vnidrop.app.UiPlatform
-import com.vnidrop.app.ui.components.emphasizedValueText
 import com.vnidrop.app.ui.platform.LocalUiPlatform
-import vnidrop.shared.generated.resources.approval_sheet_warning
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -144,8 +137,7 @@ fun ApprovalModalHost(
 	}
 }
 
-/** Receive request as a modal bottom sheet; nothing is served until the user decides. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Receive request as a dialog; nothing is served until the user decides. */
 @Composable
 private fun AndroidApprovalDialog(
 	state: ApprovalState,
@@ -157,60 +149,29 @@ private fun AndroidApprovalDialog(
 	showNotificationPrompt: Boolean,
 	onEnableNotifications: () -> Unit,
 ) {
-	val scheme = MaterialTheme.colorScheme
-	val scope = stringResource(Res.string.approval_sheet_warning)
-	val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden })
-	ModalBottomSheet(
+	val body = stringResource(Res.string.ios_allow_body)
+	AlertDialog(
 		onDismissRequest = {},
-		sheetState = sheetState,
-		properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
-	) {
-		Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 24.dp).testTag("approval-sheet")) {
-			Text(
-				stringResource(Res.string.approval_connection_request),
-				style = MaterialTheme.typography.labelLarge,
-				color = scheme.primary,
-			)
-			Text(
-				stringResource(Res.string.approval_request_body, receiver, request.transferName),
-				modifier = Modifier.padding(top = 8.dp),
-				style = MaterialTheme.typography.headlineSmall,
-			)
-			HorizontalDivider(Modifier.padding(top = 20.dp), color = scheme.outlineVariant)
-			Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-				Text(stringResource(Res.string.device_id_label), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+		properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+		modifier = Modifier.testTag("approval-sheet"),
+		title = { Text(stringResource(Res.string.android_let_receive, receiver, request.transferName)) },
+		text = {
+			Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+				Text(if (state.pending.size > 1) body + " " + stringResource(Res.string.approval_pending_count, state.pending.size) else body)
 				// Display names are peer-provided; the endpoint id is the trusted identity, so show
 				// all of it as one string, wrapped wherever the line ends, as on the other platforms.
-				Text(
-					request.remoteEndpointId,
-					fontFamily = FontFamily.Monospace,
-					style = MaterialTheme.typography.bodyMedium,
-				)
+				Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+					Text(stringResource(Res.string.device_id_label), style = MaterialTheme.typography.labelMedium)
+					Text(request.remoteEndpointId, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+				}
+				if (showNotificationPrompt) NotificationEnableCallout(onEnable = onEnableNotifications)
 			}
-			HorizontalDivider(color = scheme.outlineVariant)
-			Text(
-				if (state.pending.size > 1) scope + " " + stringResource(Res.string.approval_pending_count, state.pending.size) else scope,
-				modifier = Modifier.padding(top = 12.dp),
-				color = scheme.onSurfaceVariant,
-				style = MaterialTheme.typography.bodyMedium,
-			)
-			if (showNotificationPrompt) {
-				Box(Modifier.padding(top = 12.dp)) { NotificationEnableCallout(onEnable = onEnableNotifications) }
-			}
-			Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-				OutlinedButton(
-					onClick = { onRefuse(request.id) },
-					enabled = !busy,
-					modifier = Modifier.weight(1f).height(56.dp),
-				) { Text(stringResource(Res.string.button_refuse), style = MaterialTheme.typography.titleMedium) }
-				Button(
-					colors = androidFilledButtonColors(),
-					onClick = { onAccept(request.id) },
-					enabled = !busy,
-					modifier = Modifier.weight(1f).height(56.dp),
-				) { Text(stringResource(Res.string.button_approve), style = MaterialTheme.typography.titleMedium) }
-			}
-		}
-	}
+		},
+		dismissButton = {
+			TextButton(onClick = { onRefuse(request.id) }, enabled = !busy) { Text(stringResource(Res.string.ios_deny)) }
+		},
+		confirmButton = {
+			TextButton(onClick = { onAccept(request.id) }, enabled = !busy) { Text(stringResource(Res.string.pairing_allow_confirm)) }
+		},
+	)
 }
-

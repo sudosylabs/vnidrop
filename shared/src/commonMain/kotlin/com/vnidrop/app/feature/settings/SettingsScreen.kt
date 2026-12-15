@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.UiPlatform
+import com.vnidrop.app.preferences.NotificationTopic
 import com.vnidrop.app.core.RelayMode
 import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.state.WindowClass
@@ -43,6 +44,7 @@ fun SettingsScreen(
 	onResetFolder: () -> Unit,
 	onNotificationsChanged: (Boolean) -> Unit,
 	onOpenNotificationSettings: () -> Unit,
+	onNotificationTopicChanged: (NotificationTopic, Boolean) -> Unit = { _, _ -> },
 	onBugWhatChanged: (String) -> Unit,
 	onBugExpectedChanged: (String) -> Unit,
 	onBugStepsChanged: (String) -> Unit,
@@ -57,6 +59,7 @@ fun SettingsScreen(
 	onRelayUrlChanged: (Int, String) -> Unit = { _, _ -> },
 	onAddRelayUrl: () -> Unit = {},
 	onRemoveRelayUrl: (Int) -> Unit = {},
+	onRelayTextChanged: (String) -> Unit = {},
 	onApplyRelaySettings: () -> Unit = {},
 	onDynamicColorsChanged: (Boolean) -> Unit = {},
 	devicesRow: SettingsDevicesRow? = null,
@@ -91,6 +94,7 @@ fun SettingsScreen(
 					onResetFolder = onResetFolder,
 					onNotificationsChanged = onNotificationsChanged,
 					onOpenNotificationSettings = onOpenNotificationSettings,
+					onNotificationTopicChanged = onNotificationTopicChanged,
 					onBugWhatChanged = onBugWhatChanged,
 					onBugExpectedChanged = onBugExpectedChanged,
 					onBugStepsChanged = onBugStepsChanged,
@@ -105,6 +109,7 @@ fun SettingsScreen(
 					onRelayUrlChanged = onRelayUrlChanged,
 					onAddRelayUrl = onAddRelayUrl,
 					onRemoveRelayUrl = onRemoveRelayUrl,
+					onRelayTextChanged = onRelayTextChanged,
 					onApplyRelaySettings = onApplyRelaySettings,
 				onDynamicColorsChanged = onDynamicColorsChanged,
 				)
@@ -141,6 +146,7 @@ fun SettingsScreen(
 				onResetFolder = onResetFolder,
 				onNotificationsChanged = onNotificationsChanged,
 				onOpenNotificationSettings = onOpenNotificationSettings,
+				onNotificationTopicChanged = onNotificationTopicChanged,
 				onBugWhatChanged = onBugWhatChanged,
 				onBugExpectedChanged = onBugExpectedChanged,
 				onBugStepsChanged = onBugStepsChanged,
@@ -155,6 +161,7 @@ fun SettingsScreen(
 				onRelayUrlChanged = onRelayUrlChanged,
 				onAddRelayUrl = onAddRelayUrl,
 				onRemoveRelayUrl = onRemoveRelayUrl,
+				onRelayTextChanged = onRelayTextChanged,
 				onApplyRelaySettings = onApplyRelaySettings,
 				onDynamicColorsChanged = onDynamicColorsChanged,
 			)
@@ -176,6 +183,7 @@ private fun SettingsSectionContent(
 	onResetFolder: () -> Unit,
 	onNotificationsChanged: (Boolean) -> Unit,
 	onOpenNotificationSettings: () -> Unit,
+	onNotificationTopicChanged: (NotificationTopic, Boolean) -> Unit = { _, _ -> },
 	onBugWhatChanged: (String) -> Unit,
 	onBugExpectedChanged: (String) -> Unit,
 	onBugStepsChanged: (String) -> Unit,
@@ -190,6 +198,7 @@ private fun SettingsSectionContent(
 	onRelayUrlChanged: (Int, String) -> Unit,
 	onAddRelayUrl: () -> Unit,
 	onRemoveRelayUrl: (Int) -> Unit,
+	onRelayTextChanged: (String) -> Unit,
 	onApplyRelaySettings: () -> Unit,
 	onDynamicColorsChanged: (Boolean) -> Unit,
 ) {
@@ -204,10 +213,11 @@ private fun SettingsSectionContent(
 			onAddUrl = onAddRelayUrl,
 			onRemoveUrl = onRemoveRelayUrl,
 			onApply = onApplyRelaySettings,
+			onTextChanged = onRelayTextChanged,
 			onBack = onBack,
 			showBack = showBack,
 		)
-		SettingsSection.Notifications -> NotificationSettings(state, onNotificationsChanged, onOpenNotificationSettings, onBack, showBack)
+		SettingsSection.Notifications -> NotificationSettings(state, onNotificationsChanged, onOpenNotificationSettings, onBack, showBack, onNotificationTopicChanged)
 		SettingsSection.Storage -> StorageSettings(
 			state,
 			windowClass,
@@ -218,7 +228,9 @@ private fun SettingsSectionContent(
 			onBack,
 			showBack,
 		)
-		SettingsSection.About -> AboutSettings(
+		SettingsSection.About -> if (LocalUiPlatform.current == UiPlatform.Android) {
+			AndroidAboutSettings(state, onReportBug = { onSectionSelected(SettingsSection.BugReport) })
+		} else AboutSettings(
 			state = state,
 			onReportBug = { onSectionSelected(SettingsSection.BugReport) },
 			onBack = onBack,

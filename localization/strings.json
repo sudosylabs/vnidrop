@@ -16339,7 +16339,8 @@
       "targets": [
         "apple",
         "linux",
-        "windows"
+        "windows",
+        "kmp"
       ],
       "args": [
         {
@@ -17295,7 +17296,8 @@
     "mac_contact_hint": {
       "context": "macOS Report a Problem window, placeholder in the optional email field.",
       "targets": [
-        "apple"
+        "apple",
+        "kmp"
       ],
       "translations": {
         "en": "For a reply",
@@ -17537,7 +17539,8 @@
     "ios_allow_body": {
       "context": "iOS alert asking to allow a receiver, message.",
       "targets": [
-        "apple"
+        "apple",
+        "kmp"
       ],
       "translations": {
         "en": "Only allow devices you know.",
@@ -17554,7 +17557,8 @@
     "ios_deny": {
       "context": "iOS alert button that refuses a receiver.",
       "targets": [
-        "apple"
+        "apple",
+        "kmp"
       ],
       "translations": {
         "en": "Deny",
@@ -18200,7 +18204,8 @@
     "ios_topic_requests_detail": {
       "context": "iPhone Settings > Notifications: subtitle under Receive Requests.",
       "targets": [
-        "apple"
+        "apple",
+        "kmp"
       ],
       "translations": {
         "en": "Requests that need your approval",
@@ -19333,7 +19338,8 @@
     "linux_mode_automatic_body": {
       "context": "Linux Preferences: Automatic relay mode subtitle.",
       "targets": [
-        "linux"
+        "linux",
+        "kmp"
       ],
       "translations": {
         "en": "Public relays pass the encrypted connection along when devices can’t connect directly",
@@ -19367,7 +19373,8 @@
     "linux_mode_local_body": {
       "context": "Linux Preferences: Same Network Only subtitle.",
       "targets": [
-        "linux"
+        "linux",
+        "kmp"
       ],
       "translations": {
         "en": "Connect only directly, without relay servers",
@@ -19401,7 +19408,8 @@
     "linux_mode_first_body": {
       "context": "Linux Preferences: Your Servers First subtitle.",
       "targets": [
-        "linux"
+        "linux",
+        "kmp"
       ],
       "translations": {
         "en": "If your relays can’t be reached, connect directly",
@@ -19435,7 +19443,8 @@
     "linux_mode_only_body": {
       "context": "Linux Preferences: Your Servers Only subtitle.",
       "targets": [
-        "linux"
+        "linux",
+        "kmp"
       ],
       "translations": {
         "en": "Use only the relay servers you add",
@@ -19452,7 +19461,8 @@
     "linux_relay_privacy": {
       "context": "Linux Preferences: description under Relay Servers.",
       "targets": [
-        "linux"
+        "linux",
+        "kmp"
       ],
       "translations": {
         "en": "Relay servers can’t read your files, but whoever runs them can see when and where connections happen",
@@ -19639,7 +19649,8 @@
     "linux_clear_cache_body": {
       "context": "Linux Preferences Storage: Clear Transfer Cache subtitle.",
       "targets": [
-        "linux"
+        "linux",
+        "kmp"
       ],
       "translations": {
         "en": "VniDrop restarts briefly",
@@ -19827,7 +19838,8 @@
     "windows_stop_sharing_impact": {
       "context": "Windows Stop sharing dialog body when {device} is still receiving.",
       "targets": [
-        "windows"
+        "windows",
+        "kmp"
       ],
       "args": [
         {
@@ -19850,7 +19862,8 @@
     "windows_stop_sharing_body": {
       "context": "Windows Stop sharing dialog body when nobody is receiving.",
       "targets": [
-        "windows"
+        "windows",
+        "kmp"
       ],
       "translations": {
         "en": "The invitation will no longer work.",
@@ -20743,6 +20756,169 @@
         "pl": "Dopasuj do kolorów tapety",
         "nl": "Gebruik de kleuren van je achtergrond",
         "ru": "Использовать цвета обоев"
+      }
+    },
+    "android_topic_requests": {
+      "context": "Android Settings > Notifications: switch title for approval requests. Sentence case.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Receive requests",
+        "fr": "Demandes de réception",
+        "es": "Solicitudes de recepción",
+        "it": "Richieste di ricezione",
+        "de": "Empfangsanfragen",
+        "pt": "Pedidos de receção",
+        "pl": "Prośby o odbiór",
+        "nl": "Ontvangstverzoeken",
+        "ru": "Запросы на получение"
+      }
+    },
+    "android_topic_finished": {
+      "context": "Android Settings > Notifications: switch title for completed and failed deliveries. Sentence case.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Finished transfers",
+        "fr": "Transferts terminés",
+        "es": "Transferencias finalizadas",
+        "it": "Trasferimenti completati",
+        "de": "Abgeschlossene Übertragungen",
+        "pt": "Transferências concluídas",
+        "pl": "Zakończone transfery",
+        "nl": "Voltooide overdrachten",
+        "ru": "Завершённые передачи"
+      }
+    },
+    "android_your_relay_servers": {
+      "context": "Android Settings > Network: label of the relay server address field. Sentence case.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Your relay servers",
+        "fr": "Vos serveurs relais",
+        "es": "Sus servidores de retransmisión",
+        "it": "I suoi server di inoltro",
+        "de": "Ihre Relay-Server",
+        "pt": "Os seus servidores de retransmissão",
+        "pl": "Twoje serwery przekazujące",
+        "nl": "Uw relayservers",
+        "ru": "Ваши серверы ретрансляции"
+      }
+    },
+    "android_free_up_space_body": {
+      "context": "Android Settings > Storage: line under Free up space.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Removes temporary files from earlier transfers",
+        "fr": "Supprime les fichiers temporaires des transferts précédents",
+        "es": "Elimina los archivos temporales de transferencias anteriores",
+        "it": "Rimuove i file temporanei dei trasferimenti precedenti",
+        "de": "Entfernt temporäre Dateien früherer Übertragungen",
+        "pt": "Remove ficheiros temporários de transferências anteriores",
+        "pl": "Usuwa pliki tymczasowe z wcześniejszych transferów",
+        "nl": "Verwijdert tijdelijke bestanden van eerdere overdrachten",
+        "ru": "Удаляет временные файлы прошлых передач"
+      }
+    },
+    "android_received_files_kept": {
+      "context": "Android Settings > Storage: line under Delete all transfers.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Received files are kept",
+        "fr": "Les fichiers reçus sont conservés",
+        "es": "Los archivos recibidos se conservan",
+        "it": "I file ricevuti vengono mantenuti",
+        "de": "Empfangene Dateien bleiben erhalten",
+        "pt": "Os ficheiros recebidos são mantidos",
+        "pl": "Odebrane pliki zostają zachowane",
+        "nl": "Ontvangen bestanden blijven bewaard",
+        "ru": "Полученные файлы сохраняются"
+      }
+    },
+    "android_logs_removed": {
+      "context": "Android Report a problem: line under Include recent logs.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Sensitive information is removed before sending",
+        "fr": "Les informations sensibles sont retirées avant l’envoi",
+        "es": "La información sensible se elimina antes del envío",
+        "it": "Le informazioni sensibili vengono rimosse prima dell’invio",
+        "de": "Vertrauliche Informationen werden vor dem Senden entfernt",
+        "pt": "As informações sensíveis são removidas antes do envio",
+        "pl": "Poufne informacje są usuwane przed wysłaniem",
+        "nl": "Gevoelige informatie wordt vóór verzending verwijderd",
+        "ru": "Конфиденциальные данные удаляются перед отправкой"
+      }
+    },
+    "android_let_receive": {
+      "context": "Android dialog asking to let a receiver have a transfer. {device} = the receiver's name, {transfer} = the transfer's name.",
+      "targets": [
+        "kmp"
+      ],
+      "args": [
+        {
+          "name": "device",
+          "type": "string"
+        },
+        {
+          "name": "transfer",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Let {device} receive “{transfer}”?",
+        "fr": "Autoriser {device} à recevoir « {transfer} » ?",
+        "es": "¿Permitir que {device} reciba «{transfer}»?",
+        "it": "Consentire a {device} di ricevere «{transfer}»?",
+        "de": "{device} „{transfer}“ empfangen lassen?",
+        "pt": "Permitir que {device} receba «{transfer}»?",
+        "pl": "Pozwolić urządzeniu {device} odebrać „{transfer}”?",
+        "nl": "{device} „{transfer}” laten ontvangen?",
+        "ru": "Разрешить {device} получить «{transfer}»?"
+      }
+    },
+    "android_stop_sharing_title": {
+      "context": "Android dialog title confirming Stop sharing.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Stop sharing these files?",
+        "fr": "Arrêter le partage de ces fichiers ?",
+        "es": "¿Dejar de compartir estos archivos?",
+        "it": "Interrompere la condivisione di questi file?",
+        "de": "Freigabe dieser Dateien beenden?",
+        "pt": "Parar de partilhar estes ficheiros?",
+        "pl": "Zatrzymać udostępnianie tych plików?",
+        "nl": "Stoppen met het delen van deze bestanden?",
+        "ru": "Остановить общий доступ к этим файлам?"
+      }
+    },
+    "android_keep_sharing": {
+      "context": "Android Stop sharing dialog: button that closes the dialog and keeps sharing.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Keep sharing",
+        "fr": "Continuer le partage",
+        "es": "Seguir compartiendo",
+        "it": "Continua a condividere",
+        "de": "Weiter teilen",
+        "pt": "Continuar a partilhar",
+        "pl": "Udostępniaj dalej",
+        "nl": "Blijven delen",
+        "ru": "Продолжить"
       }
     }
   }

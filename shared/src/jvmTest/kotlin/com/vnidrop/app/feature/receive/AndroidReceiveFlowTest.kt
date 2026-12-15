@@ -133,6 +133,32 @@ class AndroidReceiveFlowTest {
 		runOnIdle { assertEquals(listOf("reveal", "dismiss", "retry", "clear", "result:QrCode"), calls) }
 	}
 
+	@Test
+	fun failedReceiveKeepsTheInvitationWithTheErrorAboveIt() = runComposeUiTest {
+		val state = mutableStateOf(
+			ReceiveState(
+				isAcquisitionOpen = true,
+				receiveFolder = folder,
+				ticket = "ticket",
+				inspection = inspection,
+				folderAccessStatus = FolderAccessStatus.Writable,
+				outcome = ReceiveOutcome.DownloadFailed(UiText.Resource(Res.string.error_generic), canRetry = true),
+			),
+		)
+		setContent { Acquisition(CoreState(isInitialized = true), state.value) }
+
+		onNodeWithTag("receive-failure-banner").assertExists()
+		onNodeWithText(Res.string.error_generic.value).assertExists()
+		onNodeWithText("Studio Mac").assertExists()
+		onNodeWithText(Res.string.button_retry.value).performClick()
+
+		runOnIdle { state.value = state.value.copy(outcome = ReceiveOutcome.DownloadFailed(UiText.Resource(Res.string.error_generic), canRetry = false)) }
+		onAllNodesWithText(Res.string.button_retry.value).assertCountEquals(0)
+		onNodeWithText(Res.string.button_cancel.value).performClick()
+
+		runOnIdle { assertEquals(listOf("retry", "dismiss"), calls) }
+	}
+
 	@androidx.compose.runtime.Composable
 	private fun Acquisition(core: CoreState, state: ReceiveState) {
 		CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Android) {

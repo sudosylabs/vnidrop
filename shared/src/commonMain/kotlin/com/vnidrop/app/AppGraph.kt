@@ -83,6 +83,7 @@ class AppGraph(
 		visibility = visibility,
 		messages = messages,
 		scope = applicationScope,
+		topics = preferencesRepository.preferences.map { it.notificationTopics }.distinctUntilChanged(),
 	)
 	private val processRetentionCoordinator = ProcessRetentionCoordinator(
 		repository = coreRepository,

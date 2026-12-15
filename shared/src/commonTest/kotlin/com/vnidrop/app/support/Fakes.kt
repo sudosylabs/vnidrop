@@ -435,6 +435,16 @@ class FakePreferencesRepository(
 	override suspend fun setDynamicColors(enabled: Boolean) { mutablePreferences.value = mutablePreferences.value.copy(useDynamicColors = enabled) }
 	override suspend fun setThemeMode(mode: ThemeMode) { mutablePreferences.value = mutablePreferences.value.copy(themeMode = mode) }
 	override suspend fun setNotificationsEnabled(enabled: Boolean) { mutablePreferences.value = mutablePreferences.value.copy(notificationsEnabled = enabled) }
+	override suspend fun setNotificationTopic(topic: com.vnidrop.app.preferences.NotificationTopic, enabled: Boolean) {
+		val topics = mutablePreferences.value.notificationTopics
+		mutablePreferences.value = mutablePreferences.value.copy(
+			notificationTopics = when (topic) {
+				com.vnidrop.app.preferences.NotificationTopic.Requests -> topics.copy(requests = enabled)
+				com.vnidrop.app.preferences.NotificationTopic.Devices -> topics.copy(devices = enabled)
+				com.vnidrop.app.preferences.NotificationTopic.Finished -> topics.copy(finished = enabled)
+			},
+		)
+	}
 	override suspend fun setRelaySettings(settings: RelaySettings) {
 		mutablePreferences.value = mutablePreferences.value.copy(relaySettings = settings)
 	}

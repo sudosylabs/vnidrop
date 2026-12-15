@@ -115,7 +115,7 @@ class ApprovalCoordinator internal constructor(
 				state,
 				notifications.permission,
 			) { preferences, foreground, approvalState, permission ->
-				NotificationContext(preferences.notificationsEnabled, foreground, approvalState.pending, permission)
+				NotificationContext(preferences.notificationsEnabled && preferences.notificationTopics.requests, foreground, approvalState.pending, permission)
 			}.collect { context ->
 				synchronizeNotifications(context)
 			}

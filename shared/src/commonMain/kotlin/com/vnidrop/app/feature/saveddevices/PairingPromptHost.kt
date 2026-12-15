@@ -1,5 +1,6 @@
 package com.vnidrop.app.feature.saveddevices
 
+import com.vnidrop.app.ui.components.androidFilledButtonColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -193,7 +194,7 @@ private fun AndroidPairingSheet(
 			Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
 				if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
 				TextButton(onClick = onDecline, enabled = !busy) { Text(stringResource(Res.string.pairing_decline)) }
-				Button(onClick = onAccept, enabled = !busy) {
+				Button(colors = androidFilledButtonColors(), onClick = onAccept, enabled = !busy) {
 					Text(stringResource(if (incoming) Res.string.pairing_accept else Res.string.pairing_allow_confirm))
 				}
 			}

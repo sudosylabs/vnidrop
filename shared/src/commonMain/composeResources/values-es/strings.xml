@@ -379,6 +379,7 @@
     <string name="linux_transfers">Transferencias</string>
     <string name="linux_empty_body">Envía archivos a otro dispositivo o abre una invitación para recibirlos.</string>
     <string name="linux_about">Acerca de VniDrop</string>
+    <string name="linux_invitation">Invitación</string>
     <string name="linux_review_requests">Revisar</string>
     <string name="linux_transfer_rate">%1$s · quedan %2$s</string>
     <string name="app_brand_name">VniDrop</string>
@@ -458,8 +459,6 @@
     <string name="settings_group_this_device">Este dispositivo</string>
     <string name="settings_group_connection">Conexión</string>
     <string name="settings_theme_title">Tema</string>
-    <string name="appearance_system_colors_off">Desactivado: colores de VniDrop</string>
-    <string name="appearance_system_colors_on">Activado: colores del fondo de pantalla</string>
     <string name="settings_group_appearance_alerts">Apariencia y alertas</string>
     <string name="settings_display_name_description">Se muestra a los dispositivos a los que envías</string>
     <string name="notifications_topics_title">Se te avisará de</string>
@@ -499,10 +498,27 @@
     <string name="button_add_files">Añadir archivos</string>
     <string name="button_remove">Quitar</string>
     <string name="transfer_sent_to">Enviado a %1$s</string>
+    <string name="button_open_invitation_file">Abrir archivo de invitación</string>
+    <string name="mac_wants_to_receive">Quiere recibir</string>
+    <string name="ios_waiting_for_you">Espera su respuesta</string>
     <string name="android_no_saved_devices_body">Después de una transferencia, puede recordar el otro dispositivo. Los dispositivos guardados siguen pidiendo permiso antes de cada transferencia.</string>
     <string name="android_files">Archivos</string>
     <string name="android_photos_videos">Fotos y vídeos</string>
     <string name="android_home_body">Envíe archivos a alguien cercano o reciba lo que comparte.</string>
+    <string name="linux_device_id_copied">ID del dispositivo copiado</string>
+    <string name="windows_create_invitation">Crear invitación</string>
+    <string name="android_scan_invitation">Escanea la invitación</string>
+    <string name="android_scan_invitation_body">Apunta la cámara al código QR del otro dispositivo. VniDrop no necesita acceso a la cámara para esto.</string>
+    <string name="android_wants_to_send">Quiere enviar %1$s</string>
+    <string name="android_add_more">Añadir más</string>
+    <string name="android_save_file">Guardar archivo</string>
+    <string name="android_share">Compartir</string>
+    <string name="android_open">Abrir</string>
+    <string name="android_no_one_asked">Nadie lo ha pedido todavía</string>
+    <string name="android_no_one_asked_body">Los destinatarios aparecen aquí cuando abren la invitación.</string>
+    <string name="android_block_device">Bloquear dispositivo</string>
+    <string name="android_forget_device">Olvidar dispositivo</string>
+    <string name="android_system_colors_description">Usar los colores de tu fondo de pantalla</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d archivo</item>
         <item quantity="other">%1$d archivos</item>
@@ -526,5 +542,9 @@
     <plurals name="android_saved_count">
         <item quantity="one">%1$d guardado</item>
         <item quantity="other">%1$d guardados</item>
+    </plurals>
+    <plurals name="android_received_items">
+        <item quantity="one">%1$d elemento recibido</item>
+        <item quantity="other">%1$d elementos recibidos</item>
     </plurals>
 </resources>

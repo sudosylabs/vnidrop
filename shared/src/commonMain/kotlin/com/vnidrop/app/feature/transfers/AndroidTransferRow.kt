@@ -1,5 +1,8 @@
 package com.vnidrop.app.feature.transfers
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -201,7 +204,8 @@ internal fun transferGlyph(transfer: Transfer, name: String): AppIcon {
 internal fun AnimatedDigits(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
 	val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
 	val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-	Row(modifier) {
+	// Each digit animates on its own, but the value is read once, as a whole.
+	Row(modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }) {
 		text.forEachIndexed { index, char ->
 			AnimatedContent(
 				targetState = char,

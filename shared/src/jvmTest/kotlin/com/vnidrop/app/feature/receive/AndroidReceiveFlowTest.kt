@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -25,26 +26,24 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import vnidrop.shared.generated.resources.Res
-import vnidrop.shared.generated.resources.button_cancel_receive
-import vnidrop.shared.generated.resources.button_change_folder
-import vnidrop.shared.generated.resources.button_hide
-import vnidrop.shared.generated.resources.button_receive_files
+import vnidrop.shared.generated.resources.android_open
+import vnidrop.shared.generated.resources.android_received_items
+import vnidrop.shared.generated.resources.android_scan_invitation
+import vnidrop.shared.generated.resources.button_back
+import vnidrop.shared.generated.resources.button_cancel
+import vnidrop.shared.generated.resources.button_close
+import vnidrop.shared.generated.resources.button_open_invitation_file
 import vnidrop.shared.generated.resources.button_retry
 import vnidrop.shared.generated.resources.button_scan_again
-import vnidrop.shared.generated.resources.button_show_in_files
-import vnidrop.shared.generated.resources.common_done
 import vnidrop.shared.generated.resources.error_destination_exists
 import vnidrop.shared.generated.resources.error_generic
+import vnidrop.shared.generated.resources.field_save_to
 import vnidrop.shared.generated.resources.folder_status_writable
 import vnidrop.shared.generated.resources.notifications_receive_failed_title
-import vnidrop.shared.generated.resources.progress_downloading
-import vnidrop.shared.generated.resources.receive_choose_method_title
-import vnidrop.shared.generated.resources.receive_completed
 import vnidrop.shared.generated.resources.receive_invitation_unusable_title
-import vnidrop.shared.generated.resources.receive_method_file
-import vnidrop.shared.generated.resources.receive_steps_title
 
 @OptIn(ExperimentalTestApi::class)
 class AndroidReceiveFlowTest {
@@ -77,28 +76,26 @@ class AndroidReceiveFlowTest {
 		val core = mutableStateOf(CoreState(isInitialized = true))
 		setContent { Acquisition(core.value, state.value) }
 
-		onNodeWithText(Res.string.receive_choose_method_title.value).assertExists()
-		onNodeWithText(Res.string.receive_method_file.value).performClick()
+		onNodeWithText(Res.string.android_scan_invitation.value).assertExists()
+		onNodeWithText(Res.string.button_open_invitation_file.value).performClick()
 
 		runOnIdle {
 			state.value = state.value.copy(ticket = "ticket", inspection = inspection, folderAccessStatus = FolderAccessStatus.Writable)
 		}
 		onNodeWithText("Studio Mac").assertExists()
 		onAllNodesWithText(Res.string.folder_status_writable.value).assertCountEquals(0)
-		onNodeWithText(Res.string.button_change_folder.value).performClick()
-		onNodeWithText(Res.string.button_receive_files.value).performClick()
+		onNodeWithText(Res.string.field_save_to.value).performClick()
+		onNodeWithTag("receive-confirm").performClick()
 
 		runOnIdle {
 			state.value = state.value.copy(isReceiving = true, activeReceiveTransferId = 7u)
 			core.value = core.value.copy(events = listOf(downloadEvent(downloaded = 1024, total = 2048)))
 		}
 		onNodeWithTag("receive-receiving").assertExists()
-		onNodeWithText(Res.string.receive_steps_title.value).assertExists()
 		// The catalog stores the sign as `%%`; the page must show a single one.
 		onNodeWithText("50%").assertExists()
-		onAllNodesWithText(Res.string.progress_downloading.value).assertCountEquals(3)
-		onNodeWithText(Res.string.button_hide.value).performClick()
-		onNodeWithText(Res.string.button_cancel_receive.value).performClick()
+		onNodeWithContentDescription(Res.string.button_back.value).performClick()
+		onNodeWithText(Res.string.button_cancel.value).performClick()
 
 		runOnIdle { assertEquals(listOf("result:InvitationFile", "folder", "receive", "hide", "cancel"), calls) }
 	}
@@ -110,12 +107,12 @@ class AndroidReceiveFlowTest {
 		)
 		setContent { Acquisition(CoreState(isInitialized = true), state.value) }
 
-		onNodeWithText(Res.string.receive_completed.value).assertExists()
-		onNodeWithText(Res.string.button_show_in_files.value).performClick()
-		onNodeWithText(Res.string.common_done.value).performClick()
+		onNodeWithText(runBlocking { getPluralString(Res.plurals.android_received_items, 3, 3) }).assertExists()
+		onNodeWithText(Res.string.android_open.value).performClick()
+		onNodeWithText(Res.string.button_close.value).performClick()
 
 		runOnIdle { state.value = state.value.copy(outcome = ReceiveOutcome.Received("Holiday photos", 3u, 2048u, folder, canRevealFolder = false)) }
-		onAllNodesWithText(Res.string.button_show_in_files.value).assertCountEquals(0)
+		onAllNodesWithText(Res.string.android_open.value).assertCountEquals(0)
 
 		runOnIdle {
 			state.value = state.value.copy(outcome = ReceiveOutcome.DownloadFailed(UiText.Resource(Res.string.error_destination_exists), canRetry = false))

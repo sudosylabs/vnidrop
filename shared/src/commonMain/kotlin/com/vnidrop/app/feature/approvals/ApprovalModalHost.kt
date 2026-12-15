@@ -1,5 +1,6 @@
 package com.vnidrop.app.feature.approvals
 
+import com.vnidrop.app.ui.components.androidFilledButtonColors
 import vnidrop.shared.generated.resources.device_id_label
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Box
@@ -203,6 +204,7 @@ private fun AndroidApprovalDialog(
 					modifier = Modifier.weight(1f).height(56.dp),
 				) { Text(stringResource(Res.string.button_refuse), style = MaterialTheme.typography.titleMedium) }
 				Button(
+					colors = androidFilledButtonColors(),
 					onClick = { onAccept(request.id) },
 					enabled = !busy,
 					modifier = Modifier.weight(1f).height(56.dp),

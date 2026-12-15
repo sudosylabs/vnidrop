@@ -379,6 +379,7 @@
     <string name="linux_transfers">Overdrachten</string>
     <string name="linux_empty_body">Verstuur bestanden naar een ander apparaat of open een uitnodiging om ze te ontvangen.</string>
     <string name="linux_about">Over VniDrop</string>
+    <string name="linux_invitation">Uitnodiging</string>
     <string name="linux_review_requests">Bekijken</string>
     <string name="linux_transfer_rate">%1$s · nog %2$s</string>
     <string name="app_brand_name">VniDrop</string>
@@ -458,8 +459,6 @@
     <string name="settings_group_this_device">Dit apparaat</string>
     <string name="settings_group_connection">Verbinding</string>
     <string name="settings_theme_title">Thema</string>
-    <string name="appearance_system_colors_off">Uit: VniDrop-kleuren</string>
-    <string name="appearance_system_colors_on">Aan: achtergrondkleuren</string>
     <string name="settings_group_appearance_alerts">Weergave en meldingen</string>
     <string name="settings_display_name_description">Zichtbaar voor apparaten waarnaar je verstuurt</string>
     <string name="notifications_topics_title">Je krijgt meldingen over</string>
@@ -499,10 +498,27 @@
     <string name="button_add_files">Bestanden toevoegen</string>
     <string name="button_remove">Verwijderen</string>
     <string name="transfer_sent_to">Verstuurd naar %1$s</string>
+    <string name="button_open_invitation_file">Uitnodigingsbestand openen</string>
+    <string name="mac_wants_to_receive">Wil ontvangen</string>
+    <string name="ios_waiting_for_you">Wacht op u</string>
     <string name="android_no_saved_devices_body">Na een overdracht kunt u het andere apparaat onthouden. Opgeslagen apparaten vragen nog steeds toestemming voor elke overdracht.</string>
     <string name="android_files">Bestanden</string>
     <string name="android_photos_videos">Foto’s en video’s</string>
     <string name="android_home_body">Stuur bestanden naar iemand in de buurt, of ontvang wat diegene deelt.</string>
+    <string name="linux_device_id_copied">Apparaat-ID gekopieerd</string>
+    <string name="windows_create_invitation">Uitnodiging maken</string>
+    <string name="android_scan_invitation">Scan de uitnodiging</string>
+    <string name="android_scan_invitation_body">Richt je camera op de QR-code op het andere apparaat. VniDrop heeft hiervoor geen cameratoegang nodig.</string>
+    <string name="android_wants_to_send">Wil %1$s versturen</string>
+    <string name="android_add_more">Meer toevoegen</string>
+    <string name="android_save_file">Bestand opslaan</string>
+    <string name="android_share">Delen</string>
+    <string name="android_open">Openen</string>
+    <string name="android_no_one_asked">Nog niemand heeft erom gevraagd</string>
+    <string name="android_no_one_asked_body">Ontvangers verschijnen hier zodra ze de uitnodiging openen.</string>
+    <string name="android_block_device">Apparaat blokkeren</string>
+    <string name="android_forget_device">Apparaat vergeten</string>
+    <string name="android_system_colors_description">Gebruik de kleuren van je achtergrond</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d bestand</item>
         <item quantity="other">%1$d bestanden</item>
@@ -526,5 +542,9 @@
     <plurals name="android_saved_count">
         <item quantity="one">%1$d bewaard</item>
         <item quantity="other">%1$d bewaard</item>
+    </plurals>
+    <plurals name="android_received_items">
+        <item quantity="one">%1$d item ontvangen</item>
+        <item quantity="other">%1$d items ontvangen</item>
     </plurals>
 </resources>

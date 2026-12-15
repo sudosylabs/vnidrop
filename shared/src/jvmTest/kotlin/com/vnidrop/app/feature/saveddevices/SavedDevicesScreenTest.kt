@@ -1,5 +1,6 @@
 package com.vnidrop.app.feature.saveddevices
 
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import vnidrop.shared.generated.resources.android_block_device
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.button_retry
 import vnidrop.shared.generated.resources.saved_devices_block_action
@@ -67,7 +69,7 @@ class SavedDevicesScreenTest {
 		onNodeWithText(Res.string.saved_devices_empty_title.value).assertIsDisplayed()
 		onNodeWithText(Res.string.saved_devices_empty.value, substring = true).assertIsDisplayed()
 		val iconBounds = onNodeWithTag("saved-devices-empty-icon").getUnclippedBoundsInRoot()
-		assertEquals(48.dp, iconBounds.bottom - iconBounds.top)
+		assertEquals(64.dp, iconBounds.bottom - iconBounds.top)
 		onAllNodesWithText(Res.string.saved_devices_transfers_title.value).assertCountEquals(0)
 	}
 
@@ -118,8 +120,7 @@ class SavedDevicesScreenTest {
 
 		runOnIdle { state.value = state.value.copy(busyPeerIds = emptySet()) }
 		onNodeWithText(Res.string.saved_devices_send_action.value).assertIsEnabled()
-		onNodeWithContentDescription("More actions for Riley's phone").performClick()
-		onNodeWithText(Res.string.saved_devices_block_action.value).performClick()
+		onNodeWithText(Res.string.android_block_device.value).performScrollTo().performClick()
 		onNodeWithText(Res.string.saved_devices_block_confirm_title.value).assertIsDisplayed()
 		runOnIdle { assertEquals(0, blocked) }
 		onNodeWithText(Res.string.saved_devices_block_action.value).performClick()
@@ -188,7 +189,7 @@ class SavedDevicesScreenTest {
 		onNodeWithText(Res.string.saved_devices_transfers_title.value).assertIsDisplayed()
 		onNodeWithText("Project files").assertIsDisplayed()
 		onAllNodesWithText("%", substring = true).assertCountEquals(0)
-		onNodeWithText(Res.string.saved_devices_transfer_resume.value).performClick()
+		onNodeWithText(Res.string.saved_devices_transfer_resume.value).performScrollTo().performClick()
 		runOnIdle {
 			assertEquals(listOf("transfer-resume" to SavedDeviceTransferAction.Resume), actions)
 		}

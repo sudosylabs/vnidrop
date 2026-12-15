@@ -1,5 +1,6 @@
 package com.vnidrop.app.feature.saveddevices
 
+import com.vnidrop.app.ui.components.androidFilledButtonColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -173,7 +174,7 @@ private fun AndroidOfferDialog(
 			}
 		},
 		dismissButton = { TextButton(onClick = { onDecline(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_decline)) } },
-		confirmButton = { Button(onClick = { onAccept(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_accept)) } },
+		confirmButton = { Button(colors = androidFilledButtonColors(), onClick = { onAccept(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_accept)) } },
 	)
 }
 

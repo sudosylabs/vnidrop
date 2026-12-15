@@ -1,8 +1,11 @@
 package com.vnidrop.app.feature.settings
 
+import com.vnidrop.app.ui.components.androidFilledButtonColors
+import com.vnidrop.app.ui.components.AndroidListRow
+import com.vnidrop.app.ui.components.AndroidAvatar
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,8 +65,6 @@ import com.vnidrop.app.ui.theme.supportsDynamicColors
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.device_name_title
-import vnidrop.shared.generated.resources.appearance_system_colors_off
-import vnidrop.shared.generated.resources.appearance_system_colors_on
 import vnidrop.shared.generated.resources.settings_theme_title
 import vnidrop.shared.generated.resources.settings_group_connection
 import vnidrop.shared.generated.resources.settings_group_this_device
@@ -92,6 +93,10 @@ import vnidrop.shared.generated.resources.bug_report_what_hint
 import vnidrop.shared.generated.resources.bug_report_what_label
 import vnidrop.shared.generated.resources.button_clear
 import vnidrop.shared.generated.resources.button_copy
+import vnidrop.shared.generated.resources.device_id_label
+import vnidrop.shared.generated.resources.field_save_to
+import vnidrop.shared.generated.resources.android_system_colors_description
+import vnidrop.shared.generated.resources.value_unavailable
 import vnidrop.shared.generated.resources.button_delete
 import vnidrop.shared.generated.resources.button_open_settings
 import vnidrop.shared.generated.resources.format_separated_pair
@@ -107,7 +112,6 @@ import vnidrop.shared.generated.resources.notifications_topic_offers
 import vnidrop.shared.generated.resources.notifications_topic_requests
 import vnidrop.shared.generated.resources.notifications_topics_title
 import vnidrop.shared.generated.resources.notifications_unsupported
-import vnidrop.shared.generated.resources.preferences_receive_folder_title
 import vnidrop.shared.generated.resources.relay_add_url
 import vnidrop.shared.generated.resources.relay_apply
 import vnidrop.shared.generated.resources.relay_apply_restart_description
@@ -163,33 +167,55 @@ internal fun AndroidSettingsOverview(
 	val thisDevice = listOf<@Composable () -> Unit>(
 		{
 			OverviewRow(
-				AppIcon.Badge,
+				AppIcon.Edit,
 				stringResource(Res.string.device_name_title),
 				state.username.ifBlank { stringResource(Res.string.settings_display_name_description) },
 			) { onSectionSelected(SettingsSection.Preferences) }
 		},
 		{
+			val clipboard = LocalClipboardManager.current
+			val endpointId = state.endpointId?.takeIf(String::isNotBlank)
+			AndroidListRow(
+				stringResource(Res.string.device_id_label),
+				subtitle = if (endpointId == null) stringResource(Res.string.value_unavailable) else null,
+				leading = { AndroidAvatar(AppIcon.Lock) },
+				trailing = {
+					if (endpointId != null) IconButton(onClick = { clipboard.setText(AnnotatedString(endpointId)) }) {
+						PlatformIcon(AppIcon.Copy, stringResource(Res.string.button_copy), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+					}
+				},
+				subtitleContent = endpointId?.let { id ->
+					{
+						Text(
+							id,
+							style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+							color = MaterialTheme.colorScheme.onSurfaceVariant,
+							modifier = Modifier.testTag("settings-device-id"),
+						)
+					}
+				},
+			)
+		},
+		{
 			OverviewRow(
 				AppIcon.Folder,
-				stringResource(Res.string.preferences_receive_folder_title),
+				stringResource(Res.string.field_save_to),
 				state.receiveFolder?.let { folder -> folder.displayName.ifBlank { folder.value } },
 			) { onSectionSelected(SettingsSection.Preferences) }
 		},
 	)
 	val appearance = buildList<@Composable () -> Unit> {
 		add {
-			OverviewRow(AppIcon.Moon, stringResource(Res.string.settings_theme_title), themeModeLabel(state.themeMode)) {
+			OverviewRow(AppIcon.Sun, stringResource(Res.string.settings_theme_title), themeModeLabel(state.themeMode)) {
 				onSectionSelected(SettingsSection.Appearance)
 			}
 		}
 		if (supportsDynamicColors()) {
 			add {
 				SwitchRow(
-					icon = AppIcon.Palette,
+					icon = AppIcon.Image,
 					title = stringResource(Res.string.appearance_dynamic_colors),
-					description = stringResource(
-						if (state.useDynamicColors) Res.string.appearance_system_colors_on else Res.string.appearance_system_colors_off,
-					),
+					description = stringResource(Res.string.android_system_colors_description),
 					checked = state.useDynamicColors,
 					onCheckedChange = onDynamicColorsChanged,
 				)
@@ -203,16 +229,16 @@ internal fun AndroidSettingsOverview(
 	}
 	val connection = buildList<@Composable () -> Unit> {
 		if (devicesRow != null) add {
-			OverviewRow(AppIcon.Device, stringResource(Res.string.nav_saved_devices), devicesRow.summary, devicesRow.onClick)
+			OverviewRow(AppIcon.People, stringResource(Res.string.nav_saved_devices), devicesRow.summary, devicesRow.onClick)
 		}
 		add {
-			OverviewRow(AppIcon.Router, stringResource(Res.string.settings_network_title), relayModeLabel(state.savedRelaySettings.mode)) {
+			OverviewRow(AppIcon.Wifi, stringResource(Res.string.settings_network_title), relayModeLabel(state.savedRelaySettings.mode)) {
 				onSectionSelected(SettingsSection.Network)
 			}
 		}
 		add {
 			OverviewRow(
-				AppIcon.Storage,
+				AppIcon.Save,
 				stringResource(Res.string.storage_title),
 				// Usage is only measured on the Storage page; the row repeats the last result.
 				state.storage?.let { stringResource(Res.string.storage_total_on_device, formatBytes(it.deviceImpactBytes)) },
@@ -228,7 +254,7 @@ internal fun AndroidSettingsOverview(
 			) { onSectionSelected(SettingsSection.About) }
 		},
 		{
-			OverviewRow(AppIcon.Bug, stringResource(Res.string.about_bug_report), null) {
+			OverviewRow(AppIcon.Warning, stringResource(Res.string.about_bug_report), null) {
 				onSectionSelected(SettingsSection.BugReport)
 			}
 		},
@@ -280,7 +306,7 @@ internal fun AndroidNotificationSettings(
 						PlatformIcon(AppIcon.Bell, contentDescription = null, tint = scheme.onErrorContainer)
 						Text(stringResource(Res.string.notifications_permission_denied), color = scheme.onErrorContainer, modifier = Modifier.weight(1f))
 					}
-					Button(onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.button_open_settings)) }
+					Button(colors = androidFilledButtonColors(), onClick = onOpenSettings, modifier = Modifier.align(Alignment.End)) { Text(stringResource(Res.string.button_open_settings)) }
 				}
 			}
 			NotificationPermission.Unsupported -> Text(
@@ -379,6 +405,7 @@ internal fun AndroidNetworkSettings(
 		if (state.showsRelayApply) {
 			NoteText(stringResource(Res.string.relay_apply_restart_description), Modifier.padding(top = 8.dp))
 			Button(
+				colors = androidFilledButtonColors(),
 				onClick = onApply,
 				modifier = Modifier.fillMaxWidth().height(56.dp),
 				enabled = state.hasRelaySettingsChanges && editable && !state.hasActiveNetworkWork,
@@ -498,7 +525,7 @@ internal fun AndroidBugReportSettings(
 			onCheckedChange = onIncludeLogsChanged,
 			horizontalPadding = 0.dp,
 		)
-		Button(onClick = onSubmit, enabled = editable, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(56.dp)) {
+		Button(colors = androidFilledButtonColors(), onClick = onSubmit, enabled = editable, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(56.dp)) {
 			Text(stringResource(if (state.isSubmittingBugReport) Res.string.bug_report_submitting else Res.string.bug_report_submit), fontSize = 16.sp)
 		}
 	}
@@ -518,17 +545,7 @@ private fun SettingsCard(
 
 @Composable
 private fun OverviewRow(icon: AppIcon, title: String, value: String?, onClick: () -> Unit) {
-	Row(
-		Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-		verticalAlignment = Alignment.CenterVertically,
-		horizontalArrangement = Arrangement.spacedBy(16.dp),
-	) {
-		PlatformIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-		Column(Modifier.weight(1f)) {
-			Text(title, style = MaterialTheme.typography.bodyLarge)
-			value?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2) }
-		}
-	}
+	AndroidListRow(title, subtitle = value, onClick = onClick, leading = { AndroidAvatar(icon) })
 }
 
 @Composable
@@ -542,16 +559,16 @@ private fun SwitchRow(
 	horizontalPadding: Dp = 16.dp,
 ) {
 	Row(
-		Modifier.fillMaxWidth().heightIn(min = 64.dp)
+		Modifier.fillMaxWidth().heightIn(min = 72.dp)
 			.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-			.padding(horizontal = horizontalPadding, vertical = 10.dp),
+			.padding(horizontal = horizontalPadding, vertical = 8.dp),
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(16.dp),
 	) {
-		icon?.let { PlatformIcon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+		icon?.let { AndroidAvatar(it) }
 		Column(Modifier.weight(1f)) {
 			Text(title, style = if (icon == null) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyLarge)
-			description?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+			description?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
 		}
 		Switch(checked = checked, onCheckedChange = null, enabled = enabled)
 	}

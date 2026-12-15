@@ -1,9 +1,29 @@
 package com.vnidrop.app.feature.send
 
+import vnidrop.shared.generated.resources.send_access_anyone
+import vnidrop.shared.generated.resources.ios_waiting_for_you
+import vnidrop.shared.generated.resources.mac_wants_to_receive
+import vnidrop.shared.generated.resources.android_no_one_asked_body
+import vnidrop.shared.generated.resources.android_no_one_asked
+import vnidrop.shared.generated.resources.android_save_file
+import vnidrop.shared.generated.resources.android_share
+import vnidrop.shared.generated.resources.linux_invitation
+import com.vnidrop.app.ui.components.PillTone
+import com.vnidrop.app.ui.components.StatusChip
+import com.vnidrop.app.ui.components.segmentItem
+import com.vnidrop.app.ui.components.AndroidBottomButtonHeight
+import com.vnidrop.app.ui.components.AndroidEmptyState
+import com.vnidrop.app.ui.components.AndroidListRow
+import com.vnidrop.app.ui.components.AndroidAvatar
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,17 +33,13 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -37,8 +53,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -61,8 +75,9 @@ import com.vnidrop.app.core.Transfer
 import com.vnidrop.app.core.TransferStatus
 import com.vnidrop.app.feature.transfers.AnimatedDigits
 import com.vnidrop.app.feature.transfers.transferContainer
-import com.vnidrop.app.ui.components.SegmentGap
+import com.vnidrop.app.ui.components.HapticOnIncrease
 import com.vnidrop.app.ui.components.SegmentHeader
+import com.vnidrop.app.ui.components.finishPop
 import com.vnidrop.app.ui.components.progressTrackColor
 import com.vnidrop.app.ui.components.segmentContainerColor
 import com.vnidrop.app.ui.components.segmentShape
@@ -71,37 +86,30 @@ import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.state.TransferProgress
 import com.vnidrop.app.ui.state.activeSendProgress
 import com.vnidrop.app.ui.state.displayNameForStatus
-import com.vnidrop.app.ui.state.formatBytes
-import com.vnidrop.app.ui.state.transferSizeSummary
 import com.vnidrop.app.ui.state.percentLabel
 import com.vnidrop.app.ui.state.progressForReceiver
 import com.vnidrop.app.ui.state.progressForTransfer
 import com.vnidrop.app.ui.state.sendFractionAcrossReceivers
+import com.vnidrop.app.ui.state.transferSizeSummary
 import com.vnidrop.app.ui.theme.LocalVniDropColors
 import com.vnidrop.app.ui.theme.VniDropThemeTokens
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import uniffi.vnidrop.DeviceFormFactor
 import uniffi.vnidrop.DevicePlatform
 import vnidrop.shared.generated.resources.Res
-import vnidrop.shared.generated.resources.access_anyone
 import vnidrop.shared.generated.resources.button_back
 import vnidrop.shared.generated.resources.button_delete_transfer
 import vnidrop.shared.generated.resources.button_more_actions
-import vnidrop.shared.generated.resources.button_native_share
-import vnidrop.shared.generated.resources.button_save_invitation_file
 import vnidrop.shared.generated.resources.invitation_scan_hint
 import vnidrop.shared.generated.resources.progress_sending_to_count
 import vnidrop.shared.generated.resources.progress_waiting_receivers
 import vnidrop.shared.generated.resources.progress_waiting_receivers_hint
 import vnidrop.shared.generated.resources.send_access_anyone_warning
 import vnidrop.shared.generated.resources.send_access_approval
-import vnidrop.shared.generated.resources.send_access_approval_description
-import vnidrop.shared.generated.resources.send_access_title
 import vnidrop.shared.generated.resources.send_new_transfer_title
 import vnidrop.shared.generated.resources.send_stop_sharing
-import vnidrop.shared.generated.resources.transfer_file_count
 import vnidrop.shared.generated.resources.transfer_nearby_device
-import vnidrop.shared.generated.resources.transfer_no_requests_yet
 import vnidrop.shared.generated.resources.transfer_qr_accessibility
 import vnidrop.shared.generated.resources.transfer_qr_unavailable
 import vnidrop.shared.generated.resources.transfer_receivers_title
@@ -135,13 +143,27 @@ internal fun AndroidTransferDetails(
 		containerColor = page,
 		topBar = {
 			TopAppBar(
-				title = { Text(transfer.transferName ?: stringResource(Res.string.send_new_transfer_title), maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
+				title = {
+					Text(
+						if (sharing && transfer.ticket != null) stringResource(Res.string.linux_invitation)
+						else transfer.transferName ?: stringResource(Res.string.send_new_transfer_title),
+						maxLines = 1,
+						overflow = TextOverflow.MiddleEllipsis,
+					)
+				},
 				navigationIcon = {
 					IconButton(onClick = onBack) { PlatformIcon(AppIcon.ArrowBack, stringResource(Res.string.button_back)) }
 				},
-				actions = { DetailsOverflow(onDelete) },
+				actions = { DetailsOverflow(if (sharing) transfer.accessPolicy else null, onAccessPolicyChange, onDelete) },
 				colors = TopAppBarDefaults.topAppBarColors(containerColor = page, scrolledContainerColor = page),
 			)
+		},
+		bottomBar = {
+			if (sharing) OutlinedButton(
+				onClick = onStopSharing,
+				modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(AndroidBottomButtonHeight)
+					.testTag("transfer-stop-sharing-action"),
+			) { Text(stringResource(Res.string.send_stop_sharing), style = MaterialTheme.typography.titleMedium) }
 		},
 	) { insets ->
 		LazyColumn(
@@ -154,19 +176,17 @@ internal fun AndroidTransferDetails(
 					Invitation(transfer, ticket, shareActions, qrBitmap, onQrRendered, onInvitationResult)
 				}
 			}
-			progressSection(transfer, events, receivers)
+			// While sharing, each receiver row carries its own progress; the summary card is for after.
+			if (!sharing || ticket == null) progressSection(transfer, events, receivers)
+			else item(key = "delivered") { HapticOnIncrease(receivers.count { it.status == ReceiverDeliveryStatus.Completed }) }
 			receiverSection(transfer, receivers, loadingReceivers, events)
-			if (sharing) {
-				item(key = "access") { AccessSection(transfer.accessPolicy, onAccessPolicyChange) }
-				item(key = "stop") {
-					val error = MaterialTheme.colorScheme.error
-					OutlinedButton(
-						onClick = onStopSharing,
-						modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 28.dp).heightIn(min = 40.dp)
-							.testTag("transfer-stop-sharing-action"),
-						colors = ButtonDefaults.outlinedButtonColors(contentColor = error),
-					) { Text(stringResource(Res.string.send_stop_sharing)) }
-				}
+			if (sharing && transfer.accessPolicy == ShareAccessPolicy.AnyoneWithTransfer) item(key = "access-warning") {
+				Text(
+					stringResource(Res.string.send_access_anyone_warning),
+					Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 12.dp).testTag("transfer-access"),
+					style = MaterialTheme.typography.bodyMedium,
+					color = MaterialTheme.colorScheme.error,
+				)
 			}
 		}
 	}
@@ -184,7 +204,10 @@ private fun Invitation(
 	val name = transfer.transferName.orEmpty()
 	Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
 		Box(
-			Modifier.size(248.dp).background(VniDropThemeTokens.qrBacking, RoundedCornerShape(28.dp)).padding(20.dp),
+			Modifier.size(240.dp)
+				.background(VniDropThemeTokens.qrBacking, RoundedCornerShape(28.dp))
+				.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(28.dp))
+				.padding(36.dp),
 			contentAlignment = Alignment.Center,
 		) {
 			when (val qr = rememberTransferQr(ticket, qrBitmap, onQrRendered)) {
@@ -197,28 +220,30 @@ private fun Invitation(
 				)
 			}
 		}
+		Text(name, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, textAlign = TextAlign.Center)
 		Text(
 			stringResource(Res.string.invitation_scan_hint),
-			modifier = Modifier.padding(top = 16.dp),
+			modifier = Modifier.padding(top = 4.dp),
 			style = MaterialTheme.typography.bodyMedium,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 		)
 		Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-			Button(
+			FilledTonalButton(
 				onClick = { actions.shareInvitation(ticket, name) { onResult(InvitationAction.Share, it) } },
 				enabled = actions.canUseNativeShare,
-				modifier = Modifier.weight(1f).height(56.dp),
+				modifier = Modifier.weight(1f),
 				contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
 			) {
-				PlatformIcon(AppIcon.Share, contentDescription = null, modifier = Modifier.size(24.dp))
-				Text(stringResource(Res.string.button_native_share), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
+				PlatformIcon(AppIcon.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+				Text(stringResource(Res.string.android_share), Modifier.padding(start = 8.dp))
 			}
 			FilledTonalButton(
 				onClick = { actions.exportInvitation(ticket, name) { onResult(InvitationAction.Export, it) } },
-				modifier = Modifier.size(56.dp),
-				contentPadding = PaddingValues(0.dp),
+				modifier = Modifier.weight(1f),
+				contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
 			) {
-				PlatformIcon(AppIcon.Download, stringResource(Res.string.button_save_invitation_file), modifier = Modifier.size(24.dp))
+				PlatformIcon(AppIcon.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+				Text(stringResource(Res.string.android_save_file), Modifier.padding(start = 8.dp))
 			}
 		}
 	}
@@ -234,6 +259,7 @@ private fun LazyListScope.progressSection(transfer: Transfer, events: List<CoreE
 			else -> null
 		}
 		val delivered = receivers.filter { it.status == ReceiverDeliveryStatus.Completed }
+		HapticOnIncrease(delivered.size)
 		val title = when {
 			transfer.status == TransferStatus.Importing -> progress?.let { stringResource(it.label) } ?: displayNameForStatus(transfer.status)
 			transfer.status == TransferStatus.Sharing && downloading.isNotEmpty() -> stringResource(Res.string.progress_sending_to_count, downloading.size)
@@ -277,7 +303,7 @@ private fun LazyListScope.progressSection(transfer: Transfer, events: List<CoreE
 						}
 						if (display == SenderProgressDisplay.Delivered) {
 							Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-								PlatformIcon(AppIcon.CheckCircle, contentDescription = null, tint = LocalVniDropColors.current.successDefault, modifier = Modifier.size(20.dp))
+								PlatformIcon(AppIcon.CheckCircle, contentDescription = null, tint = LocalVniDropColors.current.successDefault, modifier = Modifier.size(20.dp).finishPop())
 								Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 							}
 						} else {
@@ -302,6 +328,7 @@ private fun LazyListScope.progressSection(transfer: Transfer, events: List<CoreE
 	}
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun LazyListScope.receiverSection(
 	transfer: Transfer,
 	receivers: List<ReceiverRequestModel>,
@@ -311,15 +338,8 @@ private fun LazyListScope.receiverSection(
 	item(key = "receivers-header") { SegmentHeader(stringResource(Res.string.transfer_receivers_title)) }
 	if (receivers.isEmpty()) {
 		item(key = "receivers-empty") {
-			Surface(Modifier.fillMaxWidth().padding(horizontal = 16.dp), shape = segmentShape(0, 1), color = segmentContainerColor) {
-				Box(Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-					if (loading) {
-						CircularProgressIndicator(Modifier.size(24.dp))
-					} else {
-						Text(stringResource(Res.string.transfer_no_requests_yet), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-					}
-				}
-			}
+			if (loading) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
+			else AndroidEmptyState(AppIcon.People, stringResource(Res.string.android_no_one_asked), stringResource(Res.string.android_no_one_asked_body))
 		}
 		return
 	}
@@ -330,91 +350,64 @@ private fun LazyListScope.receiverSection(
 			null
 		}
 		val failed = receiver.status in setOf(ReceiverDeliveryStatus.Failed, ReceiverDeliveryStatus.Refused, ReceiverDeliveryStatus.Expired)
-		Surface(
-			Modifier.animateItem().fillMaxWidth().padding(horizontal = 16.dp, vertical = SegmentGap / 2),
-			shape = segmentShape(index, receivers.size),
-			color = segmentContainerColor,
-		) {
-			Row(
-				Modifier.heightIn(min = 72.dp).padding(start = 16.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
-				verticalAlignment = Alignment.CenterVertically,
-				horizontalArrangement = Arrangement.spacedBy(16.dp),
-			) {
-				PlatformIcon(deviceIcon(receiver.receiverPlatform), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-				Column(Modifier.weight(1f)) {
-					Text(
-						receiver.receiverName ?: receiver.receiverDeviceName ?: stringResource(Res.string.transfer_nearby_device),
-						style = MaterialTheme.typography.bodyLarge,
-						maxLines = 1,
-						overflow = TextOverflow.Ellipsis,
+		val subtitle = when (receiver.status) {
+			ReceiverDeliveryStatus.Requested -> stringResource(Res.string.mac_wants_to_receive)
+			ReceiverDeliveryStatus.Accepted -> progress?.detail ?: receiverStatusText(receiver.status)
+			else -> receiverStatusText(receiver.status)
+		}
+		AndroidListRow(
+			receiver.receiverName ?: receiver.receiverDeviceName ?: stringResource(Res.string.transfer_nearby_device),
+			Modifier.animateItem().segmentItem(index, receivers.size),
+			subtitle = subtitle,
+			leading = { AndroidAvatar(deviceIcon(receiver.receiverPlatform, receiver.receiverFormFactor)) },
+			trailing = {
+				when {
+					receiver.status == ReceiverDeliveryStatus.Requested ->
+						StatusChip(stringResource(Res.string.ios_waiting_for_you), tone = PillTone.Brand)
+					receiver.status == ReceiverDeliveryStatus.Completed -> PlatformIcon(
+						AppIcon.CheckCircle,
+						contentDescription = null,
+						tint = LocalVniDropColors.current.successDefault,
+						modifier = Modifier.size(24.dp).finishPop(),
 					)
-					Text(
-						listOfNotNull(receiverStatusText(receiver.status), progress?.progress?.let { percentLabel(it) }).joinToString(" · "),
-						style = MaterialTheme.typography.bodyMedium,
-						color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-						maxLines = 1,
-						overflow = TextOverflow.Ellipsis,
-					)
+					progress != null -> {
+						val target = progress.progress ?: 0f
+						val animated by animateFloatAsState(target, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "receiver-progress")
+						LinearWavyProgressIndicator(
+							progress = { animated },
+							modifier = Modifier.width(96.dp),
+							color = MaterialTheme.colorScheme.primary,
+							trackColor = progressTrackColor,
+						)
+					}
+					failed -> PlatformIcon(AppIcon.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error)
 				}
-			}
-		}
-	}
-}
-
-/** Two connected toggle buttons; the pressed one widens, as ButtonGroup does in system apps. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun AccessSection(policy: ShareAccessPolicy, onChange: (ShareAccessPolicy) -> Unit) {
-	Column {
-		SegmentHeader(stringResource(Res.string.send_access_title))
-		ButtonGroup(
-			overflowIndicator = {},
-			modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("transfer-access"),
-			horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-		) {
-			listOf(ShareAccessPolicy.RequireApproval, ShareAccessPolicy.AnyoneWithTransfer).forEachIndexed { index, option ->
-				customItem(
-					buttonGroupContent = {
-						val interaction = remember { MutableInteractionSource() }
-						val checked = policy == option
-						ToggleButton(
-							checked = checked,
-							onCheckedChange = { if (it) onChange(option) },
-							modifier = Modifier.weight(1f).animateWidth(interaction),
-							shapes = if (index == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
-							colors = ToggleButtonDefaults.colors(
-								containerColor = segmentContainerColor,
-								contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-							),
-							interactionSource = interaction,
-						) {
-							if (checked) PlatformIcon(AppIcon.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-							Text(
-								stringResource(if (option == ShareAccessPolicy.RequireApproval) Res.string.send_access_approval else Res.string.access_anyone),
-								Modifier.padding(start = if (checked) 8.dp else 0.dp),
-							)
-						}
-					},
-					menuContent = {},
-				)
-			}
-		}
-		val warning = policy == ShareAccessPolicy.AnyoneWithTransfer
-		Text(
-			stringResource(if (warning) Res.string.send_access_anyone_warning else Res.string.send_access_approval_description),
-			modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 8.dp),
-			style = MaterialTheme.typography.bodyMedium,
-			color = if (warning) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+			},
 		)
 	}
 }
 
+/** Who can receive and Delete sit in the overflow: the canvas keeps the page to the invitation and its receivers. */
 @Composable
-private fun DetailsOverflow(onDelete: () -> Unit) {
+private fun DetailsOverflow(policy: ShareAccessPolicy?, onAccessPolicyChange: (ShareAccessPolicy) -> Unit, onDelete: () -> Unit) {
 	var expanded by remember { mutableStateOf(false) }
 	Box {
 		IconButton(onClick = { expanded = true }) { PlatformIcon(AppIcon.MoreVertical, stringResource(Res.string.button_more_actions)) }
 		DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+			if (policy != null) {
+				listOf(ShareAccessPolicy.RequireApproval, ShareAccessPolicy.AnyoneWithTransfer).forEach { option ->
+					DropdownMenuItem(
+						text = { Text(stringResource(if (option == ShareAccessPolicy.RequireApproval) Res.string.send_access_approval else Res.string.send_access_anyone)) },
+						leadingIcon = { RadioButton(selected = policy == option, onClick = null) },
+						onClick = {
+							expanded = false
+							if (policy != option) onAccessPolicyChange(option)
+						},
+						modifier = Modifier.testTag("transfer-access-${option.name}"),
+					)
+				}
+				HorizontalDivider()
+			}
 			DropdownMenuItem(
 				text = { Text(stringResource(Res.string.button_delete_transfer), color = MaterialTheme.colorScheme.error) },
 				onClick = {
@@ -444,8 +437,15 @@ internal fun senderProgressDisplay(status: TransferStatus, liveFraction: Float?,
 	else -> SenderProgressDisplay.Idle
 }
 
-internal fun deviceIcon(platform: DevicePlatform): AppIcon = when (platform) {
-	DevicePlatform.ANDROID, DevicePlatform.IOS -> AppIcon.Phone
-	DevicePlatform.MACOS, DevicePlatform.WINDOWS, DevicePlatform.LINUX -> AppIcon.Laptop
-	DevicePlatform.UNKNOWN -> AppIcon.Device
+/** The icon for a device from what it said it is: its shape first, else its platform. */
+internal fun deviceIcon(platform: DevicePlatform, formFactor: DeviceFormFactor = DeviceFormFactor.UNKNOWN): AppIcon = when (formFactor) {
+	DeviceFormFactor.PHONE -> AppIcon.Phone
+	DeviceFormFactor.TABLET -> AppIcon.Tablet
+	DeviceFormFactor.LAPTOP -> AppIcon.Laptop
+	DeviceFormFactor.DESKTOP -> AppIcon.Desktop
+	DeviceFormFactor.UNKNOWN -> when (platform) {
+		DevicePlatform.ANDROID, DevicePlatform.IOS -> AppIcon.Phone
+		DevicePlatform.MACOS, DevicePlatform.WINDOWS, DevicePlatform.LINUX -> AppIcon.Laptop
+		DevicePlatform.UNKNOWN -> AppIcon.Device
+	}
 }

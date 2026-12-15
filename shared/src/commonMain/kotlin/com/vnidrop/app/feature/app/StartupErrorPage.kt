@@ -1,5 +1,6 @@
 package com.vnidrop.app.feature.app
 
+import com.vnidrop.app.ui.components.androidFilledButtonColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +59,7 @@ internal fun StartupErrorPage(
 			)
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 				FilledTonalButton(onClick = onReportBug) { Text(stringResource(Res.string.about_bug_report)) }
-				Button(onClick = onRetry) { Text(stringResource(Res.string.button_retry)) }
+				Button(colors = androidFilledButtonColors(), onClick = onRetry) { Text(stringResource(Res.string.button_retry)) }
 			}
 		}
 	}

@@ -1,5 +1,10 @@
 package com.vnidrop.app.feature.settings
 
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +78,8 @@ class AndroidSettingsTest {
 	fun overviewSummarisesEachGroupAndOpensItsPage() = runComposeUiTest {
 		setContent {
 			Android {
+				// The app hosts the overview in a scrolling page; the rows are taller than a test window.
+				Column(Modifier.verticalScroll(rememberScrollState())) {
 				AndroidSettingsOverview(
 					SettingsState(
 						username = "Pixel 8a",
@@ -83,6 +90,7 @@ class AndroidSettingsTest {
 					onSectionSelected = { calls += it.name },
 					onDynamicColorsChanged = {},
 				)
+				}
 			}
 		}
 		onNodeWithText("Pixel 8a").assertExists()
@@ -92,11 +100,11 @@ class AndroidSettingsTest {
 		onNodeWithText(Res.string.settings_group_this_device.value).assertExists()
 		onNodeWithText(Res.string.settings_group_connection.value).assertExists()
 
-		onNodeWithText(Res.string.notifications_title.value).performClick()
-		onNodeWithText(Res.string.settings_network_title.value).performClick()
-		onNodeWithText(Res.string.storage_title.value).performClick()
-		onNodeWithText(Res.string.linux_about.value).performClick()
-		onNodeWithText(Res.string.about_bug_report.value).performClick()
+		onNodeWithText(Res.string.notifications_title.value).performScrollTo().performClick()
+		onNodeWithText(Res.string.settings_network_title.value).performScrollTo().performClick()
+		onNodeWithText(Res.string.storage_title.value).performScrollTo().performClick()
+		onNodeWithText(Res.string.linux_about.value).performScrollTo().performClick()
+		onNodeWithText(Res.string.about_bug_report.value).performScrollTo().performClick()
 		runOnIdle { assertEquals(listOf("Notifications", "Network", "Storage", "About", "BugReport"), calls) }
 	}
 

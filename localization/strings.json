@@ -7293,7 +7293,8 @@
       "context": "Native GNOME application: invitation.",
       "targets": [
         "linux",
-        "apple"
+        "apple",
+        "kmp"
       ],
       "translations": {
         "en": "Invitation",
@@ -12101,40 +12102,6 @@
         "ru": "Тема"
       }
     },
-    "appearance_system_colors_off": {
-      "context": "Android Settings — value under Use system colors when it is off.",
-      "targets": [
-        "kmp"
-      ],
-      "translations": {
-        "en": "Off: VniDrop colors",
-        "fr": "Désactivé : couleurs VniDrop",
-        "es": "Desactivado: colores de VniDrop",
-        "it": "Disattivato: colori di VniDrop",
-        "de": "Aus: VniDrop-Farben",
-        "pt": "Desativado: cores do VniDrop",
-        "pl": "Wyłączone: kolory VniDrop",
-        "nl": "Uit: VniDrop-kleuren",
-        "ru": "Выкл.: цвета VniDrop"
-      }
-    },
-    "appearance_system_colors_on": {
-      "context": "Android Settings — value under Use system colors when it is on.",
-      "targets": [
-        "kmp"
-      ],
-      "translations": {
-        "en": "On: wallpaper colors",
-        "fr": "Activé : couleurs du fond d’écran",
-        "es": "Activado: colores del fondo de pantalla",
-        "it": "Attivato: colori dello sfondo",
-        "de": "An: Hintergrundfarben",
-        "pt": "Ativado: cores do fundo",
-        "pl": "Włączone: kolory tapety",
-        "nl": "Aan: achtergrondkleuren",
-        "ru": "Вкл.: цвета обоев"
-      }
-    },
     "settings_group_appearance_alerts": {
       "context": "Settings — group header for appearance and notifications.",
       "targets": [
@@ -13707,7 +13674,8 @@
     "button_open_invitation_file": {
       "context": "Button: open a .vnd invitation file instead of scanning.",
       "targets": [
-        "apple"
+        "apple",
+        "kmp"
       ],
       "translations": {
         "en": "Open invitation file",
@@ -15993,7 +15961,8 @@
       "context": "macOS compact window, receiver row subtitle for a request waiting for Allow.",
       "targets": [
         "apple",
-        "windows"
+        "windows",
+        "kmp"
       ],
       "translations": {
         "en": "Wants to receive",
@@ -17505,7 +17474,8 @@
     "ios_waiting_for_you": {
       "context": "iOS Invitation sheet, receiver row trailing text while it waits for the sender to allow.",
       "targets": [
-        "apple"
+        "apple",
+        "kmp"
       ],
       "translations": {
         "en": "Waiting for you",
@@ -18965,7 +18935,8 @@
     "linux_device_id_copied": {
       "context": "Linux toast after copying a Device ID.",
       "targets": [
-        "linux"
+        "linux",
+        "kmp"
       ],
       "translations": {
         "en": "Device ID copied",
@@ -19804,7 +19775,8 @@
     "windows_create_invitation": {
       "context": "Windows Send page accent button: create the invitation for the chosen files.",
       "targets": [
-        "windows"
+        "windows",
+        "kmp"
       ],
       "translations": {
         "en": "Create invitation",
@@ -20507,6 +20479,270 @@
         "pl": "Zatrzymaj odbieranie",
         "nl": "Ontvangen stoppen",
         "ru": "Остановить получение"
+      }
+    },
+    "android_scan_invitation": {
+      "context": "Android Receive screen heading above the scan button.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Scan the invitation",
+        "fr": "Scannez l’invitation",
+        "es": "Escanea la invitación",
+        "it": "Scansiona l’invito",
+        "de": "Einladung scannen",
+        "pt": "Digitalize o convite",
+        "pl": "Zeskanuj zaproszenie",
+        "nl": "Scan de uitnodiging",
+        "ru": "Отсканируйте приглашение"
+      }
+    },
+    "android_scan_invitation_body": {
+      "context": "Android Receive screen: how scanning works. The Google code scanner needs no camera permission.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Point your camera at the QR code on the other device. VniDrop doesn’t need camera access for this.",
+        "fr": "Pointez l’appareil photo vers le code QR de l’autre appareil. VniDrop n’a pas besoin d’accéder à l’appareil photo pour cela.",
+        "es": "Apunta la cámara al código QR del otro dispositivo. VniDrop no necesita acceso a la cámara para esto.",
+        "it": "Inquadra il codice QR sull’altro dispositivo. VniDrop non ha bisogno dell’accesso alla fotocamera per farlo.",
+        "de": "Richte die Kamera auf den QR-Code auf dem anderen Gerät. VniDrop braucht dafür keinen Kamerazugriff.",
+        "pt": "Aponte a câmara para o código QR no outro dispositivo. O VniDrop não precisa de acesso à câmara para isto.",
+        "pl": "Skieruj aparat na kod QR na drugim urządzeniu. VniDrop nie potrzebuje do tego dostępu do aparatu.",
+        "nl": "Richt je camera op de QR-code op het andere apparaat. VniDrop heeft hiervoor geen cameratoegang nodig.",
+        "ru": "Наведите камеру на QR-код на другом устройстве. VniDrop не нужен доступ к камере."
+      }
+    },
+    "android_wants_to_send": {
+      "context": "Android incoming transfer, line under the sender name. {contents} = item count and size, e.g. “2 items · 96.6 MB”.",
+      "targets": [
+        "kmp"
+      ],
+      "args": [
+        {
+          "name": "contents",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "Wants to send {contents}",
+        "fr": "Veut envoyer {contents}",
+        "es": "Quiere enviar {contents}",
+        "it": "Vuole inviare {contents}",
+        "de": "Möchte {contents} senden",
+        "pt": "Quer enviar {contents}",
+        "pl": "Chce wysłać {contents}",
+        "nl": "Wil {contents} versturen",
+        "ru": "Хочет отправить {contents}"
+      }
+    },
+    "android_add_more": {
+      "context": "Android Send screen text button that adds more files.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Add more",
+        "fr": "Ajouter",
+        "es": "Añadir más",
+        "it": "Aggiungi altro",
+        "de": "Weitere hinzufügen",
+        "pt": "Adicionar mais",
+        "pl": "Dodaj więcej",
+        "nl": "Meer toevoegen",
+        "ru": "Добавить ещё"
+      }
+    },
+    "android_save_file": {
+      "context": "Android invitation button that saves the invitation file.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Save file",
+        "fr": "Enregistrer le fichier",
+        "es": "Guardar archivo",
+        "it": "Salva file",
+        "de": "Datei speichern",
+        "pt": "Guardar ficheiro",
+        "pl": "Zapisz plik",
+        "nl": "Bestand opslaan",
+        "ru": "Сохранить файл"
+      }
+    },
+    "android_share": {
+      "context": "Android invitation button that shares the invitation file through the system share sheet.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Share",
+        "fr": "Partager",
+        "es": "Compartir",
+        "it": "Condividi",
+        "de": "Teilen",
+        "pt": "Partilhar",
+        "pl": "Udostępnij",
+        "nl": "Delen",
+        "ru": "Поделиться"
+      }
+    },
+    "android_open": {
+      "context": "Android received screen filled button that opens the received files.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Open",
+        "fr": "Ouvrir",
+        "es": "Abrir",
+        "it": "Apri",
+        "de": "Öffnen",
+        "pt": "Abrir",
+        "pl": "Otwórz",
+        "nl": "Openen",
+        "ru": "Открыть"
+      }
+    },
+    "android_no_one_asked": {
+      "context": "Android invitation, empty receivers title.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "No one has asked yet",
+        "fr": "Personne n’a encore demandé",
+        "es": "Nadie lo ha pedido todavía",
+        "it": "Nessuno l’ha ancora chiesto",
+        "de": "Noch hat niemand angefragt",
+        "pt": "Ainda ninguém pediu",
+        "pl": "Nikt jeszcze nie poprosił",
+        "nl": "Nog niemand heeft erom gevraagd",
+        "ru": "Пока никто не запросил"
+      }
+    },
+    "android_no_one_asked_body": {
+      "context": "Android invitation, empty receivers body.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Receivers appear here when they open the invitation.",
+        "fr": "Les destinataires apparaissent ici lorsqu’ils ouvrent l’invitation.",
+        "es": "Los destinatarios aparecen aquí cuando abren la invitación.",
+        "it": "I destinatari compaiono qui quando aprono l’invito.",
+        "de": "Empfänger erscheinen hier, sobald sie die Einladung öffnen.",
+        "pt": "Os destinatários aparecem aqui quando abrirem o convite.",
+        "pl": "Odbiorcy pojawią się tutaj, gdy otworzą zaproszenie.",
+        "nl": "Ontvangers verschijnen hier zodra ze de uitnodiging openen.",
+        "ru": "Получатели появятся здесь, когда откроют приглашение."
+      }
+    },
+    "android_received_items": {
+      "context": "Android received screen heading. {count} = items received.",
+      "targets": [
+        "kmp"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "Received {count} item",
+          "other": "Received {count} items"
+        },
+        "fr": {
+          "one": "{count} élément reçu",
+          "other": "{count} éléments reçus"
+        },
+        "es": {
+          "one": "{count} elemento recibido",
+          "other": "{count} elementos recibidos"
+        },
+        "it": {
+          "one": "{count} elemento ricevuto",
+          "other": "{count} elementi ricevuti"
+        },
+        "de": {
+          "one": "{count} Objekt empfangen",
+          "other": "{count} Objekte empfangen"
+        },
+        "pt": {
+          "one": "{count} item recebido",
+          "other": "{count} itens recebidos"
+        },
+        "pl": {
+          "one": "Odebrano {count} element",
+          "few": "Odebrano {count} elementy",
+          "many": "Odebrano {count} elementów",
+          "other": "Odebrano {count} elementu"
+        },
+        "nl": {
+          "one": "{count} item ontvangen",
+          "other": "{count} items ontvangen"
+        },
+        "ru": {
+          "one": "Получен {count} объект",
+          "few": "Получено {count} объекта",
+          "many": "Получено {count} объектов",
+          "other": "Получено {count} объекта"
+        }
+      }
+    },
+    "android_block_device": {
+      "context": "Android saved device page, danger row that blocks the device. Sentence case.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Block device",
+        "fr": "Bloquer l’appareil",
+        "es": "Bloquear dispositivo",
+        "it": "Blocca dispositivo",
+        "de": "Gerät blockieren",
+        "pt": "Bloquear dispositivo",
+        "pl": "Zablokuj urządzenie",
+        "nl": "Apparaat blokkeren",
+        "ru": "Заблокировать устройство"
+      }
+    },
+    "android_forget_device": {
+      "context": "Android saved device page, danger row that forgets the device. Sentence case.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Forget device",
+        "fr": "Oublier l’appareil",
+        "es": "Olvidar dispositivo",
+        "it": "Dimentica dispositivo",
+        "de": "Gerät vergessen",
+        "pt": "Esquecer dispositivo",
+        "pl": "Zapomnij urządzenie",
+        "nl": "Apparaat vergeten",
+        "ru": "Забыть устройство"
+      }
+    },
+    "android_system_colors_description": {
+      "context": "Android Settings, line under Use system colors.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Match the colors of your wallpaper",
+        "fr": "Utiliser les couleurs de votre fond d’écran",
+        "es": "Usar los colores de tu fondo de pantalla",
+        "it": "Usa i colori del tuo sfondo",
+        "de": "Farben deines Hintergrundbilds verwenden",
+        "pt": "Usar as cores do seu fundo",
+        "pl": "Dopasuj do kolorów tapety",
+        "nl": "Gebruik de kleuren van je achtergrond",
+        "ru": "Использовать цвета обоев"
       }
     }
   }

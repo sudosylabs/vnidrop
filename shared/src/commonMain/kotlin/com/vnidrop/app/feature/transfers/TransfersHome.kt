@@ -1,5 +1,6 @@
 package com.vnidrop.app.feature.transfers
 
+import com.vnidrop.app.ui.components.androidFilledButtonColors
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -356,7 +357,7 @@ private fun TransfersEmptyState(onSendFiles: () -> Unit, onReceive: () -> Unit, 
 				textAlign = TextAlign.Center,
 			)
 			Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-				Button(onClick = onSendFiles, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+				Button(colors = androidFilledButtonColors(), onClick = onSendFiles, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
 					PlatformIcon(AppIcon.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
 					Text(stringResource(Res.string.button_send_files), Modifier.padding(start = ButtonDefaults.IconSpacing))
 				}

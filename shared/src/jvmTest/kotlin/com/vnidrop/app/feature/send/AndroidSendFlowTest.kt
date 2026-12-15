@@ -88,17 +88,17 @@ class AndroidSendFlowTest {
 			}
 		}
 		onNodeWithTag("submit-transfer").assertIsDisplayed().assertIsEnabled()
-		onNodeWithText(Res.string.field_name.value).performScrollTo().performTextReplacement("")
+		onNodeWithTag("transfer-name").performScrollTo().performTextReplacement("")
 		onNodeWithTag("submit-transfer").assertIsDisplayed().assertIsNotEnabled()
-		onNodeWithText(Res.string.field_name.value).performTextReplacement("Trip photos")
+		onNodeWithTag("transfer-name").performTextReplacement("Trip photos")
 		onNodeWithTag("submit-transfer").performClick()
 		runOnIdle {
 			assertEquals(1, submitted)
 			state.value = state.value.copy(isSubmitting = true)
 		}
 		onNodeWithTag("submit-transfer").assertIsNotEnabled()
-		onNodeWithContentDescription(Res.string.button_close.value).assertIsNotEnabled()
-		onNodeWithText(Res.string.field_name.value).performScrollTo().assertIsNotEnabled()
+		onNodeWithContentDescription(Res.string.button_back.value).assertIsNotEnabled()
+		onNodeWithTag("transfer-name").performScrollTo().assertIsNotEnabled()
 	}
 
 	@Test
@@ -108,7 +108,7 @@ class AndroidSendFlowTest {
 				Composer(draft().copy(destination = TransferDraftDestination.Targeted(LockedSavedDevice("peer", "Office laptop"))))
 			}
 		}
-		onNodeWithText("Office laptop").performScrollTo().assertIsDisplayed()
+		onNodeWithText("Office laptop", substring = true).performScrollTo().assertIsDisplayed()
 		onAllNodesWithText(Res.string.field_sender_name.value).assertCountEquals(0)
 		onAllNodesWithText(Res.string.send_access_title.value).assertCountEquals(0)
 		onNodeWithTag("submit-transfer").assertIsDisplayed().assertIsEnabled()
@@ -128,7 +128,7 @@ class AndroidSendFlowTest {
 			}
 		}
 		onNodeWithContentDescription(Res.string.button_remove_file.value).performClick()
-		onNodeWithText(Res.string.send_choose_file_title.value).assertIsDisplayed()
+		onNodeWithText(Res.string.send_choose_file_body.value).assertIsDisplayed()
 		onNodeWithText(Res.string.button_choose_files.value).performClick()
 		runOnIdle { assertEquals(1, picked) }
 	}
@@ -152,7 +152,7 @@ class AndroidSendFlowTest {
 			}
 		}
 		onNodeWithText("Photos").performClick()
-		onNodeWithText("1.5 kB").assertIsDisplayed()
+		onNodeWithText(Res.string.invitation_scan_hint.value).assertIsDisplayed()
 		onNodeWithContentDescription(Res.string.button_back.value).performClick()
 		onNodeWithTag("transfers-fab").assertIsDisplayed()
 		onNodeWithText("Photos").performClick()
@@ -244,8 +244,7 @@ class AndroidSendFlowTest {
 				)
 			}
 		}
-		onNodeWithTag("android-transfer-details").performScrollToNode(hasTestTag("transfer-stop-sharing-action"))
-		onNodeWithTag("transfer-stop-sharing-action").performClick()
+		onNodeWithTag("transfer-stop-sharing-action").assertIsDisplayed().performClick()
 		onNodeWithText(Res.string.send_stop_sharing_title.value).assertIsDisplayed()
 		onNodeWithText(Res.string.send_stop_sharing_description.value).assertIsDisplayed()
 		onNodeWithText(Res.string.button_cancel.value).performClick()
@@ -279,11 +278,12 @@ class AndroidSendFlowTest {
 			onAllNodesWithContentDescription(Res.string.transfer_qr_accessibility.value).fetchSemanticsNodes().isNotEmpty()
 		}
 		onNodeWithText(Res.string.invitation_scan_hint.value).assertIsDisplayed()
-		onNodeWithText(Res.string.progress_waiting_receivers.value).assertIsDisplayed()
-		onNodeWithTag("android-transfer-details").performScrollToNode(hasText(Res.string.access_anyone.value))
-		onNodeWithText(Res.string.send_access_approval_description.value).assertIsDisplayed()
-		onNodeWithText(Res.string.access_anyone.value).performClick()
+		onNodeWithTag("android-transfer-details").performScrollToNode(hasText(Res.string.android_no_one_asked.value))
+		onAllNodesWithText(Res.string.send_access_anyone_warning.value).assertCountEquals(0)
+		onNodeWithContentDescription(Res.string.button_more_actions.value).performClick()
+		onNodeWithTag("transfer-access-AnyoneWithTransfer").performClick()
 		runOnIdle { assertEquals(listOf(9UL to ShareAccessPolicy.AnyoneWithTransfer), changes) }
+		onNodeWithTag("android-transfer-details").performScrollToNode(hasText(Res.string.send_access_anyone_warning.value))
 		onNodeWithText(Res.string.send_access_anyone_warning.value).assertIsDisplayed()
 
 		onNodeWithContentDescription(Res.string.button_back.value).performClick()

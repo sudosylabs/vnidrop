@@ -120,6 +120,7 @@ data class ReceiverRequestModel(
 	val receiverName: String?,
 	val receiverDeviceName: String?,
 	val receiverPlatform: uniffi.vnidrop.DevicePlatform = uniffi.vnidrop.DevicePlatform.UNKNOWN,
+	val receiverFormFactor: uniffi.vnidrop.DeviceFormFactor = uniffi.vnidrop.DeviceFormFactor.UNKNOWN,
 	val appVersion: String,
 	val status: ReceiverDeliveryStatus,
 	val reason: String?,

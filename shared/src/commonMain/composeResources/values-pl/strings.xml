@@ -379,6 +379,7 @@
     <string name="linux_transfers">Transfery</string>
     <string name="linux_empty_body">Wyślij pliki na inne urządzenie lub otwórz zaproszenie, aby je odebrać.</string>
     <string name="linux_about">O VniDrop</string>
+    <string name="linux_invitation">Zaproszenie</string>
     <string name="linux_review_requests">Przejrzyj</string>
     <string name="linux_transfer_rate">%1$s · pozostało %2$s</string>
     <string name="app_brand_name">VniDrop</string>
@@ -458,8 +459,6 @@
     <string name="settings_group_this_device">To urządzenie</string>
     <string name="settings_group_connection">Połączenie</string>
     <string name="settings_theme_title">Motyw</string>
-    <string name="appearance_system_colors_off">Wyłączone: kolory VniDrop</string>
-    <string name="appearance_system_colors_on">Włączone: kolory tapety</string>
     <string name="settings_group_appearance_alerts">Wygląd i alerty</string>
     <string name="settings_display_name_description">Widoczna dla urządzeń, do których wysyłasz</string>
     <string name="notifications_topics_title">Otrzymasz powiadomienia o</string>
@@ -499,10 +498,27 @@
     <string name="button_add_files">Dodaj pliki</string>
     <string name="button_remove">Usuń</string>
     <string name="transfer_sent_to">Wysłano do %1$s</string>
+    <string name="button_open_invitation_file">Otwórz plik zaproszenia</string>
+    <string name="mac_wants_to_receive">Chce odebrać</string>
+    <string name="ios_waiting_for_you">Czeka na Ciebie</string>
     <string name="android_no_saved_devices_body">Po przesłaniu możesz zapamiętać drugie urządzenie. Zapisane urządzenia nadal pytają przed każdym przesłaniem.</string>
     <string name="android_files">Pliki</string>
     <string name="android_photos_videos">Zdjęcia i filmy</string>
     <string name="android_home_body">Wyślij pliki komuś w pobliżu lub odbierz to, co udostępnia.</string>
+    <string name="linux_device_id_copied">Skopiowano identyfikator urządzenia</string>
+    <string name="windows_create_invitation">Utwórz zaproszenie</string>
+    <string name="android_scan_invitation">Zeskanuj zaproszenie</string>
+    <string name="android_scan_invitation_body">Skieruj aparat na kod QR na drugim urządzeniu. VniDrop nie potrzebuje do tego dostępu do aparatu.</string>
+    <string name="android_wants_to_send">Chce wysłać %1$s</string>
+    <string name="android_add_more">Dodaj więcej</string>
+    <string name="android_save_file">Zapisz plik</string>
+    <string name="android_share">Udostępnij</string>
+    <string name="android_open">Otwórz</string>
+    <string name="android_no_one_asked">Nikt jeszcze nie poprosił</string>
+    <string name="android_no_one_asked_body">Odbiorcy pojawią się tutaj, gdy otworzą zaproszenie.</string>
+    <string name="android_block_device">Zablokuj urządzenie</string>
+    <string name="android_forget_device">Zapomnij urządzenie</string>
+    <string name="android_system_colors_description">Dopasuj do kolorów tapety</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d plik</item>
         <item quantity="few">%1$d pliki</item>
@@ -538,5 +554,11 @@
         <item quantity="few">%1$d zapisane</item>
         <item quantity="many">%1$d zapisanych</item>
         <item quantity="other">%1$d zapisanego</item>
+    </plurals>
+    <plurals name="android_received_items">
+        <item quantity="one">Odebrano %1$d element</item>
+        <item quantity="few">Odebrano %1$d elementy</item>
+        <item quantity="many">Odebrano %1$d elementów</item>
+        <item quantity="other">Odebrano %1$d elementu</item>
     </plurals>
 </resources>

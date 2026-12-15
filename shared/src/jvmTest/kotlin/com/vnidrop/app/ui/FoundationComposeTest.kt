@@ -88,6 +88,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import vnidrop.shared.generated.resources.button_open_invitation_file
+import vnidrop.shared.generated.resources.android_save_file
+import vnidrop.shared.generated.resources.send_choose_file_body
 import vnidrop.shared.generated.resources.transfers_section_recent
 import vnidrop.shared.generated.resources.transfers_section_in_progress
 import vnidrop.shared.generated.resources.button_save_invitation_file
@@ -765,7 +768,7 @@ class FoundationComposeTest {
 			}
 		}
 
-		onNodeWithText(Res.string.send_choose_file_title.value).assertIsDisplayed()
+		onNodeWithText(Res.string.send_choose_file_body.value).assertIsDisplayed()
 		onNodeWithText(Res.string.button_choose_files.value).assertIsDisplayed()
 	}
 
@@ -942,7 +945,7 @@ class FoundationComposeTest {
 			}
 			onNodeWithText(Res.string.transfer_qr_unavailable.value).assertIsDisplayed()
 			if (target == UiPlatform.Android) {
-				onNodeWithContentDescription(Res.string.button_save_invitation_file.value).assertIsDisplayed()
+				onNodeWithText(Res.string.android_save_file.value).assertIsDisplayed()
 			} else {
 				onNodeWithText(Res.string.button_download_invitation.value).assertIsDisplayed()
 			}
@@ -973,7 +976,7 @@ class FoundationComposeTest {
 		onNodeWithText(Res.string.transfers_empty_title.value).assertIsDisplayed()
 		onNodeWithText(Res.string.nav_receive.value).performClick()
 		onNodeWithTag("receive-acquisition").assertIsDisplayed()
-		onNodeWithText(Res.string.receive_method_file.value).performClick()
+		onNodeWithText(Res.string.button_open_invitation_file.value).performClick()
 		onNodeWithText(Res.string.receive_method_scan.value).performClick()
 		runOnIdle {
 			assertEquals(listOf(com.vnidrop.app.feature.receive.ReceiveMethod.InvitationFile, com.vnidrop.app.feature.receive.ReceiveMethod.QrCode), selected)

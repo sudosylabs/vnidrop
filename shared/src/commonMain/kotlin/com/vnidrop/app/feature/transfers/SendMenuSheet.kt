@@ -41,8 +41,9 @@ internal fun SendMenuSheet(
 		Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("send-menu")) {
 			Text(
 				stringResource(Res.string.nav_send),
-				modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp).semantics { heading() },
-				style = MaterialTheme.typography.titleLarge,
+				modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp).semantics { heading() },
+				style = MaterialTheme.typography.titleSmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)
 			SendMenuRow(AppIcon.Image, stringResource(Res.string.android_photos_videos), onChooseMedia)
 			SendMenuRow(AppIcon.File, stringResource(Res.string.android_files), onChooseFiles)

@@ -642,6 +642,7 @@ private fun ReceiverRequest.toModel(): ReceiverRequestModel = ReceiverRequestMod
 	receiverName = receiverName,
 	receiverDeviceName = receiverDeviceName,
 	receiverPlatform = receiverPlatform,
+	receiverFormFactor = receiverFormFactor,
 	appVersion = appVersion,
 	status = when (status) {
 		"requested" -> ReceiverDeliveryStatus.Requested
@@ -691,6 +692,8 @@ private fun SavedDevice.toModel(): SavedDeviceModel = SavedDeviceModel(
 	remoteDisplayName = remoteDisplayName,
 	createdAt = createdAt,
 	lastAuthenticatedAt = lastAuthenticatedAt,
+	remotePlatform = remotePlatform,
+	remoteFormFactor = remoteFormFactor,
 )
 
 private fun PendingTargetedOffer.toModel(): PendingTargetedOfferModel = PendingTargetedOfferModel(

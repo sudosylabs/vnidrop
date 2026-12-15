@@ -1,9 +1,25 @@
 package com.vnidrop.app.feature.saveddevices
 
-import androidx.compose.foundation.background
+import com.vnidrop.app.ui.components.androidFilledButtonColors
+import uniffi.vnidrop.DeviceFormFactor
+import uniffi.vnidrop.DevicePlatform
+import com.vnidrop.app.ui.components.AndroidBottomButtonHeight
+import com.vnidrop.app.ui.components.AndroidSegments
+import com.vnidrop.app.ui.components.AndroidListRow
+import com.vnidrop.app.ui.components.AndroidHero
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
+import com.vnidrop.app.feature.send.deviceIcon
+import com.vnidrop.app.ui.components.segmentItem
+import com.vnidrop.app.ui.components.AndroidEmptyState
+import com.vnidrop.app.ui.components.AndroidAvatar
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,15 +33,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -46,7 +59,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.core.DeviceRelationshipModel
@@ -56,7 +68,6 @@ import com.vnidrop.app.core.TargetedTransferStateModel
 import com.vnidrop.app.ui.components.SegmentHeader
 import com.vnidrop.app.ui.components.PillTone
 import com.vnidrop.app.ui.components.StatusChip
-import com.vnidrop.app.ui.components.tonalColors
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.platform.FullscreenDialog
@@ -116,38 +127,42 @@ internal fun LazyListScope.savedDeviceItems(
 		}
 	}
 	if (needsAttention) {
-		item(key = "attention") { SegmentHeader(stringResource(Res.string.saved_devices_attention_title)) }
-		items(state.targetedOffers.pending, key = { "offer-${it.transferId}" }) { offer ->
+		item(key = "attention") { SegmentHeader(stringResource(Res.string.saved_devices_attention_title), Modifier.animateItem()) }
+		val attention = state.targetedOffers.pending.size + incoming.size + state.eligibilities.size
+		itemsIndexed(state.targetedOffers.pending, key = { _, it -> "offer-${it.transferId}" }) { index, offer ->
 			val busy = offer.transferId in state.targetedOffers.respondingIds
 			DeviceRow(
 				icon = AppIcon.Download,
 				title = offer.transferName.ifBlank { stringResource(Res.string.saved_devices_unnamed) },
 				subtitle = stringResource(Res.string.saved_devices_transfer_direction_incoming, deviceName(state.targetedOffers.senderDisplayNames[offer.senderEndpointId])),
 				busy = busy,
+				modifier = Modifier.animateItem().segmentItem(index, attention),
 			) {
 				TextButton(onClick = { onDeclineOffer(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_decline)) }
 				FilledTonalButton(onClick = { onAcceptOffer(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_accept)) }
 			}
 		}
-		items(incoming, key = { "incoming-${it.remoteEndpointId}" }) { relationship ->
+		itemsIndexed(incoming, key = { _, it -> "incoming-${it.remoteEndpointId}" }) { index, relationship ->
 			val busy = relationship.remoteEndpointId in state.busyPeerIds
 			DeviceRow(
 				icon = AppIcon.Device,
 				title = deviceName(state.remoteNameOf(relationship)),
 				subtitle = stringResource(Res.string.saved_devices_pending_incoming),
 				busy = busy,
+				modifier = Modifier.animateItem().segmentItem(state.targetedOffers.pending.size + index, attention),
 			) {
 				TextButton(onClick = { onDeclineIncoming(relationship.remoteEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_decline_action)) }
 				FilledTonalButton(onClick = { onAcceptIncoming(relationship.remoteEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_accept_pairing_action)) }
 			}
 		}
-		items(state.eligibilities, key = { "eligible-${it.peerEndpointId}" }) { eligibility ->
+		itemsIndexed(state.eligibilities, key = { _, it -> "eligible-${it.peerEndpointId}" }) { index, eligibility ->
 			val busy = eligibility.peerEndpointId in state.busyPeerIds
 			DeviceRow(
 				icon = AppIcon.Device,
 				title = deviceName(eligibility.remoteDisplayName),
 				subtitle = stringResource(Res.string.saved_devices_eligibility_title),
 				busy = busy,
+				modifier = Modifier.animateItem().segmentItem(state.targetedOffers.pending.size + incoming.size + index, attention),
 				avatar = PillTone.Secondary,
 			) {
 				TextButton(onClick = { onDeclineEligible(eligibility.peerEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_decline_action)) }
@@ -156,26 +171,29 @@ internal fun LazyListScope.savedDeviceItems(
 		}
 	}
 	if (hasDevices) {
-		item(key = "saved") { SegmentHeader(stringResource(Res.string.saved_devices_list_title)) }
-		items(state.savedDevices, key = { "saved-${it.endpointId}" }) { device ->
+		item(key = "saved") { SegmentHeader(stringResource(Res.string.saved_devices_list_title), Modifier.animateItem()) }
+		val listed = state.savedDevices.size + outgoing.size
+		itemsIndexed(state.savedDevices, key = { _, it -> "saved-${it.endpointId}" }) { index, device ->
 			val busy = device.endpointId in state.busyPeerIds
 			DeviceRow(
-				icon = AppIcon.Device,
+				icon = deviceIcon(device.remotePlatform, device.remoteFormFactor),
 				title = device.displayName(),
 				subtitle = deviceTransferSummary(state.targetedTransfers.filter { it.peerEndpointId == device.endpointId })
 					?: device.lastAuthenticatedAt?.let {
 						stringResource(Res.string.saved_devices_last_seen, relativeDayText(it))
 					},
 				busy = busy,
-				modifier = Modifier.testTag("saved-device-${device.endpointId}").clickable { onOpenDevice(device.endpointId) },
+				modifier = Modifier.animateItem().segmentItem(index, listed).testTag("saved-device-${device.endpointId}"),
+				onClick = { onOpenDevice(device.endpointId) },
 			) { if (!busy) PlatformIcon(AppIcon.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
 		}
-		items(outgoing, key = { "outgoing-${it.remoteEndpointId}" }) { relationship ->
+		itemsIndexed(outgoing, key = { _, it -> "outgoing-${it.remoteEndpointId}" }) { index, relationship ->
 			DeviceRow(
 				icon = AppIcon.Device,
 				title = deviceName(state.remoteNameOf(relationship)),
 				subtitle = stringResource(Res.string.saved_devices_pending_outgoing),
 				busy = false,
+				modifier = Modifier.animateItem().segmentItem(state.savedDevices.size + index, listed),
 				avatar = PillTone.Neutral,
 			) { StatusChip(stringResource(Res.string.status_pending), tone = PillTone.Neutral) }
 		}
@@ -215,19 +233,19 @@ private fun DeviceRow(
 	busy: Boolean,
 	modifier: Modifier = Modifier,
 	avatar: PillTone = PillTone.Brand,
+	onClick: (() -> Unit)? = null,
 	trailing: @Composable RowScope.() -> Unit,
 ) {
 	Row(
-		modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+		modifier.fillMaxWidth()
+			.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+			.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp),
 		verticalAlignment = Alignment.CenterVertically,
-		horizontalArrangement = Arrangement.spacedBy(12.dp),
+		horizontalArrangement = Arrangement.spacedBy(16.dp),
 	) {
-		val (background, foreground) = avatar.tonalColors()
-		Box(Modifier.size(40.dp).background(background, CircleShape), contentAlignment = Alignment.Center) {
-			PlatformIcon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(20.dp))
-		}
+		AndroidAvatar(icon, tone = avatar)
 		Column(Modifier.weight(1f)) {
-			Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+			Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
 			subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 		}
 		if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -237,23 +255,16 @@ private fun DeviceRow(
 
 @Composable
 private fun SavedDevicesEmpty(modifier: Modifier = Modifier, body: String? = null) {
-	Column(
-		modifier.fillMaxWidth().padding(horizontal = 40.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-		verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-	) {
-		PlatformIcon(AppIcon.Device, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp).testTag("saved-devices-empty-icon"))
-		Text(stringResource(Res.string.saved_devices_empty_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-		Text(
-			body ?: "${stringResource(Res.string.saved_devices_empty)} ${stringResource(Res.string.saved_devices_empty_approval_note)}",
-			style = MaterialTheme.typography.bodyMedium,
-			color = MaterialTheme.colorScheme.onSurfaceVariant,
-			textAlign = TextAlign.Center,
-		)
-	}
+	AndroidEmptyState(
+		AppIcon.People,
+		stringResource(Res.string.saved_devices_empty_title),
+		body ?: "${stringResource(Res.string.saved_devices_empty)} ${stringResource(Res.string.saved_devices_empty_approval_note)}",
+		modifier.testTag("saved-devices-empty"),
+		iconTestTag = "saved-devices-empty-icon",
+	)
 }
 
-/** Full-screen saved device: identity, Send / Label / Forget, Block in the overflow, then direct transfers. */
+/** Full-screen saved device: identity, name and ID, Block and Forget, direct transfers, and Send at the bottom. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AndroidSavedDeviceDetails(
@@ -269,7 +280,6 @@ internal fun AndroidSavedDeviceDetails(
 	onBlock: () -> Unit,
 	onTransferAction: (String, SavedDeviceTransferAction) -> Unit,
 ) {
-	var menuExpanded by remember(device.endpointId) { mutableStateOf(false) }
 	var pendingAction by remember(device.endpointId) { mutableStateOf<DeviceDestructiveAction?>(null) }
 	val title = device.displayName()
 	FullscreenDialog(onDismiss) {
@@ -277,71 +287,106 @@ internal fun AndroidSavedDeviceDetails(
 			containerColor = MaterialTheme.colorScheme.surface,
 			topBar = {
 				TopAppBar(
-					title = {},
+					title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
 					navigationIcon = { IconButton(onClick = onDismiss) { PlatformIcon(AppIcon.ArrowBack, stringResource(Res.string.button_back)) } },
-					actions = {
-						if (busy) CircularProgressIndicator(Modifier.padding(end = 8.dp).size(20.dp), strokeWidth = 2.dp)
-						Box {
-							IconButton(onClick = { menuExpanded = true }, enabled = !busy) {
-								PlatformIcon(AppIcon.MoreVertical, stringResource(Res.string.saved_devices_more_actions, title))
-							}
-							DropdownMenu(menuExpanded, onDismissRequest = { menuExpanded = false }) {
-								DropdownMenuItem(
-									text = { Text(stringResource(Res.string.saved_devices_block_action)) },
-									onClick = { menuExpanded = false; pendingAction = DeviceDestructiveAction.Block },
-									leadingIcon = { PlatformIcon(AppIcon.Lock, contentDescription = null) },
-								)
-							}
-						}
-					},
+					actions = { if (busy) CircularProgressIndicator(Modifier.padding(end = 16.dp).size(20.dp), strokeWidth = 2.dp) },
 					colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
 				)
 			},
+			bottomBar = {
+				Button(
+					colors = androidFilledButtonColors(),
+					onClick = onSend,
+					enabled = !busy,
+					modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(AndroidBottomButtonHeight),
+				) {
+					PlatformIcon(AppIcon.ArrowUp, contentDescription = null, modifier = Modifier.size(18.dp))
+					Text(stringResource(Res.string.saved_devices_send_action), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleMedium)
+				}
+			},
 		) { insets ->
 			LazyColumn(
-				Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets),
-				contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-				verticalArrangement = Arrangement.spacedBy(12.dp),
+				Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).testTag("android-saved-device-details"),
+				contentPadding = PaddingValues(bottom = 24.dp),
 			) {
 				item(key = "identity") {
-					Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-						Box(Modifier.size(64.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {
-							PlatformIcon(AppIcon.Device, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
-						}
-						Column(Modifier.weight(1f)) {
-							Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-							val remote = device.remoteDisplayName?.takeIf { device.localLabel?.isNotBlank() == true && it.isNotBlank() }
-								?.let { stringResource(Res.string.saved_devices_authenticated_name, it) }
-							val endpoint = stringResource(Res.string.saved_devices_endpoint, shortDeviceEndpoint(device.endpointId))
-							Text(
-								remote?.let { stringResource(Res.string.format_separated_pair, it, endpoint) } ?: endpoint,
-								style = MaterialTheme.typography.bodySmall,
-								color = MaterialTheme.colorScheme.onSurfaceVariant,
-							)
-						}
-					}
-				}
-				item(key = "actions") {
-					Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-						Button(onClick = onSend, enabled = !busy, modifier = Modifier.weight(1f)) {
-							PlatformIcon(AppIcon.Send, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-							Text(stringResource(Res.string.saved_devices_send_action), Modifier.padding(start = ButtonDefaults.IconSpacing))
-						}
-						FilledTonalButton(onClick = onOpenLabel, enabled = !busy) { Text(stringResource(Res.string.saved_devices_label_action)) }
-						FilledTonalButton(onClick = { pendingAction = DeviceDestructiveAction.Forget }, enabled = !busy) {
-							Text(stringResource(Res.string.saved_devices_forget_action))
-						}
-					}
-				}
-				item(key = "transfers-title") {
-					Text(
-						stringResource(Res.string.saved_devices_transfers_title),
-						Modifier.padding(top = 8.dp).semantics { heading() },
-						style = MaterialTheme.typography.titleSmall,
+					val seen = device.lastAuthenticatedAt?.let { stringResource(Res.string.saved_devices_last_seen, relativeDayText(it)) }
+					AndroidHero(
+						deviceIcon(device.remotePlatform, device.remoteFormFactor),
+						title,
+						Modifier.semantics { heading() },
+						subtitle = listOfNotNull(platformName(device.remotePlatform, device.remoteFormFactor), seen).joinToString(" · ").ifEmpty { null },
+						size = 80.dp,
+						iconSize = 36.dp,
 					)
 				}
-				if (transfers.isEmpty()) item(key = "transfers-empty") {
-					Text(stringResource(Res.string.saved_devices_transfer_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+				item(key = "about") {
+					val clipboard = LocalClipboardManager.current
+					AndroidSegments(
+						listOf(
+							{
+								AndroidListRow(
+									stringResource(Res.string.field_name),
+									subtitle = title,
+									onClick = onOpenLabel,
+									enabled = !busy,
+									leading = { AndroidAvatar(AppIcon.Edit) },
+								)
+							},
+							{
+								AndroidListRow(
+									stringResource(Res.string.device_id_label),
+									leading = { AndroidAvatar(AppIcon.Lock) },
+									trailing = {
+										IconButton(onClick = { clipboard.setText(AnnotatedString(device.endpointId)) }) {
+											PlatformIcon(AppIcon.Copy, stringResource(Res.string.button_copy), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+										}
+									},
+									subtitleContent = {
+										Text(
+											device.endpointId,
+											style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+											color = MaterialTheme.colorScheme.onSurfaceVariant,
+										)
+									},
+								)
+							},
+						),
+					)
+					Text(
+						stringResource(Res.string.saved_devices_approval_note),
+						Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 16.dp),
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+				item(key = "danger") {
+					val error = MaterialTheme.colorScheme.error
+					AndroidSegments(
+						listOf(
+							{
+								AndroidListRow(
+									stringResource(Res.string.android_block_device),
+									titleColor = error,
+									onClick = { pendingAction = DeviceDestructiveAction.Block },
+									enabled = !busy,
+									leading = { AndroidAvatar(AppIcon.Block, tone = PillTone.Destructive) },
+								)
+							},
+							{
+								AndroidListRow(
+									stringResource(Res.string.android_forget_device),
+									titleColor = error,
+									onClick = { pendingAction = DeviceDestructiveAction.Forget },
+									enabled = !busy,
+									leading = { AndroidAvatar(AppIcon.Delete, tone = PillTone.Destructive) },
+								)
+							},
+						),
+					)
+				}
+				if (transfers.isNotEmpty()) item(key = "transfers-title") {
+					SegmentHeader(stringResource(Res.string.saved_devices_transfers_title))
 				}
 				items(transfers, key = { "targeted-${it.id}" }) { transfer ->
 					DirectTransferCard(
@@ -349,6 +394,7 @@ internal fun AndroidSavedDeviceDetails(
 						busy = transfer.id in busyTransferIds || transfer.id in pullingTransferIds,
 						cancelEnabled = transfer.id !in busyTransferIds,
 						onAction = { onTransferAction(transfer.id, it) },
+						modifier = Modifier.animateItem().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
 					)
 				}
 			}
@@ -374,15 +420,17 @@ internal fun AndroidSavedDeviceDetails(
 	}
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun DirectTransferCard(
 	transfer: SavedDeviceTransferItem,
 	busy: Boolean,
 	cancelEnabled: Boolean,
 	onAction: (SavedDeviceTransferAction) -> Unit,
+	modifier: Modifier = Modifier,
 ) {
 	val incoming = transfer.direction == SavedDeviceTransferDirection.Incoming
-	Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp)) {
+	Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(16.dp)) {
 		Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 			Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 				PlatformIcon(if (incoming) AppIcon.Download else AppIcon.Send, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
@@ -408,7 +456,10 @@ private fun DirectTransferCard(
 				if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
 				StatusChip(stringResource(transfer.state.labelResource()), tone = transfer.state.tone())
 			}
-			transfer.progressFraction?.let { LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth()) }
+			transfer.progressFraction?.let { fraction ->
+				val animated by animateFloatAsState(fraction, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "direct-progress")
+				LinearProgressIndicator(progress = { animated }, modifier = Modifier.fillMaxWidth())
+			}
 			DirectTransferActions(transfer.availableActions, busy, cancelEnabled, onAction)
 		}
 	}
@@ -458,4 +509,14 @@ private fun TargetedTransferStateModel.tone(): PillTone = when (this) {
 	TargetedTransferStateModel.Declined,
 	TargetedTransferStateModel.Cancelled,
 	TargetedTransferStateModel.Deleted -> PillTone.Neutral
+}
+
+/** Product names stay as they are in every language, so they are not in the string catalog. */
+private fun platformName(platform: DevicePlatform, formFactor: DeviceFormFactor): String? = when (platform) {
+	DevicePlatform.ANDROID -> "Android"
+	DevicePlatform.IOS -> if (formFactor == DeviceFormFactor.TABLET) "iPad" else "iPhone"
+	DevicePlatform.MACOS -> "Mac"
+	DevicePlatform.WINDOWS -> "Windows"
+	DevicePlatform.LINUX -> "Linux"
+	DevicePlatform.UNKNOWN -> null
 }

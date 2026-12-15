@@ -379,6 +379,7 @@
     <string name="linux_transfers">Передачи</string>
     <string name="linux_empty_body">Отправьте файлы на другое устройство или откройте приглашение, чтобы получить их.</string>
     <string name="linux_about">О VniDrop</string>
+    <string name="linux_invitation">Приглашение</string>
     <string name="linux_review_requests">Просмотреть</string>
     <string name="linux_transfer_rate">%1$s · осталось %2$s</string>
     <string name="app_brand_name">VniDrop</string>
@@ -458,8 +459,6 @@
     <string name="settings_group_this_device">Это устройство</string>
     <string name="settings_group_connection">Подключение</string>
     <string name="settings_theme_title">Тема</string>
-    <string name="appearance_system_colors_off">Выкл.: цвета VniDrop</string>
-    <string name="appearance_system_colors_on">Вкл.: цвета обоев</string>
     <string name="settings_group_appearance_alerts">Оформление и оповещения</string>
     <string name="settings_display_name_description">Видно устройствам, которым Вы отправляете</string>
     <string name="notifications_topics_title">Вы будете получать уведомления о</string>
@@ -499,10 +498,27 @@
     <string name="button_add_files">Добавить файлы</string>
     <string name="button_remove">Удалить</string>
     <string name="transfer_sent_to">Отправлено на %1$s</string>
+    <string name="button_open_invitation_file">Открыть файл приглашения</string>
+    <string name="mac_wants_to_receive">Хочет получить</string>
+    <string name="ios_waiting_for_you">Ждёт вашего ответа</string>
     <string name="android_no_saved_devices_body">После передачи можно запомнить другое устройство. Сохранённые устройства всё равно спрашивают перед каждой передачей.</string>
     <string name="android_files">Файлы</string>
     <string name="android_photos_videos">Фото и видео</string>
     <string name="android_home_body">Отправьте файлы тому, кто рядом, или получите то, чем он делится.</string>
+    <string name="linux_device_id_copied">ID устройства скопирован</string>
+    <string name="windows_create_invitation">Создать приглашение</string>
+    <string name="android_scan_invitation">Отсканируйте приглашение</string>
+    <string name="android_scan_invitation_body">Наведите камеру на QR-код на другом устройстве. VniDrop не нужен доступ к камере.</string>
+    <string name="android_wants_to_send">Хочет отправить %1$s</string>
+    <string name="android_add_more">Добавить ещё</string>
+    <string name="android_save_file">Сохранить файл</string>
+    <string name="android_share">Поделиться</string>
+    <string name="android_open">Открыть</string>
+    <string name="android_no_one_asked">Пока никто не запросил</string>
+    <string name="android_no_one_asked_body">Получатели появятся здесь, когда откроют приглашение.</string>
+    <string name="android_block_device">Заблокировать устройство</string>
+    <string name="android_forget_device">Забыть устройство</string>
+    <string name="android_system_colors_description">Использовать цвета обоев</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файла</item>
@@ -538,5 +554,11 @@
         <item quantity="few">%1$d сохранено</item>
         <item quantity="many">%1$d сохранено</item>
         <item quantity="other">%1$d сохранено</item>
+    </plurals>
+    <plurals name="android_received_items">
+        <item quantity="one">Получен %1$d объект</item>
+        <item quantity="few">Получено %1$d объекта</item>
+        <item quantity="many">Получено %1$d объектов</item>
+        <item quantity="other">Получено %1$d объекта</item>
     </plurals>
 </resources>

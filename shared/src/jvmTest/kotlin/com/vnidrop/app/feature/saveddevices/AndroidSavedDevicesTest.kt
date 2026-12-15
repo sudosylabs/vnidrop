@@ -1,5 +1,7 @@
 package com.vnidrop.app.feature.saveddevices
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,6 +32,8 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import vnidrop.shared.generated.resources.android_forget_device
+import vnidrop.shared.generated.resources.field_name
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.button_details
 import vnidrop.shared.generated.resources.offer_accept
@@ -95,11 +99,15 @@ class AndroidSavedDevicesTest {
 
 		// Another screen (the home card's Details) asks for the device; it opens once.
 		runOnIdle { state.value = state.value.copy(requestedPeerId = "laptop") }
-		onNodeWithText(Res.string.saved_devices_label_action.value).performClick()
+		onNodeWithText(Res.string.field_name.value).performClick()
+		onNodeWithTag("android-saved-device-details").performScrollToNode(hasText(Res.string.saved_devices_transfer_resume.value))
 		onNodeWithText(Res.string.saved_devices_transfer_resume.value).performClick()
+		onNodeWithTag("android-saved-device-details").performScrollToNode(hasText(Res.string.saved_devices_transfer_cancel.value))
 		onNodeWithText(Res.string.saved_devices_transfer_cancel.value).performClick()
+		onNodeWithTag("android-saved-device-details").performScrollToNode(hasText(Res.string.saved_devices_transfer_delete.value))
 		onNodeWithText(Res.string.saved_devices_transfer_delete.value).performClick()
-		onNodeWithText(Res.string.saved_devices_forget_action.value).performClick()
+		onNodeWithTag("android-saved-device-details").performScrollToNode(hasText(Res.string.android_forget_device.value))
+		onNodeWithText(Res.string.android_forget_device.value).performClick()
 		onNodeWithText(Res.string.saved_devices_forget_confirm_title.value).assertExists()
 		runOnIdle { assertEquals(listOf("shown", "label:laptop", "t1:Resume", "t1:Cancel", "t2:Delete"), calls) }
 	}

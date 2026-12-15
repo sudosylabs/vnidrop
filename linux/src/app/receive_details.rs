@@ -106,6 +106,7 @@ impl App {
                 let folder = self.receive_folder(transfer, snapshot);
                 let icon = status_icon("emblem-ok-symbolic");
                 icon.add_css_class("success");
+                icon.add_css_class("finish-pop");
                 let show = pill("button_show_in_files", true);
                 let weak = Rc::downgrade(self);
                 let target = folder.clone();

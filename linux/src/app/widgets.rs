@@ -135,7 +135,7 @@ impl ProgressView {
         self.label.set_label(&label);
         let fraction = progress.fraction();
         self.bar.set_visible(fraction.is_some());
-        self.bar.set_fraction(fraction.unwrap_or(0.0));
+        animate_fraction(&self.bar, fraction.unwrap_or(0.0));
         self.bar
             .update_property(&[gtk::accessible::Property::Label(&label)]);
         let waiting = fraction.is_none() && progress.label != "progress_interrupted";
@@ -240,6 +240,41 @@ pub(super) fn status(
     root
 }
 
+thread_local! {
+    /// The glide each bar is running, so a newer value takes over from it
+    /// instead of two animations fighting over one bar.
+    static FRACTION_ANIMATIONS: std::cell::RefCell<std::collections::HashMap<usize, adw::TimedAnimation>> =
+        Default::default();
+}
+
+/// Moves a bar to its new value over a short ease-out, so byte counts that arrive
+/// in bursts read as steady progress. Libadwaita jumps straight there when the
+/// desktop turns animations off.
+pub(super) fn animate_fraction(bar: &gtk::ProgressBar, target: f64) {
+    let key = bar.as_ptr() as usize;
+    if let Some(running) = FRACTION_ANIMATIONS.with_borrow_mut(|map| map.remove(&key)) {
+        running.pause();
+    }
+    let from = bar.fraction();
+    if (target - from).abs() < f64::EPSILON || target < from {
+        bar.set_fraction(target);
+        return;
+    }
+    let animation = adw::TimedAnimation::new(
+        bar,
+        from,
+        target,
+        350,
+        adw::PropertyAnimationTarget::new(bar, "fraction"),
+    );
+    animation.set_easing(adw::Easing::EaseOutCubic);
+    animation.connect_done(move |_| {
+        FRACTION_ANIMATIONS.with_borrow_mut(|map| map.remove(&key));
+    });
+    FRACTION_ANIMATIONS.with_borrow_mut(|map| map.insert(key, animation.clone()));
+    animation.play();
+}
+
 pub(super) fn status_icon(name: &str) -> gtk::Image {
     gtk::Image::builder().icon_name(name).pixel_size(64).build()
 }
@@ -313,7 +348,10 @@ impl StatusProgress {
             .borrow_mut()
             .update(gtk::glib::monotonic_time() as u64 / 1000, progress);
         let fraction = progress.and_then(vnidrop_gnome::progress::Progress::fraction);
-        self.bar.set_fraction(fraction.unwrap_or(0.0));
+        match fraction {
+            Some(fraction) => animate_fraction(&self.bar, fraction),
+            None => self.bar.set_fraction(0.0),
+        }
         if fraction.is_none() {
             self.bar.pulse();
         }

@@ -293,7 +293,7 @@ impl App {
             }
             let active = presentation::is_active(transfer);
             row.bar.set_visible(active);
-            row.bar.set_fraction(fraction.unwrap_or(0.0));
+            super::widgets::animate_fraction(&row.bar, fraction.unwrap_or(0.0));
             row.date.set_visible(!active);
             row.date.set_label(&short_date(transfer.updated_at));
         }
@@ -332,12 +332,10 @@ impl App {
             .append(&section_title("linux_saved_devices"));
         let list = boxed_list();
         if saved.is_empty() {
-            let row = adw::ActionRow::builder()
-                .title(text("linux_no_saved_devices"))
-                .subtitle(text("linux_no_saved_devices_body"))
-                .build();
-            row.add_css_class("placeholder-row");
-            list.append(&row);
+            list.append(&super::send_details::placeholder(
+                "linux_no_saved_devices",
+                "linux_no_saved_devices_body",
+            ));
         }
         for (device, seen) in saved {
             let row = adw::ActionRow::builder()
@@ -392,6 +390,7 @@ impl App {
         body.add_css_class("dim-label");
         hero.append(&body);
         let actions = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
             .spacing(12)
             .halign(gtk::Align::Center)
             .margin_top(12)
@@ -405,6 +404,7 @@ impl App {
                 .action_name(action)
                 .name(id)
                 .build();
+            button.set_width_request(150);
             button.add_css_class("pill");
             if suggested {
                 button.add_css_class("suggested-action");

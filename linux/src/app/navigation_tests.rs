@@ -76,6 +76,7 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
             updated_at: 1,
             remote_display_name: None,
             remote_platform: vnidrop::DevicePlatform::Unknown,
+            remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
         });
     }
     app.review_device_request();

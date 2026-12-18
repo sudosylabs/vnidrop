@@ -54,8 +54,87 @@ final class PhoneScreenshotTests: XCTestCase {
 		try await render("home-accessibility-xxxl", style: .light, dynamicType: .accessibility3) {
 			NavigationStack { self.home(send, receive, devices) }
 		}
+		if UIDevice.current.userInterfaceIdiom == .pad {
+			try await render("home-landscape", style: .light, landscape: true) {
+				NavigationStack { self.home(send, receive, devices) }
+			}
+			try await render("home-landscape-accessibility-xxxl", style: .dark, dynamicType: .accessibility3, landscape: true) {
+				NavigationStack { self.home(send, receive, devices) }
+			}
+		}
 		try await render("device-long-name-accessibility-xxxl", style: .dark, dynamicType: .accessibility3) {
 			NavigationStack { PhoneDeviceView(model: devices, peerId: Self.frontDesk) }
+		}
+	}
+
+	func testSheetsSettingsRecoveryAndRetry() async throws {
+		populate(longNames: false, extraSenderProgress: [
+			SenderProgressModel(transfer: .targeted(id: "direct-out"), receiverKey: Self.pixel, requestId: 2, requestPayloadBytes: 21_000_000),
+		])
+		let now = Int64(Date().timeIntervalSince1970 * 1000)
+		gateway.deviceRelationships.append(DeviceRelationshipModel(
+			remoteEndpointId: Self.siteLaptop, state: .pendingOutgoing, generation: 1, minimumProtocolVersion: 1,
+			createdAt: now - 600_000, updatedAt: now - 600_000, remoteDisplayName: "Site laptop"
+		))
+		gateway.targetedTransfers = [
+			TargetedTransferModel(
+				id: "direct-out", role: .sender, senderEndpointId: Self.local, receiverEndpointId: Self.pixel, manifestId: "m1",
+				transferName: "Market day", fileCount: 12, totalSize: 48_000_000, verifiedBytes: 0,
+				state: .approved, createdAt: now - 120_000, updatedAt: now - 60_000
+			),
+			TargetedTransferModel(
+				id: "direct-in", role: .receiver, senderEndpointId: Self.pixel, receiverEndpointId: Self.local, manifestId: "m2",
+				transferName: "Site notes", fileCount: 3, totalSize: 9_000_000, verifiedBytes: 5_400_000,
+				state: .transferring, createdAt: now - 300_000, updatedAt: now - 10_000
+			),
+			TargetedTransferModel(
+				id: "direct-old", role: .receiver, senderEndpointId: Self.pixel, receiverEndpointId: Self.local, manifestId: "m3",
+				transferName: "Invoice sample", fileCount: 1, totalSize: 240_000, verifiedBytes: 240_000,
+				state: .completed, createdAt: now - 90_000_000, updatedAt: now - 90_000_000
+			),
+		]
+		let (send, receive, devices) = await models()
+		await waitUntil(timeout: 5) { devices.state.attentionItems.contains { $0.kind == .retryOutgoing } }
+		let settings = SettingsModel(
+			environment: PlatformEnvironment(name: "iOS", appVersion: "1.0", defaultCoreDataDir: NSTemporaryDirectory()),
+			deviceInfoProvider: FakeDeviceInfoProvider(), fileSystemService: FakeFileSystemService(),
+			repository: gateway, preferences: Fixtures.preferences(username: "Market stall"),
+			notifications: LocalNotificationService(), messages: UiMessageController(), bugReports: FakeBugReportService()
+		)
+		let approvals = ApprovalCoordinator(
+			repository: gateway, notifications: LocalNotificationService(), visibility: AppVisibility(), messages: UiMessageController()
+		)
+		for style in [UIUserInterfaceStyle.light, .dark] {
+			let suffix = style == .dark ? "dark" : "light"
+			try await render("home-retry-\(suffix)", style: style) {
+				NavigationStack { self.home(send, receive, devices) }
+			}
+			try await render("device-direct-activity-\(suffix)", style: style) {
+				NavigationStack { PhoneDeviceView(model: devices, peerId: Self.pixel) }
+			}
+			try await render("settings-\(suffix)", style: style) {
+				PhoneSettingsView(model: settings, receiveModel: receive, savedDevicesModel: devices, onDone: {})
+			}
+		}
+		send.openTransfer(1)
+		try await render("send-sharing-light", style: .light) {
+			PhoneSendSheet(model: send, approvals: approvals)
+		}
+		send.closeTransferDetails()
+		send.openComposer()
+		try await render("send-composer-light", style: .light) {
+			PhoneSendSheet(model: send, approvals: approvals)
+		}
+		for (name, error, network, recovery) in [
+			("recovery-strict-relay", UiText.resource(L10n.Error.socketBind), true, AppStartupRecovery?.none),
+			("recovery-secure-storage", nil, false, .secureStorageUnavailable),
+		] {
+			try await render(name, style: .light) {
+				CoreStartingOverlay(
+					error: error, detail: nil, onRetry: {}, onNetworkSettings: network ? {} : nil,
+					recovery: recovery, isResettingIdentity: false, onResetIdentity: {}
+				)
+			}
 		}
 	}
 
@@ -85,7 +164,7 @@ final class PhoneScreenshotTests: XCTestCase {
 		return (send, receive, devices)
 	}
 
-	private func populate(longNames: Bool) {
+	private func populate(longNames: Bool, extraSenderProgress: [SenderProgressModel] = []) {
 		let now = Int64(Date().timeIntervalSince1970 * 1000)
 		func transfer(_ id: UInt64, _ name: String, _ direction: TransferDirection, _ status: TransferStatus, _ age: Int64) -> Transfer {
 			Transfer(
@@ -107,8 +186,14 @@ final class PhoneScreenshotTests: XCTestCase {
 		]
 		state.senderProgress = [
 			SenderProgressModel(transfer: .invitation(id: 1), receiverKey: Self.siteLaptop, requestId: 1, requestPayloadBytes: 1_900_000),
-		]
+		] + extraSenderProgress
 		gateway.setState(state)
+		// The sample above is activity only while this receiver is approved.
+		gateway.requests[1] = [ReceiverRequestModel(
+			id: "r-site", transferId: 1, remoteEndpointId: Self.siteLaptop, transferName: "Market day",
+			receiverName: "Site laptop", receiverDeviceName: nil, appVersion: "1", status: .accepted,
+			reason: nil, requestedAt: now - 50_000, respondedAt: now - 45_000, completedAt: nil, progressKey: Self.siteLaptop
+		)]
 		gateway.savedDevices = [
 			SavedDeviceModel(endpointId: Self.pixel, localLabel: nil, remoteDisplayName: "Pixel 9", createdAt: now - 400_000_000, lastAuthenticatedAt: now - 3_600_000),
 			SavedDeviceModel(endpointId: Self.studio, localLabel: "Studio Mac", remoteDisplayName: "Studio", createdAt: now - 900_000_000, lastAuthenticatedAt: now - 90_000_000),
@@ -137,11 +222,15 @@ final class PhoneScreenshotTests: XCTestCase {
 		_ name: String,
 		style: UIUserInterfaceStyle,
 		dynamicType: DynamicTypeSize = .large,
+		landscape: Bool = false,
 		@ViewBuilder content: @escaping () -> Content
 	) async throws {
 		let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
 		let window = UIWindow(windowScene: scene)
-		window.frame = scene.screen.bounds
+		let bounds = scene.screen.bounds
+		window.frame = landscape
+			? CGRect(x: 0, y: 0, width: max(bounds.width, bounds.height), height: min(bounds.width, bounds.height))
+			: bounds
 		window.windowLevel = .alert + 1
 		window.overrideUserInterfaceStyle = style
 		window.rootViewController = UIHostingController(

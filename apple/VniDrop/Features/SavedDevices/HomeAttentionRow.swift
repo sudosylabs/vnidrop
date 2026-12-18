@@ -27,11 +27,17 @@ struct HomeAttentionRow: View {
 
 	var body: some View {
 		HStack(alignment: .top, spacing: 12) {
+			#if os(iOS)
+			// The Saved Devices glyph, so both groups share one icon column.
+			PhoneDeviceGlyph(symbol: model.state.pendingKind(for: item.peerEndpointId).symbol)
+				.accessibilityHidden(true)
+			#else
 			Image(systemSymbol: model.state.pendingKind(for: item.peerEndpointId).symbol)
 				.font(.title3)
 				.foregroundStyle(.secondary)
 				.frame(width: 26)
 				.accessibilityHidden(true)
+			#endif
 			VStack(alignment: .leading, spacing: 2) {
 				Text(item.name ?? String(localized: L10n.Saved.devicesUnnamed)).lineLimit(1)
 				Text(String(localized: detail))

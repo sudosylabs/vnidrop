@@ -260,7 +260,7 @@ private struct ApprovalLayer: View {
 /// the reason and a retry. This overlay sits above the snackbar host, so a failure
 /// reported only through a toast would be invisible behind it and the app would
 /// look like it was loading forever.
-private struct CoreStartingOverlay: View {
+struct CoreStartingOverlay: View {
 	let error: UiText?
 	/// Debug builds only; nil in Release.
 	let detail: String?

@@ -6,8 +6,8 @@ enum AppStartupRecovery: Equatable {
 	case identityUnrecoverable
 	/// The secret store itself is unreachable, so no secret can be read *or*
 	/// written. Distinct from `identityUnrecoverable`, whose repair writes a new
-	/// identity to a store that is working — that repair cannot help here, and
-	/// neither can a retry, because both re-enter the same failing call.
+	/// identity to a store that is working, so that repair cannot help here. A
+	/// locked device or busy keychain often recovers, so Retry is offered.
 	case secureStorageUnavailable
 }
 

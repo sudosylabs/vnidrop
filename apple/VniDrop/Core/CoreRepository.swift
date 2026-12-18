@@ -426,8 +426,10 @@ final class CoreRepository: ObservableObject, CoreGateway {
 	}
 	// MARK: - Saved devices
 
+	// The saved-device snapshot reads these in sequence. A single queued
+	// read would put the entire approval path behind a long-running import.
 	func listPairingEligibilities() async -> Result<[PairingEligibilityModel], Error> {
-		await runCore { try self.requireCore().listPairingEligibilities().map { $0.toModel() } }
+		await runInterrupt { try self.requireCore().listPairingEligibilities().map { $0.toModel() } }
 	}
 
 	func declinePairingEligibility(peerEndpointId: String) async -> Result<Void, Error> {
@@ -449,7 +451,7 @@ final class CoreRepository: ObservableObject, CoreGateway {
 	}
 
 	func listSavedDevices() async -> Result<[SavedDeviceModel], Error> {
-		await runCore { try self.requireCore().listSavedDevices().map { $0.toModel() } }
+		await runInterrupt { try self.requireCore().listSavedDevices().map { $0.toModel() } }
 	}
 
 	func setSavedDeviceLabel(peerEndpointId: String, label: String?) async -> Result<Void, Error> {
@@ -472,7 +474,7 @@ final class CoreRepository: ObservableObject, CoreGateway {
 	}
 
 	func listBlockedDevices() async -> Result<[String], Error> {
-		await runCore { try self.requireCore().listBlockedDevices() }
+		await runInterrupt { try self.requireCore().listBlockedDevices() }
 	}
 
 	// MARK: - Targeted transfers
@@ -508,11 +510,11 @@ final class CoreRepository: ObservableObject, CoreGateway {
 	}
 
 	func runtimeObligationFacts() async -> Result<RuntimeObligationFactsModel, Error> {
-		await runCore { try self.requireCore().runtimeObligationFacts().toModel() }
+		await runInterrupt { try self.requireCore().runtimeObligationFacts().toModel() }
 	}
 
 	func listTargetedTransfers() async -> Result<[TargetedTransferModel], Error> {
-		await runCore { try self.requireCore().listTargetedTransfers().map { $0.toModel() } }
+		await runInterrupt { try self.requireCore().listTargetedTransfers().map { $0.toModel() } }
 	}
 
 	func receiveTargetedTransfer(

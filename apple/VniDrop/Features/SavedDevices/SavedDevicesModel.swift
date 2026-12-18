@@ -11,6 +11,7 @@ struct SavedDevicesState: Equatable {
 	/// Relationships still awaiting consent on one side or the other. Rendered on
 	/// the main screen alongside saved devices; never usable for a transfer.
 	var pendingRelationships: [DeviceRelationshipModel] = []
+	var retryPeerIds: Set<String> = []
 	var savedDevices: [SavedDeviceModel] = []
 	/// Endpoint IDs this device refuses; the core keeps no names for them.
 	var blockedPeerIds: [String] = []
@@ -64,23 +65,24 @@ struct SavedDevicesState: Equatable {
 		savedDevices.isEmpty && pendingRelationships.isEmpty && eligibilities.isEmpty
 	}
 
-	/// Decisions waiting on this device: incoming pairing requests and devices
-	/// ready to remember. An outgoing request waits on the other device instead.
 	var attentionCount: Int {
-		pendingRelationships.filter { $0.state == .pendingIncoming }.count + eligibilities.count
+		attentionItems.count
 	}
 
 	/// Decisions this device can make now, for Home's Needs Attention group: incoming
 	/// requests, then devices ready to remember. Listed whether or not their prompt was
 	/// dismissed, so "Not now" defers the question instead of losing it until relaunch.
-	/// An outgoing request waits on the other device and is not listed.
+	/// A timeout can leave an outgoing request with eligibility still available.
 	var attentionItems: [AttentionItem] {
 		let incoming = pendingRelationships
 			.filter { $0.state == .pendingIncoming }
 			.map { AttentionItem(peerEndpointId: $0.remoteEndpointId, name: $0.remoteDisplayName, kind: .incomingRequest) }
 		let eligible = eligibilities
 			.map { AttentionItem(peerEndpointId: $0.peerEndpointId, name: $0.remoteDisplayName, kind: .readyToRemember) }
-		return incoming + eligible
+		let retries = pendingRelationships
+			.filter { $0.state == .pendingOutgoing && retryPeerIds.contains($0.remoteEndpointId) }
+			.map { AttentionItem(peerEndpointId: $0.remoteEndpointId, name: $0.remoteDisplayName, kind: .retryOutgoing) }
+		return incoming + retries + eligible
 	}
 
 	/// True while the peer has a request in the Needs Attention section.
@@ -133,6 +135,7 @@ struct AttentionItem: Identifiable, Equatable {
 		case incomingRequest
 		/// A transfer completed with a device that is not saved: Remember or Decline.
 		case readyToRemember
+		case retryOutgoing
 	}
 
 	let peerEndpointId: String
@@ -356,7 +359,7 @@ final class SavedDevicesModel: ObservableObject {
 	/// requests in flight, only while the provider serves one; otherwise the durable
 	/// state. Never a fraction on this side: only the receiver verifies bytes.
 	func statusLine(for transfer: SavedDeviceTransferItem) -> String {
-		guard transfer.direction == .outgoing, transfer.state.isActive,
+		guard transfer.direction == .outgoing, transfer.state == .approved,
 			let bytes = targetedSenderActivityBytes(samples: senderProgress, transferId: transfer.id)
 		else { return transfer.state.label }
 		return L10n.Format.separatedPair(first: String(localized: L10n.Progress.sending), second: formatBytes(bytes))
@@ -792,6 +795,7 @@ final class SavedDevicesModel: ObservableObject {
 			next.loadFailed = false
 			next.eligibilities = snapshot.eligibilities
 			next.pendingRelationships = snapshot.pendingRelationships
+			next.retryPeerIds = Set(eligibilities.map(\.peerEndpointId)).subtracting(blocked)
 			next.savedDevices = snapshot.savedDevices
 			next.blockedPeerIds = blocked
 			next.targetedTransfers = snapshot.targetedTransfers

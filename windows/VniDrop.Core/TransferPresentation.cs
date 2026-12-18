@@ -88,8 +88,10 @@ public static class TransferPresentation
     /// Bytes the provider is sending for one direct transfer now, or null. Activity only: the sender
     /// never shows a fraction of a direct transfer, and a vanished sample is not completion.
     /// </summary>
-    public static ulong? TargetedSenderActivityBytes(IReadOnlyList<SenderProgress> samples, string transferId)
+    public static ulong? TargetedSenderActivityBytes(IReadOnlyList<SenderProgress> samples, string transferId,
+        TargetedTransferRole role, TargetedTransferState state)
     {
+        if (role != TargetedTransferRole.Sender || state != TargetedTransferState.Approved) return null;
         var live = samples.Where(sample => sample.transfer is TransferIdentity.Targeted targeted && targeted.id == transferId).ToArray();
         return live.Length == 0 ? null : live.Aggregate(0UL, (sum, sample) => sum + sample.requestPayloadBytes);
     }

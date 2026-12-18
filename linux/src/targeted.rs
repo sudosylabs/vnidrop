@@ -25,9 +25,7 @@ pub fn sending_bytes(
     transfer: &TargetedTransfer,
     samples: &[vnidrop::SenderProgress],
 ) -> Option<u64> {
-    if transfer.role != Role::Sender
-        || !matches!(transfer.state, State::Connecting | State::Transferring)
-    {
+    if transfer.role != Role::Sender || transfer.state != State::Approved {
         return None;
     }
     let identity = vnidrop::TransferIdentity::Targeted {

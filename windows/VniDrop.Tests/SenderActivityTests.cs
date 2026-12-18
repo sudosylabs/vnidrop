@@ -28,8 +28,10 @@ public sealed class SenderActivityTests
     [Fact]
     public void DirectTransferActivityMatchesOnlyItsTargetedIdentity()
     {
-        Assert.Equal(300UL, TransferPresentation.TargetedSenderActivityBytes(Samples, "t1"));
-        Assert.Null(TransferPresentation.TargetedSenderActivityBytes(Samples, "7"));
-        Assert.Null(TransferPresentation.TargetedSenderActivityBytes([], "t1"));
+        Assert.Null(TransferPresentation.TargetedSenderActivityBytes(Samples, "t1", TargetedTransferRole.Sender, TargetedTransferState.Completed));
+        Assert.Null(TransferPresentation.TargetedSenderActivityBytes(Samples, "t1", TargetedTransferRole.Receiver, TargetedTransferState.Approved));
+        Assert.Equal(300UL, TransferPresentation.TargetedSenderActivityBytes(Samples, "t1", TargetedTransferRole.Sender, TargetedTransferState.Approved));
+        Assert.Null(TransferPresentation.TargetedSenderActivityBytes(Samples, "7", TargetedTransferRole.Sender, TargetedTransferState.Approved));
+        Assert.Null(TransferPresentation.TargetedSenderActivityBytes([], "t1", TargetedTransferRole.Sender, TargetedTransferState.Approved));
     }
 }

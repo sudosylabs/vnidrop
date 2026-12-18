@@ -338,6 +338,15 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertEqual(messages.current?.text, .resource(L10n.Pairing.responseUnsuccessful))
 	}
 
+	func testPendingRequestCanBeRetriedWithoutAnotherConsentPrompt() async {
+		gateway.deviceRelationships = [relationship(state: .pendingOutgoing), relationship("waiting", state: .pendingOutgoing)]
+		gateway.pairingEligibilities = [eligibility(), eligibility(Self.peer, createdAt: 5)]
+		let model = await makeModel()
+		XCTAssertNil(model.state.pairingPrompt.prompt)
+		XCTAssertEqual(model.state.attentionItems.map(\.id), [Self.peer])
+		XCTAssertEqual(model.state.attentionItems.first?.kind, .retryOutgoing)
+	}
+
 	func testHomeListsOneDecisionPerPeerHoweverManySessionsItHas() async {
 		gateway.pairingEligibilities = [
 			eligibility(Self.peer, createdAt: 1),
@@ -576,7 +585,7 @@ final class SavedDevicesModelTests: XCTestCase {
 	}
 
 	func testAnOutgoingDirectTransferSaysSendingOnlyWhileTheProviderServesIt() async {
-		gateway.targetedTransfers = [transfer(state: .transferring, verifiedBytes: 90)]
+		gateway.targetedTransfers = [transfer(state: .approved, verifiedBytes: 0)]
 		let model = await makeModel()
 		let outgoing = model.state.targetedTransfers[0]
 		XCTAssertEqual(outgoing.direction, .outgoing)

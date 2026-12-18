@@ -85,8 +85,9 @@ receiver-only because they pull bytes into a local destination.
 | `Failed` | Delete | Delete | Hidden |
 | `Deleted` | Not rendered | Not rendered | Hidden |
 
-The sender never shows a fraction: only the receiver verifies bytes. While the
-transfer is `Connecting` or `Transferring`, the sender's row reads Sending with
+The sender never shows a fraction: only the receiver verifies bytes. Only the
+receiver enters `Connecting` and `Transferring`. The sender stays `Approved`
+while serving the receiver until settlement. In that state its row reads Sending with
 the bytes of the requests in flight when `list_sender_progress` has a
 `TransferIdentity::Targeted` sample for it, and its durable state otherwise. A
 sample that disappears is not completion; the durable state decides. Invitation

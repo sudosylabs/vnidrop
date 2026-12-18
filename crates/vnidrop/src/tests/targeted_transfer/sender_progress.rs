@@ -11,6 +11,17 @@ fn progress_during(sender: &ProtectedNode, receive: impl FnOnce() + Send) -> cra
             .recv_timeout(Duration::from_secs(20))
             .expect("no file progress");
         let mut samples = sender.core().list_sender_progress();
+        // Observe the sender while its provider is serving, before the receipt settles.
+        if let crate::TransferIdentity::Targeted { id } = &samples[0].transfer {
+            let row = sender
+                .core()
+                .list_targeted_transfers()
+                .unwrap()
+                .into_iter()
+                .find(|row| row.id == *id)
+                .unwrap();
+            assert_eq!(row.state, crate::TargetedTransferState::Approved);
+        }
         release.send(()).unwrap();
         handle.join().unwrap();
         assert_eq!(samples.len(), 1);

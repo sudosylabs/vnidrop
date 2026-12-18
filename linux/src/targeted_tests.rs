@@ -312,8 +312,8 @@ fn outgoing_activity_needs_a_live_sample_for_this_transfer_and_never_infers_comp
         transfer_name: "files".into(),
         file_count: 1,
         total_size: 100,
-        verified_bytes: 90,
-        state: State::Transferring,
+        verified_bytes: 0,
+        state: State::Approved,
         created_at: 0,
         updated_at: 0,
     };
@@ -336,6 +336,6 @@ fn outgoing_activity_needs_a_live_sample_for_this_transfer_and_never_infers_comp
     transfer.role = Role::Receiver;
     assert_eq!(targeted::sending_bytes(&transfer, &samples), None);
     transfer.role = Role::Sender;
-    transfer.state = State::Approved;
+    transfer.state = State::Completed;
     assert_eq!(targeted::sending_bytes(&transfer, &samples), None);
 }

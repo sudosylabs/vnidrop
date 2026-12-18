@@ -15,7 +15,7 @@ Use **saved device**, **device relationship**, **targeted transfer**, **invitati
 
 - Android exposes Saved Devices as a top-level destination. It is not controlled
   by an experimental preference.
-- Apple exposes Saved Devices in the native iOS tab bar and macOS sidebar.
+- Apple exposes saved devices on Home on both iOS and macOS.
 - The populated main screen lists saved devices and outstanding consent
   requests. Targeted Transfer history belongs to the selected device's detail
   surface, not the global list.
@@ -36,6 +36,14 @@ Relevant kinds:
 ## Pairing
 
 After a completed invitation transfer, eligibility may exist. The user may accept or decline. Mutual consent yields a saved device. Pending eligibility/relationship state must remain reachable if an in-flow prompt is dismissed.
+
+A pending outgoing request replaces the Remember prompt. If the peer still has
+eligibility, offer an explicit retry on that request. A timeout can leave the
+original invitation available, while acknowledgment consumes it. Public
+relationship records omit the session ID, so another invitation for the same
+peer can also satisfy this display condition. Rust validates the original
+session on retry. Surface a false result and refresh instead of silently
+starting a different pairing. Never resend on refresh.
 
 ## Targeted approve / pull
 

@@ -13,6 +13,16 @@ public sealed class PairingDecisionsTests
         new(peer, state, 1, 1, 1, 2, null, DevicePlatform.Unknown, DeviceFormFactor.Unknown);
 
     [Fact]
+    public void OnlyAnOutgoingRequestWithRetainedEligibilityOffersRetry()
+    {
+        var pending = Relationship("phone", DeviceRelationshipState.PendingOutgoing);
+        var session = Session("phone", "s1", 1);
+        Assert.True(PairingDecisions.CanRetry(pending, [session]));
+        Assert.False(PairingDecisions.CanRetry(pending, [Session("other", "s2", 1)]));
+        Assert.False(PairingDecisions.CanRetry(Relationship("phone", DeviceRelationshipState.PendingIncoming), [session]));
+    }
+
+    [Fact]
     public void SeveralSessionsForOnePeerAreOneDecisionNamedByTheNewest()
     {
         var rememberable = PairingDecisions.Rememberable(

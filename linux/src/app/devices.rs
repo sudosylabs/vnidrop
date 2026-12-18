@@ -408,7 +408,11 @@ impl DevicesView {
                     actions.push((key, None, action));
                 }
             }
-            DeviceState::Outgoing { .. } => {}
+            DeviceState::Outgoing { can_retry, .. } => {
+                if can_retry {
+                    actions.push(("button_retry", None, DeviceAction::Remember));
+                }
+            }
             DeviceState::Blocked if management => actions.push((
                 "linux_unblock_device",
                 Some("changes-allow-symbolic"),

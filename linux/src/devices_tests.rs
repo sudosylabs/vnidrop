@@ -31,7 +31,17 @@ fn consent_state_overrides_eligibility_and_names_never_fall_back_to_identity() {
     });
     assert_eq!(
         data.list(2)[0].state,
-        DeviceState::Outgoing { generation: 3 }
+        DeviceState::Outgoing {
+            generation: 3,
+            can_retry: true
+        }
+    );
+    assert_eq!(
+        data.list(100)[0].state,
+        DeviceState::Outgoing {
+            generation: 3,
+            can_retry: false
+        }
     );
     assert!(!data.list(2)[0].needs_attention());
     data.relationships[0].state = DeviceRelationshipState::PendingIncoming;

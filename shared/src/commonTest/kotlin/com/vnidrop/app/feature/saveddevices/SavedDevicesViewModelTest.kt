@@ -94,7 +94,7 @@ class SavedDevicesViewModelTest {
 	fun anOutgoingDirectTransferCarriesLiveSendingBytesOnlyWhileASampleExists() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val core = initializedCore().apply {
-			targetedTransfers = listOf(transfer("out", TargetedTransferRoleModel.Sender, "local", "peer", TargetedTransferStateModel.Transferring))
+			targetedTransfers = listOf(transfer("out", TargetedTransferRoleModel.Sender, "local", "peer", TargetedTransferStateModel.Approved))
 		}
 		val viewModel = createViewModel(core)
 		advanceUntilIdle()
@@ -112,7 +112,7 @@ class SavedDevicesViewModelTest {
 		advanceUntilIdle()
 		val after = viewModel.state.value.targetedTransfers.single()
 		assertEquals(null, after.sendingBytes)
-		assertEquals(TargetedTransferStateModel.Transferring, after.state, "a vanished sample is not completion")
+		assertEquals(TargetedTransferStateModel.Approved, after.state, "a vanished sample is not completion")
 	}
 
 	@Test

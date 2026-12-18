@@ -124,7 +124,7 @@ public sealed record DeviceActionRowItem
 
     public string AutomationName => $"{Name}. {Detail}";
 
-    public static DeviceActionRowItem Pending(DeviceRelationship relationship, string name, bool isBusy)
+    public static DeviceActionRowItem Pending(DeviceRelationship relationship, string name, bool isBusy, bool canRetry)
     {
         var incoming = relationship.state == DeviceRelationshipState.PendingIncoming;
         return new DeviceActionRowItem(
@@ -135,8 +135,8 @@ public sealed record DeviceActionRowItem
                 ? Strings.Get("saved_devices_pending_incoming")
                 : Strings.Get("saved_devices_pending_outgoing"),
             "\uE8FA",
-            incoming ? DevicePageAction.AcceptPairing : DevicePageAction.None,
-            incoming ? Strings.Get("saved_devices_accept_pairing_action") : string.Empty,
+            incoming ? DevicePageAction.AcceptPairing : canRetry ? DevicePageAction.RequestPairing : DevicePageAction.None,
+            incoming ? Strings.Get("saved_devices_accept_pairing_action") : canRetry ? Strings.Get("button_retry") : string.Empty,
             incoming ? DevicePageAction.DeclinePairing : DevicePageAction.None,
             incoming ? Strings.Get("saved_devices_decline_action") : string.Empty,
             isBusy);
@@ -204,9 +204,7 @@ public sealed class DeviceTransferItem
             incoming ? "saved_devices_transfer_direction_incoming" : "saved_devices_transfer_direction_outgoing",
             ("device", peerName));
         Summary = $"{Strings.Format("saved_devices_transfer_files", ("count", transfer.fileCount), ("size", Strings.Size(transfer.totalSize)))} · {Direction}";
-        // Outgoing and connecting or transferring: Sending while the provider serves a request.
-        Status = !incoming && sendingBytes is { } bytes
-            && transfer.state is TargetedTransferState.Connecting or TargetedTransferState.Transferring
+        Status = sendingBytes is { } bytes
             ? Strings.Format("format_separated_pair", ("first", Strings.Get("progress_sending")), ("second", Strings.Size(bytes)))
             : Strings.Get(StatusKey(transfer.state));
         StatusTone = Tone(transfer.state);

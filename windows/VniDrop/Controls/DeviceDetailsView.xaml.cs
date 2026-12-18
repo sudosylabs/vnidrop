@@ -123,7 +123,7 @@ public sealed partial class DeviceDetailsView : UserControl
                 name,
                 busy.Contains(TransferKey(transfer.id)),
                 App.Window.Model.IsTargetedReceiveRunning(transfer.id),
-                TransferPresentation.TargetedSenderActivityBytes(App.Window.Model.SenderProgress, transfer.id)))
+                TransferPresentation.TargetedSenderActivityBytes(App.Window.Model.SenderProgress, transfer.id, transfer.role, transfer.state)))
             .ToArray();
         Transfers.ItemsSource = transfers;
         // Direct transfers with this device show under the identity; nothing is shown before the first one.

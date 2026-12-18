@@ -33,6 +33,11 @@ public static class PairingDecisions
             .ToArray();
     }
 
+    // A timeout can leave the request pending. Rust alone selects and validates its original session.
+    public static bool CanRetry(DeviceRelationship relationship, IEnumerable<PairingEligibilitySummary> sessions) =>
+        relationship.state == DeviceRelationshipState.PendingOutgoing &&
+        sessions.Any(session => session.peerEndpointId == relationship.remoteEndpointId);
+
     public static PairingEligibilitySummary[] Rememberable(CoreSnapshot snapshot) =>
         Rememberable(snapshot.EligibleDevices, snapshot.Relationships, snapshot.Devices, snapshot.BlockedDevices);
 }

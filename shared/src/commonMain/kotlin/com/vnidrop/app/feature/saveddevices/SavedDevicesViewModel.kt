@@ -44,6 +44,7 @@ data class SavedDevicesState(
 	val loadFailed: Boolean = false,
 	val eligibilities: List<PairingEligibilityModel> = emptyList(),
 	val pendingRelationships: List<DeviceRelationshipModel> = emptyList(),
+	val retryPeerIds: Set<String> = emptySet(),
 	val savedDevices: List<SavedDeviceModel> = emptyList(),
 	/** Devices refused by the core's deny list; IDs only, since blocking deletes the relationship. */
 	val blockedPeerIds: List<String> = emptyList(),
@@ -390,6 +391,7 @@ class SavedDevicesViewModel(
 					loadFailed = false,
 					eligibilities = snapshot.eligibilities,
 					pendingRelationships = snapshot.pendingRelationships,
+					retryPeerIds = snapshot.retryPeerIds,
 					savedDevices = snapshot.savedDevices,
 					blockedPeerIds = snapshot.blockedPeerIds,
 					targetedTransfers = snapshot.targetedTransfers.withSendingActivity(repository.state.value.senderProgress),

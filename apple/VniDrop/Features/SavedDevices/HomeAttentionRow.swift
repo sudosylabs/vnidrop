@@ -13,6 +13,7 @@ struct HomeAttentionRow: View {
 		switch item.kind {
 		case .incomingRequest: L10n.Saved.devicesPendingIncoming
 		case .readyToRemember: L10n.Saved.devicesEligibilityTitle
+		case .retryOutgoing: L10n.Saved.devicesPendingOutgoing
 		}
 	}
 
@@ -20,6 +21,7 @@ struct HomeAttentionRow: View {
 		switch item.kind {
 		case .incomingRequest: L10n.Saved.devicesAcceptPairingAction
 		case .readyToRemember: L10n.Saved.devicesRememberAction
+		case .retryOutgoing: L10n.Button.retry
 		}
 	}
 
@@ -39,8 +41,10 @@ struct HomeAttentionRow: View {
 					ProgressView().controlSize(.small).padding(.top, 8)
 				} else {
 					HStack(spacing: 10) {
-						Button(String(localized: L10n.Saved.devicesDeclineAction), action: decline)
-							.buttonStyle(.bordered)
+						if item.kind != .retryOutgoing {
+							Button(String(localized: L10n.Saved.devicesDeclineAction), action: decline)
+								.buttonStyle(.bordered)
+						}
 						Button(String(localized: acceptTitle), action: accept)
 							.buttonStyle(.borderedProminent)
 					}
@@ -58,7 +62,7 @@ struct HomeAttentionRow: View {
 	private func accept() {
 		switch item.kind {
 		case .incomingRequest: model.acceptIncoming(item.peerEndpointId)
-		case .readyToRemember: model.rememberEligible(item.peerEndpointId)
+		case .readyToRemember, .retryOutgoing: model.rememberEligible(item.peerEndpointId)
 		}
 	}
 
@@ -66,6 +70,7 @@ struct HomeAttentionRow: View {
 		switch item.kind {
 		case .incomingRequest: model.declineIncoming(item.peerEndpointId)
 		case .readyToRemember: model.declineEligible(item.peerEndpointId)
+		case .retryOutgoing: break
 		}
 	}
 }

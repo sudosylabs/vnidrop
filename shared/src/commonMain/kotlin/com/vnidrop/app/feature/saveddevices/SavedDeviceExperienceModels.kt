@@ -61,11 +61,11 @@ data class SavedDeviceTransferItem(
 	val sendingBytes: ULong? = null,
 )
 
-/** Attaches live sender activity to outgoing transfers that are connecting or transferring. */
+/** Attaches live sender activity to approved outgoing transfers while the receiver pulls bytes. */
 internal fun List<SavedDeviceTransferItem>.withSendingActivity(samples: List<SenderProgressModel>): List<SavedDeviceTransferItem> =
 	map { transfer ->
 		val live = transfer.direction == SavedDeviceTransferDirection.Outgoing &&
-			(transfer.state == TargetedTransferStateModel.Connecting || transfer.state == TargetedTransferStateModel.Transferring)
+			transfer.state == TargetedTransferStateModel.Approved
 		val bytes = if (live) targetedSenderActivityBytes(samples, transfer.id) else null
 		if (bytes == transfer.sendingBytes) transfer else transfer.copy(sendingBytes = bytes)
 	}

@@ -20,7 +20,7 @@ pub struct Devices {
 pub enum DeviceState {
     Eligible { session: String },
     Incoming { generation: u64 },
-    Outgoing { generation: u64 },
+    Outgoing { generation: u64, can_retry: bool },
     Saved { generation: u64 },
     Blocked,
     Unavailable,
@@ -88,6 +88,7 @@ impl Devices {
                             generation: relationship.generation,
                         },
                         DeviceRelationshipState::PendingOutgoing => DeviceState::Outgoing {
+                            can_retry: eligible.is_some(),
                             generation: relationship.generation,
                         },
                         DeviceRelationshipState::Saved => DeviceState::Saved {
@@ -211,7 +212,13 @@ pub fn execute(core: &VnidropCore, target: &Device, action: DeviceAction, now: i
     match (&current.state, action) {
         // `false` means the call worked but nothing happened (declined, expired, already
         // answered), so it is reported rather than passed as success.
-        (DeviceState::Eligible { .. }, DeviceAction::Remember) => core
+        (
+            DeviceState::Eligible { .. }
+            | DeviceState::Outgoing {
+                can_retry: true, ..
+            },
+            DeviceAction::Remember,
+        ) => core
             .request_saved_device_pairing(peer)
             .map_err(message_key)?
             .then_some(())

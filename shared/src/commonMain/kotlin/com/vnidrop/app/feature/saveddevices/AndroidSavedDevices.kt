@@ -237,10 +237,19 @@ internal fun LazyListScope.savedDeviceItems(
 				icon = AppIcon.Device,
 				title = deviceName(state.remoteNameOf(relationship)),
 				subtitle = stringResource(Res.string.saved_devices_pending_outgoing),
-				busy = false,
+				busy = relationship.remoteEndpointId in state.busyPeerIds,
 				modifier = Modifier.animateItem().segmentItem(state.savedDevices.size + index, listed),
 				avatar = PillTone.Neutral,
-			) { StatusChip(stringResource(Res.string.status_pending), tone = PillTone.Neutral) }
+			) {
+				val peer = relationship.remoteEndpointId
+				if (peer in state.retryPeerIds) {
+					TextButton(onClick = { onRememberEligible(peer) }, enabled = peer !in state.busyPeerIds) {
+						Text(stringResource(Res.string.button_retry))
+					}
+				} else {
+					StatusChip(stringResource(Res.string.status_pending), tone = PillTone.Neutral)
+				}
+			}
 		}
 	}
 	if (!needsAttention && !hasDevices && !state.isLoading) {

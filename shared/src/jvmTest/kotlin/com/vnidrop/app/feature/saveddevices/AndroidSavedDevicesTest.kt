@@ -45,6 +45,7 @@ import vnidrop.shared.generated.resources.saved_devices_accept_pairing_action
 import vnidrop.shared.generated.resources.saved_devices_forget_action
 import vnidrop.shared.generated.resources.saved_devices_forget_confirm_title
 import vnidrop.shared.generated.resources.saved_devices_label_action
+import vnidrop.shared.generated.resources.button_retry
 import vnidrop.shared.generated.resources.saved_devices_pending_outgoing
 import vnidrop.shared.generated.resources.saved_devices_remember_action
 import vnidrop.shared.generated.resources.saved_devices_transfer_cancel
@@ -84,6 +85,31 @@ class AndroidSavedDevicesTest {
 		onNodeWithText(Res.string.saved_devices_accept_pairing_action.value).performClick()
 		onNodeWithText(Res.string.saved_devices_remember_action.value).performClick()
 		runOnIdle { assertEquals(listOf("accept:mac", "remember:ipad"), calls) }
+	}
+
+	@Test
+	fun retryUsesThePendingPeerWithoutOfferingAnotherRememberDecision() = runComposeUiTest {
+		val snapshot = SavedDevicesReadModel().derive(
+			SavedDevicesReadInputs(
+				eligibilities = listOf(eligibility("tablet", "Tablet")),
+				relationships = listOf(relationship("tablet", DeviceRelationshipStateModel.PendingOutgoing)),
+			),
+		)
+		setContent {
+			Android {
+				Screen(
+					SavedDevicesState(
+						isLoading = false,
+						eligibilities = snapshot.eligibilities,
+						pendingRelationships = snapshot.pendingRelationships,
+						retryPeerIds = snapshot.retryPeerIds,
+					),
+				)
+			}
+		}
+		onAllNodesWithText(Res.string.saved_devices_remember_action.value).assertCountEquals(0)
+		onNodeWithText(Res.string.button_retry.value).performClick()
+		runOnIdle { assertEquals(listOf("remember:tablet"), calls) }
 	}
 
 	@Test

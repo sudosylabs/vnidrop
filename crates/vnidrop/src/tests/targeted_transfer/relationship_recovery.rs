@@ -139,6 +139,46 @@ fn fresh_pairing_uses_the_newest_mutual_invitation_after_asymmetric_dismissal() 
 }
 
 #[test]
+fn offline_pairing_retains_a_retry_until_the_peer_acknowledges() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    let bob_id = bob.core().status().endpoint_id;
+    let alice_id = alice.core().status().endpoint_id;
+    complete_transfer(&alice, &bob, 110_349);
+    bob.core().shutdown();
+    let request = || {
+        alice
+            .core()
+            .request_saved_device_pairing(bob_id.clone())
+            .unwrap()
+    };
+    let outgoing = || alice.core().list_device_relationships().unwrap().remove(0);
+    assert!(request());
+    let pending = outgoing();
+    assert_eq!(pending.state, DeviceRelationshipState::PendingOutgoing);
+    assert_eq!(alice.core().list_pairing_eligibilities().unwrap().len(), 1);
+
+    let bob = bob.restart();
+    assert!(request());
+    wait_for_relationship(
+        &bob.core(),
+        &alice_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    assert_eq!(outgoing().generation, pending.generation);
+    assert!(alice
+        .core()
+        .list_pairing_eligibilities()
+        .unwrap()
+        .is_empty());
+    assert!(bob
+        .core()
+        .respond_to_device_pairing(alice_id, true)
+        .unwrap());
+    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+}
+
+#[test]
 fn a_retry_stays_on_its_session_but_rejection_frees_the_newer_invitation() {
     let alice = ProtectedNode::new();
     let bob = ProtectedNode::new();

@@ -23,6 +23,7 @@ internal data class SavedDevicesReadSnapshot(
 	val eligibilities: List<PairingEligibilityModel>,
 	/** Requests waiting on either side, each carrying the best name known for its peer. */
 	val pendingRelationships: List<DeviceRelationshipModel>,
+	val retryPeerIds: Set<String>,
 	val savedDevices: List<SavedDeviceModel>,
 	val pendingOffers: List<PendingTargetedOfferModel>,
 	val targetedTransfers: List<SavedDeviceTransferItem>,
@@ -65,6 +66,11 @@ internal class SavedDevicesReadModel {
 		return SavedDevicesReadSnapshot(
 			eligibilities = eligibilities,
 			pendingRelationships = pendingRelationships,
+			// A timeout retains eligibility. The core checks the original session on an explicit retry.
+			retryPeerIds = pendingRelationships.filter {
+				it.state == DeviceRelationshipStateModel.PendingOutgoing &&
+					it.remoteEndpointId in newestSession && it.remoteEndpointId !in inputs.blockedPeerIds
+			}.mapTo(mutableSetOf()) { it.remoteEndpointId },
 			savedDevices = inputs.savedDevices.sortedByDescending(SavedDeviceModel::createdAt),
 			pendingOffers = inputs.pendingOffers.sortedBy(PendingTargetedOfferModel::receivedAt),
 			targetedTransfers = inputs.targetedTransfers

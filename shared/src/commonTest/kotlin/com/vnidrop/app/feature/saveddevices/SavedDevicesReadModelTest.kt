@@ -8,6 +8,8 @@ import com.vnidrop.app.core.SavedDeviceModel
 import com.vnidrop.app.core.TargetedTransferModel
 import com.vnidrop.app.core.TargetedTransferRoleModel
 import com.vnidrop.app.core.TargetedTransferStateModel
+import com.vnidrop.app.core.SenderProgressModel
+import com.vnidrop.app.core.TransferIdentityModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -86,6 +88,17 @@ class SavedDevicesReadModelTest {
 		assertEquals("phone", items.getValue("outgoing").peerEndpointId)
 		assertEquals(SavedDeviceTransferDirection.Incoming, items.getValue("incoming").direction)
 		assertEquals("laptop", items.getValue("incoming").peerEndpointId)
+	}
+
+	@Test
+	fun senderRemainsApprovedDuringARequestUntilTheReceiptArrives() {
+		val sender = item(TargetedTransferStateModel.Approved, TargetedTransferRoleModel.Sender)
+		val sample = SenderProgressModel(TransferIdentityModel.Targeted(sender.id), "key", 1UL, 42UL)
+		val active = listOf(sender).withSendingActivity(listOf(sample))
+		assertEquals(42UL, active.single().sendingBytes)
+		assertNull(active.withSendingActivity(emptyList()).single().sendingBytes)
+		val done = sender.copy(state = TargetedTransferStateModel.Completed)
+		assertNull(listOf(done).withSendingActivity(listOf(sample)).single().sendingBytes)
 	}
 
 	@Test
@@ -250,10 +263,14 @@ class SavedDevicesReadModelTest {
 		val snapshot = readModel.derive(
 			SavedDevicesReadInputs(
 				eligibilities = listOf(session("laptop", "s1", 1)),
-				relationships = listOf(relationship("laptop", DeviceRelationshipStateModel.PendingOutgoing, 2)),
+				relationships = listOf(
+					relationship("laptop", DeviceRelationshipStateModel.PendingOutgoing, 2),
+					relationship("waiting", DeviceRelationshipStateModel.PendingOutgoing, 3),
+				),
 			),
 		)
 
+		assertEquals(setOf("laptop"), snapshot.retryPeerIds)
 		assertEquals(emptyList(), snapshot.eligibilities)
 		assertNull(snapshot.nextPairingPrompt)
 	}

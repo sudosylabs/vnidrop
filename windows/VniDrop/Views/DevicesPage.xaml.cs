@@ -73,7 +73,8 @@ public sealed partial class DevicesPage : Page
             .Select(relationship => DeviceActionRowItem.Pending(
                 relationship,
                 DeviceNames.For(snapshot, relationship.remoteEndpointId, relationship.remoteDisplayName),
-                busy.Contains($"relationship:{relationship.remoteEndpointId}")))
+                busy.Contains($"relationship:{relationship.remoteEndpointId}"),
+                PairingDecisions.CanRetry(relationship, snapshot.EligibleDevices)))
             .ToArray();
         var eligible = snapshot.RememberableDevices
             .Select(candidate => DeviceActionRowItem.Eligible(

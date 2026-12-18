@@ -115,13 +115,16 @@ private class AndroidLocalNotificationService(
 			.setPriority(Notification.PRIORITY_HIGH)
 			.setContentIntent(pendingIntent)
 		notification.actions.forEach { button ->
-			builder.addAction(
-				Notification.Action.Builder(
-					Icon.createWithResource(context, R.drawable.ic_stat_vnidrop),
-					button.label,
-					AndroidTransferNotifications.actionIntent(context, notificationId, button.action),
-				).build(),
+			val action = Notification.Action.Builder(
+				Icon.createWithResource(context, R.drawable.ic_stat_vnidrop),
+				button.label,
+				AndroidTransferNotifications.actionIntent(context, notificationId, button.action),
 			)
+			// Allowing a transfer from the lock screen must not skip the unlock.
+			if (button.action is NotificationAction.Approve && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+				action.setAuthenticationRequired(true)
+			}
+			builder.addAction(action.build())
 		}
 		context.getSystemService(NotificationManager::class.java).notify(notificationId, builder.build())
 	}

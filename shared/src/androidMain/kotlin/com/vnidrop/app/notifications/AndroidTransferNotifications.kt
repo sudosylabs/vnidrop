@@ -38,6 +38,9 @@ internal object AndroidTransferNotifications {
 		_actions.tryEmit(action)
 	}
 
+	/** Whether a running app graph is listening; false in a process started only for a broadcast. */
+	val hasActionCollector: Boolean get() = _actions.subscriptionCount.value > 0
+
 	fun setOngoing(notice: OngoingTransferNotice?) {
 		_ongoing.value = notice
 	}
@@ -46,6 +49,7 @@ internal object AndroidTransferNotifications {
 		val intent = Intent(context, NotificationActionReceiver::class.java)
 			.setAction(ActionPrefix + notificationId + ":" + action.kind)
 			.putExtra(ExtraKind, action.kind)
+			.putExtra(ExtraNotificationId, notificationId)
 		when (action) {
 			is NotificationAction.Approve -> intent.putExtra(ExtraRequestId, action.requestId)
 			is NotificationAction.Deny -> intent.putExtra(ExtraRequestId, action.requestId)
@@ -128,6 +132,7 @@ internal object AndroidTransferNotifications {
 
 	private const val ActionPrefix = "com.vnidrop.app.notification-action:"
 	private const val ExtraKind = "kind"
+	const val ExtraNotificationId = "notification-id"
 	private const val ExtraRequestId = "request-id"
 	private const val ExtraTransferId = "transfer-id"
 	private const val KindApprove = "approve"
@@ -136,14 +141,47 @@ internal object AndroidTransferNotifications {
 	private const val ProgressMax = 1000
 }
 
+internal enum class NotificationActionOutcome {
+	/** The running app acts on it; the coordinator dismisses the notification once decided. */
+	Deliver,
+	/** Allow while locked, before Android 12 could demand unlock: open VniDrop to decide there. */
+	OpenApp,
+	/** No app is running to act: the request belonged to a process that has ended. */
+	DiscardStale,
+}
+
+/**
+ * Decides what a notification button may do. A locked device never approves: from Android 12
+ * the Allow action requires unlock before it fires, and earlier versions open the app instead
+ * of silently ignoring the tap. Nothing is queued for later, because a decision must be made
+ * against the request as it stands when the app runs again.
+ */
+internal fun notificationActionOutcome(
+	action: NotificationAction,
+	deviceLocked: Boolean,
+	hasCollector: Boolean,
+): NotificationActionOutcome = when {
+	!hasCollector -> NotificationActionOutcome.DiscardStale
+	action is NotificationAction.Approve && deviceLocked -> NotificationActionOutcome.OpenApp
+	else -> NotificationActionOutcome.Deliver
+}
+
 class NotificationActionReceiver : BroadcastReceiver() {
 	override fun onReceive(context: Context, intent: Intent) {
 		val action = AndroidTransferNotifications.actionFrom(intent) ?: return
-		// The coordinator dismisses a request after it observes a decision.
-		// A locked device or a cold process must not approve or dismiss it.
-		if (action is NotificationAction.Approve &&
-			context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != false
-		) return
-		AndroidTransferNotifications.emit(action)
+		val locked = context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != false
+		when (notificationActionOutcome(action, locked, AndroidTransferNotifications.hasActionCollector)) {
+			NotificationActionOutcome.Deliver -> AndroidTransferNotifications.emit(action)
+			NotificationActionOutcome.OpenApp -> context.packageManager.getLaunchIntentForPackage(context.packageName)
+				?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+				?.let(context::startActivity)
+			NotificationActionOutcome.DiscardStale -> {
+				val id = intent.getIntExtra(AndroidTransferNotifications.ExtraNotificationId, 0)
+				// The runtime notification belongs to the foreground service, which owns it.
+				if (id != 0 && id != AndroidTransferNotifications.RuntimeNotificationId) {
+					context.getSystemService(NotificationManager::class.java).cancel(id)
+				}
+			}
+		}
 	}
 }

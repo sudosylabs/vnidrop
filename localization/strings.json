@@ -7079,7 +7079,8 @@
     "linux_close_title": {
       "context": "Native GNOME application: close title.",
       "targets": [
-        "linux"
+        "linux",
+        "apple"
       ],
       "translations": {
         "en": "Quit VniDrop?",
@@ -7096,7 +7097,8 @@
     "linux_close_body": {
       "context": "Native GNOME application: close body.",
       "targets": [
-        "linux"
+        "linux",
+        "apple"
       ],
       "translations": {
         "en": "Active transfers and sharing will stop. Your history and received files will be kept.",
@@ -7113,7 +7115,8 @@
     "linux_quit_stop": {
       "context": "Native GNOME application: quit stop.",
       "targets": [
-        "linux"
+        "linux",
+        "apple"
       ],
       "translations": {
         "en": "Stop and Quit",

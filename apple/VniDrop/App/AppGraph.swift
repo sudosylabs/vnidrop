@@ -47,6 +47,9 @@ final class AppGraph: ObservableObject {
 			messages: messages
 		)
 		self.backgroundActivity = BackgroundActivityController(repository: coreRepository)
+		#if os(macOS)
+		backgroundActivity.keepAwakeDuringTransfers()
+		#endif
 		AppLogger.info("lifecycle", "graph created", ["platform": dependencies.environment.name])
 	}
 

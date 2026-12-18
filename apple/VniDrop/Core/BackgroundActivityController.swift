@@ -9,6 +9,12 @@ enum BackgroundActivityPolicy {
 		facts.requiresRuntime
 	}
 
+	/// Quitting would end a transfer, a preparation or an invitation someone may still use.
+	/// Unknown facts (no core) mean there is nothing to interrupt.
+	static func quitNeedsConfirmation(_ facts: RuntimeObligationFactsModel?) -> Bool {
+		facts?.requiresRuntime ?? false
+	}
+
 	static func requiresForegroundIdleHold(_ facts: RuntimeObligationFactsModel) -> Bool {
 		facts.activeInvitationTransfers > 0 || facts.targetedPreparations > 0
 			|| facts.activeTargetedTransfers > 0 || facts.activeOutgoingRequests > 0
@@ -122,5 +128,52 @@ final class BackgroundActivityController {
 	#else
 	func didEnterBackground() {}
 	func didBecomeForeground() {}
+
+	private var awakeSignals: AnyCancellable?
+	private var awakeRefresh: Task<Void, Never>?
+	private var awakeActivity: NSObjectProtocol?
+
+	/// A Mac left alone mid-transfer would idle-sleep and drop the connection. While bytes are
+	/// moving (not while a share merely waits), idle system sleep is held off. The display may
+	/// still sleep, and closing the lid still sleeps the Mac.
+	func keepAwakeDuringTransfers() {
+		guard awakeSignals == nil else { return }
+		awakeSignals = repository.signals.sink { [weak self] signal in
+			guard Self.affectsRuntimeObligations(signal) else { return }
+			self?.refreshAwake()
+		}
+		refreshAwake()
+	}
+
+	private static func affectsRuntimeObligations(_ signal: CoreSignal) -> Bool {
+		switch signal {
+		case .runtimeObligationChanged, .targetedTransferChanged, .transfersChanged:
+			return true
+		case .approvalChanged, .receiverHistoryChanged, .pairingChanged:
+			return false
+		}
+	}
+
+	private func refreshAwake() {
+		awakeRefresh?.cancel()
+		awakeRefresh = Task { [weak self] in
+			guard let self else { return }
+			let result = await repository.runtimeObligationFacts()
+			guard !Task.isCancelled else { return }
+			setAwake((try? result.map(BackgroundActivityPolicy.requiresForegroundIdleHold).get()) ?? false)
+		}
+	}
+
+	private func setAwake(_ hold: Bool) {
+		if hold, awakeActivity == nil {
+			awakeActivity = ProcessInfo.processInfo.beginActivity(
+				options: [.idleSystemSleepDisabled, .userInitiated],
+				reason: "Transferring files"
+			)
+		} else if !hold, let activity = awakeActivity {
+			ProcessInfo.processInfo.endActivity(activity)
+			awakeActivity = nil
+		}
+	}
 	#endif
 }

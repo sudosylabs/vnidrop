@@ -29,6 +29,14 @@ final class BackgroundActivityPolicyTests: XCTestCase {
 		))
 	}
 
+	func testQuittingAsksFirstWhenAShareOrTransferWouldEnd() {
+		XCTAssertTrue(BackgroundActivityPolicy.quitNeedsConfirmation(facts(invitationProviderAvailability: 1)),
+			"an invitation others may still use ends on quit")
+		XCTAssertTrue(BackgroundActivityPolicy.quitNeedsConfirmation(facts(activeTargetedTransfers: 1)))
+		XCTAssertFalse(BackgroundActivityPolicy.quitNeedsConfirmation(facts()))
+		XCTAssertFalse(BackgroundActivityPolicy.quitNeedsConfirmation(nil), "no core, nothing to interrupt")
+	}
+
 	private func facts(
 		activeInvitationTransfers: UInt64 = 0,
 		invitationProviderAvailability: UInt64 = 0,

@@ -108,6 +108,10 @@ private struct DockMenuActions: ViewModifier {
 					NSApp.setActivationPolicy(.regular)
 					openWindow(id: windowId)
 				}
+				delegate.runtimeObligations = {
+					try? await session.graph.coreRepository.runtimeObligationFacts().get()
+				}
+				delegate.closeCore = { await session.graph.close() }
 			}
 			// With the window closed the app lives in the menu bar only, so it
 			// leaves the Dock and the app switcher until the window returns.

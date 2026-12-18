@@ -57,6 +57,38 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 	var sendFiles: (() -> Void)?
 	var openInvitation: (() -> Void)?
 	var reopenWindow: (() -> Void)?
+	/// What quitting would interrupt, read fresh at quit time; nil when no core is running.
+	var runtimeObligations: (() async -> RuntimeObligationFactsModel?)?
+	/// Shuts the core down so shares end and the database closes before the process exits.
+	var closeCore: (() async -> Void)?
+	private var isDecidingQuit = false
+
+	/// Quitting mid-transfer asks first, as on Windows and Linux; then the core is closed
+	/// before the process ends rather than torn down by exit.
+	func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+		guard let runtimeObligations, !isDecidingQuit else { return .terminateNow }
+		isDecidingQuit = true
+		Task { @MainActor in
+			let facts = await runtimeObligations()
+			let quits = !BackgroundActivityPolicy.quitNeedsConfirmation(facts) || confirmQuit()
+			if quits { await closeCore?() }
+			isDecidingQuit = false
+			sender.reply(toApplicationShouldTerminate: quits)
+		}
+		return .terminateLater
+	}
+
+	private func confirmQuit() -> Bool {
+		let alert = NSAlert()
+		alert.alertStyle = .warning
+		alert.messageText = String(localized: L10n.Linux.closeTitle)
+		alert.informativeText = String(localized: L10n.Linux.closeBody)
+		let stop = alert.addButton(withTitle: String(localized: L10n.Linux.quitStop))
+		stop.hasDestructiveAction = true
+		alert.addButton(withTitle: String(localized: L10n.Button.cancel))
+		NSApp.activate()
+		return alert.runModal() == .alertFirstButtonReturn
+	}
 
 	/// The menu bar item keeps the app, and its shares, running without a window.
 	func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

@@ -68,6 +68,8 @@ struct TargetedSendComposer: View {
 		.formStyle(.grouped)
 		.headerProminence(.increased)
 		.disabled(state.isCreatingSend)
+		// While preparing, a stray swipe must not abandon the send; Cancel does that on purpose.
+		.interactiveDismissDisabled(state.isCreatingSend)
 		.navigationTitle(Text(String(localized: L10n.Saved.devicesSendAction)))
 		.navigationSubtitle(L10n.Saved.devicesTransferDirectionOutgoing(device: deviceName))
 		.navigationBarTitleDisplayMode(.inline)
@@ -98,9 +100,14 @@ struct TargetedSendComposer: View {
 			photoItems = []
 			let peerId = state.sendTargetPeerId
 			Task {
-				let files = await PhonePhotoLoader.load(items)
+				let pick = await PhonePhotoLoader.load(items)
 				guard model.state.sendTargetPeerId == peerId else { return }
-				model.addSendFiles(files)
+				model.addSendFiles(pick.files)
+				if pick.files.isEmpty {
+					model.onSendFilePickFailed("")
+				} else {
+					model.onPicksSkipped(pick.skipped)
+				}
 			}
 		}
 	}

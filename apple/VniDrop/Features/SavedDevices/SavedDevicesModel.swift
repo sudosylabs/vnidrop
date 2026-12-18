@@ -387,7 +387,14 @@ final class SavedDevicesModel: ObservableObject {
 		discardPickedFiles(discarded)
 	}
 
-	func cancelSend() {
+	/// Leaves the send composer, whatever it is doing: before Send it discards the
+	/// selection; while a send is being prepared it abandons that preparation. Every
+	/// close control and dismissal goes through here so none of them can be a no-op.
+	func closeSend() {
+		if state.isCreatingSend { abandonSend() } else { cancelSend() }
+	}
+
+	private func cancelSend() {
 		guard !state.isCreatingSend else { return }
 		let discarded = state.sendFiles
 		state.sendTargetPeerId = nil
@@ -397,7 +404,7 @@ final class SavedDevicesModel: ObservableObject {
 	}
 
 	/// Stops import or the transfer registered by this preparation and closes the composer.
-	func abandonSend() {
+	private func abandonSend() {
 		guard state.isCreatingSend else { return }
 		abandonedSendGenerations.insert(sendGeneration)
 		state.isCreatingSend = false
@@ -440,6 +447,10 @@ final class SavedDevicesModel: ObservableObject {
 
 	func onSendFilePickFailed(_ reason: String) {
 		messages.error(reason.isEmpty ? InvitationError.selectionFailed : InvitationError.raw(reason))
+	}
+
+	func onPicksSkipped(_ count: Int) {
+		if count > 0 { messages.show(.picksSkipped(count)) }
 	}
 
 	func removeSendFile(_ value: String) {

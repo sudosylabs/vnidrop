@@ -195,6 +195,7 @@ private struct SettingsList: View {
 			}
 			.sheet(isPresented: $showBugReport) {
 				BugReportSheet(model: model)
+					.messageHost()
 			}
 			// The Transfers tab hosts the receive model's own confirmation, which
 			// cannot present while another tab is showing, so this asks here and

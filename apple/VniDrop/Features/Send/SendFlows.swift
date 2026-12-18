@@ -43,6 +43,7 @@ struct SendTransferNavigation: ViewModifier {
 			) {
 				if let shareTarget {
 					TransferInvitationView(model: model, transfer: shareTarget, onDone: model.closeShareTarget)
+						.messageHost()
 				}
 			}
 	}
@@ -87,6 +88,7 @@ struct SendSheets: ViewModifier {
 			.sheet(isPresented: Binding(get: { model.state.isComposerOpen }, set: { if !$0 { model.dismissComposer() } })) {
 				TransferComposer(model: model)
 					.interactiveDismissDisabled(model.state.isSharing)
+					.messageHost()
 			}
 			.alert(
 				Text(String(localized: L10n.Transfer.deleteTitle)),

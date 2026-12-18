@@ -205,17 +205,19 @@ private struct SavedDeviceDetailsView: View {
 			set: { if !$0 { model.dismissLabelEditor() } }
 		)) {
 			LabelEditorSheet(model: model, windowClass: windowClass)
+				.messageHost()
 		}
 		#endif
 		.sheet(isPresented: Binding(
 			get: { state.sendTargetPeerId == peerEndpointId },
-			set: { if !$0 { model.cancelSend() } }
+			set: { if !$0 { model.closeSend() } }
 		)) {
 			TargetedSendSheet(
 				model: model,
 				windowClass: windowClass,
 				deviceName: device?.displayName ?? String(localized: L10n.Saved.devicesUnnamed)
 			)
+			.messageHost()
 		}
 	}
 
@@ -603,22 +605,10 @@ private struct TargetedSendSheet: View {
 
 	var body: some View {
 		#if os(macOS)
-		MacTargetedSendSheet(model: model, deviceName: deviceName) {
-			if model.state.isCreatingSend {
-				model.abandonSend()
-			} else {
-				model.cancelSend()
-			}
-		}
+		MacTargetedSendSheet(model: model, deviceName: deviceName, onClose: model.closeSend)
 		#else
 		NavigationStack {
-			TargetedSendComposer(model: model, deviceName: deviceName) {
-				if model.state.isCreatingSend {
-					model.abandonSend()
-				} else {
-					model.cancelSend()
-				}
-			}
+			TargetedSendComposer(model: model, deviceName: deviceName, onClose: model.closeSend)
 		}
 		.sheetSize(windowClass: windowClass, minWidth: 460, minHeight: 480)
 		#endif

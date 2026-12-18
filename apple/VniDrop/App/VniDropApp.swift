@@ -143,6 +143,7 @@ private struct SettingsWindow: View {
 			// window, where the request was made.
 			.platformPickers(settingsModel: session.settingsModel)
 			.appTheme(appModel.themeMode)
+			.environmentObject(session.graph.messages)
 			.onChange(of: controlActiveState, initial: true) { _, state in
 				appModel.isSettingsWindowKey = state == .key
 			}

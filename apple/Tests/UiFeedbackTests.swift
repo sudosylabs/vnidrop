@@ -19,6 +19,31 @@ final class UiMessageControllerTests: XCTestCase {
 		XCTAssertNil(c.current)
 	}
 
+	func testOnlyTheLatestHostDrawsAndAClosedSheetHandsBack() {
+		let c = UiMessageController()
+		let window = UUID(), sheet = UUID(), nested = UUID()
+		c.attachHost(window)
+		XCTAssertEqual(c.activeHost, window)
+		c.attachHost(sheet)
+		XCTAssertEqual(c.activeHost, sheet, "a sheet covers the window's host")
+		c.attachHost(nested)
+		c.detachHost(nested)
+		XCTAssertEqual(c.activeHost, sheet)
+		c.detachHost(sheet)
+		XCTAssertEqual(c.activeHost, window)
+	}
+
+	func testAStaleDismissDoesNotSkipTheNextMessage() {
+		let c = UiMessageController()
+		let first = UiMessage(text: .dynamic("first"))
+		c.show(first)
+		c.show(UiMessage(text: .dynamic("second")))
+		c.advance(dismissing: first.id)
+		// The host that drew "first" before a sheet opened times out late.
+		c.advance(dismissing: first.id)
+		XCTAssertEqual(c.current?.text, .dynamic("second"))
+	}
+
 	func testErrorSuppressesUserCancellation() {
 		let c = UiMessageController()
 		c.error(InvitationError.cancelled)

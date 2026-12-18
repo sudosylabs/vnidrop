@@ -20,6 +20,7 @@ struct AdaptiveDrawer<DrawerContent: View>: ViewModifier {
 		) {
 			SheetChrome(onClose: onDismiss) { drawerContent() }
 				.modifier(PhoneDetents(enabled: windowClass == .phone))
+				.messageHost()
 		}
 	}
 }

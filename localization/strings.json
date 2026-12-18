@@ -21154,6 +21154,60 @@
         "nl": "Android beperkt hoe lang VniDrop op de achtergrond kan draaien. Open VniDrop om verder te delen.",
         "ru": "Android ограничивает время работы VniDrop в фоне. Откройте VniDrop, чтобы продолжить отправку."
       }
+    },
+    "picker_items_skipped": {
+      "context": "iPhone: warning after picking photos or videos when some could not be loaded and were left out. {count} = items left out.",
+      "targets": [
+        "apple"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} item couldn’t be added.",
+          "other": "{count} items couldn’t be added."
+        },
+        "fr": {
+          "one": "{count} élément n’a pas pu être ajouté.",
+          "other": "{count} éléments n’ont pas pu être ajoutés."
+        },
+        "es": {
+          "one": "No se pudo añadir {count} elemento.",
+          "other": "No se pudieron añadir {count} elementos."
+        },
+        "it": {
+          "one": "Impossibile aggiungere {count} elemento.",
+          "other": "Impossibile aggiungere {count} elementi."
+        },
+        "de": {
+          "one": "{count} Objekt konnte nicht hinzugefügt werden.",
+          "other": "{count} Objekte konnten nicht hinzugefügt werden."
+        },
+        "pt": {
+          "one": "Não foi possível adicionar {count} item.",
+          "other": "Não foi possível adicionar {count} itens."
+        },
+        "pl": {
+          "one": "Nie udało się dodać {count} elementu.",
+          "few": "Nie udało się dodać {count} elementów.",
+          "many": "Nie udało się dodać {count} elementów.",
+          "other": "Nie udało się dodać {count} elementu."
+        },
+        "nl": {
+          "one": "{count} item kon niet worden toegevoegd.",
+          "other": "{count} items konden niet worden toegevoegd."
+        },
+        "ru": {
+          "one": "Не удалось добавить {count} элемент.",
+          "few": "Не удалось добавить {count} элемента.",
+          "many": "Не удалось добавить {count} элементов.",
+          "other": "Не удалось добавить {count} элемента."
+        }
+      }
     }
   }
 }

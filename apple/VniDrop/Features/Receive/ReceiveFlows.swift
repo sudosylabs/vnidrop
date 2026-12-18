@@ -18,6 +18,7 @@ struct ReceiveSheets: ViewModifier {
 			.sheet(isPresented: Binding(get: { showsSheet }, set: { if !$0 { model.dismissAcquisition() } })) {
 				ReceiveSheet(model: model, actions: actions, pickInvitation: pickInvitation)
 					.interactiveDismissDisabled(model.state.isInspecting)
+					.messageHost()
 			}
 			.alert(
 				Text(String(localized: clearAllPending ? L10n.Receive.clearHistoryTitle : L10n.Receive.deleteHistoryTitle)),

@@ -638,13 +638,39 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertTrue(model.state.isCreatingSend)
 	}
 
+	func testSkippedPicksAreReportedAndNoneIsQuiet() async {
+		let model = await makeModel()
+		model.onPicksSkipped(0)
+		XCTAssertNil(messages.current)
+
+		model.onPicksSkipped(2)
+		XCTAssertEqual(messages.current?.tone, .warning)
+		XCTAssertEqual(messages.current?.text, .dynamic(L10n.Picker.itemsSkipped(count: 2)))
+	}
+
+	func testCloseDuringPreparationAbandonsItLikeEveryCloseControl() async {
+		gateway.savedDevices = [savedDevice()]
+		gateway.createTargetedTransferResult = .success(transfer(id: "t-closed"))
+		let model = await makeModel()
+		await stalledSend(model)
+
+		// The iPhone Cancel button and swipe-down both call closeSend; before the
+		// fix the phone's Cancel called a close that ignored a send in progress.
+		model.closeSend()
+
+		await waitUntil { self.gateway.stoppedTargetedPreparations == 1 }
+		XCTAssertFalse(model.state.isCreatingSend)
+		XCTAssertNil(model.state.sendTargetPeerId)
+		gateway.releaseTargetedCreate()
+	}
+
 	func testAbandonStopsPreparationWhileSendIsStillRunning() async {
 		gateway.savedDevices = [savedDevice()]
 		gateway.createTargetedTransferResult = .success(transfer(id: "t-inflight"))
 		let model = await makeModel()
 		await stalledSend(model)
 
-		model.abandonSend()
+		model.closeSend()
 
 		await waitUntil { self.gateway.stoppedTargetedPreparations == 1 }
 		XCTAssertFalse(model.state.isCreatingSend)
@@ -663,7 +689,7 @@ final class SavedDevicesModelTests: XCTestCase {
 		gateway.createTargetedTransferResult = .failure(TestError.unimplemented)
 		let model = await makeModel()
 		await stalledSend(model)
-		model.abandonSend()
+		model.closeSend()
 		gateway.releaseTargetedCreate()
 		await waitUntil { !self.fileSystem.discardedFiles.isEmpty }
 		XCTAssertTrue(model.state.sendFiles.isEmpty)
@@ -675,7 +701,7 @@ final class SavedDevicesModelTests: XCTestCase {
 		gateway.createTargetedTransferResult = .success(transfer(id: "t-inflight"))
 		let model = await makeModel()
 		await stalledSend(model)
-		model.abandonSend()
+		model.closeSend()
 
 		// The user starts composing again while the first call is still pending.
 		model.beginSend(to: Self.peer)
@@ -735,7 +761,7 @@ final class SavedDevicesModelTests: XCTestCase {
 		model.beginSend(to: Self.peer)
 		model.onSendFilesPicked([picked("a.txt")])
 
-		model.cancelSend()
+		model.closeSend()
 		await waitUntil { !self.fileSystem.discardedFiles.isEmpty }
 
 		XCTAssertNil(model.state.sendTargetPeerId)

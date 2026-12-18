@@ -23,6 +23,7 @@ struct ApprovalModalHost: View {
 					ApprovalSheet(state: state, request: request, onAccept: onAccept, onRefuse: onRefuse)
 						.interactiveDismissDisabled(true)
 						.modifier(ApprovalDetents())
+						.messageHost()
 				}
 			}
 	}

@@ -94,12 +94,17 @@ struct PhoneHomeView: View {
 			guard !items.isEmpty else { return }
 			photoItems = []
 			Task {
-				let files = await PhonePhotoLoader.load(items)
+				let pick = await PhonePhotoLoader.load(items)
 				guard sendModel.canAcceptNewTransferFiles else {
-					await IosFileSystemService().discardPickedFiles(files)
+					await IosFileSystemService().discardPickedFiles(pick.files)
 					return
 				}
-				if files.isEmpty { sendModel.onFilePickFailed("") } else { sendModel.onFilesPicked(files) }
+				if pick.files.isEmpty {
+					sendModel.onFilePickFailed("")
+				} else {
+					sendModel.onFilesPicked(pick.files)
+					sendModel.onPicksSkipped(pick.skipped)
+				}
 			}
 		}
 		.alert(
@@ -255,17 +260,27 @@ enum PhonePhotoLoader {
 		}
 	}
 
-	static func load(_ items: [PhotosPickerItem]) async -> [PickedShareFile] {
+	/// What a Photos pick produced. Items Photos could not hand over (an iCloud
+	/// original that failed to download, say) are counted, never dropped quietly.
+	struct Pick {
 		var files: [PickedShareFile] = []
+		var skipped = 0
+	}
+
+	static func load(_ items: [PhotosPickerItem]) async -> Pick {
+		var pick = Pick()
 		for item in items {
-			guard let media = try? await item.loadTransferable(type: PickedMedia.self) else { continue }
+			guard let media = try? await item.loadTransferable(type: PickedMedia.self) else {
+				pick.skipped += 1
+				continue
+			}
 			let size = (try? media.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize.map { UInt64($0) }
-			files.append(PickedShareFile(
+			pick.files.append(PickedShareFile(
 				value: media.url.path, displayName: media.url.lastPathComponent, sizeBytes: size,
 				isTemporaryCopy: true, isDirectory: false
 			))
 		}
-		return files
+		return pick
 	}
 }
 #endif

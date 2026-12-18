@@ -175,7 +175,7 @@ struct MacWindow: View {
 		case .receiveOpen, .receiveReview: receiveModel.dismissAcquisition()
 		case .receiving: receiveModel.closeTransferDetails()
 		case .device: savedDevicesModel.closeDevice()
-		case .deviceSend: savedDevicesModel.cancelSend()
+		case .deviceSend: savedDevicesModel.closeSend()
 		}
 	}
 }

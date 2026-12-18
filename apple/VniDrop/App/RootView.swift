@@ -86,6 +86,8 @@ struct RootView: View {
 			.animation(.easeInOut(duration: 0.25), value: sendModel.coreState.isInitialized)
 			.appTheme(appModel.themeMode)
 		}
+		// Sheets read it for their own snackbar host; see `messageHost()`.
+		.environmentObject(graph.messages)
 		#if os(iOS)
 		// macOS asks for the folder from the Settings window instead (see
 		// `SettingsWindow`), so the picker presents where it was requested.

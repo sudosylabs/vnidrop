@@ -112,6 +112,7 @@ struct PhoneRoot: View {
 				}
 			}
 			.phoneApprovalAlert(approvals: approvals, sendModel: sendModel)
+			.messageHost()
 		}
 		.phoneApprovalAlert(approvals: approvals, sendModel: sendModel, isActive: sheet == nil)
 		.onChange(of: savedDevicesModel.state.selectedPeerId) { _, peer in

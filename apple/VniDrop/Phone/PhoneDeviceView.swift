@@ -40,19 +40,21 @@ struct PhoneDeviceView: View {
 			guard !items.isEmpty else { return }
 			photoItems = []
 			Task {
-				let files = await PhonePhotoLoader.load(items)
-				guard !files.isEmpty else { return }
+				let pick = await PhonePhotoLoader.load(items)
+				guard !pick.files.isEmpty else { return model.onSendFilePickFailed("") }
 				model.beginSend(to: peerId)
-				model.addSendFiles(files)
+				model.addSendFiles(pick.files)
+				model.onPicksSkipped(pick.skipped)
 			}
 		}
 		.sheet(isPresented: Binding(
 			get: { model.state.sendTargetPeerId == peerId },
-			set: { if !$0 { model.cancelSend() } }
+			set: { if !$0 { model.closeSend() } }
 		)) {
 			NavigationStack {
-				TargetedSendComposer(model: model, deviceName: device?.displayName ?? "", onClose: model.cancelSend)
+				TargetedSendComposer(model: model, deviceName: device?.displayName ?? "", onClose: model.closeSend)
 			}
+			.messageHost()
 		}
 		.alert(
 			Text(String(localized: L10n.Saved.devicesLabelTitle)),

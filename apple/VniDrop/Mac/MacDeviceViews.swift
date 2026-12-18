@@ -222,7 +222,7 @@ struct MacDeviceSendView: View {
 					.disabled(model.state.isCreatingSend)
 			} trailing: {
 				Button(String(localized: L10n.Button.cancel)) {
-					if model.state.isCreatingSend { model.abandonSend() } else { model.cancelSend() }
+					model.closeSend()
 				}
 				.keyboardShortcut(.cancelAction)
 				Button(String(localized: L10n.Send.title), action: model.createTargetedTransfer)

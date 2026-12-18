@@ -193,6 +193,10 @@ final class SendModel: ObservableObject {
 		messages.error(reason.isEmpty ? InvitationError.selectionFailed : InvitationError.raw(reason))
 	}
 
+	func onPicksSkipped(_ count: Int) {
+		if count > 0 { messages.show(.picksSkipped(count)) }
+	}
+
 	/// Adds files picked from the review sheet to the ones already chosen. A file
 	/// picked twice is kept once, and a name the person has not edited follows
 	/// the new selection.

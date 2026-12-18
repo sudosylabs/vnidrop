@@ -4129,3 +4129,34 @@ fn retry_after_lost_pairing_ack_restores_both_directions() {
     wait_for_relationship(&bob.core(), &alice_id, DeviceRelationshipState::Saved);
     verify_both_directions(&alice, &bob);
 }
+
+#[test]
+fn blocked_peer_cleanup_failure_does_not_strand_an_unrelated_approved_share() {
+    let owner = ProtectedNode::new();
+    let blocked = ProtectedNode::new();
+    let valid = ProtectedNode::new();
+    establish_saved(&owner, &blocked, 110_328);
+    establish_saved(&owner, &valid, 110_329);
+    let revoked = approve_one(&owner, &blocked, b"blocked", "a.txt");
+    let kept = approve_one(&owner, &valid, b"keep", "b.txt");
+    owner
+        .core()
+        .persist_block_without_cleanup_for_test(blocked.core().status().endpoint_id)
+        .unwrap();
+    owner.secret_store.refuse_deletion(true);
+    let owner = owner.restart();
+    assert!(!owner
+        .core()
+        .targeted_payload_is_registered_for_test(revoked.id)
+        .unwrap());
+    assert!(owner
+        .core()
+        .targeted_payload_is_registered_for_test(kept.id.clone())
+        .unwrap());
+    let dir = tempfile::tempdir().unwrap();
+    valid
+        .core()
+        .receive_targeted_transfer(kept.id, dir.path().to_string_lossy().into_owned())
+        .unwrap();
+    assert_eq!(std::fs::read(dir.path().join("b.txt")).unwrap(), b"keep");
+}

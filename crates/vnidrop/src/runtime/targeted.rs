@@ -79,7 +79,9 @@ impl CoreInner {
                 .map_err(VnidropError::repository)?;
             if blocked || self.device_relationships.require_saved(peer).await.is_err() {
                 if revoked_peers.insert(peer.clone()) {
-                    self.cancel_targeted_transfers_for_peer(peer).await?;
+                    // No provider has been restored yet. Cancel the rows here,
+                    // then reclaim their secrets and tags in the passes below.
+                    self.targeted_transfers.cancel_by_peer(peer).await?;
                 }
             } else if row.role == TargetedTransferRole::Receiver {
                 active_tags.insert(targeted_tag_name(&row.id));

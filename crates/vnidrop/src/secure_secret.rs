@@ -523,7 +523,7 @@ impl SecretCustody {
                                 reason: "protected endpoint identity is corrupted".to_string(),
                             });
                         }
-                        self.remove(&entry.handle).await?;
+                        self.disable_for_recovery(&entry.handle).await?;
                         summary.disabled += 1;
                     } else if entry.state == SecretMetadataState::Staged {
                         self.metadata.activate(&entry.handle).await?;
@@ -536,7 +536,7 @@ impl SecretCustody {
                     if entry.kind == SecretKind::EndpointIdentity {
                         return Err(map_store_error(error));
                     }
-                    self.remove(&entry.handle).await?;
+                    self.disable_for_recovery(&entry.handle).await?;
                     summary.disabled += 1;
                 }
                 Err(error) => return Err(map_store_error(error)),
@@ -563,17 +563,24 @@ impl SecretCustody {
                 && entry.state == SecretMetadataState::Active
                 && !referenced_handles.contains(entry.handle.as_str())
             {
-                // Keep the disabled metadata as the retry record if the vault is locked.
-                self.metadata.disable(&entry.handle).await?;
-                if let Err(error) = self.delete_if_present(&entry.handle).await {
-                    tracing::warn!(%error, "orphan credential cleanup deferred");
-                    continue;
+                if self.disable_for_recovery(&entry.handle).await? {
+                    removed += 1;
                 }
-                self.metadata.purge_disabled(&entry.handle).await?;
-                removed += 1;
             }
         }
         Ok(removed)
+    }
+
+    // Never use this for the endpoint identity. Metadata disablement is
+    // mandatory. Only physical removal can wait for the next reconciliation.
+    async fn disable_for_recovery(&self, handle: &SecretHandle) -> Result<bool, VnidropError> {
+        self.metadata.disable(handle).await?;
+        if let Err(error) = self.delete_if_present(handle).await {
+            tracing::warn!(%error, "disabled credential cleanup deferred");
+            return Ok(false);
+        }
+        self.metadata.purge_disabled(handle).await?;
+        Ok(true)
     }
 
     async fn delete_if_present(&self, handle: &SecretHandle) -> Result<(), VnidropError> {

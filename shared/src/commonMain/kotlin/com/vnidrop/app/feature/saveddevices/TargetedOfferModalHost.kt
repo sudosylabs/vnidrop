@@ -178,4 +178,3 @@ private fun AndroidOfferDialog(
 		confirmButton = { Button(colors = androidFilledButtonColors(), onClick = { onAccept(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_accept)) } },
 	)
 }
-

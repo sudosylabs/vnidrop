@@ -75,4 +75,3 @@ final class TransferNotificationTests: XCTestCase {
 		withExtendedLifetime(coordinator) {}
 	}
 }
-

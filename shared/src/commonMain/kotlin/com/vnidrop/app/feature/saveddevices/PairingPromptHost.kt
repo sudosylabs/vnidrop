@@ -212,4 +212,3 @@ private fun PairingPrompt.remoteDisplayName(): String? = when (this) {
 	is PairingPrompt.Eligibility -> remoteDisplayName
 	is PairingPrompt.IncomingRequest -> remoteDisplayName
 }
-

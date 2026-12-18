@@ -323,4 +323,3 @@ private fun notificationStatus(state: SettingsState): String? = when {
 	state.shouldOfferNotificationEnable -> stringResource(Res.string.windows_off)
 	else -> stringResource(Res.string.notifications_allowed)
 }
-

@@ -2,8 +2,9 @@ namespace VniDrop.Core;
 
 /// <summary>
 /// Invitation files opened from outside the app, in the order they arrived. A file leaves
-/// the queue only once it has been shown or could not be read: while the window is busy with
-/// something the person has to finish first, it waits instead of replacing that work.
+/// the queue only once the window has taken it (the person sees its review, its error, or
+/// dismissed it) or it could not be read. Navigating to it is not taking it: while the page
+/// inspects the first file, a second one waits instead of replacing it.
 /// </summary>
 public sealed class ExternalInvitationQueue
 {
@@ -18,13 +19,14 @@ public sealed class ExternalInvitationQueue
 
     /// <summary>
     /// Opens waiting invitations while <paramref name="canShow"/> allows. A read failure is
-    /// reported and dropped, since retrying an unreadable file cannot succeed; a file that
-    /// cannot be shown yet stays first in line for the next call.
+    /// reported and dropped, since retrying an unreadable file cannot succeed. <paramref name="show"/>
+    /// completes once the window has taken the invitation, with false when it could not show it;
+    /// a file not taken stays first in line for the next call.
     /// </summary>
     public async Task DrainAsync(
         Func<bool> canShow,
         Func<string, Task<string>> read,
-        Func<string, Task> show,
+        Func<string, Task<bool>> show,
         Action<Exception> report)
     {
         if (draining) return;
@@ -43,8 +45,8 @@ public sealed class ExternalInvitationQueue
                 }
                 // The window can change while the file is read; check again before showing.
                 if (!canShow()) return;
+                if (!await show(text)) return;
                 pending.Dequeue();
-                await show(text);
             }
         }
         finally { draining = false; }

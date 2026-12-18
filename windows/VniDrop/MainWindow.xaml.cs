@@ -205,13 +205,21 @@ public sealed partial class MainWindow : Window
         else ShowHome();
         return Task.CompletedTask;
     }
-    public Task ShowReceiveAsync(string? ticket = null)
+    public Task ShowReceiveAsync(string? ticket = null) => TakeInvitationAsync(ticket);
+
+    /// <summary>
+    /// Opens the receive page on <paramref name="ticket"/>. Completes once the page has taken it
+    /// (review or error shown, or the page left), with false when the page could not be opened.
+    /// </summary>
+    private Task<bool> TakeInvitationAsync(string? ticket)
     {
-        if (Dialogs.HasActiveDialog || !Model.Ready) return Task.CompletedTask;
+        if (Dialogs.HasActiveDialog || !Model.Ready) return Task.FromResult(false);
         // A running receive keeps its page; it is not replaced by another invitation.
-        if (ContentFrame.Content is ReceivePage { IsReceiving: true }) return Task.CompletedTask;
-        NavigateTo(typeof(ReceivePage), new ReceiveRequest(ticket));
-        return Task.CompletedTask;
+        if (ContentFrame.Content is ReceivePage { IsReceiving: true }) return Task.FromResult(false);
+        var request = new ReceiveRequest(ticket);
+        NavigateTo(typeof(ReceivePage), request);
+        if (ContentFrame.Content is not ReceivePage page || !ReferenceEquals(page.Request, request)) request.Taken.TrySetResult(false);
+        return request.Taken.Task;
     }
     public void EnableNavigation(bool enabled) => AppTitleBar.IsBackButtonEnabled = enabled && CanNavigate && ContentFrame.CanGoBack;
     public async Task OpenInvitationAsync(string path)
@@ -229,7 +237,7 @@ public sealed partial class MainWindow : Window
     private Task DrainInvitationsAsync() => invitations.DrainAsync(
         CanShowExternalInvitation,
         InvitationDocument.ReadAsync,
-        text => ShowReceiveAsync(text),
+        TakeInvitationAsync,
         Model.Report);
     public Task<ContentDialogResult> DialogAsync(
         string title,

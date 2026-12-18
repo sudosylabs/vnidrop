@@ -11,7 +11,11 @@ using Windows.ApplicationModel.DataTransfer;
 namespace VniDrop.Views;
 
 /// Opens an invitation (Ticket) or follows a receive that is already running (TransferId).
-public sealed record ReceiveRequest(string? Ticket, ulong? TransferId = null);
+public sealed record ReceiveRequest(string? Ticket, ulong? TransferId = null)
+{
+    /// <summary>Completes when the page has taken the ticket: its review or error is shown, or the page was left.</summary>
+    public TaskCompletionSource<bool> Taken { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+}
 
 /// One page for the whole receive: open, review, waiting, receiving, done, or the error with one fix.
 public sealed partial class ReceivePage : Page
@@ -32,6 +36,11 @@ public sealed partial class ReceivePage : Page
     private bool unreachable;
     private (DateTime At, double Bytes)? firstSample;
     private ulong? filesFor;
+    private ReceiveRequest? request;
+    /// The request this page was opened with, so the window can tell its own navigation happened.
+    public ReceiveRequest? Request => request;
+    /// The step the error banner belongs to; moving to another step closes it.
+    private Step? errorStep;
 
     public ReceivePage()
     {
@@ -46,18 +55,19 @@ public sealed partial class ReceivePage : Page
     /// Whether an invitation opened from outside may replace this page: not while the
     /// person is deciding on one, or while it is being received.
     /// </summary>
-    public bool CanTakeInvitation => step is Step.Open or Step.Done or Step.Failed;
+    public bool CanTakeInvitation => !inspecting && step is Step.Open or Step.Done or Step.Failed;
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
-        var request = e.Parameter as ReceiveRequest ?? new(null);
+        request = e.Parameter as ReceiveRequest ?? new(null);
         folder = App.Window.Model.Preferences.ReceiveDirectory;
         if (request.TransferId is { } id)
         {
             transferId = id;
             step = Step.Waiting;
             Update();
+            request.Taken.TrySetResult(true);
             return;
         }
         Render();
@@ -66,11 +76,14 @@ public sealed partial class ReceivePage : Page
             ticket = request.Ticket!;
             await InspectAsync();
         }
+        request.Taken.TrySetResult(true);
     }
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        // Leaving before the review appeared dismisses the invitation; it is not shown again.
+        request?.Taken.TrySetResult(true);
         App.Window.EnableNavigation(true);
     }
 
@@ -115,7 +128,7 @@ public sealed partial class ReceivePage : Page
         WaitingRing.IsActive = step == Step.Waiting;
         ReceivingPanel.Visibility = step == Step.Receiving ? Visibility.Visible : Visibility.Collapsed;
         Files.Visibility = step == Step.Done ? Visibility.Visible : Visibility.Collapsed;
-        if (step != Step.Open) Error.IsOpen = false;
+        if (errorStep is { } raised && !SamePhase(raised, step)) { Error.IsOpen = false; errorStep = null; }
         var busy = inspecting || picking;
         Busy.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         Busy.IsActive = busy;
@@ -359,5 +372,11 @@ public sealed partial class ReceivePage : Page
         finally { deferral?.Complete(); }
     }
 
-    private void ShowError(Exception ex) { Error.Message = Strings.Error(ex); Error.IsOpen = true; }
+    /// Waiting and Receiving alternate as bytes start and pause; they are one phase for the banner.
+    private static bool SamePhase(Step a, Step b) =>
+        a == b || (a is Step.Waiting or Step.Receiving && b is Step.Waiting or Step.Receiving);
+
+    // Rendering keeps the banner while the step it was raised on lasts, so a failed Stop on a
+    // running receive stays visible instead of being closed by the next Render.
+    private void ShowError(Exception ex) { Error.Message = Strings.Error(ex); Error.IsOpen = true; errorStep = step; }
 }

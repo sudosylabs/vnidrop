@@ -543,6 +543,8 @@
     <string name="android_keep_sharing">Keep sharing</string>
     <string name="android_notify_from_progress">From %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s wants to receive %2$s</string>
+    <string name="startup_strict_relay_body">VniDrop is set to connect only through your relay servers, and none of them could be reached. Try again, or change your network settings.</string>
+    <string name="startup_network_settings">Network settings</string>
     <plurals name="transfer_file_count">
         <item quantity="other">%1$d files</item>
         <item quantity="one">%1$d file</item>

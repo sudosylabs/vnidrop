@@ -213,8 +213,7 @@ impl App {
         let builder = gtk::Builder::from_string(include_str!("window.ui"));
         let window: adw::ApplicationWindow = builder.object("window").unwrap();
         window.set_application(Some(application));
-        let downloads = glib::user_special_dir(glib::UserDirectory::Downloads)
-            .unwrap_or_else(|| glib::home_dir().join("Downloads"));
+        let downloads = dialogs::downloads_folder();
         let app = Rc::new(Self {
             application: application.clone(),
             window,
@@ -294,6 +293,7 @@ impl App {
         drop_page.set_description(Some(&text("linux_drop_next")));
         for (id, key) in [
             ("retry", "linux_try_again"),
+            ("startup_network", "linux_network_settings_ellipsis"),
             ("report_error", "linux_report_problem"),
         ] {
             app.object::<gtk::Button>(id).set_label(&text(key));
@@ -394,6 +394,7 @@ impl App {
         self.action("preferences", |app| app.show_preferences());
         self.action("quit", |app| app.request_close());
         self.action("retry", |app| app.initialize());
+        self.action("startup-network", |app| app.show_startup_network());
         self.action("bug-report", |app| app.show_bug_report());
         self.action("about", |app| app.show_about());
         self.action("keyboard-shortcuts", |app| app.show_shortcuts());
@@ -479,7 +480,9 @@ impl App {
             let result = gio::spawn_blocking(move || {
                 let preferences = Preferences::load(&profile, defaults)?;
                 let path = profile.to_str().ok_or("linux_local_files_only")?.to_owned();
-                let session = Session::open(path, preferences.network_config())?;
+                // Keep the loaded preferences when the core fails, so the error page can
+                // offer the network settings that caused it.
+                let session = Session::open(path, preferences.network_config());
                 Ok((preferences, session))
             })
             .await
@@ -489,8 +492,13 @@ impl App {
                 Ok((preferences, session)) => {
                     app.preferences.replace(preferences);
                     app.apply_appearance();
-                    app.attach_session(session);
-                    app.pump_invitations();
+                    match session {
+                        Ok(session) => {
+                            app.attach_session(session);
+                            app.pump_invitations();
+                        }
+                        Err(key) => app.startup_error(key),
+                    }
                 }
                 Err(key) => app.startup_error(key),
             }
@@ -517,11 +525,22 @@ impl App {
         page.set_title(&text("linux_startup_error"));
         page.set_description(Some(&text(key)));
         let keyring = matches!(key, "linux_keyring_locked" | "linux_keyring_unavailable");
+        // Only your servers is the one mode that cannot start without a relay.
+        let strict = !keyring
+            && self.preferences.borrow().network.mode == vnidrop::CoreRelayMode::StrictCustom;
+        if strict {
+            page.set_description(Some(&text("startup_strict_relay_body")));
+        }
         page.set_icon_name(Some(if keyring {
             "dialog-password-symbolic"
+        } else if strict {
+            "network-offline-symbolic"
         } else {
             "dialog-error-symbolic"
         }));
+        self.object::<gtk::Button>("startup_network")
+            .set_visible(strict);
+
         let caption = self.object::<gtk::Label>("startup_caption");
         caption.set_label(&text("linux_keyring_explanation"));
         caption.set_visible(keyring);

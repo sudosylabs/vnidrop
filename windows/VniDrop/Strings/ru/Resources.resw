@@ -388,7 +388,9 @@
   <data name="settings_title" xml:space="preserve"><value>Настройки</value></data>
   <data name="snackbar_dismiss" xml:space="preserve"><value>Закрыть</value></data>
   <data name="startup_failed_title" xml:space="preserve"><value>Не удалось запустить VniDrop</value></data>
+  <data name="startup_network_settings" xml:space="preserve"><value>Настройки сети</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Закройте другие приложения, использующие сеть, и попробуйте снова.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop настроен на подключение только через ваши ретрансляторы, и ни один из них недоступен. Повторите попытку или измените настройки сети.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Подтверждено</value></data>
   <data name="status_available" xml:space="preserve"><value>Доступно</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Ожидание одобрения</value></data>

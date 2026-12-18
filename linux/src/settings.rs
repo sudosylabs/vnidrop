@@ -1,5 +1,8 @@
 use crate::error::Result;
-use std::{collections::HashSet, path::Path};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
 use vnidrop::{CoreNetworkConfig, CoreRelayMode};
 
 pub fn network(mode: CoreRelayMode, input: &str, retained: &[String]) -> Result<CoreNetworkConfig> {
@@ -78,6 +81,16 @@ pub fn validate_folder(path: &Path) -> Result<()> {
     std::fs::remove_file(probe).map_err(|_| "error_filesystem")
 }
 
+/// The Flatpak manifest grants only `xdg-download/VniDrop`; anything else in the home
+/// folder is outside the sandbox, so the default must be the granted folder there.
+pub fn default_receive_folder(downloads: PathBuf, sandboxed: bool) -> PathBuf {
+    if sandboxed {
+        downloads.join("VniDrop")
+    } else {
+        downloads
+    }
+}
+
 pub fn receive_destination(path: &Path) -> Result<String> {
     let destination = path.to_str().ok_or("linux_local_files_only")?;
     validate_folder(path)?;
@@ -87,6 +100,16 @@ pub fn receive_destination(path: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn flatpak_defaults_to_the_granted_download_folder() {
+        let downloads = PathBuf::from("/home/sample/Downloads");
+        assert_eq!(
+            default_receive_folder(downloads.clone(), true),
+            downloads.join("VniDrop")
+        );
+        assert_eq!(default_receive_folder(downloads.clone(), false), downloads);
+    }
+
     #[test]
     fn network_rejects_unsafe_or_duplicate_urls_and_retains_inactive_input() {
         for value in [

@@ -252,6 +252,61 @@ fn dispatch_rejection_completes_and_keeps_invitations_pending() {
 }
 
 #[gtk::test]
+fn unreachable_strict_relay_offers_network_settings_from_the_error_page() {
+    adw::init().unwrap();
+    gtk::Settings::default()
+        .unwrap()
+        .set_gtk_enable_animations(false);
+    let application = adw::Application::builder()
+        .application_id("com.vnidrop.VniDrop.StrictRelayTest")
+        .flags(gio::ApplicationFlags::NON_UNIQUE)
+        .build();
+    application.register(None::<&gio::Cancellable>).unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let profile = root.path().join("profile");
+    let mut preferences = Preferences::defaults(root.path().join("downloads"), "Strict".into());
+    preferences.network.mode = vnidrop::CoreRelayMode::StrictCustom;
+    // A reserved name never resolves, so the only allowed relay is unreachable.
+    preferences.network.relay_urls = vec!["https://relay.invalid".into()];
+    preferences.save(&profile).unwrap();
+    let app = App::new(&application, profile.clone());
+    app.window.present();
+    app.initialize();
+    let settings = app.object::<gtk::Button>("startup_network");
+    until("strict relay startup fails", || {
+        app.object::<gtk::Box>("startup_actions").is_visible()
+    });
+    assert!(app.session.borrow().is_none());
+    assert!(
+        settings.is_visible(),
+        "the error page offers network settings"
+    );
+    assert_eq!(
+        app.object::<adw::StatusPage>("startup")
+            .description()
+            .as_deref(),
+        Some(text("startup_strict_relay_body").as_str())
+    );
+    capture(&app.window, "startup-strict-relay");
+    settings.emit_clicked();
+    let dialog = app.window.visible_dialog().expect("network settings");
+    settings_ui_tests::relay(&dialog, "linux_mode_local").set_active(true);
+    until("started with the chosen mode", || {
+        app.session.borrow().is_some() && app.window.visible_dialog().is_none()
+    });
+    assert_eq!(
+        Preferences::load(&profile, preferences)
+            .unwrap()
+            .network
+            .mode,
+        vnidrop::CoreRelayMode::LocalOnly,
+        "the explicit choice is saved"
+    );
+    app.session.borrow_mut().take().unwrap().close();
+    app.window.destroy();
+}
+
+#[gtk::test]
 fn queued_preference_changes_preserve_each_others_fields() {
     adw::init().unwrap();
     let application = adw::Application::builder()

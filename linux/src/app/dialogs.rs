@@ -15,8 +15,11 @@ pub(super) struct ReceiveDraft {
 }
 
 pub(super) fn downloads_folder() -> PathBuf {
-    glib::user_special_dir(glib::UserDirectory::Downloads)
-        .unwrap_or_else(|| glib::home_dir().join("Downloads"))
+    vnidrop_gnome::settings::default_receive_folder(
+        glib::user_special_dir(glib::UserDirectory::Downloads)
+            .unwrap_or_else(|| glib::home_dir().join("Downloads")),
+        std::path::Path::new("/.flatpak-info").exists(),
+    )
 }
 
 pub(super) struct PreferenceWrite {

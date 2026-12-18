@@ -388,7 +388,9 @@
   <data name="settings_title" xml:space="preserve"><value>Instellingen</value></data>
   <data name="snackbar_dismiss" xml:space="preserve"><value>Sluiten</value></data>
   <data name="startup_failed_title" xml:space="preserve"><value>VniDrop kon niet starten</value></data>
+  <data name="startup_network_settings" xml:space="preserve"><value>Netwerkinstellingen</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Sluit andere apps die het netwerk gebruiken en probeer het opnieuw.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop is ingesteld om alleen via je eigen relayservers te verbinden en geen ervan was bereikbaar. Probeer het opnieuw of wijzig je netwerkinstellingen.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Goedgekeurd</value></data>
   <data name="status_available" xml:space="preserve"><value>Beschikbaar</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Wachten op goedkeuring</value></data>

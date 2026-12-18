@@ -543,6 +543,8 @@
     <string name="android_keep_sharing">Продолжить</string>
     <string name="android_notify_from_progress">От %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s хочет получить %2$s</string>
+    <string name="startup_strict_relay_body">VniDrop настроен на подключение только через ваши ретрансляторы, и ни один из них недоступен. Повторите попытку или измените настройки сети.</string>
+    <string name="startup_network_settings">Настройки сети</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файла</item>

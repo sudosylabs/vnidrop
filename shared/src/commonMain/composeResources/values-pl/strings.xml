@@ -543,6 +543,8 @@
     <string name="android_keep_sharing">Udostępniaj dalej</string>
     <string name="android_notify_from_progress">Od %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s chce odebrać %2$s</string>
+    <string name="startup_strict_relay_body">VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, a żaden z nich nie był osiągalny. Spróbuj ponownie lub zmień ustawienia sieci.</string>
+    <string name="startup_network_settings">Ustawienia sieci</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d plik</item>
         <item quantity="few">%1$d pliki</item>

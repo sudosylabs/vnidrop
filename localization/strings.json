@@ -20991,6 +20991,62 @@
         "nl": "Vraagt aandacht",
         "ru": "Требует внимания"
       }
+    },
+    "startup_strict_relay_body": {
+      "context": "Startup error body when the network setting allows only the person's own relay servers and none could be reached. Followed by Try Again and a network settings button.",
+      "targets": [
+        "linux",
+        "apple",
+        "kmp",
+        "windows"
+      ],
+      "translations": {
+        "en": "VniDrop is set to connect only through your relay servers, and none of them could be reached. Try again, or change your network settings.",
+        "fr": "VniDrop est configuré pour se connecter uniquement via vos serveurs relais, et aucun n’a pu être joint. Réessayez ou modifiez vos réglages réseau.",
+        "es": "VniDrop está configurado para conectarse solo a través de tus servidores de retransmisión y no se pudo acceder a ninguno. Vuelve a intentarlo o cambia los ajustes de red.",
+        "it": "VniDrop è impostato per connettersi solo tramite i tuoi server relay e nessuno è raggiungibile. Riprova o modifica le impostazioni di rete.",
+        "de": "VniDrop ist so eingestellt, dass es sich nur über Ihre Relay-Server verbindet, und keiner davon war erreichbar. Versuchen Sie es erneut oder ändern Sie die Netzwerkeinstellungen.",
+        "pt": "O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão e nenhum pôde ser contactado. Tente novamente ou altere as definições de rede.",
+        "pl": "VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, a żaden z nich nie był osiągalny. Spróbuj ponownie lub zmień ustawienia sieci.",
+        "nl": "VniDrop is ingesteld om alleen via je eigen relayservers te verbinden en geen ervan was bereikbaar. Probeer het opnieuw of wijzig je netwerkinstellingen.",
+        "ru": "VniDrop настроен на подключение только через ваши ретрансляторы, и ни один из них недоступен. Повторите попытку или измените настройки сети."
+      }
+    },
+    "linux_network_settings_ellipsis": {
+      "context": "Title-case button on the startup error page that opens network settings while VniDrop is not running.",
+      "targets": [
+        "linux",
+        "apple"
+      ],
+      "translations": {
+        "en": "Network Settings…",
+        "fr": "Réglages réseau…",
+        "es": "Ajustes de red…",
+        "it": "Impostazioni di rete…",
+        "de": "Netzwerkeinstellungen …",
+        "pt": "Definições de rede…",
+        "pl": "Ustawienia sieci…",
+        "nl": "Netwerkinstellingen…",
+        "ru": "Настройки сети…"
+      }
+    },
+    "startup_network_settings": {
+      "context": "Sentence-case button on the startup error page that opens network settings while VniDrop is not running.",
+      "targets": [
+        "kmp",
+        "windows"
+      ],
+      "translations": {
+        "en": "Network settings",
+        "fr": "Réglages réseau",
+        "es": "Ajustes de red",
+        "it": "Impostazioni di rete",
+        "de": "Netzwerkeinstellungen",
+        "pt": "Definições de rede",
+        "pl": "Ustawienia sieci",
+        "nl": "Netwerkinstellingen",
+        "ru": "Настройки сети"
+      }
     }
   }
 }

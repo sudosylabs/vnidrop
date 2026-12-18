@@ -388,7 +388,9 @@
   <data name="settings_title" xml:space="preserve"><value>Settings</value></data>
   <data name="snackbar_dismiss" xml:space="preserve"><value>Dismiss</value></data>
   <data name="startup_failed_title" xml:space="preserve"><value>VniDrop couldn’t start</value></data>
+  <data name="startup_network_settings" xml:space="preserve"><value>Network settings</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Quit other apps that may be using the network, then try again.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop is set to connect only through your relay servers, and none of them could be reached. Try again, or change your network settings.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Approved</value></data>
   <data name="status_available" xml:space="preserve"><value>Available</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Waiting for approval</value></data>

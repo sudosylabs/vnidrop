@@ -81,7 +81,11 @@ impl App {
             return;
         }
         if self.session.borrow().is_none() {
-            notify_failure("error_starting_up");
+            if self.busy.get() == 0 && !self.closing.get() {
+                self.apply_while_stopped(next, relay_dialog);
+            } else {
+                notify_failure("error_starting_up");
+            }
             return;
         }
         if let Some(dialog) = &relay_dialog {
@@ -157,6 +161,46 @@ impl App {
             app.pump_invitations();
             drop(hold);
         });
+    }
+
+    /// After a failed start there is no core to restart: save the explicit choice and start
+    /// again with it. Nothing is relaxed unless the person picked it.
+    fn apply_while_stopped(
+        self: &Rc<Self>,
+        next: Preferences,
+        dialog: Option<adw::PreferencesDialog>,
+    ) {
+        let completion = self.save_preferences(move |prefs| prefs.network = next.network);
+        let app = self.clone();
+        glib::spawn_future_local(async move {
+            match completion.recv().await.unwrap_or(Err("error_generic")) {
+                Ok(()) => {
+                    if let Some(dialog) = &dialog {
+                        dialog.close();
+                    }
+                    app.initialize();
+                }
+                Err(key) => {
+                    app.sync_relay_checks();
+                    match &dialog {
+                        Some(dialog) => dialog.add_toast(adw::Toast::new(&text(key))),
+                        None => app.error(key),
+                    }
+                }
+            }
+        });
+    }
+
+    /// Network settings while VniDrop is not running, from the startup error page.
+    pub(super) fn show_startup_network(self: &Rc<Self>) {
+        if self.window.visible_dialog().is_some() || self.session.borrow().is_some() {
+            return;
+        }
+        let dialog = adw::PreferencesDialog::builder()
+            .title(text("network_title"))
+            .build();
+        dialog.add(&self.network_page(&dialog));
+        dialog.present(Some(&self.window));
     }
 
     pub(super) fn show_preferences(self: &Rc<Self>) {

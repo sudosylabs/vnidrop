@@ -388,7 +388,9 @@
   <data name="settings_title" xml:space="preserve"><value>Definições</value></data>
   <data name="snackbar_dismiss" xml:space="preserve"><value>Ignorar</value></data>
   <data name="startup_failed_title" xml:space="preserve"><value>Não foi possível iniciar o VniDrop</value></data>
+  <data name="startup_network_settings" xml:space="preserve"><value>Definições de rede</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Feche outras aplicações que estejam a usar a rede e tente novamente.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão e nenhum pôde ser contactado. Tente novamente ou altere as definições de rede.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Aprovado</value></data>
   <data name="status_available" xml:space="preserve"><value>Disponível</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>A aguardar aprovação</value></data>

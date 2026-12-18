@@ -388,7 +388,9 @@
   <data name="settings_title" xml:space="preserve"><value>Ustawienia</value></data>
   <data name="snackbar_dismiss" xml:space="preserve"><value>Zamknij</value></data>
   <data name="startup_failed_title" xml:space="preserve"><value>Nie udało się uruchomić VniDrop</value></data>
+  <data name="startup_network_settings" xml:space="preserve"><value>Ustawienia sieci</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Zamknij inne aplikacje korzystające z sieci i spróbuj ponownie.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, a żaden z nich nie był osiągalny. Spróbuj ponownie lub zmień ustawienia sieci.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Zatwierdzony</value></data>
   <data name="status_available" xml:space="preserve"><value>Dostępny</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Oczekiwanie na zatwierdzenie</value></data>

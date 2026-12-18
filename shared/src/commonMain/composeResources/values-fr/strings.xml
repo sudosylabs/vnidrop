@@ -543,6 +543,8 @@
     <string name="android_keep_sharing">Continuer le partage</string>
     <string name="android_notify_from_progress">De %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s veut recevoir %2$s</string>
+    <string name="startup_strict_relay_body">VniDrop est configuré pour se connecter uniquement via vos serveurs relais, et aucun n’a pu être joint. Réessayez ou modifiez vos réglages réseau.</string>
+    <string name="startup_network_settings">Réglages réseau</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d fichier</item>
         <item quantity="other">%1$d fichiers</item>

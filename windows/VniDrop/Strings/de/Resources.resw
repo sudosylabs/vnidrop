@@ -388,7 +388,9 @@
   <data name="settings_title" xml:space="preserve"><value>Einstellungen</value></data>
   <data name="snackbar_dismiss" xml:space="preserve"><value>Ausblenden</value></data>
   <data name="startup_failed_title" xml:space="preserve"><value>VniDrop konnte nicht starten</value></data>
+  <data name="startup_network_settings" xml:space="preserve"><value>Netzwerkeinstellungen</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Schließen Sie andere Apps, die das Netzwerk nutzen, und versuchen Sie es erneut.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop ist so eingestellt, dass es sich nur über Ihre Relay-Server verbindet, und keiner davon war erreichbar. Versuchen Sie es erneut oder ändern Sie die Netzwerkeinstellungen.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Genehmigt</value></data>
   <data name="status_available" xml:space="preserve"><value>Verfügbar</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Warten auf Genehmigung</value></data>

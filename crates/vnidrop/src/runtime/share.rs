@@ -237,7 +237,7 @@ impl CoreInner {
         self.access_policy
             .set_mode(metadata.transfer_id, access_mode)
             .await;
-        active_shares.insert(metadata.transfer_id, ());
+        active_shares.insert(metadata.transfer_id, local_id);
         drop(import.tag);
 
         // Tickets are capabilities: never persist the full string in events.

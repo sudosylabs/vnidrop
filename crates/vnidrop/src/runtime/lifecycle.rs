@@ -85,30 +85,55 @@ impl CoreInner {
         Ok(())
     }
 
-    /// Stop a live share or report missing when no active transfer was found.
-    pub(super) async fn cancel_idle_or_share(&self, transfer_id: u64) -> Result<()> {
-        let mut active_shares = self.active_shares.lock().await;
-        if active_shares.contains_key(&transfer_id) {
-            let local_id = self.repository.transfer_local_id(transfer_id).await?;
-            self.repository
-                .transition_transfer_status(
-                    transfer_id,
-                    TransferStatus::Sharing,
-                    TransferStatus::Stopped,
-                )
-                .await?;
-            active_shares.remove(&transfer_id);
-            drop(active_shares);
-            self.unregister_transfer_hashes(transfer_id).await;
-            self.access_policy.remove_transfer(transfer_id).await;
-            self.store.tags().delete(share_tag_name(&local_id)).await?;
-            self.approval
-                .refuse_pending(transfer_id, "share-stopped")
-                .await?;
-            self.emit_transfer(transfer_id, "send", "lifecycle", "share-stopped", json!({}));
-            return Ok(());
+    /// Revoke the live lease before fallible I/O. A failed status write must
+    /// neither keep serving bytes now nor restore the share at next startup.
+    async fn stop_live_share(&self, transfer_id: u64) -> Result<bool> {
+        let mut shares = self.active_shares.lock().await;
+        let Some(local_id) = shares.get(&transfer_id) else {
+            return Ok(false);
+        };
+        self.access_policy.remove_transfer(transfer_id).await;
+        self.unregister_transfer_hashes(transfer_id).await;
+        let stop = || {
+            self.repository.transition_transfer_status(
+                transfer_id,
+                TransferStatus::Sharing,
+                TransferStatus::Stopped,
+            )
+        };
+        let marker = super::stop_marker(&self.app_data_dir, local_id);
+        if stop().await.is_err() {
+            // Keep the entry retryable if neither SQLite nor the filesystem
+            // can record the stop. Never report success in that case.
+            if let Err(error) = stop().await {
+                tokio::fs::write(&marker, b"").await.map_err(|io| {
+                    anyhow::anyhow!(
+                        "share disabled for this run only: {error}; cannot record stop: {io}"
+                    )
+                })?;
+                return Err(error);
+            }
         }
-        anyhow::bail!("transfer not found")
+        let tag = share_tag_name(local_id);
+        shares.remove(&transfer_id);
+        drop(shares);
+        let _ = tokio::fs::remove_file(marker).await;
+        let refused = self
+            .approval
+            .refuse_pending(transfer_id, "share-stopped")
+            .await;
+        self.store.tags().delete(tag).await?;
+        refused?;
+        self.emit_transfer(transfer_id, "send", "lifecycle", "share-stopped", json!({}));
+        Ok(true)
+    }
+
+    pub(super) async fn cancel_idle_or_share(&self, transfer_id: u64) -> Result<()> {
+        anyhow::ensure!(
+            self.stop_live_share(transfer_id).await?,
+            "transfer not found"
+        );
+        Ok(())
     }
 
     pub(super) async fn delete_transfer(&self, transfer_id: u64) -> Result<()> {
@@ -127,6 +152,7 @@ impl CoreInner {
             anyhow::bail!("an active transfer must finish or be cancelled before deletion");
         }
 
+        self.stop_live_share(transfer_id).await?;
         let transfer = self
             .repository
             .list_transfers()
@@ -179,10 +205,16 @@ impl CoreInner {
         transfer_id: u64,
         mode: TransferAccessMode,
     ) -> Result<()> {
+        let shares = self.active_shares.lock().await;
+        anyhow::ensure!(
+            shares.contains_key(&transfer_id) && self.access_policy.has_transfer(transfer_id).await,
+            "transfer is not an active share"
+        );
         self.repository
             .update_active_share_access_mode(transfer_id, mode_to_storage(&mode))
             .await?;
         self.access_policy.set_mode(transfer_id, mode.clone()).await;
+        drop(shares);
         self.emit_transfer(
             transfer_id,
             "send",

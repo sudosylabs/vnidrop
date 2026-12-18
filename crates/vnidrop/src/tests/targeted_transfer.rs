@@ -3748,3 +3748,46 @@ fn cold_sender_can_offer_to_saved_local_only_peer() {
         transfer.id
     );
 }
+
+#[test]
+fn failed_share_status_write_revokes_access_and_survives_restart() {
+    for delete in [false, true] {
+        let node = ProtectedNode::new();
+        let source = tempfile::tempdir().unwrap();
+        let file = source.path().join("a.txt");
+        std::fs::write(&file, b"revocable").unwrap();
+        let sender = node.core();
+        share_path(&sender, &file, 11_990);
+        sender.register_provider_request_for_test(11_990);
+        assert!(sender.provider_request_is_active_for_test());
+        sender.fail_next_invitation_write_for_test();
+        if delete {
+            sender.delete_transfer(11_990).unwrap();
+        } else {
+            sender.cancel_transfer(11_990).unwrap();
+        }
+        assert!(!sender.provider_request_is_active_for_test());
+        drop(sender);
+        let restarted = node.restart();
+        assert_eq!(restarted.core().status().active_shares, 0);
+    }
+}
+
+#[test]
+fn recorded_stop_prevents_republishing_after_database_failure() {
+    let node = ProtectedNode::new();
+    let source = tempfile::tempdir().unwrap();
+    let file = source.path().join("a.txt");
+    std::fs::write(&file, b"revocable").unwrap();
+    share_path(&node.core(), &file, 11_991);
+    let local_id = node.core().list_transfers().unwrap().remove(0).local_id;
+    let marker = crate::runtime::stop_marker(node.data_dir.path(), &local_id);
+    std::fs::write(&marker, b"").unwrap();
+    let restarted = node.restart();
+    assert_eq!(restarted.core().status().active_shares, 0);
+    assert!(!marker.exists());
+    assert_eq!(
+        restarted.core().list_transfers().unwrap()[0].status,
+        "stopped"
+    );
+}

@@ -135,7 +135,7 @@ pub(super) struct CoreInner {
     pub(super) active_targeted_transfers: Arc<std::sync::Mutex<HashMap<String, ActiveTransfer>>>,
     pub(super) active_targeted_preparations: AtomicU64,
     // Active shares are protected by persistent Iroh tags.
-    pub(super) active_shares: TokioMutex<HashMap<u64, ()>>,
+    pub(super) active_shares: TokioMutex<HashMap<u64, String>>,
     /// Content hash → active share transfer ids (root and collection members).
     /// Multiple transfers can share the same content-addressed hash.
     pub(super) hash_to_transfer: Arc<TokioMutex<HashMap<String, HashSet<u64>>>>,
@@ -360,6 +360,18 @@ impl CoreInner {
         let mut active_tag_names = HashSet::new();
         for share in repository.list_active_shares().await? {
             let transfer_id = share.transfer_id;
+            let marker = stop_marker(&app_data_dir, &share.local_id);
+            if tokio::fs::try_exists(&marker).await? {
+                repository
+                    .transition_transfer_status(
+                        transfer_id,
+                        TransferStatus::Sharing,
+                        TransferStatus::Stopped,
+                    )
+                    .await?;
+                let _ = tokio::fs::remove_file(marker).await;
+                continue;
+            }
             let Ok(root_hash) = Hash::from_str(&share.content_hash) else {
                 repository
                     .transition_transfer_status(
@@ -458,7 +470,7 @@ impl CoreInner {
                     .or_default()
                     .insert(transfer_id);
             }
-            restored_active_shares.insert(transfer_id, ());
+            restored_active_shares.insert(transfer_id, share.local_id);
             access_policy
                 .set_mode(transfer_id, mode_from_storage(&share.access_mode))
                 .await;
@@ -798,6 +810,10 @@ fn relay_mode_label(relay_mode: CoreRelayMode) -> &'static str {
         CoreRelayMode::CustomWithDirectFallback => "custom-with-direct-fallback",
         CoreRelayMode::LocalOnly => "local-only",
     }
+}
+
+pub(crate) fn stop_marker(profile: &std::path::Path, local_id: &str) -> PathBuf {
+    profile.join(format!(".stopped-{}", Hash::new(local_id.as_bytes())))
 }
 
 pub(super) fn share_tag_name(local_id: &str) -> String {

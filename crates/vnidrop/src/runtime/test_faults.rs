@@ -58,6 +58,13 @@ pub(crate) struct TargetedNegotiationFaultAdapter {
 }
 
 impl TargetedNegotiationFaultAdapter {
+    pub(crate) fn lose_next_pairing_ack(&self) {
+        self.inner
+            .device_relationships
+            .lose_next_ack
+            .store(true, Ordering::SeqCst);
+    }
+
     pub(crate) fn suppress_authorization_delivery(&self, suppress: bool) {
         self.inner
             .suppress_targeted_authorization_delivery

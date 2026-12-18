@@ -4092,3 +4092,40 @@ fn offline_forget_reconciles_before_the_next_invitation() {
     establish_saved(&alice, &bob, 110_326);
     verify_both_directions(&alice, &bob);
 }
+
+#[test]
+fn retry_after_lost_pairing_ack_restores_both_directions() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    complete_transfer(&alice, &bob, 110_327);
+    let alice_id = alice.core().status().endpoint_id;
+    let bob_id = bob.core().status().endpoint_id;
+    alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap();
+    wait_for_relationship(
+        &bob.core(),
+        &alice_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    bob.core()
+        .targeted_faults_for_test()
+        .negotiation
+        .lose_next_pairing_ack();
+    bob.core()
+        .respond_to_device_pairing(alice_id.clone(), true)
+        .unwrap();
+    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+    wait_for_relationship(
+        &bob.core(),
+        &alice_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    let bob = bob.restart();
+    bob.core()
+        .respond_to_device_pairing(alice_id.clone(), true)
+        .unwrap();
+    wait_for_relationship(&bob.core(), &alice_id, DeviceRelationshipState::Saved);
+    verify_both_directions(&alice, &bob);
+}

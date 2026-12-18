@@ -308,6 +308,13 @@ impl DeviceRelationshipService {
                 .await
                 {
                     Ok(Ok(PairingAckResponse::Acknowledged | PairingAckResponse::AlreadySaved)) => {
+                        #[cfg(test)]
+                        if self
+                            .lose_next_ack
+                            .swap(false, std::sync::atomic::Ordering::SeqCst)
+                        {
+                            return Ok(true);
+                        }
                         self.set_acks(&peer_endpoint_id, true, true).await?;
                         self.activate_saved(&peer_endpoint_id).await?;
                         Ok(true)

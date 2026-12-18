@@ -62,6 +62,8 @@ pub(crate) struct DeviceRelationshipService {
     custom_relay_urls: Vec<RelayUrl>,
     max_saved_devices: u64,
     pairing_timeout: Duration,
+    #[cfg(test)]
+    pub(crate) lose_next_ack: Arc<std::sync::atomic::AtomicBool>,
     peer_locks: Arc<TokioMutex<HashMap<String, Weak<TokioMutex<()>>>>>,
 }
 
@@ -95,6 +97,8 @@ impl DeviceRelationshipService {
             custom_relay_urls,
             max_saved_devices,
             pairing_timeout: Duration::from_millis(pairing_timeout_ms),
+            #[cfg(test)]
+            lose_next_ack: Default::default(),
             peer_locks: Arc::new(TokioMutex::new(HashMap::new())),
         }
     }

@@ -363,3 +363,84 @@ fn sender_counts_all_three_files_in_one_payload_request() {
         .iter()
         .all(|e| e.phase != "transfer" || e.kind != "progress"));
 }
+
+#[cfg(unix)]
+#[test]
+fn one_android_tree_transfers_129_distinct_documents() {
+    use std::{
+        os::fd::IntoRawFd,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    use vnidrop::{
+        AndroidDocuments, ShareMetadataInput, ShareSource, SourceKind, TransferAccessMode,
+        VnidropError,
+    };
+
+    struct Documents {
+        root: tempfile::TempDir,
+        opened: AtomicUsize,
+    }
+    impl AndroidDocuments for Documents {
+        fn open_file(&self, uri: String) -> Result<i32, VnidropError> {
+            self.opened.fetch_add(1, Ordering::Relaxed);
+            let name = uri.strip_prefix("content://tree/").unwrap();
+            Ok(std::fs::File::open(self.root.path().join(name))
+                .unwrap()
+                .into_raw_fd())
+        }
+    }
+
+    let sender = TestNode::new();
+    let receiver = TestNode::new();
+    let output = tempfile::tempdir().unwrap();
+    let documents = Arc::new(Documents {
+        root: tempfile::tempdir().unwrap(),
+        opened: AtomicUsize::new(0),
+    });
+    sender
+        .core
+        .set_android_documents(documents.clone())
+        .unwrap();
+    let sources = (0..129)
+        .map(|i| {
+            let name = format!("page-{i}.txt");
+            std::fs::write(documents.root.path().join(&name), format!("document {i}")).unwrap();
+            ShareSource {
+                kind: SourceKind::AndroidContentUri,
+                value: format!("content://tree/{name}"),
+                display_name: Some(format!("Book/chapter/{name}")),
+                is_directory: false,
+            }
+        })
+        .collect();
+    let share = sender
+        .core
+        .share_files(
+            sources,
+            ShareMetadataInput {
+                transfer_id: 7100,
+                transfer_name: None,
+                sender_name: None,
+                access_mode: TransferAccessMode::ApprovalRequired,
+            },
+        )
+        .unwrap();
+    assert_eq!(share.file_count, 129);
+    assert_eq!(documents.opened.load(Ordering::Relaxed), 129);
+    receive_with_response(
+        &sender.core,
+        7100,
+        receiver.core.arc(),
+        share.ticket,
+        output.path(),
+        true,
+    )
+    .unwrap();
+    for i in 0..129 {
+        let path = output.path().join(format!("Book/chapter/page-{i}.txt"));
+        assert_eq!(
+            std::fs::read_to_string(path).unwrap(),
+            format!("document {i}")
+        );
+    }
+}

@@ -13,7 +13,30 @@ pub(crate) enum TerminalChange {
     Terminated,
 }
 
+// Match terminal notices. This bounds automatic network work, not the
+// lifetime of an already authorized resumable payload.
+const DELIVERY_WINDOW_MS: i64 = 7 * 86_400_000;
+
 impl TargetedTransferStore {
+    pub(crate) async fn expire_deliveries(&self, now: i64) -> Result<Vec<String>, VnidropError> {
+        let cutoff = now.saturating_sub(DELIVERY_WINDOW_MS);
+        let mut tx = self.pool.begin().await.map_err(VnidropError::repository)?;
+        sqlx::query("DELETE FROM targeted_authorization_delivery_outbox WHERE created_at <= ?1")
+            .bind(cutoff)
+            .execute(&mut *tx)
+            .await
+            .map_err(VnidropError::repository)?;
+        let expired = sqlx::query_scalar(
+            "DELETE FROM targeted_completion_outbox WHERE created_at <= ?1 RETURNING transfer_id",
+        )
+        .bind(cutoff)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(VnidropError::repository)?;
+        tx.commit().await.map_err(VnidropError::repository)?;
+        Ok(expired)
+    }
+
     pub(crate) async fn completion_pending(&self, id: &str) -> Result<bool, VnidropError> {
         sqlx::query_scalar(
             "SELECT EXISTS(SELECT 1 FROM targeted_completion_outbox WHERE transfer_id = ?1)",
@@ -435,7 +458,7 @@ impl TargetedTransferStore {
             .bind(id)
             .bind(state)
             .bind(now + 5_000)
-            .bind(now + 7 * 86_400_000)
+            .bind(now + DELIVERY_WINDOW_MS)
             .execute(&mut *transaction)
             .await
             .map_err(VnidropError::repository)?;

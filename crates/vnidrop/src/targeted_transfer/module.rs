@@ -455,6 +455,17 @@ impl TargetedTransferModule {
         if !remote_is_peer {
             return Ok(false);
         }
+        // An authenticated sender stop is definitive. A generic v3 rejection
+        // is not, since it also represents a temporary custody failure.
+        if row.role == TargetedTransferRole::Receiver
+            && matches!(
+                row.state,
+                TargetedTransferState::Completed | TargetedTransferState::Deleted
+            )
+        {
+            self.clear_pending_completion(transfer_id).await?;
+            return Ok(true);
+        }
         if row.state == TargetedTransferState::Cancelled {
             self.release(&row).await?;
             return Ok(true);
@@ -666,6 +677,19 @@ impl TargetedTransferModule {
 
     pub(crate) async fn clear_pending_completion(&self, id: &str) -> Result<(), VnidropError> {
         self.store.clear_pending_completion(id).await?;
+        self.release_deleted_receipt(id).await
+    }
+
+    pub(crate) async fn expire_deliveries(&self, now: i64) -> Result<(), VnidropError> {
+        for id in self.store.expire_deliveries(now).await? {
+            if let Err(error) = self.release_deleted_receipt(&id).await {
+                tracing::warn!(%error, "expired receipt cleanup deferred to startup");
+            }
+        }
+        Ok(())
+    }
+
+    async fn release_deleted_receipt(&self, id: &str) -> Result<(), VnidropError> {
         if let Some(row) = self.store.get_row(id).await? {
             if row.state == TargetedTransferState::Deleted
                 && row.authorization_secret_handle.is_some()

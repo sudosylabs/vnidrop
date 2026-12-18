@@ -36,8 +36,15 @@ impl CoreInner {
                         let remaining = at.saturating_sub(now_ms());
                         if remaining <= 0 {
                             core.release_completed_targeted_payloads().await;
-                            core.retry_targeted_authorization_deliveries().await;
-                            core.retry_targeted_completions().await;
+                            match store.expire_deliveries(now_ms()).await {
+                                Ok(()) => {
+                                    core.retry_targeted_authorization_deliveries().await;
+                                    core.retry_targeted_completions().await;
+                                }
+                                Err(error) => {
+                                    tracing::warn!(%error, "could not expire targeted deliveries")
+                                }
+                            }
                             if let Err(error) = core.retry_terminal_notice().await {
                                 tracing::warn!(%error, "failed to reconcile terminal notice");
                             }

@@ -52,6 +52,9 @@ import vnidrop.shared.generated.resources.saved_devices_transfer_delete
 import vnidrop.shared.generated.resources.saved_devices_transfer_resume
 import vnidrop.shared.generated.resources.status_pending
 import vnidrop.shared.generated.resources.transfer_interrupted_title
+import vnidrop.shared.generated.resources.windows_blocked_devices
+import vnidrop.shared.generated.resources.windows_no_blocked_devices
+import vnidrop.shared.generated.resources.windows_unblock
 
 @OptIn(ExperimentalTestApi::class)
 class AndroidSavedDevicesTest {
@@ -81,6 +84,27 @@ class AndroidSavedDevicesTest {
 		onNodeWithText(Res.string.saved_devices_accept_pairing_action.value).performClick()
 		onNodeWithText(Res.string.saved_devices_remember_action.value).performClick()
 		runOnIdle { assertEquals(listOf("accept:mac", "remember:ipad"), calls) }
+	}
+
+	@Test
+	fun blockedDevicesAreListedByIdWithUnblock() = runComposeUiTest {
+		val peer = "a".repeat(64)
+		setContent { Android { Screen(SavedDevicesState(isLoading = false, blockedPeerIds = listOf(peer))) } }
+		onNodeWithText(Res.string.windows_blocked_devices.value).assertExists()
+		onNodeWithText(peer).assertExists()
+		onNodeWithText(Res.string.windows_unblock.value).performClick()
+		runOnIdle { assertEquals(listOf("unblock:$peer"), calls) }
+	}
+
+	@Test
+	fun noBlockedDevicesIsOnlyClaimedAfterASuccessfulRead() = runComposeUiTest {
+		val state = mutableStateOf(SavedDevicesState(isLoading = false, loadFailed = true, savedDevices = listOf(device("laptop", "Site laptop"))))
+		setContent { Android { Screen(state.value) } }
+		onNodeWithText(Res.string.windows_no_blocked_devices.value).assertDoesNotExist()
+		state.value = state.value.copy(loadFailed = false)
+		waitForIdle()
+		onNodeWithTag("android-saved-devices").performScrollToNode(hasText(Res.string.windows_no_blocked_devices.value))
+		onNodeWithText(Res.string.windows_no_blocked_devices.value).assertExists()
 	}
 
 	@Test
@@ -183,6 +207,7 @@ class AndroidSavedDevicesTest {
 		onOpenLabel = { calls += "label:$it" },
 		onForget = { calls += "forget:$it" },
 		onBlock = {},
+		onUnblock = { calls += "unblock:$it" },
 		onTransferAction = { id, action -> calls += "$id:$action" },
 		onLabelDraftChanged = {},
 		onSaveLabel = {},

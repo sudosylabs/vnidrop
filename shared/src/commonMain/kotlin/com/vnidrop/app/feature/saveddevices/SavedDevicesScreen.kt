@@ -66,6 +66,7 @@ internal fun SavedDevicesScreen(
 	onOpenLabel: (String) -> Unit,
 	onForget: (String) -> Unit,
 	onBlock: (String) -> Unit,
+	onUnblock: (String) -> Unit = {},
 	onTransferAction: (String, SavedDeviceTransferAction) -> Unit,
 	onLabelDraftChanged: (String) -> Unit,
 	onSaveLabel: () -> Unit,
@@ -82,7 +83,7 @@ internal fun SavedDevicesScreen(
 	val selectedDevice = state.savedDevices.firstOrNull { it.endpointId == selectedDeviceId }
 	val hasContent = state.eligibilities.isNotEmpty() || state.pendingRelationships.isNotEmpty() ||
 		state.savedDevices.isNotEmpty() || state.targetedTransfers.isNotEmpty() ||
-		state.targetedOffers.pending.isNotEmpty()
+		state.targetedOffers.pending.isNotEmpty() || state.blockedPeerIds.isNotEmpty()
 	Column(
 		modifier = modifier.fillMaxSize().then(if (LocalRootScaffold.current) Modifier else Modifier.statusBarsPadding().padding(top = 16.dp)),
 	) {
@@ -106,6 +107,7 @@ internal fun SavedDevicesScreen(
 				onAcceptOffer = onAcceptOffer,
 				onDeclineOffer = onDeclineOffer,
 				onOpenDevice = { selectedDeviceId = it },
+				onUnblock = onUnblock,
 			)
 			windowClass == WindowClass.Desktop -> DesktopSavedDevicesHub(
 				state = state,

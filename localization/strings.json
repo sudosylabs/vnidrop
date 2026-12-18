@@ -6664,7 +6664,8 @@
     "windows_blocked_devices": {
       "context": "Native Windows app",
       "targets": [
-        "windows"
+        "windows",
+        "kmp"
       ],
       "translations": {
         "en": "Blocked devices",
@@ -6681,7 +6682,8 @@
     "windows_unblock": {
       "context": "Native Windows app",
       "targets": [
-        "windows"
+        "windows",
+        "kmp"
       ],
       "translations": {
         "en": "Unblock",
@@ -7768,7 +7770,8 @@
       "context": "Blocked devices note: unblocking removes a deny rule, without restoring saved-device grants.",
       "targets": [
         "windows",
-        "linux"
+        "linux",
+        "kmp"
       ],
       "translations": {
         "en": "Unblocking lets this device request access again. It does not restore saved access.",
@@ -20370,7 +20373,8 @@
     "windows_no_blocked_devices": {
       "context": "Windows Saved and blocked devices page, when nothing is blocked.",
       "targets": [
-        "windows"
+        "windows",
+        "kmp"
       ],
       "translations": {
         "en": "No blocked devices. Devices you block can’t send you files directly.",
@@ -21038,6 +21042,77 @@
         "pl": "Ustawienia sieci",
         "nl": "Netwerkinstellingen",
         "ru": "Настройки сети"
+      }
+    },
+    "saved_devices_unblocked": {
+      "context": "Snackbar after unblocking a device. It may ask to pair again; saved access is not restored.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Device unblocked.",
+        "fr": "Appareil débloqué.",
+        "es": "Dispositivo desbloqueado.",
+        "it": "Dispositivo sbloccato.",
+        "de": "Gerät entsperrt.",
+        "pt": "Dispositivo desbloqueado.",
+        "pl": "Urządzenie odblokowane.",
+        "nl": "Apparaat gedeblokkeerd.",
+        "ru": "Устройство разблокировано."
+      }
+    },
+    "android_blocked_count": {
+      "context": "Android Settings: part of the Devices row value, how many devices are blocked. Joined after the saved count, for example \"3 saved, 1 blocked\".",
+      "targets": [
+        "kmp"
+      ],
+      "args": [
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ],
+      "plural": {
+        "en": {
+          "one": "{count} blocked",
+          "other": "{count} blocked"
+        },
+        "fr": {
+          "one": "{count} bloqué",
+          "other": "{count} bloqués"
+        },
+        "es": {
+          "one": "{count} bloqueado",
+          "other": "{count} bloqueados"
+        },
+        "it": {
+          "one": "{count} bloccato",
+          "other": "{count} bloccati"
+        },
+        "de": {
+          "one": "{count} blockiert",
+          "other": "{count} blockiert"
+        },
+        "pt": {
+          "one": "{count} bloqueado",
+          "other": "{count} bloqueados"
+        },
+        "pl": {
+          "one": "{count} zablokowane",
+          "few": "{count} zablokowane",
+          "many": "{count} zablokowanych",
+          "other": "{count} zablokowanego"
+        },
+        "nl": {
+          "one": "{count} geblokkeerd",
+          "other": "{count} geblokkeerd"
+        },
+        "ru": {
+          "one": "{count} заблокировано",
+          "few": "{count} заблокировано",
+          "many": "{count} заблокировано",
+          "other": "{count} заблокировано"
+        }
       }
     }
   }

@@ -34,6 +34,7 @@ import vnidrop.shared.generated.resources.receive_completed
 import vnidrop.shared.generated.resources.saved_devices_blocked
 import vnidrop.shared.generated.resources.saved_devices_forgotten
 import vnidrop.shared.generated.resources.saved_devices_labeled
+import vnidrop.shared.generated.resources.saved_devices_unblocked
 
 data class SavedDevicesState(
 	val isLoading: Boolean = true,
@@ -41,6 +42,8 @@ data class SavedDevicesState(
 	val eligibilities: List<PairingEligibilityModel> = emptyList(),
 	val pendingRelationships: List<DeviceRelationshipModel> = emptyList(),
 	val savedDevices: List<SavedDeviceModel> = emptyList(),
+	/** Devices refused by the core's deny list; IDs only, since blocking deletes the relationship. */
+	val blockedPeerIds: List<String> = emptyList(),
 	val targetedTransfers: List<SavedDeviceTransferItem> = emptyList(),
 	val pairingPrompt: PairingPromptState = PairingPromptState(),
 	val targetedOffers: TargetedOfferState = TargetedOfferState(),
@@ -233,6 +236,13 @@ class SavedDevicesViewModel(
 		}
 	}
 
+	/** Lifts the block only; the device must pair again before it can send directly. */
+	fun unblock(peerEndpointId: String) = mutatePeer(peerEndpointId) {
+		repository.unblockDevice(peerEndpointId).onSuccess {
+			messages.tryShow(UiMessage(UiText.Resource(Res.string.saved_devices_unblocked), UiMessageTone.Success))
+		}
+	}
+
 	private fun respondToTargetedOffer(transferId: String, accepted: Boolean) {
 		if (transferId in _state.value.targetedOffers.respondingIds) return
 		_state.update {
@@ -327,6 +337,10 @@ class SavedDevicesViewModel(
 				refreshFailed(it)
 				return@withLock
 			}
+			val blockedPeerIds = repository.listBlockedDevices().getOrElse {
+				refreshFailed(it)
+				return@withLock
+			}
 			val snapshot = readModel.derive(
 				SavedDevicesReadInputs(
 					eligibilities = eligibilities,
@@ -334,6 +348,7 @@ class SavedDevicesViewModel(
 					savedDevices = savedDevices,
 					pendingOffers = pendingOffers,
 					targetedTransfers = targetedTransfers,
+					blockedPeerIds = blockedPeerIds,
 				),
 				dismissedEligibilityIds = dismissedEligibility,
 			)
@@ -349,6 +364,7 @@ class SavedDevicesViewModel(
 					eligibilities = snapshot.eligibilities,
 					pendingRelationships = snapshot.pendingRelationships,
 					savedDevices = snapshot.savedDevices,
+					blockedPeerIds = snapshot.blockedPeerIds,
 					targetedTransfers = snapshot.targetedTransfers,
 					pairingPrompt = pairingPrompt,
 					targetedOffers = it.targetedOffers.copy(

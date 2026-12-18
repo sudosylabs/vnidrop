@@ -375,12 +375,15 @@
     <string name="saved_devices_forgotten">Устройство забыто.</string>
     <string name="saved_devices_blocked">Устройство заблокировано</string>
     <string name="saved_devices_labeled">Имя обновлено.</string>
+    <string name="windows_blocked_devices">Заблокированные устройства</string>
+    <string name="windows_unblock">Разблокировать</string>
     <string name="windows_off">Выключены</string>
     <string name="linux_transfers">Передачи</string>
     <string name="linux_empty_body">Отправьте файлы на другое устройство или откройте приглашение, чтобы получить их.</string>
     <string name="linux_about">О VniDrop</string>
     <string name="linux_invitation">Приглашение</string>
     <string name="linux_review_requests">Просмотреть</string>
+    <string name="linux_unblock_description">После разблокировки устройство сможет снова запросить доступ. Сохранённый доступ не восстанавливается.</string>
     <string name="linux_transfer_rate">%1$s · осталось %2$s</string>
     <string name="app_brand_name">VniDrop</string>
     <string name="android_notification_channel_transfers">Запросы на передачу</string>
@@ -520,6 +523,7 @@
     <string name="windows_create_invitation">Создать приглашение</string>
     <string name="windows_stop_sharing_impact">%1$s ещё получает файлы, получение будет остановлено. Приглашение перестанет работать.</string>
     <string name="windows_stop_sharing_body">Приглашение перестанет работать.</string>
+    <string name="windows_no_blocked_devices">Нет заблокированных устройств. Заблокированные устройства не могут отправлять вам файлы напрямую.</string>
     <string name="android_scan_invitation">Отсканируйте приглашение</string>
     <string name="android_scan_invitation_body">Наведите камеру на QR-код на другом устройстве. VniDrop не нужен доступ к камере.</string>
     <string name="android_wants_to_send">Хочет отправить %1$s</string>
@@ -545,6 +549,7 @@
     <string name="android_notify_wants_receive">%1$s хочет получить %2$s</string>
     <string name="startup_strict_relay_body">VniDrop настроен на подключение только через ваши ретрансляторы, и ни один из них недоступен. Повторите попытку или измените настройки сети.</string>
     <string name="startup_network_settings">Настройки сети</string>
+    <string name="saved_devices_unblocked">Устройство разблокировано.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файла</item>
@@ -586,5 +591,11 @@
         <item quantity="few">Получено %1$d объекта</item>
         <item quantity="many">Получено %1$d объектов</item>
         <item quantity="other">Получено %1$d объекта</item>
+    </plurals>
+    <plurals name="android_blocked_count">
+        <item quantity="one">%1$d заблокировано</item>
+        <item quantity="few">%1$d заблокировано</item>
+        <item quantity="many">%1$d заблокировано</item>
+        <item quantity="other">%1$d заблокировано</item>
     </plurals>
 </resources>

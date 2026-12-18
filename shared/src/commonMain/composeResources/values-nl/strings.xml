@@ -375,12 +375,15 @@
     <string name="saved_devices_forgotten">Apparaat vergeten.</string>
     <string name="saved_devices_blocked">Apparaat geblokkeerd</string>
     <string name="saved_devices_labeled">Naam bijgewerkt.</string>
+    <string name="windows_blocked_devices">Geblokkeerde apparaten</string>
+    <string name="windows_unblock">Deblokkeren</string>
     <string name="windows_off">Uit</string>
     <string name="linux_transfers">Overdrachten</string>
     <string name="linux_empty_body">Verstuur bestanden naar een ander apparaat of open een uitnodiging om ze te ontvangen.</string>
     <string name="linux_about">Over VniDrop</string>
     <string name="linux_invitation">Uitnodiging</string>
     <string name="linux_review_requests">Bekijken</string>
+    <string name="linux_unblock_description">Na deblokkeren kan dit apparaat opnieuw toegang vragen. Opgeslagen toegang wordt niet hersteld.</string>
     <string name="linux_transfer_rate">%1$s · nog %2$s</string>
     <string name="app_brand_name">VniDrop</string>
     <string name="android_notification_channel_transfers">Overdrachtsverzoeken</string>
@@ -520,6 +523,7 @@
     <string name="windows_create_invitation">Uitnodiging maken</string>
     <string name="windows_stop_sharing_impact">%1$s ontvangt nog en wordt gestopt. De uitnodiging werkt dan niet meer.</string>
     <string name="windows_stop_sharing_body">De uitnodiging werkt dan niet meer.</string>
+    <string name="windows_no_blocked_devices">Geen geblokkeerde apparaten. Apparaten die je blokkeert, kunnen je geen bestanden rechtstreeks sturen.</string>
     <string name="android_scan_invitation">Scan de uitnodiging</string>
     <string name="android_scan_invitation_body">Richt je camera op de QR-code op het andere apparaat. VniDrop heeft hiervoor geen cameratoegang nodig.</string>
     <string name="android_wants_to_send">Wil %1$s versturen</string>
@@ -545,6 +549,7 @@
     <string name="android_notify_wants_receive">%1$s wil %2$s ontvangen</string>
     <string name="startup_strict_relay_body">VniDrop is ingesteld om alleen via je eigen relayservers te verbinden en geen ervan was bereikbaar. Probeer het opnieuw of wijzig je netwerkinstellingen.</string>
     <string name="startup_network_settings">Netwerkinstellingen</string>
+    <string name="saved_devices_unblocked">Apparaat gedeblokkeerd.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d bestand</item>
         <item quantity="other">%1$d bestanden</item>
@@ -572,5 +577,9 @@
     <plurals name="android_received_items">
         <item quantity="one">%1$d item ontvangen</item>
         <item quantity="other">%1$d items ontvangen</item>
+    </plurals>
+    <plurals name="android_blocked_count">
+        <item quantity="one">%1$d geblokkeerd</item>
+        <item quantity="other">%1$d geblokkeerd</item>
     </plurals>
 </resources>

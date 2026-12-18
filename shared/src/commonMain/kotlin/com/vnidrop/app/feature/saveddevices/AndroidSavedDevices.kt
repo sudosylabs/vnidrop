@@ -78,7 +78,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.*
 
-/** Android Devices tab: requests that need a decision first, then saved and pending devices. */
+/** Android Devices page: requests that need a decision, saved and pending devices, then blocked devices. */
 @Composable
 internal fun AndroidSavedDevicesList(
 	state: SavedDevicesState,
@@ -90,11 +90,53 @@ internal fun AndroidSavedDevicesList(
 	onAcceptOffer: (String) -> Unit,
 	onDeclineOffer: (String) -> Unit,
 	onOpenDevice: (String) -> Unit,
+	onUnblock: (String) -> Unit,
 ) {
 	LazyColumn(Modifier.fillMaxSize().testTag("android-saved-devices"), contentPadding = PaddingValues(bottom = 96.dp)) {
 		savedDeviceItems(
 			state, onRetry, onRememberEligible, onDeclineEligible, onAcceptIncoming, onDeclineIncoming,
-			onAcceptOffer, onDeclineOffer, onOpenDevice,
+			onAcceptOffer, onDeclineOffer, onOpenDevice, emptyBody = Res.string.saved_devices_empty,
+		)
+		blockedDeviceItems(state, onUnblock)
+	}
+}
+
+/**
+ * Blocked devices, shown by ID: blocking deletes the relationship, so the core keeps no name.
+ * "None" is only claimed after a successful read.
+ */
+private fun LazyListScope.blockedDeviceItems(state: SavedDevicesState, onUnblock: (String) -> Unit) {
+	val blocked = state.blockedPeerIds
+	if (blocked.isEmpty() && (state.isLoading || state.loadFailed)) return
+	item(key = "blocked") { SegmentHeader(stringResource(Res.string.windows_blocked_devices), Modifier.animateItem()) }
+	itemsIndexed(blocked, key = { _, it -> "blocked-$it" }) { index, peer ->
+		val busy = peer in state.busyPeerIds
+		Row(
+			Modifier.animateItem().segmentItem(index, blocked.size).fillMaxWidth()
+				.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp)
+				.testTag("blocked-device-$peer"),
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(16.dp),
+		) {
+			AndroidAvatar(AppIcon.Block, tone = PillTone.Neutral)
+			Text(
+				peer,
+				Modifier.weight(1f),
+				style = MaterialTheme.typography.bodyMedium,
+				fontFamily = FontFamily.Monospace,
+				maxLines = 1,
+				overflow = TextOverflow.MiddleEllipsis,
+			)
+			if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+			TextButton(onClick = { onUnblock(peer) }, enabled = !busy) { Text(stringResource(Res.string.windows_unblock)) }
+		}
+	}
+	item(key = "blocked-note") {
+		Text(
+			stringResource(if (blocked.isEmpty()) Res.string.windows_no_blocked_devices else Res.string.linux_unblock_description),
+			Modifier.animateItem().fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+			style = MaterialTheme.typography.bodySmall,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
 		)
 	}
 }

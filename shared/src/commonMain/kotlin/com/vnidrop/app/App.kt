@@ -92,7 +92,9 @@ import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.app_starting
 import vnidrop.shared.generated.resources.android_no_saved_devices_body
+import vnidrop.shared.generated.resources.android_blocked_count
 import vnidrop.shared.generated.resources.android_saved_count
+import vnidrop.shared.generated.resources.format_separated_pair
 import vnidrop.shared.generated.resources.app_brand_name
 import vnidrop.shared.generated.resources.nav_settings
 
@@ -510,7 +512,10 @@ internal fun StartupOverlay(
 	}
 }
 
-/** “3 saved” for the Devices row in Android Settings. */
+/** “3 saved · 1 blocked” for the Devices row in Android Settings. */
 @Composable
-private fun devicesSummary(state: SavedDevicesState): String? =
-	state.savedDevices.size.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.android_saved_count, it, it) }
+private fun devicesSummary(state: SavedDevicesState): String? {
+	val saved = state.savedDevices.size.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.android_saved_count, it, it) }
+	val blocked = state.blockedPeerIds.size.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.android_blocked_count, it, it) }
+	return if (saved != null && blocked != null) stringResource(Res.string.format_separated_pair, saved, blocked) else saved ?: blocked
+}

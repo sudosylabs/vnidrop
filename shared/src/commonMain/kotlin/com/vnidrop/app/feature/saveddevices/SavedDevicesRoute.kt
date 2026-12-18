@@ -35,6 +35,7 @@ internal fun SavedDevicesRoute(
 		onOpenLabel = viewModel::openLabelEditor,
 		onForget = viewModel::forget,
 		onBlock = viewModel::block,
+		onUnblock = viewModel::unblock,
 		onTransferAction = { transferId, action ->
 			when (action) {
 				SavedDeviceTransferAction.Receive -> viewModel.receiveTargetedTransfer(transferId)

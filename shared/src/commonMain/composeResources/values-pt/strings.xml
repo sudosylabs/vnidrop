@@ -375,12 +375,15 @@
     <string name="saved_devices_forgotten">Dispositivo esquecido.</string>
     <string name="saved_devices_blocked">Dispositivo bloqueado</string>
     <string name="saved_devices_labeled">Nome atualizado.</string>
+    <string name="windows_blocked_devices">Dispositivos bloqueados</string>
+    <string name="windows_unblock">Desbloquear</string>
     <string name="windows_off">Desativadas</string>
     <string name="linux_transfers">Transferências</string>
     <string name="linux_empty_body">Envie ficheiros para outro dispositivo ou abra um convite para os receber.</string>
     <string name="linux_about">Sobre o VniDrop</string>
     <string name="linux_invitation">Convite</string>
     <string name="linux_review_requests">Rever</string>
+    <string name="linux_unblock_description">Desbloquear permite que este dispositivo volte a pedir acesso. Não restaura o acesso guardado.</string>
     <string name="linux_transfer_rate">%1$s · faltam %2$s</string>
     <string name="app_brand_name">VniDrop</string>
     <string name="android_notification_channel_transfers">Pedidos de transferência</string>
@@ -520,6 +523,7 @@
     <string name="windows_create_invitation">Criar convite</string>
     <string name="windows_stop_sharing_impact">%1$s ainda está a receber e será interrompido. O convite deixará de funcionar.</string>
     <string name="windows_stop_sharing_body">O convite deixará de funcionar.</string>
+    <string name="windows_no_blocked_devices">Sem dispositivos bloqueados. Os dispositivos que bloquear não lhe podem enviar ficheiros diretamente.</string>
     <string name="android_scan_invitation">Digitalize o convite</string>
     <string name="android_scan_invitation_body">Aponte a câmara para o código QR no outro dispositivo. O VniDrop não precisa de acesso à câmara para isto.</string>
     <string name="android_wants_to_send">Quer enviar %1$s</string>
@@ -545,6 +549,7 @@
     <string name="android_notify_wants_receive">%1$s pretende receber %2$s</string>
     <string name="startup_strict_relay_body">O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão e nenhum pôde ser contactado. Tente novamente ou altere as definições de rede.</string>
     <string name="startup_network_settings">Definições de rede</string>
+    <string name="saved_devices_unblocked">Dispositivo desbloqueado.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d ficheiro</item>
         <item quantity="other">%1$d ficheiros</item>
@@ -572,5 +577,9 @@
     <plurals name="android_received_items">
         <item quantity="one">%1$d item recebido</item>
         <item quantity="other">%1$d itens recebidos</item>
+    </plurals>
+    <plurals name="android_blocked_count">
+        <item quantity="one">%1$d bloqueado</item>
+        <item quantity="other">%1$d bloqueados</item>
     </plurals>
 </resources>

@@ -15,6 +15,7 @@ internal data class SavedDevicesReadInputs(
 	val savedDevices: List<SavedDeviceModel> = emptyList(),
 	val pendingOffers: List<PendingTargetedOfferModel> = emptyList(),
 	val targetedTransfers: List<TargetedTransferModel> = emptyList(),
+	val blockedPeerIds: List<String> = emptyList(),
 )
 
 internal data class SavedDevicesReadSnapshot(
@@ -25,6 +26,7 @@ internal data class SavedDevicesReadSnapshot(
 	val targetedTransfers: List<SavedDeviceTransferItem>,
 	val senderDisplayNames: Map<String, String>,
 	val nextPairingPrompt: PairingPrompt?,
+	val blockedPeerIds: List<String>,
 )
 
 /**
@@ -59,6 +61,8 @@ internal class SavedDevicesReadModel {
 				.sortedByDescending(TargetedTransferModel::updatedAt)
 				.map { transfer -> transfer.toExperienceItem(savedNames) },
 			senderDisplayNames = savedNames,
+			// Blocking deletes the relationship, so the core keeps only the ID: no name or date.
+			blockedPeerIds = inputs.blockedPeerIds.distinct(),
 			nextPairingPrompt = nextPairingPrompt(
 				pendingRelationships,
 				eligibilities,

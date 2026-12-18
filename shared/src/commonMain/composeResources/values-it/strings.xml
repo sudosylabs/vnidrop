@@ -375,12 +375,15 @@
     <string name="saved_devices_forgotten">Dispositivo dimenticato.</string>
     <string name="saved_devices_blocked">Dispositivo bloccato</string>
     <string name="saved_devices_labeled">Nome aggiornato.</string>
+    <string name="windows_blocked_devices">Dispositivi bloccati</string>
+    <string name="windows_unblock">Sblocca</string>
     <string name="windows_off">Disattive</string>
     <string name="linux_transfers">Trasferimenti</string>
     <string name="linux_empty_body">Invia file a un altro dispositivo o apri un invito per riceverli.</string>
     <string name="linux_about">Informazioni su VniDrop</string>
     <string name="linux_invitation">Invito</string>
     <string name="linux_review_requests">Esamina</string>
+    <string name="linux_unblock_description">Lo sblocco consente al dispositivo di richiedere nuovamente l’accesso. Non ripristina l’accesso salvato.</string>
     <string name="linux_transfer_rate">%1$s · %2$s rimanenti</string>
     <string name="app_brand_name">VniDrop</string>
     <string name="android_notification_channel_transfers">Richieste di trasferimento</string>
@@ -520,6 +523,7 @@
     <string name="windows_create_invitation">Crea invito</string>
     <string name="windows_stop_sharing_impact">%1$s sta ancora ricevendo e verrà interrotto. L’invito non funzionerà più.</string>
     <string name="windows_stop_sharing_body">L’invito non funzionerà più.</string>
+    <string name="windows_no_blocked_devices">Nessun dispositivo bloccato. I dispositivi che blocchi non possono inviarti file direttamente.</string>
     <string name="android_scan_invitation">Scansiona l’invito</string>
     <string name="android_scan_invitation_body">Inquadra il codice QR sull’altro dispositivo. VniDrop non ha bisogno dell’accesso alla fotocamera per farlo.</string>
     <string name="android_wants_to_send">Vuole inviare %1$s</string>
@@ -545,6 +549,7 @@
     <string name="android_notify_wants_receive">%1$s vuole ricevere %2$s</string>
     <string name="startup_strict_relay_body">VniDrop è impostato per connettersi solo tramite i tuoi server relay e nessuno è raggiungibile. Riprova o modifica le impostazioni di rete.</string>
     <string name="startup_network_settings">Impostazioni di rete</string>
+    <string name="saved_devices_unblocked">Dispositivo sbloccato.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d file</item>
         <item quantity="other">%1$d file</item>
@@ -572,5 +577,9 @@
     <plurals name="android_received_items">
         <item quantity="one">%1$d elemento ricevuto</item>
         <item quantity="other">%1$d elementi ricevuti</item>
+    </plurals>
+    <plurals name="android_blocked_count">
+        <item quantity="one">%1$d bloccato</item>
+        <item quantity="other">%1$d bloccati</item>
     </plurals>
 </resources>

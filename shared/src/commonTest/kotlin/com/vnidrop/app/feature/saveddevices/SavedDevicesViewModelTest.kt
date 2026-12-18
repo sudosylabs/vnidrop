@@ -356,6 +356,25 @@ class SavedDevicesViewModelTest {
 	}
 
 	@Test
+	fun aBlockedDeviceIsListedAndCanBeUnblocked() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = initializedCore().apply { savedDevices = listOf(device("peer-2", "Desk", null)) }
+		val viewModel = createViewModel(core)
+		runCurrent()
+		advanceUntilIdle()
+		assertEquals(emptyList(), viewModel.state.value.blockedPeerIds)
+
+		viewModel.block("peer-2")
+		advanceUntilIdle()
+		assertEquals(listOf("peer-2"), viewModel.state.value.blockedPeerIds, "the list comes from the core's deny list")
+
+		viewModel.unblock("peer-2")
+		advanceUntilIdle()
+		assertEquals(emptyList(), core.blockedDevices)
+		assertEquals(emptyList(), viewModel.state.value.blockedPeerIds)
+	}
+
+	@Test
 	fun failedLabelSaveKeepsTheEditorAndDraftAvailableForRetry() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val core = initializedCore().apply {

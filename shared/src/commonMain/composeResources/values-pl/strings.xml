@@ -375,12 +375,15 @@
     <string name="saved_devices_forgotten">Zapomniano urządzenie.</string>
     <string name="saved_devices_blocked">Urządzenie zablokowane</string>
     <string name="saved_devices_labeled">Zaktualizowano nazwę.</string>
+    <string name="windows_blocked_devices">Zablokowane urządzenia</string>
+    <string name="windows_unblock">Odblokuj</string>
     <string name="windows_off">Wyłączone</string>
     <string name="linux_transfers">Transfery</string>
     <string name="linux_empty_body">Wyślij pliki na inne urządzenie lub otwórz zaproszenie, aby je odebrać.</string>
     <string name="linux_about">O VniDrop</string>
     <string name="linux_invitation">Zaproszenie</string>
     <string name="linux_review_requests">Przejrzyj</string>
+    <string name="linux_unblock_description">Odblokowanie pozwala urządzeniu ponownie poprosić o dostęp. Nie przywraca zapisanego dostępu.</string>
     <string name="linux_transfer_rate">%1$s · pozostało %2$s</string>
     <string name="app_brand_name">VniDrop</string>
     <string name="android_notification_channel_transfers">Prośby o transfer</string>
@@ -520,6 +523,7 @@
     <string name="windows_create_invitation">Utwórz zaproszenie</string>
     <string name="windows_stop_sharing_impact">%1$s nadal odbiera i zostanie zatrzymane. Zaproszenie przestanie działać.</string>
     <string name="windows_stop_sharing_body">Zaproszenie przestanie działać.</string>
+    <string name="windows_no_blocked_devices">Brak zablokowanych urządzeń. Zablokowane urządzenia nie mogą wysyłać Ci plików bezpośrednio.</string>
     <string name="android_scan_invitation">Zeskanuj zaproszenie</string>
     <string name="android_scan_invitation_body">Skieruj aparat na kod QR na drugim urządzeniu. VniDrop nie potrzebuje do tego dostępu do aparatu.</string>
     <string name="android_wants_to_send">Chce wysłać %1$s</string>
@@ -545,6 +549,7 @@
     <string name="android_notify_wants_receive">%1$s chce odebrać %2$s</string>
     <string name="startup_strict_relay_body">VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, a żaden z nich nie był osiągalny. Spróbuj ponownie lub zmień ustawienia sieci.</string>
     <string name="startup_network_settings">Ustawienia sieci</string>
+    <string name="saved_devices_unblocked">Urządzenie odblokowane.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d plik</item>
         <item quantity="few">%1$d pliki</item>
@@ -586,5 +591,11 @@
         <item quantity="few">Odebrano %1$d elementy</item>
         <item quantity="many">Odebrano %1$d elementów</item>
         <item quantity="other">Odebrano %1$d elementu</item>
+    </plurals>
+    <plurals name="android_blocked_count">
+        <item quantity="one">%1$d zablokowane</item>
+        <item quantity="few">%1$d zablokowane</item>
+        <item quantity="many">%1$d zablokowanych</item>
+        <item quantity="other">%1$d zablokowanego</item>
     </plurals>
 </resources>

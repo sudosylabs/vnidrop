@@ -1,6 +1,8 @@
 package com.vnidrop.app
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.Application
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Service
 import android.content.Context
@@ -8,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Bundle
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
@@ -17,36 +20,54 @@ import com.vnidrop.app.notifications.AndroidTransferNotifications
 internal class AndroidBackgroundRuntimeKeeper(
 	private val context: Context,
 ) : BackgroundRuntimeKeeper {
-	private val lock = Any()
+	private val application = context.applicationContext as Application
+	private val service = Intent(context, VniDropBackgroundRuntimeService::class.java)
 	private var required = false
 	private var closed = false
 
-	override fun setRequired(required: Boolean) = synchronized(lock) {
-		if (closed || this.required == required) return@synchronized
-		val serviceIntent = Intent(context, VniDropBackgroundRuntimeService::class.java)
-		if (required) {
-			try {
-				ContextCompat.startForegroundService(context, serviceIntent)
-			} catch (error: IllegalStateException) {
-				if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || error !is ForegroundServiceStartNotAllowedException) {
-					throw error
-				}
-				Log.w("VniDropRuntime", "Android deferred the foreground service start")
-				return@synchronized
-			}
-		} else {
-			context.stopService(serviceIntent)
-		}
-		this.required = required
+	// Demand can outlive a rejected start or a data-sync timeout. Only a
+	// genuine return to the foreground should retry an unchanged demand.
+	private val callbacks = object : Application.ActivityLifecycleCallbacks {
+		override fun onActivityResumed(activity: Activity) = retryOnResume()
+		override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+		override fun onActivityStarted(activity: Activity) = Unit
+		override fun onActivityPaused(activity: Activity) = Unit
+		override fun onActivityStopped(activity: Activity) = Unit
+		override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+		override fun onActivityDestroyed(activity: Activity) = Unit
 	}
 
-	override fun close() = synchronized(lock) {
-		if (closed) return@synchronized
-		closed = true
+	@Synchronized
+	override fun setRequired(required: Boolean) {
+		if (closed || this.required == required) return
+		this.required = required
 		if (required) {
-			context.stopService(Intent(context, VniDropBackgroundRuntimeService::class.java))
-			required = false
+			application.registerActivityLifecycleCallbacks(callbacks)
+			startService()
+		} else {
+			application.unregisterActivityLifecycleCallbacks(callbacks)
+			context.stopService(service)
 		}
+	}
+
+	@Synchronized
+	private fun retryOnResume() {
+		if (required && !closed && !AndroidTransferNotifications.runtimeServiceRunning) startService()
+	}
+
+	private fun startService() {
+		try {
+			ContextCompat.startForegroundService(context, service)
+		} catch (error: IllegalStateException) {
+			if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || error !is ForegroundServiceStartNotAllowedException) throw error
+			Log.w("VniDropRuntime", "Foreground start deferred until the next activity resume")
+		}
+	}
+
+	@Synchronized
+	override fun close() {
+		setRequired(false)
+		closed = true
 	}
 }
 
@@ -73,6 +94,8 @@ class VniDropBackgroundRuntimeService : Service() {
 	}
 
 	override fun onTimeout(startId: Int, fgsType: Int) {
+		AndroidTransferNotifications.runtimeServiceRunning = false
+		releaseLocks()
 		stopSelf()
 	}
 
@@ -86,7 +109,8 @@ class VniDropBackgroundRuntimeService : Service() {
 
 	@SuppressLint("WakelockTimeout")
 	private fun acquireLocks() {
-		// Cached Android processes freeze Iroh's relay; these locks keep the endpoint reachable.
+		// A partial wake lock keeps the CPU awake. Low-latency Wi-Fi is
+		// opportunistic and cannot guarantee screen-off reachability.
 		if (wakeLock?.isHeld != true) {
 			val lock = getSystemService(PowerManager::class.java)
 				?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WakeLockTag)

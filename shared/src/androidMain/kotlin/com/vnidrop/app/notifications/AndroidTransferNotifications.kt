@@ -1,5 +1,6 @@
 package com.vnidrop.app.notifications
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -44,7 +45,6 @@ internal object AndroidTransferNotifications {
 	fun actionIntent(context: Context, notificationId: Int, action: NotificationAction): PendingIntent {
 		val intent = Intent(context, NotificationActionReceiver::class.java)
 			.setAction(ActionPrefix + notificationId + ":" + action.kind)
-			.putExtra(ExtraNotificationId, notificationId)
 			.putExtra(ExtraKind, action.kind)
 		when (action) {
 			is NotificationAction.Approve -> intent.putExtra(ExtraRequestId, action.requestId)
@@ -126,7 +126,6 @@ internal object AndroidTransferNotifications {
 		}
 	}
 
-	internal const val ExtraNotificationId = "notification-id"
 	private const val ActionPrefix = "com.vnidrop.app.notification-action:"
 	private const val ExtraKind = "kind"
 	private const val ExtraRequestId = "request-id"
@@ -140,11 +139,11 @@ internal object AndroidTransferNotifications {
 class NotificationActionReceiver : BroadcastReceiver() {
 	override fun onReceive(context: Context, intent: Intent) {
 		val action = AndroidTransferNotifications.actionFrom(intent) ?: return
+		// The coordinator dismisses a request after it observes a decision.
+		// A locked device or a cold process must not approve or dismiss it.
+		if (action is NotificationAction.Approve &&
+			context.getSystemService(KeyguardManager::class.java)?.isDeviceLocked != false
+		) return
 		AndroidTransferNotifications.emit(action)
-		// A decided request should leave the shade at once, before the core round trip finishes.
-		if (action !is NotificationAction.CancelTransfer) {
-			val id = intent.getIntExtra(AndroidTransferNotifications.ExtraNotificationId, 0)
-			context.getSystemService(NotificationManager::class.java).cancel(id)
-		}
 	}
 }

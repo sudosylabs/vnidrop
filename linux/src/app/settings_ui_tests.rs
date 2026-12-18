@@ -292,7 +292,8 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
         gtk::gdk_pixbuf::Pixbuf::new(gtk::gdk_pixbuf::Colorspace::Rgb, true, 8, 256, 128).unwrap();
     image.fill(0x6699ccff);
     image.savev(&image_path, "png", &[]).unwrap();
-    app.share_files(vec![gio::File::for_path(&image_path)], None);
+    app.compose(vec![gio::File::for_path(&image_path)]);
+    confirm_review(&app, "linux_create_invitation");
     until("image preview visible", || {
         !app.previews.borrow().is_empty() && app.window.visible_dialog().is_none()
     });

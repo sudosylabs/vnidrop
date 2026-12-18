@@ -271,6 +271,6 @@ impl App {
                 drop(hold);
             });
         });
-        dialog.present(Some(&self.window));
+        super::dialogs::present(&dialog, &self.window);
     }
 }

@@ -27,6 +27,44 @@ pub(super) struct PreferenceWrite {
     result: async_channel::Sender<Result<()>>,
 }
 
+// libadwaita 1.9 skips the embedded dialog host for a fixed-size root.
+// Let it select the host during presentation only. Restore the size policy
+// synchronously before GTK handles input. The queue relies on visible_dialog().
+fn with_dialog_host(parent: &impl IsA<gtk::Widget>, show: impl FnOnce()) {
+    let window = parent
+        .root()
+        .and_downcast::<gtk::Window>()
+        .filter(|w| !w.is_resizable());
+    if let Some(window) = &window {
+        window.set_resizable(true);
+    }
+    show();
+    if let Some(window) = window {
+        window.set_resizable(false);
+    }
+}
+
+pub(super) fn present(dialog: &impl IsA<adw::Dialog>, parent: &impl IsA<gtk::Widget>) {
+    with_dialog_host(parent, || dialog.present(Some(parent)));
+}
+
+pub(super) async fn choose(
+    dialog: adw::AlertDialog,
+    parent: &impl IsA<gtk::Widget>,
+) -> glib::GString {
+    let parent = parent.as_ref().clone();
+    gio::GioFuture::new(&dialog, move |alert, cancel, send| {
+        with_dialog_host(&parent, || {
+            alert
+                .clone()
+                .choose(Some(&parent), Some(cancel), move |response| {
+                    send.resolve(response)
+                });
+        });
+    })
+    .await
+}
+
 pub async fn confirm(
     parent: &impl IsA<gtk::Widget>,
     heading: &str,
@@ -54,7 +92,7 @@ pub async fn confirm_text(
     dialog.set_close_response("cancel");
     dialog.set_default_response(Some("cancel"));
     dialog.set_response_appearance("confirm", adw::ResponseAppearance::Destructive);
-    dialog.choose_future(Some(parent)).await == "confirm"
+    choose(dialog, parent).await == "confirm"
 }
 
 pub(super) fn content(title: &str) -> (adw::Dialog, gtk::Box, adw::HeaderBar) {

@@ -138,7 +138,7 @@ impl App {
             }
         });
         self.targeted_history.replace(Some(panel));
-        dialog.present(Some(&self.window));
+        super::dialogs::present(&dialog, &self.window);
     }
 }
 

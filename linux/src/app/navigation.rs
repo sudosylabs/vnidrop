@@ -263,7 +263,7 @@ impl App {
             }
         });
         // Presented synchronously so the Review action leaves the alert visible on return.
-        alert.present(Some(&self.window));
+        super::dialogs::present(&alert, &self.window);
     }
 
     pub(super) fn clear_review_highlight(&self) {

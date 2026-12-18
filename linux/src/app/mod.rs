@@ -453,7 +453,7 @@ impl App {
         }
         let dialog = adw::ShortcutsDialog::new();
         dialog.add(section);
-        dialog.present(Some(&self.window));
+        dialogs::present(&dialog, &self.window);
     }
 
     fn set_ready(&self, ready: bool) {

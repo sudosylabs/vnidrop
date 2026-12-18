@@ -15,6 +15,17 @@ mod transfer_details_tests;
 #[path = "widget_tests.rs"]
 mod widget_tests;
 
+fn confirm_review(app: &Rc<App>, label: &str) {
+    let dialog = app.window.visible_dialog().expect("draft review");
+    assert!(!app.window.is_resizable());
+    let submit = button(&dialog, &|b| b.label().as_deref() == Some(&text(label))).unwrap();
+    until("draft ready", || submit.is_sensitive());
+    assert!(app.composer.borrow().is_none());
+    capture(&app.window, label);
+    submit.emit_clicked();
+    until("review dismissed", || app.window.visible_dialog().is_none());
+}
+
 fn until(description: &str, condition: impl Fn() -> bool) {
     eprintln!("GTK workflow: {description}");
     let context = glib::MainContext::default();
@@ -512,9 +523,43 @@ fn native_draft_approval_receive_and_shutdown() {
 
     let source = root.path().join("résumé.txt");
     std::fs::write(&source, b"GTK approval verified bytes").unwrap();
-    // Send Files… shares the pick at once, named after it and sent as this device's name.
+    assert!(!app.window.is_resizable());
+    app.compose(vec![]);
+    let dialog = app.window.visible_dialog().unwrap();
+    for key in [
+        "linux_choose_files_ellipsis",
+        "linux_choose_folder_ellipsis",
+    ] {
+        assert!(
+            button(&dialog, &|b| b.label().as_deref() == Some(&text(key)))
+                .unwrap()
+                .is_visible()
+        );
+    }
+    dialog.close();
+    until("empty draft cancelled", || {
+        app.window.visible_dialog().is_none()
+    });
+    app.compose(vec![gio::File::for_path(&output)]);
+    let dialog = app.window.visible_dialog().unwrap();
+    let confirm = button(&dialog, &|b| {
+        b.label().as_deref() == Some(&text("linux_create_invitation"))
+    })
+    .unwrap();
+    until("folder in review", || confirm.is_sensitive());
+    assert!(app.snapshot.borrow().as_ref().unwrap().transfers.is_empty());
+    button(&dialog, &|b| {
+        b.label().as_deref() == Some(&text("button_cancel"))
+    })
+    .unwrap()
+    .emit_clicked();
+    until("folder draft cancelled", || {
+        app.window.visible_dialog().is_none()
+    });
+    assert!(app.snapshot.borrow().as_ref().unwrap().transfers.is_empty());
     app.preferences.borrow_mut().username = "Native Sender".into();
-    app.share_files(vec![gio::File::for_path(&source)], None);
+    app.compose(vec![gio::File::for_path(&source)]);
+    confirm_review(&app, "linux_create_invitation");
     let waiting = Instant::now();
     let reported = Cell::new(false);
     until("published invitation", || {

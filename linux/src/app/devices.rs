@@ -230,7 +230,7 @@ impl DevicesView {
             }
         });
         self.management.replace(Some((dialog.clone(), editor)));
-        dialog.present(Some(&app.window));
+        super::dialogs::present(&dialog, &app.window);
     }
 
     pub fn render(self: &Rc<Self>, app: &Rc<App>) {
@@ -742,7 +742,7 @@ pub(super) fn confirm_device_action(
         alert.set_close_response("cancel");
         alert.set_default_response(Some("cancel"));
         alert.set_response_appearance("confirm", adw::ResponseAppearance::Destructive);
-        if alert.choose_future(Some(&app.window)).await == "confirm" {
+        if super::dialogs::choose(alert, &app.window).await == "confirm" {
             app.device_action(target, action);
         }
     });

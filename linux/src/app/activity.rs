@@ -51,7 +51,7 @@ impl App {
             }
         });
         self.activity.replace(Some(activity.clone()));
-        activity.dialog.present(Some(&self.window));
+        super::dialogs::present(&activity.dialog, &self.window);
         let weak_activity = Rc::downgrade(&activity);
         self.dispatch(
             move |session| session.transfer_events(transfer_id),

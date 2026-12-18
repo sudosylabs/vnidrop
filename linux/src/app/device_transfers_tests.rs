@@ -14,8 +14,13 @@ fn offer_files(app: &Rc<App>, peer: &vnidrop_gnome::devices::Device, source: &st
     );
     assert!(action_row(&view.device_details, &text("device_id_label"))
         .is_some_and(|row| row.subtitle().as_deref() == Some(peer.peer.as_str())));
-    // The picker result goes straight to the device; no draft dialog sits in between.
-    app.share_files(vec![gio::File::for_path(source)], Some(peer.clone()));
+    composer::Review::open(
+        app,
+        Some(peer.clone()),
+        vec![gio::File::for_path(source)],
+        false,
+    );
+    confirm_review(app, "send_title");
     until("direct offer registered", || {
         app.busy.get() == 0
             && app

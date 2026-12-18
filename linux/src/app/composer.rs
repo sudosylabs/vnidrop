@@ -32,8 +32,300 @@ fn is_invitation(file: &gio::File) -> bool {
         .unwrap_or(false)
 }
 
+/// The dialog owns the draft. Only its confirmation button can submit it.
+pub(super) struct Review {
+    dialog: glib::WeakRef<adw::Dialog>,
+    draft: std::cell::RefCell<TransferDraft>,
+    name: adw::EntryRow,
+    list: gtk::ListBox,
+    files: gtk::Button,
+    folder: gtk::Button,
+    confirm: gtk::Button,
+    error: gtk::Label,
+}
+
+impl Review {
+    pub(super) fn open(
+        app: &Rc<App>,
+        target: Option<Device>,
+        initial: Vec<gio::File>,
+        pick_folder: bool,
+    ) {
+        let (dialog, rows, header) = super::dialogs::content("linux_new_transfer");
+        let cancel = gtk::Button::with_label(&text("button_cancel"));
+        let confirm = gtk::Button::with_label(&text(if target.is_some() {
+            "send_title"
+        } else {
+            "linux_create_invitation"
+        }));
+        confirm.add_css_class("suggested-action");
+        header.set_show_end_title_buttons(false);
+        header.set_show_start_title_buttons(false);
+        header.pack_start(&cancel);
+        header.pack_end(&confirm);
+        if let Some(device) = &target {
+            let recipient = adw::PreferencesGroup::new();
+            recipient.add(&super::dialogs::fact(
+                "linux_targeted_recipient",
+                &super::devices::device_name(device),
+            ));
+            rows.append(&recipient);
+        }
+        let files = gtk::Button::with_label(&text("linux_choose_files_ellipsis"));
+        let folder = gtk::Button::with_label(&text("linux_choose_folder_ellipsis"));
+        let pickers = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        pickers.append(&files);
+        pickers.append(&folder);
+        let list = gtk::ListBox::new();
+        list.add_css_class("boxed-list");
+        list.set_selection_mode(gtk::SelectionMode::None);
+        rows.append(&list);
+        rows.append(&pickers);
+        let name = adw::EntryRow::builder()
+            .title(text("field_transfer_name"))
+            .build();
+        let details = adw::PreferencesGroup::new();
+        details.add(&name);
+        rows.append(&details);
+        let ask = adw::SwitchRow::builder()
+            .title(text("linux_ask_each_receiver"))
+            .active(true)
+            .build();
+        if target.is_none() {
+            details.add(&ask);
+            let warning = gtk::Label::builder()
+                .label(text("send_access_anyone_warning"))
+                .wrap(true)
+                .xalign(0.0)
+                .build();
+            warning.add_css_class("warning");
+            ask.bind_property("active", &warning, "visible")
+                .invert_boolean()
+                .sync_create()
+                .build();
+            rows.append(&warning);
+        }
+        let error = gtk::Label::builder().wrap(true).visible(false).build();
+        error.add_css_class("error");
+        rows.append(&error);
+        let review = Rc::new(Self {
+            dialog: dialog.downgrade(),
+            draft: std::cell::RefCell::new(TransferDraft::new(
+                app.preferences.borrow().username.clone(),
+            )),
+            name,
+            list,
+            files,
+            folder,
+            confirm,
+            error,
+        });
+        let weak = Rc::downgrade(&review);
+        review
+            .name
+            .connect_notify_local(Some("text"), move |entry, _| {
+                if let Some(review) = weak.upgrade() {
+                    let mut draft = review.draft.borrow_mut();
+                    if draft.transfer_name() != entry.text().as_str() {
+                        draft.change_transfer_name(entry.text().into());
+                    }
+                    review.confirm.set_sensitive(draft.can_submit());
+                }
+            });
+        for (button, folder) in [(&review.files, false), (&review.folder, true)] {
+            let weak = Rc::downgrade(&review);
+            let window = app.window.downgrade();
+            button.connect_clicked(move |_| {
+                if let (Some(review), Some(window)) = (weak.upgrade(), window.upgrade()) {
+                    review.pick(&window, folder, vec![]);
+                }
+            });
+        }
+        let weak = Rc::downgrade(&review);
+        let owner = Rc::downgrade(app);
+        review.confirm.connect_clicked(move |_| {
+            let (Some(review), Some(app)) = (weak.upgrade(), owner.upgrade()) else {
+                return;
+            };
+            if app.closing.get() {
+                return;
+            }
+            let mut draft = review.draft.borrow_mut();
+            if target.is_none() && !ask.is_active() {
+                draft.change_access_mode(vnidrop::TransferAccessMode::Public);
+            }
+            let Some(submission) = draft.begin_submission() else {
+                return;
+            };
+            drop(draft);
+            if let Some(dialog) = review.dialog.upgrade() {
+                dialog.force_close();
+            }
+            match target.clone() {
+                Some(device) => app.submit_targeted(device, submission),
+                None => app.submit(submission),
+            }
+        });
+        let weak = dialog.downgrade();
+        cancel.connect_clicked(move |_| {
+            if let Some(dialog) = weak.upgrade() {
+                dialog.close();
+            }
+        });
+        let state = review.clone();
+        dialog.connect_closed(move |_| {
+            state.draft.borrow_mut().dismiss();
+        });
+        review.render();
+        super::dialogs::present(&dialog, &app.window);
+        if pick_folder || !initial.is_empty() {
+            review.pick(&app.window, pick_folder, initial);
+        }
+    }
+
+    fn render(self: &Rc<Self>) {
+        let draft = self.draft.borrow();
+        let empty = draft.sources().is_empty();
+        self.folder.set_visible(empty);
+        self.files
+            .set_visible(!draft.sources().iter().any(|item| item.source.is_directory));
+        self.files.set_label(&text(if empty {
+            "linux_choose_files_ellipsis"
+        } else {
+            "linux_add_files"
+        }));
+        self.list.set_visible(!empty);
+        self.list.remove_all();
+        for item in draft.sources() {
+            let row = adw::ActionRow::builder()
+                .use_markup(false)
+                .title(
+                    item.source
+                        .display_name
+                        .as_deref()
+                        .unwrap_or(&item.source.value),
+                )
+                .build();
+            row.add_prefix(&gtk::Image::from_icon_name(if item.source.is_directory {
+                "folder-symbolic"
+            } else {
+                "text-x-generic-symbolic"
+            }));
+            let remove = gtk::Button::builder()
+                .icon_name("list-remove-symbolic")
+                .tooltip_text(text("button_remove_file"))
+                .valign(gtk::Align::Center)
+                .build();
+            remove.add_css_class("flat");
+            let id = item.id;
+            let weak = Rc::downgrade(self);
+            remove.connect_clicked(move |_| {
+                if let Some(review) = weak.upgrade() {
+                    review
+                        .draft
+                        .borrow_mut()
+                        .remove_source(id, multiple_files_name);
+                    review.render();
+                }
+            });
+            row.add_suffix(&remove);
+            self.list.append(&row);
+        }
+        self.confirm.set_sensitive(draft.can_submit());
+        let name = draft.transfer_name().to_owned();
+        drop(draft);
+        if self.name.text().as_str() != name {
+            self.name.set_text(&name);
+        }
+    }
+
+    fn pick(
+        self: &Rc<Self>,
+        window: &adw::ApplicationWindow,
+        folder: bool,
+        initial: Vec<gio::File>,
+    ) {
+        let Some(request) = self.draft.borrow_mut().begin_pick(SelectionMode::Add) else {
+            return;
+        };
+        self.error.set_visible(false);
+        self.confirm.set_sensitive(false);
+        self.files.set_sensitive(false);
+        self.folder.set_sensitive(false);
+        self.list.set_sensitive(false);
+        self.name.set_sensitive(false);
+        let review = self.clone();
+        let window = window.clone();
+        glib::spawn_future_local(async move {
+            let result = Self::sources(&window, folder, initial).await;
+            let result =
+                review
+                    .draft
+                    .borrow_mut()
+                    .complete_pick(request, result, multiple_files_name);
+            if let Err(key) = result {
+                review.error.set_label(&text(key));
+                review.error.set_visible(true);
+            }
+            review.files.set_sensitive(true);
+            review.folder.set_sensitive(true);
+            review.list.set_sensitive(true);
+            review.render();
+            review.name.set_sensitive(true);
+        });
+    }
+
+    async fn sources(
+        window: &adw::ApplicationWindow,
+        folder: bool,
+        initial: Vec<gio::File>,
+    ) -> Result<Vec<vnidrop::ShareSource>, &'static str> {
+        let files = if initial.is_empty() {
+            let picker = gtk::FileDialog::builder()
+                .title(text(if folder {
+                    "button_choose_folder"
+                } else {
+                    "button_choose_files"
+                }))
+                .build();
+            let picked = if folder {
+                picker
+                    .select_folder_future(Some(window))
+                    .await
+                    .map(|file| vec![file])
+            } else {
+                picker
+                    .open_multiple_future(Some(window))
+                    .await
+                    .and_then(|files| {
+                        files
+                            .iter::<gio::File>()
+                            .collect::<Result<Vec<_>, _>>()
+                            .map_err(|_| {
+                                glib::Error::new(gtk::DialogError::Failed, "Invalid file selection")
+                            })
+                    })
+            };
+            match picked {
+                Ok(files) => files,
+                Err(error) if error.matches(gtk::DialogError::Dismissed) => return Ok(vec![]),
+                Err(_) => return Err("error_selection_failed"),
+            }
+        } else {
+            initial
+        };
+        let paths = files
+            .iter()
+            .map(gio::File::path)
+            .collect::<Option<Vec<_>>>()
+            .ok_or("linux_local_files_only")?;
+        gio::spawn_blocking(move || draft::sources(paths))
+            .await
+            .unwrap_or(Err("error_generic"))
+    }
+}
+
 impl App {
-    /// Send Files…: picks files, then shares them at once and opens the Send page.
     pub(super) fn compose(self: &Rc<Self>, files: Vec<gio::File>) {
         if !self.can_compose() {
             return;
@@ -42,22 +334,18 @@ impl App {
             self.enqueue_invitation(files[0].clone());
             return;
         }
-        if files.is_empty() {
-            self.pick_sources(false, None);
-        } else {
-            self.share_files(files, None);
-        }
+        Review::open(self, None, files, false);
     }
 
     pub(super) fn compose_folder(self: &Rc<Self>) {
         if self.can_compose() {
-            self.pick_sources(true, None);
+            Review::open(self, None, vec![], true);
         }
     }
 
     pub(super) fn compose_for_device(self: &Rc<Self>, target: Device) {
         if self.can_compose() {
-            self.pick_sources(false, Some(target));
+            Review::open(self, Some(target), vec![], false);
         }
     }
 
@@ -66,69 +354,6 @@ impl App {
             && !self.closing.get()
             && self.composer.borrow().is_none()
             && self.window.visible_dialog().is_none()
-    }
-
-    fn pick_sources(self: &Rc<Self>, folder: bool, target: Option<Device>) {
-        let app = self.clone();
-        glib::spawn_future_local(async move {
-            let picker = gtk::FileDialog::builder()
-                .title(text(if folder {
-                    "button_choose_folder"
-                } else {
-                    "button_choose_files"
-                }))
-                .build();
-            let result = if folder {
-                picker
-                    .select_folder_future(Some(&app.window))
-                    .await
-                    .map(|file| vec![file])
-            } else {
-                picker
-                    .open_multiple_future(Some(&app.window))
-                    .await
-                    .map(|files| {
-                        (0..files.n_items())
-                            .filter_map(|i| files.item(i).and_downcast::<gio::File>())
-                            .collect()
-                    })
-            };
-            match result {
-                Ok(files) => app.share_files(files, target),
-                Err(error) if error.matches(gtk::DialogError::Dismissed) => (),
-                Err(_) => app.error("error_selection_failed"),
-            }
-        });
-    }
-
-    /// Reads the picked paths into one share named after its contents, then starts it.
-    pub(super) fn share_files(self: &Rc<Self>, files: Vec<gio::File>, target: Option<Device>) {
-        let paths: Option<Vec<_>> = files.iter().map(gio::File::path).collect();
-        let Some(paths) = paths.filter(|paths| !paths.is_empty()) else {
-            self.error("linux_local_files_only");
-            return;
-        };
-        let app = self.clone();
-        glib::spawn_future_local(async move {
-            let sources = gio::spawn_blocking(move || draft::sources(paths))
-                .await
-                .unwrap_or(Err("error_generic"));
-            let mut state = TransferDraft::new(app.preferences.borrow().username.clone());
-            let Some(request) = state.begin_pick(SelectionMode::Replace) else {
-                return;
-            };
-            if let Err(key) = state.complete_pick(request, sources, multiple_files_name) {
-                app.error(key);
-                return;
-            }
-            let Some(submission) = state.begin_submission() else {
-                return;
-            };
-            match target {
-                Some(target) => app.submit_targeted(target, submission),
-                None => app.submit(submission),
-            }
-        });
     }
 
     fn submit(self: &Rc<Self>, submission: Submission) {

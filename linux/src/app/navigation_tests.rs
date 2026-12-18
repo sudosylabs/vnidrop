@@ -186,7 +186,7 @@ pub(super) fn notification_routes_after_modal_closes(app: &Rc<App>) {
     fixture.requests[0] = request.clone().into();
     app.snapshot.replace(Some(fixture));
     let (dialog, _, _) = super::super::dialogs::content("linux_about");
-    dialog.present(Some(&app.window));
+    super::dialogs::present(&dialog, &app.window);
     render_window(&app.window);
     let target = serde_json::to_string(&Target::Transfer(
         request.transfer_id,

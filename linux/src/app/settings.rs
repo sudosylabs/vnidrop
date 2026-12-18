@@ -200,7 +200,7 @@ impl App {
             .title(text("network_title"))
             .build();
         dialog.add(&self.network_page(&dialog));
-        dialog.present(Some(&self.window));
+        super::dialogs::present(&dialog, &self.window);
     }
 
     pub(super) fn show_preferences(self: &Rc<Self>) {
@@ -218,7 +218,7 @@ impl App {
         dialog.add(&self.devices_page());
         dialog.add(&self.network_page(&dialog));
         dialog.add(&self.storage_page(&dialog));
-        dialog.present(Some(&self.window));
+        super::dialogs::present(&dialog, &self.window);
     }
 
     fn general_page(self: &Rc<Self>, dialog: &adw::PreferencesDialog) -> adw::PreferencesPage {
@@ -527,7 +527,7 @@ pub(super) async fn ask_text(
     alert.set_close_response("cancel");
     alert.set_default_response(Some("confirm"));
     alert.set_response_appearance("confirm", adw::ResponseAppearance::Suggested);
-    let confirmed = alert.choose_future(Some(parent)).await == "confirm";
+    let confirmed = super::dialogs::choose(alert, parent).await == "confirm";
     let value = entry.text().trim().to_owned();
     (confirmed && !value.is_empty()).then_some(value)
 }

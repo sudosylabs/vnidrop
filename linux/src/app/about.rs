@@ -105,15 +105,15 @@ impl App {
         let weak = Rc::downgrade(self);
         license.connect_clicked(move |_| {
             if let Some(app) = weak.upgrade() {
-                adw::AboutDialog::builder()
+                let license = adw::AboutDialog::builder()
                     .application_name("VniDrop")
                     .application_icon("com.vnidrop.VniDrop")
                     .version(version)
                     .developer_name("Sudosy Labs")
                     .license_type(gtk::License::Apache20)
                     .website("https://github.com/sudosylabs/vnidrop")
-                    .build()
-                    .present(Some(&app.window));
+                    .build();
+                super::dialogs::present(&license, &app.window);
             }
         });
         info.add(&license);
@@ -140,6 +140,6 @@ impl App {
             }
         });
         dialog.add(&page);
-        dialog.present(Some(&self.window));
+        super::dialogs::present(&dialog, &self.window);
     }
 }

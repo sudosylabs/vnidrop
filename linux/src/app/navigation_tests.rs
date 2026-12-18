@@ -253,8 +253,10 @@ pub(super) fn empty_shell_and_shortcuts(app: &Rc<App>) {
         // GDK downloads opaque pixels as native-endian ARGB32.
         assert!(
             pixels
-                .chunks_exact(4)
-                .filter(|pixel| *pixel == expected.to_ne_bytes())
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|pixel| **pixel == expected.to_ne_bytes())
                 .count()
                 > 200,
             "Landing mark missing or wrong colour in {name}"

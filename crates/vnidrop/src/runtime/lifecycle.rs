@@ -73,11 +73,14 @@ impl CoreInner {
     }
 
     pub(super) async fn cancel_share_preparation(&self, transfer_id: u64) -> Result<()> {
-        let mut active_shares = self.active_shares.lock().await;
+        // Publication can have committed before the import future observes
+        // cancellation. A published share has the same stop path either way.
+        if self.stop_live_share(transfer_id).await? {
+            return Ok(());
+        }
         self.repository
             .cancel_share_preparation(transfer_id)
             .await?;
-        active_shares.remove(&transfer_id);
         self.unregister_transfer_hashes(transfer_id).await;
         self.access_policy.remove_transfer(transfer_id).await;
         let local_id = self.repository.transfer_local_id(transfer_id).await?;
@@ -85,12 +88,18 @@ impl CoreInner {
         Ok(())
     }
 
-    /// Revoke the live lease before fallible I/O. A failed status write must
-    /// neither keep serving bytes now nor restore the share at next startup.
     async fn stop_live_share(&self, transfer_id: u64) -> Result<bool> {
         let mut shares = self.active_shares.lock().await;
-        let Some(local_id) = shares.get(&transfer_id) else {
-            return Ok(false);
+        // Only serving shares belong in runtime availability. The durable
+        // Sharing row remains discoverable for a retry if persistence fails.
+        let local_id = match shares.remove(&transfer_id) {
+            Some(id) => id,
+            None => {
+                let Some(id) = self.repository.sharing_local_id(transfer_id).await? else {
+                    return Ok(false);
+                };
+                id
+            }
         };
         self.access_policy.remove_transfer(transfer_id).await;
         self.unregister_transfer_hashes(transfer_id).await;
@@ -101,30 +110,30 @@ impl CoreInner {
                 TransferStatus::Stopped,
             )
         };
-        let marker = super::stop_marker(&self.app_data_dir, local_id);
-        if stop().await.is_err() {
-            // Keep the entry retryable if neither SQLite nor the filesystem
-            // can record the stop. Never report success in that case.
-            if let Err(error) = stop().await {
-                tokio::fs::write(&marker, b"").await.map_err(|io| {
-                    anyhow::anyhow!(
-                        "share disabled for this run only: {error}; cannot record stop: {io}"
-                    )
-                })?;
-                return Err(error);
-            }
+        let marker = super::stop_marker(&self.app_data_dir, &local_id);
+        let persisted = match stop().await {
+            Ok(()) => Ok(()),
+            Err(_) => stop().await,
+        };
+        if let Err(error) = &persisted {
+            tokio::fs::write(&marker, b"").await.map_err(|io| {
+                anyhow::anyhow!(
+                    "share disabled for this run only: {error}; cannot record stop: {io}"
+                )
+            })?;
+        } else {
+            let _ = tokio::fs::remove_file(marker).await;
         }
-        let tag = share_tag_name(local_id);
-        shares.remove(&transfer_id);
         drop(shares);
-        let _ = tokio::fs::remove_file(marker).await;
         let refused = self
             .approval
             .refuse_pending(transfer_id, "share-stopped")
             .await;
-        self.store.tags().delete(tag).await?;
-        refused?;
+        let released = self.store.tags().delete(share_tag_name(&local_id)).await;
         self.emit_transfer(transfer_id, "send", "lifecycle", "share-stopped", json!({}));
+        persisted?;
+        refused?;
+        released?;
         Ok(true)
     }
 
@@ -152,39 +161,24 @@ impl CoreInner {
             anyhow::bail!("an active transfer must finish or be cancelled before deletion");
         }
 
-        self.stop_live_share(transfer_id).await?;
-        let transfer = self
-            .repository
-            .list_transfers()
-            .await?
-            .into_iter()
-            .find(|transfer| transfer.transfer_id == transfer_id)
-            .ok_or_else(|| anyhow::anyhow!("transfer not found"))?;
-
-        // Revoke a live share durably before removing its history. If the
-        // subsequent delete fails, a restart must never expose it again.
-        if transfer.status == TransferStatus::Sharing.as_str() {
-            self.repository
-                .transition_transfer_status(
-                    transfer_id,
-                    TransferStatus::Sharing,
-                    TransferStatus::Stopped,
-                )
-                .await?;
-        }
-
-        self.approval
-            .refuse_pending(transfer_id, "transfer deleted by sender")
-            .await?;
-
-        self.active_shares.lock().await.remove(&transfer_id);
-        self.unregister_transfer_hashes(transfer_id).await;
-        self.access_policy.remove_transfer(transfer_id).await;
-        if transfer.direction == TransferDirection::Send.as_str() {
-            self.store
-                .tags()
-                .delete(share_tag_name(&transfer.local_id))
-                .await?;
+        let stopped = self.stop_live_share(transfer_id).await?;
+        if !stopped {
+            let transfer = self
+                .repository
+                .list_transfers()
+                .await?
+                .into_iter()
+                .find(|transfer| transfer.transfer_id == transfer_id)
+                .ok_or_else(|| anyhow::anyhow!("transfer not found"))?;
+            if transfer.direction == TransferDirection::Send.as_str() {
+                self.approval
+                    .refuse_pending(transfer_id, "transfer deleted by sender")
+                    .await?;
+                self.store
+                    .tags()
+                    .delete(share_tag_name(&transfer.local_id))
+                    .await?;
+            }
         }
         // Events are persisted asynchronously. Drain events emitted before this
         // request so none can be written back after the transfer is deleted.

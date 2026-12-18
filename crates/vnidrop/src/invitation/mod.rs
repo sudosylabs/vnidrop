@@ -41,7 +41,7 @@ use transfer_files::replace_transfer_files;
 pub(crate) struct Repository {
     pool: SqlitePool,
     #[cfg(test)]
-    fail_next_write: Arc<AtomicBool>,
+    fail_next_write: Arc<std::sync::atomic::AtomicUsize>,
     #[cfg(test)]
     fail_receive_history_after_dependants: Arc<AtomicBool>,
 }
@@ -130,7 +130,7 @@ impl Repository {
         Self {
             pool,
             #[cfg(test)]
-            fail_next_write: Arc::new(AtomicBool::new(false)),
+            fail_next_write: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             #[cfg(test)]
             fail_receive_history_after_dependants: Arc::new(AtomicBool::new(false)),
         }
@@ -513,7 +513,7 @@ impl Repository {
 
     #[cfg(test)]
     pub(crate) fn fail_next_write(&self) {
-        self.fail_next_write.store(true, Ordering::SeqCst);
+        self.fail_next_write.fetch_add(1, Ordering::SeqCst);
     }
 
     #[cfg(test)]
@@ -524,7 +524,11 @@ impl Repository {
 
     #[cfg(test)]
     fn maybe_fail_write(&self) -> Result<()> {
-        if self.fail_next_write.swap(false, Ordering::SeqCst) {
+        if self
+            .fail_next_write
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+            .is_ok()
+        {
             anyhow::bail!("injected repository write failure");
         }
         Ok(())
@@ -539,6 +543,11 @@ impl Repository {
         sqlx::query("UPDATE transfers SET ticket = ? WHERE transfer_id = ? AND status = 'sharing' AND direction = 'send'")
             .bind(ticket).bind(to_db_id(transfer_id)?).execute(&self.pool).await?;
         Ok(())
+    }
+
+    pub(crate) async fn sharing_local_id(&self, transfer_id: u64) -> Result<Option<String>> {
+        Ok(sqlx::query_scalar("SELECT local_id FROM transfers WHERE transfer_id = ?1 AND direction = 'send' AND status = 'sharing'")
+            .bind(to_db_id(transfer_id)?).fetch_optional(&self.pool).await?)
     }
 
     pub(crate) async fn list_active_shares(&self) -> Result<Vec<PersistedShare>> {

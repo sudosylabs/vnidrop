@@ -3887,7 +3887,20 @@ fn recorded_stop_prevents_republishing_after_database_failure() {
     share_path(&node.core(), &file, 11_991);
     let local_id = node.core().list_transfers().unwrap().remove(0).local_id;
     let marker = crate::runtime::stop_marker(node.data_dir.path(), &local_id);
-    std::fs::write(&marker, b"").unwrap();
+    let core = node.core();
+    core.fail_next_invitation_write_for_test();
+    core.fail_next_invitation_write_for_test();
+    assert!(core.cancel_transfer(11_991).is_err());
+    assert!(marker.is_file());
+    assert!(!core.serving_for_test(11_991));
+    assert_eq!(core.status().active_shares, 0);
+    assert_eq!(
+        core.runtime_obligation_facts()
+            .unwrap()
+            .invitation_provider_availability,
+        0
+    );
+    drop(core);
     let restarted = node.restart();
     assert_eq!(restarted.core().status().active_shares, 0);
     assert!(!marker.exists());

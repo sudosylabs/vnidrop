@@ -30,13 +30,39 @@ pub(crate) struct ApprovalDecision {
     pub(crate) reason: Option<String>,
 }
 
+struct PendingApproval {
+    transfer: u64,
+    peer: String,
+    answer: oneshot::Sender<ApprovalDecision>,
+}
+
+fn has_approval_capacity(
+    pending: &HashMap<String, PendingApproval>,
+    limit: usize,
+    peer: &str,
+    transfer: u64,
+) -> bool {
+    if pending.len() >= limit {
+        return false;
+    }
+    let mut from_peer = 0;
+    for request in pending.values().filter(|request| request.peer == peer) {
+        if request.transfer == transfer {
+            return false;
+        }
+        from_peer += 1;
+    }
+    // Reserve room for at least one other peer unless capacity is one.
+    from_peer < limit.saturating_sub(1).max(1)
+}
+
 #[derive(Clone)]
 pub(crate) struct ApprovalService {
     repository: Repository,
     blocked: BlockStore,
     event_hub: Arc<EventHub>,
     access_policy: Arc<AccessPolicy>,
-    pending: Arc<Mutex<HashMap<String, oneshot::Sender<ApprovalDecision>>>>,
+    pending: Arc<Mutex<HashMap<String, PendingApproval>>>,
     max_pending: usize,
     max_metadata_bytes: u64,
     pairing_eligibility: Option<PairingEligibilityService>,
@@ -182,7 +208,7 @@ impl ApprovalService {
             .await?
         {
             if let Some(sender) = pending.remove(&id) {
-                let _ = sender.send(ApprovalDecision {
+                let _ = sender.answer.send(ApprovalDecision {
                     request_id: id,
                     accepted: false,
                     reason: Some(reason.to_owned()),
@@ -214,7 +240,7 @@ impl ApprovalService {
             .await?;
 
         if let Some(sender) = pending.remove(&request_id) {
-            let _ = sender.send(ApprovalDecision {
+            let _ = sender.answer.send(ApprovalDecision {
                 request_id,
                 accepted,
                 reason,
@@ -391,7 +417,12 @@ impl ApprovalService {
         let request_id = Uuid::new_v4().to_string();
         let (tx, mut rx) = oneshot::channel();
         let mut pending = self.pending.lock().await;
-        if pending.len() >= self.max_pending {
+        if !has_approval_capacity(
+            &pending,
+            self.max_pending,
+            &remote_endpoint_id,
+            request.transfer_id,
+        ) {
             drop(pending);
             return self
                 .deny(
@@ -401,7 +432,14 @@ impl ApprovalService {
                 )
                 .await;
         }
-        pending.insert(request_id.clone(), tx);
+        pending.insert(
+            request_id.clone(),
+            PendingApproval {
+                transfer: request.transfer_id,
+                peer: remote_endpoint_id.clone(),
+                answer: tx,
+            },
+        );
         drop(pending);
 
         let insert_result = self
@@ -607,4 +645,21 @@ impl ApprovalService {
 
 fn receipt_token_hash(token: &str) -> String {
     blake3::hash(token.as_bytes()).to_hex().to_string()
+}
+
+#[test]
+fn approval_capacity_prevents_duplicate_prompts_and_reserves_another_peer() {
+    let pending = HashMap::from([(
+        "request".to_owned(),
+        PendingApproval {
+            transfer: 1,
+            peer: "alice".into(),
+            answer: oneshot::channel().0,
+        },
+    )]);
+    assert!(!has_approval_capacity(&pending, 64, "alice", 1));
+    assert!(!has_approval_capacity(&pending, 2, "alice", 2));
+    assert!(has_approval_capacity(&pending, 2, "bob", 1));
+    assert!(!has_approval_capacity(&pending, 1, "bob", 1));
+    assert!(has_approval_capacity(&HashMap::new(), 1, "bob", 1));
 }

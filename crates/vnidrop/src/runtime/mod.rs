@@ -25,6 +25,7 @@ mod targeted_payload;
 mod targeted_preparation;
 mod targeted_receive;
 mod targeted_reconciliation;
+mod targeted_resources;
 #[cfg(test)]
 mod test_faults;
 
@@ -566,55 +567,12 @@ impl CoreInner {
             ActiveTransfer,
         >::new()));
         let hash_to_transfer = Arc::new(TokioMutex::new(restored_hashes));
-        let cleanup_targeted = active_targeted_transfers.clone();
-        let cleanup_hashes = hash_to_transfer.clone();
-        let cleanup_store = store.clone();
-        let cleanup_custody = secret_custody.clone();
-        let cleanup_targeted_store = targeted_transfers.clone();
-        let cleanup_access_policy = access_policy.clone();
-        let targeted_cleanup =
-            Arc::new(move |row: crate::targeted_transfer::TargetedTransferRow| {
-                let targeted = cleanup_targeted.clone();
-                let hashes = cleanup_hashes.clone();
-                let blobs = cleanup_store.clone();
-                let custody = cleanup_custody.clone();
-                let transfers = cleanup_targeted_store.clone();
-                let access_policy = cleanup_access_policy.clone();
-                Box::pin(async move {
-                    let active_targeted = targeted
-                        .lock()
-                        .expect("active_targeted_transfers")
-                        .get_mut(&row.id)
-                        .and_then(|active| active.cancel.take());
-                    if let Some(cancel) = active_targeted {
-                        let _ = cancel.send(());
-                    }
-                    {
-                        let mut hashes = hashes.lock().await;
-                        hashes.retain(|_, owners| {
-                            owners.remove(&row.protocol_transfer_id);
-                            !owners.is_empty()
-                        });
-                    }
-                    access_policy
-                        .remove_transfer(row.protocol_transfer_id)
-                        .await;
-                    blobs
-                        .tags()
-                        .delete(targeted_tag_name(&row.id))
-                        .await
-                        .map_err(crate::error::VnidropError::transfer)?;
-                    if let Some(handle) = row.authorization_secret_handle {
-                        if let Some(custody) = custody {
-                            custody
-                                .remove(&crate::secure_secret::SecretHandle::from_stored(handle))
-                                .await?;
-                        }
-                        transfers.clear_authorization(&row.id).await?;
-                    }
-                    Ok(())
-                }) as crate::targeted_transfer::TargetedCleanupFuture
-            });
+        let resources = Arc::new(targeted_resources::LiveTransfers {
+            active: active_targeted_transfers.clone(),
+            hashes: hash_to_transfer.clone(),
+            policy: access_policy.clone(),
+            store: store.clone(),
+        });
         let targeted_events = event_hub.clone();
         let targeted_module = crate::targeted_transfer::TargetedTransferModule::new(
             crate::targeted_transfer::TargetedTransferModuleConfig {
@@ -627,7 +585,7 @@ impl CoreInner {
                 custom_relay_urls: relay_urls.clone(),
                 repository: repository.clone(),
                 custody: secret_custody.clone(),
-                cleanup: targeted_cleanup,
+                resources,
                 emit_lifecycle: Arc::new(move |kind| {
                     targeted_events.emit_endpoint("targeted_transfer", kind, serde_json::json!({}));
                 }),

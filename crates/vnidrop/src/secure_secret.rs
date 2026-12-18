@@ -502,7 +502,13 @@ impl SecretCustody {
                 if entry.kind != SecretKind::EndpointIdentity
                     || stored_handles.contains(&entry.handle)
                 {
-                    self.delete_if_present(&entry.handle).await?;
+                    if let Err(error) = self.delete_if_present(&entry.handle).await {
+                        if entry.kind == SecretKind::EndpointIdentity {
+                            return Err(error);
+                        }
+                        tracing::warn!(%error, "disabled credential cleanup deferred");
+                        continue;
+                    }
                 }
                 self.metadata.purge_disabled(&entry.handle).await?;
                 continue;
@@ -557,7 +563,13 @@ impl SecretCustody {
                 && entry.state == SecretMetadataState::Active
                 && !referenced_handles.contains(entry.handle.as_str())
             {
-                self.remove(&entry.handle).await?;
+                // Keep the disabled metadata as the retry record if the vault is locked.
+                self.metadata.disable(&entry.handle).await?;
+                if let Err(error) = self.delete_if_present(&entry.handle).await {
+                    tracing::warn!(%error, "orphan credential cleanup deferred");
+                    continue;
+                }
+                self.metadata.purge_disabled(&entry.handle).await?;
                 removed += 1;
             }
         }
@@ -714,11 +726,19 @@ pub(crate) enum ReferenceStoreFailure {
 pub(crate) struct FaultInjectingSecretStore {
     values: Mutex<HashMap<SecretHandle, SecretMaterial>>,
     failure: Mutex<Option<ReferenceStoreFailure>>,
+    #[cfg(test)]
+    refuse_deletion: std::sync::atomic::AtomicBool,
     corrupted: Mutex<Vec<SecretHandle>>,
 }
 
 #[cfg(any(test, all(feature = "integration-test-store", debug_assertions)))]
 impl FaultInjectingSecretStore {
+    #[cfg(test)]
+    pub(crate) fn refuse_deletion(&self, refuse: bool) {
+        self.refuse_deletion
+            .store(refuse, std::sync::atomic::Ordering::SeqCst);
+    }
+
     pub(crate) fn fail_with(&self, failure: Option<ReferenceStoreFailure>) {
         *self.failure.lock().unwrap() = failure;
     }
@@ -800,6 +820,13 @@ impl SecureSecretStore for FaultInjectingSecretStore {
 
     fn delete(&self, handle: &SecretHandle) -> Result<(), SecureSecretStoreError> {
         self.check_available()?;
+        #[cfg(test)]
+        if self
+            .refuse_deletion
+            .load(std::sync::atomic::Ordering::SeqCst)
+        {
+            return Err(SecureSecretStoreError::Unavailable);
+        }
         self.values.lock().unwrap().remove(handle);
         Ok(())
     }

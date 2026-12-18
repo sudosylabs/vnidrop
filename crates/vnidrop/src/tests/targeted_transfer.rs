@@ -2065,6 +2065,20 @@ fn lost_receipt(delete: bool) {
         TargetedTransferState::Approved
     );
 
+    // A delayed Cancel from the previous screen cannot turn an already
+    // published receive into a sender-side cancellation.
+    bob.core()
+        .cancel_targeted_transfer(transfer.id.clone())
+        .unwrap();
+    assert_eq!(
+        alice
+            .core()
+            .get_targeted_transfer(transfer.id.clone())
+            .unwrap()
+            .unwrap()
+            .state,
+        TargetedTransferState::Approved
+    );
     if delete {
         for _ in 0..2 {
             bob.core()
@@ -2747,6 +2761,7 @@ fn delete_keeps_durable_denial_and_retries_secure_secret_cleanup() {
     let bob = ProtectedNode::new();
     establish_saved(&alice, &bob, 11_051);
     let transfer = approve_one(&alice, &bob, b"delete retry", "payload.txt");
+    let before = bob.secret_store.stored_value_count_for_test();
 
     bob.secret_store
         .fail_with(Some(ReferenceStoreFailure::Unavailable));
@@ -2765,6 +2780,7 @@ fn delete_keeps_durable_denial_and_retries_secure_secret_cleanup() {
     bob.core()
         .delete_targeted_transfer(transfer.id.clone())
         .unwrap();
+    assert_eq!(bob.secret_store.stored_value_count_for_test(), before - 1);
     let retried = bob
         .core()
         .get_targeted_transfer(transfer.id.clone())
@@ -3945,4 +3961,50 @@ fn queued_share_can_be_cancelled_before_import() {
     assert_eq!(sender.core().status().active_shares, 0);
     let _ = release.send(());
     worker.join().unwrap();
+}
+
+#[test]
+fn remote_forget_revokes_every_share_before_vault_cleanup() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    establish_saved(&alice, &bob, 110_321);
+    let first = approve_one(&alice, &bob, b"one", "one.txt");
+    let second = approve_one(&alice, &bob, b"two", "two.txt");
+    let ids = [&first, &second].map(|entry| {
+        alice
+            .core()
+            .targeted_blob_ticket_for_test(entry.id.clone())
+            .unwrap()
+            .0
+    });
+    assert!(ids.iter().all(|id| alice.core().serving_for_test(*id)));
+    alice.secret_store.refuse_deletion(true);
+    bob.core()
+        .forget_saved_device(alice.core().status().endpoint_id)
+        .unwrap();
+    assert!(ids.iter().all(|id| !alice.core().serving_for_test(*id)));
+    assert!(alice.core().list_saved_devices().unwrap().is_empty());
+    assert_eq!(
+        alice
+            .core()
+            .targeted_authorization_handle_count_for_test()
+            .unwrap(),
+        0
+    );
+    let alice = alice.restart();
+    assert_eq!(
+        alice
+            .core()
+            .runtime_obligation_facts()
+            .unwrap()
+            .targeted_provider_availability,
+        0
+    );
+    alice.secret_store.refuse_deletion(false);
+    let alice = alice.restart();
+    assert_eq!(
+        alice.secret_store.stored_value_count_for_test(),
+        1,
+        "only the endpoint identity remains"
+    );
 }

@@ -235,14 +235,14 @@ impl DeviceRelationshipService {
         if row.generation != generation {
             return generation < row.generation;
         }
-        if self.tombstone_generation(peer, &row).await.is_err()
-            || terminate.await.is_err()
-            || self.eligibility.remove_for_peer(peer).await.is_err()
-            || self.delete_relationship(peer).await.is_err()
-        {
+        // An unavailable vault must not preserve a live relationship.
+        let tombstone = self.tombstone_generation(peer, &row).await;
+        let terminated = terminate.await;
+        let eligibility = self.eligibility.remove_for_peer(peer).await;
+        if tombstone.is_err() || self.delete_relationship(peer).await.is_err() {
             return false;
         }
         self.emit_changed(peer, DeviceRelationshipState::Revoked);
-        true
+        terminated.is_ok() && eligibility.is_ok()
     }
 }

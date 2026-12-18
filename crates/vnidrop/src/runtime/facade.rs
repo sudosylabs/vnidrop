@@ -211,6 +211,10 @@ impl VnidropCore {
         self.block_on(self.inner.register_provider_request_for_test(transfer_id));
     }
 
+    pub(crate) fn serving_for_test(&self, id: u64) -> bool {
+        self.block_on(self.inner.access_policy.has_transfer(id))
+    }
+
     pub(crate) fn provider_request_is_active_for_test(&self) -> bool {
         self.block_on(self.inner.provider_request_is_active((1, 1)))
     }

@@ -340,7 +340,7 @@ impl TargetedTransferStore {
         &self,
         id: &str,
         state: TargetedTransferState,
-        clear_authorization: bool,
+        notify_peer: bool,
     ) -> Result<TerminalChange, VnidropError> {
         let state = match state {
             TargetedTransferState::Cancelled => "cancelled",
@@ -380,9 +380,7 @@ impl TargetedTransferStore {
             r#"
             UPDATE targeted_transfers
             SET state = ?2,
-                blob_ticket = CASE WHEN ?3 THEN NULL ELSE blob_ticket END,
-                authorization_secret_handle = CASE WHEN ?3 THEN NULL ELSE authorization_secret_handle END,
-                updated_at = ?4
+                blob_ticket = NULL, updated_at = ?3
             WHERE id = ?1 AND state != ?2
               AND (
                 (?2 = 'deleted' AND state != 'deleted')
@@ -392,7 +390,6 @@ impl TargetedTransferStore {
         )
         .bind(id)
         .bind(state)
-        .bind(clear_authorization)
         .bind(now_ms())
         .execute(&mut *transaction)
         .await
@@ -414,7 +411,7 @@ impl TargetedTransferStore {
             .execute(&mut *transaction)
             .await
             .map_err(VnidropError::repository)?;
-        if clear_authorization {
+        if notify_peer {
             sqlx::query("DELETE FROM targeted_completion_outbox WHERE transfer_id = ?1")
                 .bind(id)
                 .execute(&mut *transaction)
@@ -426,7 +423,7 @@ impl TargetedTransferStore {
                 .await
                 .map_err(VnidropError::repository)?;
         }
-        let enqueue = clear_authorization;
+        let enqueue = notify_peer;
         if enqueue {
             let now = now_ms();
             sqlx::query(

@@ -249,22 +249,27 @@ impl CoreInner {
     }
 
     pub(super) async fn cancel_targeted_transfer(&self, id: String) -> Result<(), VnidropError> {
-        let Some((row, _)) = self
-            .targeted_transfers
-            .terminate_local(&id, TargetedTransferState::Cancelled)
-            .await?
-        else {
-            return Ok(());
-        };
-        // Best-effort idempotent peer teardown for both pre- and post-approval work.
-        let peer_id = match row.role {
-            TargetedTransferRole::Sender => &row.receiver_endpoint_id,
-            TargetedTransferRole::Receiver => &row.sender_endpoint_id,
-        };
-        if row.state != TargetedTransferState::Deleted {
-            self.deliver_terminal_notice(&id, peer_id, false).await?;
+        self.terminate_targeted(&id, TargetedTransferState::Cancelled)
+            .await
+    }
+
+    async fn terminate_targeted(
+        &self,
+        id: &str,
+        state: TargetedTransferState,
+    ) -> Result<(), VnidropError> {
+        use crate::targeted_transfer::store_outbox::TerminalChange;
+        match self.targeted_transfers.terminate_local(id, state).await? {
+            Some((row, TerminalChange::Terminated)) => {
+                let peer = match row.role {
+                    TargetedTransferRole::Sender => row.receiver_endpoint_id,
+                    TargetedTransferRole::Receiver => row.sender_endpoint_id,
+                };
+                self.deliver_terminal_notice(id, &peer, state == TargetedTransferState::Deleted)
+                    .await
+            }
+            Some((_, TerminalChange::Unchanged | TerminalChange::HistoryDeleted)) | None => Ok(()),
         }
-        Ok(())
     }
 
     pub(super) async fn stop_targeted_preparation(
@@ -309,21 +314,8 @@ impl CoreInner {
         self: &Arc<Self>,
         id: String,
     ) -> Result<(), VnidropError> {
-        let Some((row, changed)) = self
-            .targeted_transfers
-            .terminate_local(&id, TargetedTransferState::Deleted)
-            .await?
-        else {
-            return Ok(());
-        };
-        let peer_id = match row.role {
-            TargetedTransferRole::Sender => &row.receiver_endpoint_id,
-            TargetedTransferRole::Receiver => &row.sender_endpoint_id,
-        };
-        if changed {
-            self.deliver_terminal_notice(&id, peer_id, true).await?;
-        }
-        Ok(())
+        self.terminate_targeted(&id, TargetedTransferState::Deleted)
+            .await
     }
 
     pub(super) async fn respond_to_targeted_offer(

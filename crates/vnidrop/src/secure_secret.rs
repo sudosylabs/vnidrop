@@ -559,13 +559,14 @@ impl SecretCustody {
         let entries = self.metadata.list().await?;
         let mut removed = 0;
         for entry in entries {
-            if entry.kind == SecretKind::TargetedAuthorization
-                && entry.state == SecretMetadataState::Active
-                && !referenced_handles.contains(entry.handle.as_str())
+            if entry.kind != SecretKind::TargetedAuthorization
+                || entry.state != SecretMetadataState::Active
+                || referenced_handles.contains(entry.handle.as_str())
             {
-                if self.disable_for_recovery(&entry.handle).await? {
-                    removed += 1;
-                }
+                continue;
+            }
+            if self.disable_for_recovery(&entry.handle).await? {
+                removed += 1;
             }
         }
         Ok(removed)

@@ -36,8 +36,8 @@ struct TransferDetailsView: View {
 
 	private var completed: [ReceiverRequestModel] { receivers.filter { $0.status == .completed } }
 
-	private var sendProgress: SenderProgress {
-		SenderProgress(live: model.listProgress(for: transfer)?.progress, deliveredCount: completed.count)
+	private var sendProgress: SenderProgressDisplay {
+		SenderProgressDisplay(live: model.listProgress(for: transfer)?.progress, deliveredCount: completed.count)
 	}
 
 	private var fraction: Double? {
@@ -470,13 +470,7 @@ struct TransferDetailsView: View {
 	}
 
 	private func sendProgress(for receiver: ReceiverRequestModel) -> TransferProgress? {
-		switch receiver.status {
-		case .accepted, .requested:
-			return progressForReceiver(events: events, transferId: receiver.transferId,
-									   remoteEndpointId: receiver.progressKey ?? receiver.remoteEndpointId,
-									   totalSizeHint: transfer.totalSize)
-		default: return nil
-		}
+		model.receiverProgress(for: receiver, of: transfer)
 	}
 }
 
@@ -518,18 +512,18 @@ private struct ReceiverRow: View {
 	/// in-flight receiver needs Stop sharing.
 	private var isPending: Bool { receiver.status == .requested }
 
-	/// Accepted in the core but its download dropped; it resumes if the receiver retries.
-	private var isInterrupted: Bool { receiver.status == .accepted && sendProgress?.kind == .aborted }
+	/// Accepted means the receiver is downloading. Its activity carries the bytes
+	/// of the request in flight, never a percentage of the transfer.
+	private var activity: String? {
+		guard receiver.status == .accepted else { return nil }
+		let sending = String(localized: L10n.Progress.sending)
+		guard let detail = sendProgress?.detail else { return sending }
+		return L10n.Format.separatedPair(first: sending, second: detail)
+	}
 
 	private var subtitle: String {
 		let status = String(localized: receiver.status.statusTextKey)
-		if isInterrupted { return String(localized: L10n.Progress.interrupted) }
-		if receiver.status == .accepted, let fraction = sendProgress?.progress {
-			return L10n.Format.separatedPair(
-				first: String(localized: L10n.Progress.downloading),
-				second: L10n.Format.percent(percent: Int((fraction * 100).rounded(.down)))
-			)
-		}
+		if let activity { return activity }
 		if let reason = senderSideReceiverReason(status: receiver.status, reason: receiver.reason) {
 			return L10n.Format.separatedPair(first: status, second: reason)
 		}
@@ -539,22 +533,14 @@ private struct ReceiverRow: View {
 	/// The state alone, for the Mac row's trailing column; the reason goes on
 	/// its own line underneath so it is never cut off.
 	private var shortStatus: String {
-		if isInterrupted { return String(localized: L10n.Progress.interrupted) }
-		if receiver.status == .accepted, let fraction = sendProgress?.progress {
-			return L10n.Format.separatedPair(
-				first: String(localized: L10n.Progress.downloading),
-				second: L10n.Format.percent(percent: Int((fraction * 100).rounded(.down)))
-			)
-		}
-		return String(localized: receiver.status.statusTextKey)
+		activity ?? String(localized: receiver.status.statusTextKey)
 	}
 
 	private var reasonText: String? {
-		isInterrupted ? nil : senderSideReceiverReason(status: receiver.status, reason: receiver.reason)
+		senderSideReceiverReason(status: receiver.status, reason: receiver.reason)
 	}
 
 	private var subtitleColor: Color {
-		if isInterrupted { return colors.danger }
 		switch receiver.status {
 		case .requested: return colors.accent
 		case .refused, .expired, .failed: return colors.danger
@@ -711,7 +697,7 @@ private struct StopSharingConfirmation: ViewModifier {
 /// What the sender's progress card shows. A percentage and bar only while
 /// bytes are moving: a full bar left on a finished share read as a transfer
 /// still under way, though the heading and receivers already said it was sent.
-enum SenderProgress: Equatable {
+enum SenderProgressDisplay: Equatable {
 	case live(Double)
 	case delivered
 	case idle

@@ -142,24 +142,28 @@ extension SendModel {
 		(receivers ?? receiversByTransfer[transfer.transferId] ?? [])
 			.filter { $0.status == .accepted }
 			.map { ($0, receiverProgress(for: $0, of: transfer)) }
-			.filter { $0.progress?.kind != .aborted }
 	}
 
+	/// Activity for one accepted receiver: Sending, with the bytes of the requests
+	/// the provider serves it now when there are any. Never a fraction: a request's
+	/// bytes are not the receiver's share of the transfer, and only the durable
+	/// status says it received the files.
 	func receiverProgress(for receiver: ReceiverRequestModel, of transfer: Transfer) -> TransferProgress? {
-		progressForReceiver(events: coreState.events, transferId: transfer.transferId,
-							remoteEndpointId: receiver.progressKey ?? receiver.remoteEndpointId,
-							totalSizeHint: transfer.totalSize)
+		guard receiver.status == .accepted else { return nil }
+		let bytes = senderActivityBytes(
+			samples: coreState.senderProgress, transferId: transfer.transferId,
+			receiverKey: receiver.progressKey ?? receiver.remoteEndpointId
+		)
+		return TransferProgress(transferId: transfer.transferId, phase: .transfer, kind: .progress,
+								labelKey: L10n.Progress.sending, progress: nil, detail: bytes.map { formatBytes($0) })
 	}
 
-	/// Progress for an active share: the mean of the receivers still downloading, nil
-	/// when none are, so the bar clears once every receiver is done or gone.
+	/// An active share with receivers downloading: activity without a fraction.
 	private func sharingProgress(for transfer: Transfer) -> TransferProgress? {
 		let active = downloadingReceivers(of: transfer)
 		if active.isEmpty { return nil }
-		let fractions = active.compactMap { $0.progress?.progress }
-		let combined = fractions.isEmpty ? nil : fractions.reduce(0, +) / Double(fractions.count)
 		return TransferProgress(transferId: transfer.transferId, phase: .transfer, kind: .progress,
-								labelKey: L10n.Progress.sending, progress: combined,
+								labelKey: L10n.Progress.sending, progress: nil,
 								label: L10n.Progress.sendingToCount(count: active.count))
 	}
 }

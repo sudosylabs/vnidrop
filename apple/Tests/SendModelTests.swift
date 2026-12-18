@@ -199,15 +199,15 @@ final class SendModelTests: XCTestCase {
 
 final class SenderProgressTests: XCTestCase {
 	func testFinishedShareIsDeliveredNotAFullBar() {
-		XCTAssertEqual(SenderProgress(live: nil, deliveredCount: 1), .delivered)
+		XCTAssertEqual(SenderProgressDisplay(live: nil, deliveredCount: 1), .delivered)
 	}
 
 	func testLiveDownloadShowsItsFraction() {
-		XCTAssertEqual(SenderProgress(live: 0.4, deliveredCount: 1), .live(0.4))
+		XCTAssertEqual(SenderProgressDisplay(live: 0.4, deliveredCount: 1), .live(0.4))
 	}
 
 	func testNothingSentYetIsIdle() {
-		XCTAssertEqual(SenderProgress(live: nil, deliveredCount: 0), .idle)
+		XCTAssertEqual(SenderProgressDisplay(live: nil, deliveredCount: 0), .idle)
 	}
 }
 

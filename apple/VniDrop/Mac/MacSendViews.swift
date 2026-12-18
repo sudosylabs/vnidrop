@@ -267,12 +267,7 @@ struct MacInvitationView: View {
 	}
 
 	private func progress(for receiver: ReceiverRequestModel, transfer: Transfer) -> TransferProgress? {
-		guard receiver.status == .accepted else { return nil }
-		return progressForReceiver(
-			events: model.coreState.events, transferId: receiver.transferId,
-			remoteEndpointId: receiver.progressKey ?? receiver.remoteEndpointId,
-			totalSizeHint: transfer.totalSize
-		)
+		model.receiverProgress(for: receiver, of: transfer)
 	}
 
 	private var stopMessage: String {
@@ -321,7 +316,7 @@ private struct MacReceiverRow: View {
 			.controlSize(.small)
 			.disabled(isResponding)
 		case .accepted:
-			MacProgressBar(fraction: progress?.progress ?? 0).frame(width: 110)
+			ProgressView().controlSize(.small)
 		case .completed:
 			Image(systemSymbol: .checkmarkCircle)
 				.foregroundStyle(colors.success)
@@ -337,10 +332,8 @@ private struct MacReceiverRow: View {
 		switch receiver.status {
 		case .requested: return String(localized: L10n.Mac.wantsToReceive)
 		case .accepted:
-			guard let fraction = progress?.progress, totalSize > 0 else { return progressText }
-			return L10n.Saved.devicesTransferProgress(
-				verified: formatBytes(UInt64(Double(totalSize) * fraction)), total: formatBytes(totalSize)
-			)
+			guard let detail = progress?.detail else { return progressText }
+			return L10n.Format.separatedPair(first: progressText, second: detail)
 		case .completed: return String(localized: L10n.Transfer.receiverCompleted)
 		case .refused: return String(localized: L10n.Status.declined)
 		case .expired, .failed, .unknown: return String(localized: L10n.Status.failed)
@@ -348,7 +341,7 @@ private struct MacReceiverRow: View {
 	}
 
 	private var progressText: String {
-		String(localized: progress?.labelKey ?? L10n.Progress.connecting)
+		String(localized: progress?.labelKey ?? L10n.Progress.sending)
 	}
 }
 

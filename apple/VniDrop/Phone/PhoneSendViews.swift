@@ -304,7 +304,7 @@ private struct PhoneReceiverRow: View {
 				.font(.subheadline)
 				.foregroundStyle(colors.accent)
 		case .accepted:
-			PhoneBar(fraction: progress?.progress ?? 0).frame(width: 90)
+			ProgressView()
 		case .completed:
 			Image(systemSymbol: .checkmarkCircle)
 				.font(.system(size: 20))
@@ -320,10 +320,9 @@ private struct PhoneReceiverRow: View {
 		switch receiver.status {
 		case .requested: return String(localized: L10n.Mac.wantsToReceive)
 		case .accepted:
-			guard let fraction = progress?.progress, totalSize > 0 else { return String(localized: L10n.Status.receiving) }
-			return L10n.Saved.devicesTransferProgress(
-				verified: formatBytes(UInt64(Double(totalSize) * fraction)), total: formatBytes(totalSize)
-			)
+			let sending = String(localized: L10n.Progress.sending)
+			guard let detail = progress?.detail else { return sending }
+			return L10n.Format.separatedPair(first: sending, second: detail)
 		case .completed: return String(localized: L10n.Transfer.receiverCompleted)
 		case .refused: return String(localized: L10n.Status.declined)
 		case .expired, .failed, .unknown: return String(localized: L10n.Status.failed)

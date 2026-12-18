@@ -196,10 +196,27 @@ struct ReceiverRequestModel: Equatable, Identifiable, Sendable {
 	var receiverKind: DeviceKindModel { DeviceKindModel(platform: receiverPlatform, formFactor: receiverFormFactor) }
 }
 
+/// Which transfer a live sample belongs to; invitation and targeted IDs never share a space.
+enum TransferIdentityModel: Equatable, Sendable {
+	case invitation(id: UInt64)
+	case targeted(id: String)
+}
+
+/// One request the provider is serving now. `requestPayloadBytes` restarts on the
+/// next request, so it is neither overall progress nor delivery, and a missing
+/// sample does not mean completion.
+struct SenderProgressModel: Equatable, Sendable {
+	let transfer: TransferIdentityModel
+	let receiverKey: String
+	let requestId: UInt64
+	let requestPayloadBytes: UInt64
+}
+
 struct CoreState: Equatable, Sendable {
 	var isInitialized: Bool = false
 	var status: CoreStatus?
 	var events: [CoreEventModel] = []
+	var senderProgress: [SenderProgressModel] = []
 	var transfers: [Transfer] = []
 	var lastShare: Share?
 	var lastInspection: TicketInspectionModel?

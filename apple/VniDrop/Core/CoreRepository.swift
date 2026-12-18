@@ -126,6 +126,8 @@ final class CoreRepository: ObservableObject, CoreGateway {
 	private var activeReceiveCalls = 0
 	private var nextSnapshotRequest = 0
 	private var appliedSnapshotRequest = 0
+	private var senderProgressRead: Task<Void, Never>?
+	private var senderProgressStale = false
 	private lazy var sink = RepositoryEventSink { [weak self] event in
 		Task { @MainActor in self?.handle(event: event) }
 	}
@@ -558,6 +560,7 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		events.insert(model, at: 0)
 		if events.count > Self.maxEvents { events = Array(events.prefix(Self.maxEvents)) }
 		state.events = events
+		if model.movesSenderProgress { scheduleSenderProgressRead() }
 
 		// Saved-device events carry no invitation `transferId` and must be
 		// dispatched before the guard below. Both are refresh wake-ups: the
@@ -616,6 +619,26 @@ final class CoreRepository: ObservableObject, CoreGateway {
 			transfers: transfers,
 			events: Array(events)
 		)
+	}
+
+	/// Provider events only say a request moved or ended; the samples come from the
+	/// core, read at most every 250 ms. A request leaves the core's list after its last
+	/// transfer event, and the obligation event that follows triggers the read that
+	/// clears it.
+	private func scheduleSenderProgressRead() {
+		senderProgressStale = true
+		guard senderProgressRead == nil else { return }
+		senderProgressRead = Task { [weak self] in
+			while let self, self.senderProgressStale, !Task.isCancelled {
+				self.senderProgressStale = false
+				let read = await self.runInterrupt { try self.requireCore().listSenderProgress() }
+				if case .success(let samples) = read, self.shutdownTask == nil {
+					self.state.senderProgress = samples.map { $0.toModel() }
+				}
+				try? await Task.sleep(for: .milliseconds(250))
+			}
+			self?.senderProgressRead = nil
+		}
 	}
 
 	/// Applies a snapshot to `@Published state`. Must run on the main actor.
@@ -992,5 +1015,25 @@ private extension ReceiverRequest {
 		case "failed": return .failed
 		default: return .unknown
 		}
+	}
+}
+
+private extension CoreEventModel {
+	var movesSenderProgress: Bool {
+		(eventPhase == .transfer && eventDirection == .send) || eventPhase == .runtimeObligation
+	}
+}
+
+private extension SenderProgress {
+	func toModel() -> SenderProgressModel {
+		let identity: TransferIdentityModel
+		switch transfer {
+		case .invitation(let id): identity = .invitation(id: id)
+		case .targeted(let id): identity = .targeted(id: id)
+		}
+		return SenderProgressModel(
+			transfer: identity, receiverKey: receiverKey,
+			requestId: requestId, requestPayloadBytes: requestPayloadBytes
+		)
 	}
 }

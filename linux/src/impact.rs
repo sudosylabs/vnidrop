@@ -1,5 +1,3 @@
-use vnidrop::CoreEvent;
-
 use crate::{
     localization::{format, text},
     presentation::{InvitationDirection, InvitationReceiver, InvitationStatus, ReceiverStatus},
@@ -17,24 +15,18 @@ pub fn receiver_name(request: &InvitationReceiver) -> String {
         .unwrap_or_else(|| text("approval_nearby_device"))
 }
 
-fn percent(events: &[CoreEvent], request: &InvitationReceiver, total: u64) -> Option<String> {
-    progress::for_receiver(events, request, total)
-        .and_then(|progress| progress.fraction())
-        .map(|fraction| ((fraction * 100.0).floor() as u32).to_string())
-}
-
 /// Who a Stop Sharing confirmation affects: devices mid-download, then pending requests.
-pub fn stop_sharing(snapshot: &Snapshot, transfer_id: u64, total: u64) -> Vec<String> {
+pub fn stop_sharing(snapshot: &Snapshot, transfer_id: u64) -> Vec<String> {
     let requests: Vec<_> = snapshot
         .requests
         .iter()
         .filter(|request| request.transfer_id == transfer_id)
         .collect();
     let receiving = requests.iter().filter_map(|request| {
-        percent(&snapshot.events, request, total).map(|percent| {
+        progress::for_receiver(&snapshot.sender_progress, request).map(|_| {
             format(
                 "stop_sharing_receiver_impact",
-                &[("device", &receiver_name(request)), ("percent", &percent)],
+                &[("device", &receiver_name(request))],
             )
         })
     });
@@ -65,10 +57,10 @@ pub fn quit(snapshot: &Snapshot) -> Vec<String> {
                 .iter()
                 .filter(move |request| request.transfer_id == transfer.transfer_id)
                 .filter_map(move |request| {
-                    percent(&snapshot.events, request, transfer.total_size).map(|percent| {
+                    progress::for_receiver(&snapshot.sender_progress, request).map(|_| {
                         format(
                             "linux_quit_receiver_progress",
-                            &[("device", &receiver_name(request)), ("percent", &percent)],
+                            &[("device", &receiver_name(request))],
                         )
                     })
                 })
@@ -111,7 +103,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            stop_sharing(&snapshot, 7, 10),
+            stop_sharing(&snapshot, 7),
             vec![
                 "Lena’s request will be refused.".to_owned(),
                 std::format!(
@@ -120,7 +112,7 @@ mod tests {
                 ),
             ]
         );
-        assert!(stop_sharing(&snapshot, 8, 10).is_empty());
+        assert!(stop_sharing(&snapshot, 8).is_empty());
         assert!(quit(&snapshot).is_empty());
     }
 }

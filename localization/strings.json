@@ -10453,7 +10453,7 @@
       }
     },
     "stop_sharing_receiver_impact": {
-      "context": "Stop sharing dialog — consequence for a receiver that is downloading. {percent} = progress 0–100.",
+      "context": "Stop sharing dialog: consequence for a receiver that is downloading now. Senders cannot see how much a receiver has, so no percentage.",
       "targets": [
         "linux"
       ],
@@ -10461,22 +10461,18 @@
         {
           "name": "device",
           "type": "string"
-        },
-        {
-          "name": "percent",
-          "type": "int"
         }
       ],
       "translations": {
-        "en": "{device} will stop receiving at {percent}%.",
-        "fr": "{device} cessera de recevoir à {percent} %.",
-        "es": "{device} dejará de recibir al {percent} %.",
-        "it": "{device} smetterà di ricevere al {percent}%.",
-        "de": "{device} hört bei {percent} % auf zu empfangen.",
-        "pt": "{device} deixará de receber nos {percent}%.",
-        "pl": "{device} przestanie odbierać przy {percent}%.",
-        "nl": "{device} stopt met ontvangen bij {percent}%.",
-        "ru": "{device} прекратит получение на {percent}%."
+        "en": "{device} will stop receiving.",
+        "fr": "{device} cessera de recevoir.",
+        "es": "{device} dejará de recibir.",
+        "it": "{device} smetterà di ricevere.",
+        "de": "{device} hört auf zu empfangen.",
+        "pt": "{device} deixará de receber.",
+        "pl": "{device} przestanie odbierać.",
+        "nl": "{device} stopt met ontvangen.",
+        "ru": "{device} прекратит получение."
       }
     },
     "stop_sharing_request_impact": {
@@ -10534,7 +10530,7 @@
       }
     },
     "linux_quit_receiver_progress": {
-      "context": "Linux quit dialog — progress of a receiver still downloading. {percent} = progress 0–100.",
+      "context": "Linux quit dialog: a receiver still downloading from this device. Senders cannot see how much a receiver has, so no percentage.",
       "targets": [
         "linux"
       ],
@@ -10542,22 +10538,18 @@
         {
           "name": "device",
           "type": "string"
-        },
-        {
-          "name": "percent",
-          "type": "int"
         }
       ],
       "translations": {
-        "en": "{device} is at {percent}%.",
-        "fr": "{device} en est à {percent} %.",
-        "es": "{device} va por el {percent} %.",
-        "it": "{device} è al {percent}%.",
-        "de": "{device} ist bei {percent} %.",
-        "pt": "{device} está nos {percent}%.",
-        "pl": "{device} jest na {percent}%.",
-        "nl": "{device} is bij {percent}%.",
-        "ru": "{device}: {percent}%."
+        "en": "{device} is still receiving.",
+        "fr": "{device} est encore en train de recevoir.",
+        "es": "{device} sigue recibiendo.",
+        "it": "{device} sta ancora ricevendo.",
+        "de": "{device} empfängt noch.",
+        "pt": "{device} ainda está a receber.",
+        "pl": "{device} nadal odbiera.",
+        "nl": "{device} is nog aan het ontvangen.",
+        "ru": "{device} ещё получает."
       }
     },
     "windows_stop_and_close": {

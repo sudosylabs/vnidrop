@@ -25,6 +25,8 @@ pub struct Snapshot {
     pub devices: crate::devices::Devices,
     pub targeted: Vec<vnidrop::TargetedTransfer>,
     pub offers: Vec<vnidrop::PendingTargetedOffer>,
+    /// Live provider requests; see `progress::for_receiver` for what they can and cannot say.
+    pub sender_progress: Vec<vnidrop::SenderProgress>,
 }
 
 impl Snapshot {
@@ -245,6 +247,7 @@ impl Session {
         let obligations = core.runtime_obligation_facts()?;
         let targeted = core.list_targeted_transfers()?;
         let offers = core.list_pending_targeted_offers();
+        let sender_progress = core.list_sender_progress();
         let mut devices = crate::devices::Devices::read(core)?;
         devices.history_peers = targeted
             .iter()
@@ -262,6 +265,7 @@ impl Session {
             devices,
             targeted,
             offers,
+            sender_progress,
         })
     }
 

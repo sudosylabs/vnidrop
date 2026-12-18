@@ -107,9 +107,7 @@ impl App {
                                 && transfer.role == InvitationDirection::Send
                                 && transfer.lifecycle == InvitationStatus::Sharing
                         })
-                        .and_then(|transfer| {
-                            progress::for_receiver(&snapshot.events, request, transfer.total_size)
-                        })
+                        .and_then(|_| progress::for_receiver(&snapshot.sender_progress, request))
                 });
             view.update(live.as_ref());
         }
@@ -276,14 +274,14 @@ impl App {
         }) else {
             return;
         };
-        let (total, role) = (transfer.total_size, transfer.role);
+        let role = transfer.role;
         let active = presentation::is_active(&transfer);
         let sharing = active && role == InvitationDirection::Send;
         let impact = if sharing {
             self.snapshot
                 .borrow()
                 .as_ref()
-                .map(|snapshot| vnidrop_gnome::impact::stop_sharing(snapshot, id, total))
+                .map(|snapshot| vnidrop_gnome::impact::stop_sharing(snapshot, id))
                 .unwrap_or_default()
         } else {
             Vec::new()

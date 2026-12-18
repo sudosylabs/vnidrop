@@ -1,7 +1,5 @@
-use std::collections::{HashMap, HashSet};
-
 use serde_json::Value;
-use vnidrop::CoreEvent;
+use vnidrop::{CoreEvent, SenderProgress, TransferIdentity};
 
 use crate::presentation::{
     InvitationReceiver, InvitationStatus, InvitationTransfer, ReceiverStatus,
@@ -119,160 +117,28 @@ pub fn attempt_started(events: &[CoreEvent], transfer: &InvitationTransfer) -> i
         .unwrap_or(transfer.created_at)
 }
 
-pub fn for_receiver(
-    events: &[CoreEvent],
-    request: &InvitationReceiver,
-    total: u64,
-) -> Option<Progress> {
-    if request.delivery != ReceiverStatus::Accepted {
+/// What a sender can say about one receiver: the provider is serving it now, and how many
+/// bytes the requests in flight have carried. A sample covers one request and restarts on
+/// the next, and its absence proves nothing, so there is no total, no percentage and no
+/// delivery here; delivery comes from the request's durable status.
+pub fn for_receiver(samples: &[SenderProgress], request: &InvitationReceiver) -> Option<Progress> {
+    if request.delivery != ReceiverStatus::Accepted || request.remote_endpoint_id.is_empty() {
         return None;
     }
-    let endpoint = &request.remote_endpoint_id;
-    if endpoint.is_empty() {
-        return None;
-    }
-    // The core emits stable diagnostic fingerprints, never raw endpoint identities.
-    let fingerprint = format!(
-        "<redacted:{}>",
-        &blake3::hash(endpoint.as_bytes()).to_hex()[..8]
-    );
-    let matches_endpoint = |value: &Value| {
-        value
-            .as_str()
-            .is_some_and(|id| id == endpoint || id == fingerprint)
+    let transfer = TransferIdentity::Invitation {
+        id: request.transfer_id,
     };
-    let parsed: Vec<_> = events
+    let key = vnidrop::receiver_progress_key(request.remote_endpoint_id.clone());
+    samples
         .iter()
-        .filter(|event| event.timestamp >= request.requested_at)
-        .filter_map(|event| {
-            serde_json::from_str::<Value>(&event.data_json)
-                .ok()
-                .map(|data| (event, data))
-        })
-        .collect();
-    let connections: HashSet<_> = parsed
-        .iter()
-        .filter(|(_, data)| matches_endpoint(&data["endpoint_id"]))
-        .filter_map(|(_, data)| identifier(&data["connection_id"]))
-        .collect();
-    let relevant: Vec<_> = parsed
-        .iter()
-        .filter(|(event, data)| {
-            event.transfer_id == Some(request.transfer_id)
-                && event.direction.as_deref() == Some("send")
-                && event.phase == "transfer"
-                && matches!(
-                    event.kind.as_str(),
-                    "started" | "progress" | "completed" | "aborted"
-                )
-                && if data["endpoint_id"].is_null() {
-                    identifier(&data["connection_id"]).is_some_and(|id| connections.contains(&id))
-                } else {
-                    matches_endpoint(&data["endpoint_id"])
-                }
-        })
-        .collect();
-    let (latest, _) = relevant.first()?;
-    #[derive(Default)]
-    struct Blob {
-        size: Option<u64>,
-        bytes: u64,
-        completed: bool,
-        aborted: bool,
-    }
-    let mut blobs: HashMap<(Option<String>, String), Blob> = HashMap::new();
-    let mut connection_progress = None;
-    for (event, data) in relevant.iter().rev().copied() {
-        let Some(id) = identifier(&data["request_id"]) else {
-            if let Some(bytes) = number(data, &["end_offset", "offset", "transferred"]) {
-                connection_progress = Some((bytes, number(data, &["size"])));
-            }
-            continue;
-        };
-        let blob = blobs
-            .entry((identifier(&data["connection_id"]), id))
-            .or_default();
-        if let Some(size) = number(data, &["size"]) {
-            blob.size = Some(size);
-        }
-        match event.kind.as_str() {
-            "started" | "progress" => {
-                if let Some(bytes) = number(data, &["end_offset", "offset", "transferred"]) {
-                    blob.bytes = blob.bytes.max(bytes);
-                }
-                blob.aborted = false;
-            }
-            "completed" => {
-                blob.completed = true;
-            }
-            "aborted" => {
-                blob.aborted = true;
-            }
-            _ => unreachable!(),
-        }
-    }
-    let active: Vec<_> = blobs.values().filter(|blob| !blob.aborted).collect();
-    if latest.kind == "aborted" && active.iter().all(|blob| blob.completed) {
-        return Some(Progress {
-            label: "progress_interrupted",
-            bytes: None,
+        .filter(|sample| sample.transfer == transfer && sample.receiver_key == key)
+        .map(|sample| sample.request_payload_bytes)
+        .reduce(u64::saturating_add)
+        .map(|bytes| Progress {
+            label: "progress_sending",
+            bytes: Some(bytes),
             total: None,
-        });
-    }
-    let (bytes, observed_total) = if blobs.is_empty() {
-        connection_progress
-            .map(|(bytes, total)| (Some(bytes), total))
-            .unwrap_or((None, None))
-    } else {
-        let bytes = active.iter().fold(0u64, |sum, blob| {
-            sum.saturating_add(if blob.completed {
-                blob.size.unwrap_or(blob.bytes)
-            } else {
-                blob.bytes.min(blob.size.unwrap_or(u64::MAX))
-            })
-        });
-        let size = active
-            .iter()
-            .filter_map(|blob| blob.size)
-            .fold(0u64, u64::saturating_add);
-        (Some(bytes), (size != 0).then_some(size))
-    };
-    Some(Progress {
-        // A completed blob is not a delivery receipt. Keep the receiver's durable status authoritative.
-        label: "progress_sending",
-        bytes,
-        total: (total != 0).then_some(total).or(observed_total),
-    })
-}
-
-/// Sums every receiver still moving bytes for one share; the count is how many are sending.
-pub fn for_receivers(
-    events: &[CoreEvent],
-    requests: &[InvitationReceiver],
-    transfer: &InvitationTransfer,
-) -> Option<(usize, Progress)> {
-    let sending: Vec<_> = requests
-        .iter()
-        .filter(|request| request.transfer_id == transfer.transfer_id)
-        .filter_map(|request| for_receiver(events, request, transfer.total_size))
-        .filter(|progress| progress.label != "progress_interrupted")
-        .collect();
-    let sum = |field: fn(&Progress) -> Option<u64>| {
-        sending
-            .iter()
-            .map(field)
-            .try_fold(0u64, |sum, value| Some(sum.saturating_add(value?)))
-    };
-    (!sending.is_empty()).then(|| {
-        (
-            sending.len(),
-            Progress {
-                label: "progress_sending",
-                bytes: sum(|progress| progress.bytes),
-                total: sum(|progress| progress.total),
-            },
-        )
-    })
+        })
 }
 
 fn number(data: &Value, keys: &[&str]) -> Option<u64> {
@@ -281,13 +147,6 @@ fn number(data: &Value, keys: &[&str]) -> Option<u64> {
             .as_u64()
             .or_else(|| data[key].as_str()?.parse().ok())
     })
-}
-
-fn identifier(value: &Value) -> Option<String> {
-    value
-        .as_str()
-        .map(str::to_owned)
-        .or_else(|| value.as_u64().map(|id| id.to_string()))
 }
 
 #[cfg(test)]

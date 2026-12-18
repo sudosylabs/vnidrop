@@ -978,18 +978,16 @@ fn native_draft_approval_receive_and_shutdown() {
     updated.completed_at = None;
     *request = updated.clone().into();
     let request = updated;
-    let event = |revision, kind: &str, bytes| {
-        vnidrop::CoreEvent {
-        id: format!("ui-progress-{revision}"), revision,
-        timestamp: request.requested_at + revision as i64,
-        scope: "transfer".into(), transfer_id: Some(transfer.transfer_id),
-        direction: Some("send".into()), phase: "transfer".into(), kind: kind.into(),
-        data_json: serde_json::json!({"connection_id": 1, "request_id": 1, "endpoint_id": request.remote_endpoint_id, "size": transfer.total_size, "end_offset": bytes}).to_string(),
-    }
+    let sample = |request_id, bytes| vnidrop::SenderProgress {
+        transfer: vnidrop::TransferIdentity::Invitation {
+            id: transfer.transfer_id,
+        },
+        receiver_key: vnidrop::receiver_progress_key(request.remote_endpoint_id.clone()),
+        connection_id: 1,
+        request_id,
+        request_payload_bytes: bytes,
     };
-    fixture.events.retain(|event| event.phase != "transfer");
-    fixture.events.insert(0, event(1, "started", 0));
-    fixture.events.insert(0, event(2, "progress", 13));
+    fixture.sender_progress = vec![sample(1, 13)];
     // Render recorded progress in a window without live callbacks racing the fixture.
     let preview = App::new(&application, root.path().join("progress-view"));
     preview.set_ready(true);
@@ -1004,18 +1002,12 @@ fn native_draft_approval_receive_and_shutdown() {
         .ancestor(adw::ActionRow::static_type())
         .and_downcast::<adw::ActionRow>()
         .unwrap();
-    let percent = |bytes: u64| {
-        text("format_percent").replace(
-            "{percent}",
-            &(bytes * 100 / transfer.total_size).to_string(),
-        )
-    };
-    assert!(
-        row.subtitle().unwrap().ends_with(&percent(13)),
-        "{:?}",
-        row.subtitle()
+    // A sender sees activity, never a percentage: request bytes are not the whole transfer.
+    assert_eq!(
+        row.subtitle().as_deref(),
+        Some(text("progress_sending").as_str())
     );
-    fixture.events.insert(0, event(3, "progress", 20));
+    fixture.sender_progress = vec![sample(2, 20)];
     preview.snapshot.replace(Some(fixture));
     preview.render();
     assert_eq!(
@@ -1023,7 +1015,10 @@ fn native_draft_approval_receive_and_shutdown() {
         progress_root,
         "byte updates preserve detail controls"
     );
-    assert!(row.subtitle().unwrap().ends_with(&percent(20)));
+    assert_eq!(
+        row.subtitle().as_deref(),
+        Some(text("progress_sending").as_str())
+    );
     let scroll = preview
         .details
         .ancestor(gtk::ScrolledWindow::static_type())

@@ -255,6 +255,7 @@ mod tests {
             events: vec![],
             targeted: vec![],
             offers: vec![],
+            sender_progress: vec![],
             devices: Default::default(),
             obligations: vnidrop::RuntimeObligationFacts {
                 active_invitation_transfers: 0,

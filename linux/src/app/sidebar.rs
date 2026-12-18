@@ -284,11 +284,7 @@ impl App {
                             .iter()
                             .filter(|request| request.transfer_id == transfer.transfer_id)
                             .find_map(|request| {
-                                progress::for_receiver(
-                                    &snapshot.events,
-                                    request,
-                                    transfer.total_size,
-                                )
+                                progress::for_receiver(&snapshot.sender_progress, request)
                             })
                     })
                     .flatten()
@@ -321,7 +317,8 @@ impl App {
                 ));
             }
             let active = presentation::is_active(transfer);
-            row.bar.set_visible(active);
+            // An empty bar would read as 0% where the amount is unknown, as for a share.
+            row.bar.set_visible(fraction.is_some());
             super::widgets::animate_fraction(&row.bar, fraction.unwrap_or(0.0));
             row.date.set_visible(!active);
             row.date.set_label(&short_date(transfer.updated_at));

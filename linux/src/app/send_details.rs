@@ -326,9 +326,7 @@ impl App {
                     heading: text(status),
                 },
             );
-            live.update(
-                progress::for_receiver(&snapshot.events, request, transfer.total_size).as_ref(),
-            );
+            live.update(progress::for_receiver(&snapshot.sender_progress, request).as_ref());
             row.add_suffix(&live.root);
             let requested = request.delivery == ReceiverStatus::Requested;
             if requested {

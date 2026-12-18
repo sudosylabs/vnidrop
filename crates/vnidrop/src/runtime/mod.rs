@@ -143,6 +143,7 @@ pub(super) struct CoreInner {
     provider_requests: TokioMutex<HashMap<(u64, u64), provider::ProviderAccess>>,
     pub(super) provider_task: TokioMutex<Option<JoinHandle<()>>>,
     pub(super) delivery_receipt_notify: Notify,
+    relay_probe: TokioMutex<Option<JoinHandle<()>>>,
     pub(super) delivery_receipt_task: TokioMutex<Option<JoinHandle<()>>>,
     pub(super) targeted_reconciliation_task: TokioMutex<Option<JoinHandle<()>>>,
     pub(super) shutdown_started: AtomicBool,
@@ -239,13 +240,6 @@ impl CoreInner {
         if let Err(error) = cleanup {
             tracing::warn!(%error, "failed to reclaim interrupted receive staging");
         }
-        let store_root = app_data_dir.join("blobs");
-        let mut store_options = FsStoreOptions::new(&store_root);
-        store_options.gc = Some(GcConfig {
-            interval: Duration::from_secs(30 * 60),
-            add_protected: None,
-        });
-        let store = FsStore::load_with_opts(store_root.join("blobs.db"), store_options).await?;
         let endpoint_builder = match relay_mode {
             CoreRelayMode::Automatic => Endpoint::builder(presets::N0).secret_key(secret_key),
             CoreRelayMode::StrictCustom | CoreRelayMode::CustomWithDirectFallback => {
@@ -279,15 +273,23 @@ impl CoreInner {
         } else {
             endpoint_builder.bind().await?
         };
-        let relay_status =
-            match wait_for_relay(&endpoint, relay_mode, &relay_urls, RELAY_CONNECT_TIMEOUT).await {
-                Ok(status) => status,
-                Err(error) => {
-                    endpoint.close().await;
-                    return Err(error);
-                }
-            };
-
+        // A strict start must succeed before opening the blob database. A
+        // failed start can then immediately reuse this profile for rollback.
+        if relay_mode == CoreRelayMode::StrictCustom {
+            if let Err(error) =
+                wait_for_relay(&endpoint, relay_mode, &relay_urls, RELAY_CONNECT_TIMEOUT).await
+            {
+                endpoint.close().await;
+                return Err(error);
+            }
+        }
+        let store_root = app_data_dir.join("blobs");
+        let mut store_options = FsStoreOptions::new(&store_root);
+        store_options.gc = Some(GcConfig {
+            interval: Duration::from_secs(30 * 60),
+            add_protected: None,
+        });
+        let store = FsStore::load_with_opts(store_root.join("blobs.db"), store_options).await?;
         // Provider events are where the sender sees remote readers.  The core
         // uses them for send progress and for the current approval gate.
         let (events, event_rx) = EventSender::channel(128, EventMask::ALL_READONLY);
@@ -299,14 +301,37 @@ impl CoreInner {
             limits.event_queue_capacity as usize,
             limits.max_events,
         ));
-        event_hub.emit_endpoint(
-            "network",
-            "relay-status",
-            json!({
-                "mode": relay_mode_label(relay_mode),
-                "status": relay_status.as_str(),
-            }),
-        );
+        let report_relay = {
+            let hub = event_hub.clone();
+            move |status: RelayStatus| {
+                hub.emit_endpoint(
+                    "network",
+                    "relay-status",
+                    json!({"mode": relay_mode_label(relay_mode), "status": status.as_str()}),
+                )
+            }
+        };
+        let relay_probe = match relay_mode {
+            CoreRelayMode::StrictCustom => {
+                report_relay(RelayStatus::Connected);
+                None
+            }
+            CoreRelayMode::LocalOnly => {
+                report_relay(RelayStatus::Disabled);
+                None
+            }
+            CoreRelayMode::Automatic | CoreRelayMode::CustomWithDirectFallback => {
+                let endpoint = endpoint.clone();
+                let urls = relay_urls.clone();
+                Some(tokio::spawn(async move {
+                    if let Ok(status) =
+                        wait_for_relay(&endpoint, relay_mode, &urls, RELAY_CONNECT_TIMEOUT).await
+                    {
+                        report_relay(status);
+                    }
+                }))
+            }
+        };
         for recovered in recovered_transfers {
             event_hub.emit_transfer(
                 recovered.transfer_id,
@@ -394,6 +419,28 @@ impl CoreInner {
                     json!({ "reason": "saved ticket does not match the active relay profile" }),
                 );
                 continue;
+            }
+            // Direct addresses belong to this endpoint instance. A local
+            // ticket restored verbatim would still advertise the previous port.
+            if relay_mode == CoreRelayMode::LocalOnly {
+                if let Some(old) = &share.ticket {
+                    let parsed = crate::ticket::parse_transfer_ticket_with_limits(old, &limits)?;
+                    let ticket = crate::ticket::VnidropTicket::new_with_relay_urls(
+                        iroh_blobs::ticket::BlobTicket::new(
+                            endpoint.addr(),
+                            root_hash,
+                            iroh_blobs::BlobFormat::HashSeq,
+                        ),
+                        parsed.metadata,
+                        &[],
+                    )
+                    .encode()?;
+                    if &ticket != old {
+                        repository
+                            .refresh_share_ticket(transfer_id, &ticket)
+                            .await?;
+                    }
+                }
             }
             let tag_name = share_tag_name(&share.local_id);
             store
@@ -604,6 +651,7 @@ impl CoreInner {
             provider_requests: TokioMutex::new(HashMap::new()),
             provider_task: TokioMutex::new(None),
             delivery_receipt_notify: Notify::new(),
+            relay_probe: TokioMutex::new(relay_probe),
             delivery_receipt_task: TokioMutex::new(None),
             targeted_reconciliation_task: TokioMutex::new(None),
             shutdown_started: AtomicBool::new(false),

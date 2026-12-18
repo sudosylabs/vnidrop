@@ -529,6 +529,12 @@ impl Repository {
         Ok(())
     }
 
+    pub(crate) async fn refresh_share_ticket(&self, transfer_id: u64, ticket: &str) -> Result<()> {
+        sqlx::query("UPDATE transfers SET ticket = ? WHERE transfer_id = ? AND status = 'sharing' AND direction = 'send'")
+            .bind(ticket).bind(to_db_id(transfer_id)?).execute(&self.pool).await?;
+        Ok(())
+    }
+
     pub(crate) async fn list_active_shares(&self) -> Result<Vec<PersistedShare>> {
         let rows = sqlx::query(
             r#"

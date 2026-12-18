@@ -112,9 +112,21 @@ enum SenderBuild {
     Current,
 }
 
+// These peers run in one process. Route discovery on a host VPN or
+// unavailable interface must not decide which ALPN we exercise.
+async fn test_endpoint() -> Endpoint {
+    Endpoint::builder(presets::Minimal)
+        .clear_ip_transports()
+        .bind_addr("127.0.0.1:0")
+        .unwrap()
+        .bind()
+        .await
+        .unwrap()
+}
+
 /// A sender serving every handshake its build knows, in the runtime's order.
 async fn serve(handshake: HandshakeService, build: SenderBuild) -> Router {
-    let endpoint = Endpoint::builder(presets::Minimal).bind().await.unwrap();
+    let endpoint = test_endpoint().await;
     let mut builder = Router::builder(endpoint);
     if build >= SenderBuild::Current {
         builder = builder.accept(HandshakeService::ALPN, handshake.clone());
@@ -162,7 +174,7 @@ async fn current_handshake_carries_both_platforms_and_form_factors() {
     let temp = tempfile::tempdir().unwrap();
     let (approval, repository, hub) = public_sender(temp.path()).await;
     let sender = serve(HandshakeService::new(approval), SenderBuild::Current).await;
-    let receiver = Endpoint::builder(presets::Minimal).bind().await.unwrap();
+    let receiver = test_endpoint().await;
 
     let response = HandshakeService::client(receiver.clone(), sender.endpoint().addr())
         .request_transfer(&metadata(), Some("Pixel 9"), ANDROID_PHONE)
@@ -184,7 +196,7 @@ async fn new_receiver_falls_back_to_a_sender_without_platforms() {
     let temp = tempfile::tempdir().unwrap();
     let (approval, repository, hub) = public_sender(temp.path()).await;
     let sender = serve(HandshakeService::new(approval), SenderBuild::Legacy).await;
-    let receiver = Endpoint::builder(presets::Minimal).bind().await.unwrap();
+    let receiver = test_endpoint().await;
 
     let response = HandshakeService::client(receiver.clone(), sender.endpoint().addr())
         .request_transfer(&metadata(), Some("Pixel 9"), ANDROID_PHONE)
@@ -205,7 +217,7 @@ async fn receiver_without_platforms_is_still_approved() {
     let temp = tempfile::tempdir().unwrap();
     let (approval, repository, hub) = public_sender(temp.path()).await;
     let sender = serve(HandshakeService::new(approval), SenderBuild::Current).await;
-    let receiver = Endpoint::builder(presets::Minimal).bind().await.unwrap();
+    let receiver = test_endpoint().await;
 
     let response = legacy_request_for_test(
         &receiver,
@@ -237,7 +249,7 @@ async fn new_receiver_keeps_the_platform_from_a_sender_without_form_factors() {
     let temp = tempfile::tempdir().unwrap();
     let (approval, repository, hub) = public_sender(temp.path()).await;
     let sender = serve(HandshakeService::new(approval), SenderBuild::Platform).await;
-    let receiver = Endpoint::builder(presets::Minimal).bind().await.unwrap();
+    let receiver = test_endpoint().await;
 
     let response = HandshakeService::client(receiver.clone(), sender.endpoint().addr())
         .request_transfer(&metadata(), Some("Pixel 9"), ANDROID_PHONE)
@@ -262,7 +274,7 @@ async fn receiver_without_form_factors_is_still_approved() {
     let temp = tempfile::tempdir().unwrap();
     let (approval, repository, hub) = public_sender(temp.path()).await;
     let sender = serve(HandshakeService::new(approval), SenderBuild::Current).await;
-    let receiver = Endpoint::builder(presets::Minimal).bind().await.unwrap();
+    let receiver = test_endpoint().await;
 
     let response = platform_request_for_test(
         &receiver,

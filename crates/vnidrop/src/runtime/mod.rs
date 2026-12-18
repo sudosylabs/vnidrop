@@ -58,10 +58,7 @@ use iroh::{
 use iroh_blobs::{
     format::collection::Collection,
     provider::events::{EventMask, EventSender},
-    store::{
-        fs::{options::Options as FsStoreOptions, FsStore},
-        GcConfig,
-    },
+    store::fs::{options::Options as FsStoreOptions, FsStore},
     BlobsProtocol, Hash,
 };
 use serde_json::json;
@@ -313,10 +310,8 @@ impl CoreInner {
         }
         let store_root = app_data_dir.join("blobs");
         let mut store_options = FsStoreOptions::new(&store_root);
-        store_options.gc = Some(GcConfig {
-            interval: Duration::from_secs(30 * 60),
-            add_protected: None,
-        });
+        let restored = Arc::new(AtomicBool::new(false));
+        store_options.gc = Some(storage::cache_collection(restored.clone()));
         let store = FsStore::load_with_opts(store_root.join("blobs.db"), store_options).await?;
         // Provider events are where the sender sees remote readers.  The core
         // uses them for send progress and for the current approval gate.
@@ -678,8 +673,11 @@ impl CoreInner {
             }
         }
         // Restore permanent receiver ACLs for approved targeted shares.
-        if let Err(error) = inner.restore_targeted_transfer_access().await {
-            tracing::warn!(%error, "failed to restore targeted transfer access");
+        match inner.restore_targeted_transfer_access().await {
+            Ok(()) => restored.store(true, std::sync::atomic::Ordering::Release),
+            Err(error) => {
+                tracing::warn!(%error, "targeted recovery incomplete, cache collection suspended")
+            }
         }
 
         inner.emit_endpoint(

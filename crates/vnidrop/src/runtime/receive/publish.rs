@@ -3,9 +3,34 @@ use super::*;
 #[derive(Clone, Copy)]
 struct ReceivedTransfer<'a> {
     protocol_id: u64,
-    local_id: Option<&'a str>,
-    targeted_id: Option<&'a str>,
-    sink_destination: Option<&'a str>,
+    origin: ReceiveOrigin<'a>,
+}
+
+#[derive(Clone, Copy)]
+enum ReceiveOrigin<'a> {
+    Invitation {
+        local_id: &'a str,
+    },
+    Targeted {
+        id: &'a str,
+        sink_destination: Option<&'a str>,
+    },
+}
+
+impl<'a> ReceiveOrigin<'a> {
+    fn targeted_sink(self) -> Option<(&'a str, &'a str)> {
+        match self {
+            Self::Targeted {
+                id,
+                sink_destination: Some(key),
+            } => Some((id, key)),
+            Self::Targeted {
+                sink_destination: None,
+                ..
+            }
+            | Self::Invitation { .. } => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -169,9 +194,9 @@ impl CoreInner {
             .map_err(VnidropError::repository)?;
         let received_transfer = ReceivedTransfer {
             protocol_id: transfer_id,
-            local_id: Some(&transfer_local_id),
-            targeted_id: None,
-            sink_destination: None,
+            origin: ReceiveOrigin::Invitation {
+                local_id: &transfer_local_id,
+            },
         };
         self.export_received_collection(received_transfer, file_sizes, target, collection)
             .await
@@ -200,9 +225,10 @@ impl CoreInner {
         }
         let transfer = ReceivedTransfer {
             protocol_id: transfer_id,
-            local_id: None,
-            targeted_id: Some(targeted_id),
-            sink_destination: destination.as_deref(),
+            origin: ReceiveOrigin::Targeted {
+                id: targeted_id,
+                sink_destination: destination.as_deref(),
+            },
         };
         self.export_received_collection(transfer, file_sizes, target, collection)
             .await
@@ -220,8 +246,8 @@ impl CoreInner {
             "collection file count differs from its size list"
         );
         // Invitation names were checked before the payload fetch.
-        if let (Some(_), ReceiveTarget::Directory(directory)) =
-            (received_transfer.targeted_id, &target)
+        if let (ReceiveOrigin::Targeted { .. }, ReceiveTarget::Directory(directory)) =
+            (received_transfer.origin, &target)
         {
             for (name, _) in collection.iter() {
                 safe_output_path(directory, name).map_err(VnidropError::filesystem)?;
@@ -287,19 +313,25 @@ impl CoreInner {
         let relative_path = validated_relative_string(file.relative_path)?;
         // An invitation can only reuse a recorded publication. Never adopt an
         // unrelated same-name file, even if it happens to contain identical data.
-        let checkpoint = if let Some(local_id) = transfer.local_id {
-            self.repository
+        let checkpoint = match transfer.origin {
+            ReceiveOrigin::Invitation { local_id } => self
+                .repository
                 .published_document(local_id, &relative_path)
                 .await
                 .map_err(VnidropError::repository)?
-                .map(|locator| (locator, true))
-        } else if let Some((id, destination)) = transfer.targeted_id.zip(transfer.sink_destination)
-        {
-            self.targeted_transfers
-                .sink_output_checkpoint(id, &relative_path, destination)
-                .await?
-        } else {
-            None
+                .map(|locator| (locator, true)),
+            ReceiveOrigin::Targeted {
+                id,
+                sink_destination: Some(destination),
+            } => {
+                self.targeted_transfers
+                    .sink_output_checkpoint(id, &relative_path, destination)
+                    .await?
+            }
+            ReceiveOrigin::Targeted {
+                sink_destination: None,
+                ..
+            } => None,
         };
         let Some((locator, published)) = checkpoint else {
             return Ok(false);
@@ -348,14 +380,15 @@ impl CoreInner {
         let path = std::path::absolute(safe_output_path(output_dir, relative_path)?)
             .map_err(VnidropError::filesystem)?;
         let locator = path.to_string_lossy().into_owned();
-        let previous = if let Some(id) = transfer.targeted_id {
-            self.targeted_transfers
-                .receive_output_identity(id, &locator)
-                .await?
-        } else if let Some(id) = transfer.local_id {
-            self.repository.output_identity(id, &locator).await?
-        } else {
-            None
+        let previous = match transfer.origin {
+            ReceiveOrigin::Targeted { id, .. } => {
+                self.targeted_transfers
+                    .receive_output_identity(id, &locator)
+                    .await?
+            }
+            ReceiveOrigin::Invitation { local_id } => {
+                self.repository.output_identity(local_id, &locator).await?
+            }
         };
         if let Some(identity) = previous {
             let published =
@@ -403,25 +436,31 @@ impl CoreInner {
         .map_err(VnidropError::internal)?
         .map_err(VnidropError::filesystem)?;
         // Publication preserves the staged file identity across a crash.
-        if let Some(id) = transfer.targeted_id {
-            self.targeted_transfers
-                .record_receive_output(id, &locator, &identity)
-                .await?;
-        } else if let Some(id) = transfer.local_id {
-            self.repository
-                .checkpoint_output(id, &locator, &identity)
-                .await?;
+        match transfer.origin {
+            ReceiveOrigin::Targeted { id, .. } => {
+                self.targeted_transfers
+                    .record_receive_output(id, &locator, &identity)
+                    .await?
+            }
+            ReceiveOrigin::Invitation { local_id } => {
+                self.repository
+                    .checkpoint_output(local_id, &locator, &identity)
+                    .await?
+            }
         }
         let published_locator = match pending_file.commit().map_err(VnidropError::filesystem) {
             Ok(published) => published.to_string_lossy().into_owned(),
             Err(error) => {
                 if matches!(error, VnidropError::DestinationExists { .. }) {
-                    if let Some(id) = transfer.targeted_id {
-                        self.targeted_transfers
-                            .forget_receive_output(id, &locator)
-                            .await?;
-                    } else if let Some(id) = transfer.local_id {
-                        self.repository.forget_output(id, &locator).await?;
+                    match transfer.origin {
+                        ReceiveOrigin::Targeted { id, .. } => {
+                            self.targeted_transfers
+                                .forget_receive_output(id, &locator)
+                                .await?
+                        }
+                        ReceiveOrigin::Invitation { local_id } => {
+                            self.repository.forget_output(local_id, &locator).await?
+                        }
                     }
                 }
                 return Err(error.into());
@@ -438,7 +477,7 @@ impl CoreInner {
         locator: &str,
         exported_size: u64,
     ) -> Result<()> {
-        if let Some(local_id) = transfer.local_id {
+        if let ReceiveOrigin::Invitation { local_id } = transfer.origin {
             self.repository
                 .record_received_artifact(ReceivedArtifactInsert {
                     transfer_local_id: local_id,
@@ -523,10 +562,7 @@ impl CoreInner {
         }
 
         let exported_size = export.finish()?;
-        let checkpoint = transfer
-            .targeted_id
-            .zip(transfer.sink_destination)
-            .zip(sink.1);
+        let checkpoint = transfer.origin.targeted_sink().zip(sink.1);
         if let Some(((id, destination), verifier)) = checkpoint {
             let locator = verifier.pending_output_locator(relative_path.clone())?;
             self.targeted_transfers
@@ -554,7 +590,7 @@ impl CoreInner {
                 .record_sink_output(id, &relative_path, destination, &published.locator, true)
                 .await?;
         }
-        if let Some(local_id) = transfer.local_id {
+        if let ReceiveOrigin::Invitation { local_id } = transfer.origin {
             self.repository
                 .record_received_artifact(ReceivedArtifactInsert {
                     transfer_local_id: local_id,

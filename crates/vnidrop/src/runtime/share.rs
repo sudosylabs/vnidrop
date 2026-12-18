@@ -258,12 +258,41 @@ impl CoreInner {
         sources: Vec<ShareSource>,
         check_cancel: impl Fn() -> Result<()> + Send + Sync,
     ) -> Result<TransferImport> {
-        let files = collect_import_files_with_cancellation(
-            sources,
-            &self.limits,
-            self.documents.get().map(AsRef::as_ref),
-            &check_cancel,
-        )?;
+        check_cancel()?;
+        let limits = self.limits.clone();
+        let documents = self.documents.get().cloned();
+        // Foreign descriptors are borrowed for this call. Never let a
+        // detached worker attempt to duplicate them after cancellation.
+        let files = if sources
+            .iter()
+            .any(|source| matches!(source.kind, crate::SourceKind::FileDescriptor))
+        {
+            tokio::task::block_in_place(|| {
+                collect_import_files_with_cancellation(
+                    sources,
+                    &limits,
+                    documents.as_deref(),
+                    &check_cancel,
+                )
+            })?
+        } else {
+            // Dropping the import future closes the receiver, including
+            // when cancellation wins while WalkDir is still enumerating.
+            let (worker, _lifetime) = oneshot::channel::<()>();
+            tokio::task::spawn_blocking(move || {
+                collect_import_files_with_cancellation(
+                    sources,
+                    &limits,
+                    documents.as_deref(),
+                    &|| {
+                        anyhow::ensure!(!worker.is_closed(), "source enumeration cancelled");
+                        Ok(())
+                    },
+                )
+            })
+            .await??
+        };
+        check_cancel()?;
         let default_name = default_collection_name(&files);
         let parallelism = num_cpus::get().min(8);
         let mut names_and_tags = n0_future::stream::iter(files)

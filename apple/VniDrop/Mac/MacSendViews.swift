@@ -143,6 +143,7 @@ struct MacCaution: View {
 /// The invitation: QR code, Save Invitation File… and Share…, then the
 /// receivers with Decline and Allow inline.
 struct MacInvitationView: View {
+	@Environment(\.colorScheme) private var colorScheme
 	@Environment(\.vniColors) private var colors
 	@ObservedObject var model: SendModel
 	@ObservedObject var approvals: ApprovalCoordinator
@@ -193,7 +194,7 @@ struct MacInvitationView: View {
 			} message: {
 				Text(stopMessage)
 			}
-			.dialogIcon(BrandMark.image(size: 64))
+			.dialogIcon(BrandMark.image(size: 64, colorScheme: colorScheme))
 			.sheet(isPresented: $showsLargeCode) {
 				MacLargeCodeSheet(transfer: transfer)
 			}

@@ -10,6 +10,7 @@
 
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
+          <SolidColorBrush x:Key="VniDropMarkBrush" Color="#C5A8FF" />
           <SolidColorBrush x:Key="VniDropCriticalTextBrush" Color="#FFFF99A4" />
           <SolidColorBrush x:Key="VniDropCriticalInteractiveForegroundBrush" Color="#FFFF99A4" />
           <SolidColorBrush x:Key="VniDropCriticalFillBrush" Color="#FFD13438" />
@@ -21,6 +22,7 @@
           <SolidColorBrush x:Key="VniDropCriticalSubtlePressedBrush" Color="#4DFF5D6C" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="VniDropMarkBrush" Color="#6226D9" />
           <SolidColorBrush x:Key="VniDropCriticalTextBrush" Color="#FFC42B36" />
           <SolidColorBrush x:Key="VniDropCriticalInteractiveForegroundBrush" Color="#FFC42B36" />
           <SolidColorBrush x:Key="VniDropCriticalFillBrush" Color="#FFC42B36" />
@@ -32,6 +34,7 @@
           <SolidColorBrush x:Key="VniDropCriticalSubtlePressedBrush" Color="#33D13438" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
+          <StaticResource x:Key="VniDropMarkBrush" ResourceKey="SystemColorWindowTextColorBrush" />
           <StaticResource x:Key="VniDropCriticalTextBrush" ResourceKey="SystemColorWindowTextColorBrush" />
           <StaticResource x:Key="VniDropCriticalInteractiveForegroundBrush" ResourceKey="SystemColorHighlightTextColorBrush" />
           <StaticResource x:Key="VniDropCriticalFillBrush" ResourceKey="SystemColorHighlightColorBrush" />

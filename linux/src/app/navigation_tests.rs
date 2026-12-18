@@ -231,7 +231,37 @@ pub(super) fn empty_shell_and_shortcuts(app: &Rc<App>) {
         == Some(&text("linux_send_files_ellipsis")))
     .is_some_and(|b| b.is_mapped() && b.has_css_class("suggested-action")));
     assert!(!app.object::<adw::Banner>("requests").is_revealed());
-    capture(&app.window, "transfers-empty");
+    let style = app.application.style_manager();
+    let original = style.color_scheme();
+    for (scheme, name, expected) in [
+        (
+            adw::ColorScheme::ForceLight,
+            "transfers-empty",
+            0xFF6226D9_u32,
+        ),
+        (
+            adw::ColorScheme::ForceDark,
+            "transfers-empty-dark",
+            0xFFC5A8FF_u32,
+        ),
+    ] {
+        style.set_color_scheme(scheme);
+        let texture = render_window(&app.window);
+        let stride = texture.width() as usize * 4;
+        let mut pixels = vec![0; stride * texture.height() as usize];
+        texture.download(&mut pixels, stride);
+        // GDK downloads opaque pixels as native-endian ARGB32.
+        assert!(
+            pixels
+                .chunks_exact(4)
+                .filter(|pixel| *pixel == expected.to_ne_bytes())
+                .count()
+                > 200,
+            "Landing mark missing or wrong colour in {name}"
+        );
+        capture(&app.window, name);
+    }
+    style.set_color_scheme(original);
     // The drop page replaces the list; it is never drawn over it.
     app.set_dropping(true);
     render_window(&app.window);

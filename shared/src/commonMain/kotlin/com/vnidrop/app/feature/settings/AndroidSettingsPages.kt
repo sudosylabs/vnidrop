@@ -1,6 +1,5 @@
 package com.vnidrop.app.feature.settings
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -55,6 +55,7 @@ import com.vnidrop.app.ui.components.segmentShape
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.state.formatBytes
+import com.vnidrop.app.ui.theme.LocalVniDropColors
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -386,7 +387,12 @@ internal fun AndroidBugReportSettings(
 internal fun AndroidAboutSettings(state: SettingsState, onReportBug: () -> Unit) {
 	val uriHandler = LocalUriHandler.current
 	Column(horizontalAlignment = Alignment.CenterHorizontally) {
-		Image(painterResource(Res.drawable.brand_mark), contentDescription = null, modifier = Modifier.padding(top = 16.dp).size(72.dp))
+		Icon(
+			painter = painterResource(Res.drawable.brand_mark),
+			contentDescription = null,
+			modifier = Modifier.padding(top = 16.dp).size(72.dp),
+			tint = LocalVniDropColors.current.brandMark,
+		)
 		Text(stringResource(Res.string.app_brand_name), Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineSmall)
 		Text(
 			stringResource(Res.string.about_version_license, state.appVersion, LicenseName),

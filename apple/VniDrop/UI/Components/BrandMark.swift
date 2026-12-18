@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// The bare VniDrop mark (docs/public/brand-mark.svg): the cup and the drop,
+/// The bare VniDrop mark (assets/brand/mark.svg): the cup and the drop,
 /// with no tile behind them. The only VniDrop symbol drawn inside the app; the
 /// tiled app icon appears only where the system draws it.
 struct BrandMark: View {
+	@Environment(\.colorScheme) private var colorScheme
 	var size: CGFloat = 52
 
 	var body: some View {
@@ -11,7 +12,9 @@ struct BrandMark: View {
 			BrandMarkCup()
 			BrandMarkDrop()
 		}
-		.foregroundStyle(Color(.sRGB, red: 0xA3 / 255, green: 0x75 / 255, blue: 0xFF / 255))
+		.foregroundStyle(colorScheme == .dark
+			? Color(.sRGB, red: 0xC5 / 255, green: 0xA8 / 255, blue: 1)
+			: Color(.sRGB, red: 0x62 / 255, green: 0x26 / 255, blue: 0xD9 / 255))
 		.frame(width: size, height: size)
 		.accessibilityHidden(true)
 	}
@@ -20,8 +23,8 @@ struct BrandMark: View {
 extension BrandMark {
 	/// The mark as an image, for alert icons, which take an `Image` only.
 	@MainActor
-	static func image(size: CGFloat) -> Image {
-		let renderer = ImageRenderer(content: BrandMark(size: size))
+	static func image(size: CGFloat, colorScheme: ColorScheme) -> Image {
+		let renderer = ImageRenderer(content: BrandMark(size: size).environment(\.colorScheme, colorScheme))
 		renderer.scale = 2
 		#if os(macOS)
 		if let image = renderer.nsImage { return Image(nsImage: image) }

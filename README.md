@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/1024x1024.png" alt="VniDrop app icon" width="128" />
+  <img src="assets/brand/app-icon.png" alt="VniDrop app icon" width="128" />
 </p>
 
 <h1 align="center">VniDrop</h1>

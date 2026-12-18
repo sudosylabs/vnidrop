@@ -36,6 +36,7 @@ fun rememberResolvedDarkTheme(mode: ThemeMode): Boolean =
 
 @Immutable
 data class VniDropColors(
+	val brandMark: Color,
 	val backgroundDefault: Color,
 	val backgroundDashCanvas: Color,
 	val backgroundDashSidebar: Color,
@@ -106,6 +107,7 @@ object VniDropThemeTokens {
 	// The app uses these semantic tokens directly because Material3's ColorScheme
 	// cannot represent the full surface, border, and foreground stack.
 	val light = VniDropColors(
+		brandMark = Color(0xFF6226D9),
 		backgroundDefault = hsl(0f, 0f, 98.8f),
 		backgroundDashCanvas = hsl(0f, 0f, 97.3f),
 		backgroundDashSidebar = hsl(0f, 0f, 98.8f),
@@ -155,6 +157,7 @@ object VniDropThemeTokens {
 	)
 
 	val dark = VniDropColors(
+		brandMark = Color(0xFFC5A8FF),
 		backgroundDefault = hsl(0f, 0f, 7.1f),
 		backgroundDashCanvas = hsl(0f, 0f, 7.1f),
 		backgroundDashSidebar = hsl(0f, 0f, 9f),

@@ -485,7 +485,19 @@ impl App {
         if compact {
             hero.add_css_class("compact");
         } else {
-            let mark = gtk::Image::from_icon_name("vnidrop-mark");
+            let mark = gtk::Image::new();
+            self.application
+                .style_manager()
+                .bind_property("dark", &mark, "icon-name")
+                .transform_to(|_, dark: bool| {
+                    Some(if dark {
+                        "vnidrop-mark-dark"
+                    } else {
+                        "vnidrop-mark"
+                    })
+                })
+                .sync_create()
+                .build();
             mark.set_pixel_size(72);
             mark.set_margin_bottom(12);
             hero.append(&mark);

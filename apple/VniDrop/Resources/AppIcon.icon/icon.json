@@ -1,28 +1,79 @@
 {
-  "fill": {
-    "solid": "srgb:0.09804,0.05490,0.17647,1.00000"
-  },
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0.18824,0.19216,0.20000,1.00000"
+      }
+    }
+  ],
   "groups": [
     {
       "layers": [
         {
           "image-name": "File.svg",
-          "name": "File"
+          "name": "File",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.38431,0.14902,0.85098,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.77255,0.65882,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
+          "glass": true
         },
         {
           "image-name": "Cradle.svg",
-          "name": "Cradle"
+          "name": "Cradle",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.38431,0.14902,0.85098,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.77255,0.65882,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
+          "glass": true
         }
       ],
-      "lighting": "combined",
+      "lighting": "individual",
       "translucency": {
-        "enabled": false,
-        "value": 0.0
+        "enabled": true,
+        "value": 0.35
       },
       "shadow": {
         "kind": "neutral",
-        "opacity": 0.16
-      }
+        "opacity": 0.52
+      },
+      "specular": true
     }
   ],
   "supported-platforms": {

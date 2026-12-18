@@ -311,3 +311,55 @@ fn receive_accepts_the_senders_exact_payload_limit() {
         vec![0u8; 4096]
     );
 }
+
+#[test]
+fn sender_counts_all_three_files_in_one_payload_request() {
+    let source = tempfile::tempdir().unwrap();
+    let output = tempfile::tempdir().unwrap();
+    for index in 0..3 {
+        std::fs::write(
+            source.path().join(format!("{index}.bin")),
+            vec![index + 1; 4 << 20],
+        )
+        .unwrap();
+    }
+    let sender = TestNode::new();
+    let receiver = TestNode::new();
+    let share = share_path(&sender.core, source.path(), 7002, "set", true);
+    receive_with_response(
+        &sender.core,
+        7002,
+        receiver.core.arc(),
+        share.ticket,
+        output.path(),
+        true,
+    )
+    .unwrap();
+    let done = wait_for_sender_transfer_event(&sender, 7002, "completed");
+    let summary: serde_json::Value = serde_json::from_str(&done.data_json).unwrap();
+    assert_eq!(summary["payload_bytes"], 12 << 20);
+    for index in 0..3 {
+        assert_eq!(
+            std::fs::read(output.path().join("set").join(format!("{index}.bin"))).unwrap(),
+            vec![index + 1; 4 << 20]
+        );
+    }
+    let events = sender.sink.events();
+    let offsets: Vec<u64> = events
+        .iter()
+        .filter(|e| e.phase == "transfer" && e.kind == "progress")
+        .map(|e| {
+            serde_json::from_str::<serde_json::Value>(&e.data_json).unwrap()["end_offset"]
+                .as_u64()
+                .unwrap()
+        })
+        .collect();
+    assert_eq!(offsets.last(), Some(&(12 << 20)));
+    assert!(offsets.is_sorted());
+    assert!(sender
+        .core
+        .list_events(Some(7002))
+        .unwrap()
+        .iter()
+        .all(|e| e.phase != "transfer" || e.kind != "progress"));
+}

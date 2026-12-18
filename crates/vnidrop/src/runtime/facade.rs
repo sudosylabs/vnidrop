@@ -1029,6 +1029,10 @@ impl VnidropCore {
             .map_err(VnidropError::filesystem)
     }
 
+    pub fn list_sender_progress(&self) -> Vec<crate::SenderProgress> {
+        self.block_on(self.inner.sender_progress())
+    }
+
     pub fn list_events(&self, transfer_id: Option<u64>) -> Result<Vec<CoreEvent>, VnidropError> {
         self.block_on(self.inner.list_events(transfer_id))
             .map_err(VnidropError::repository)

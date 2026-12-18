@@ -33,7 +33,7 @@ pub use api::{
     DeviceFormFactor, DevicePlatform, DeviceRelationship, DeviceRelationshipState,
     PairingEligibilitySummary, PendingTargetedOffer, PublishedOutput, ReceiveOutputSink,
     ReceiveOutputSinkV2, ReceivedArtifact, ReceivedLocatorKind, ReceiverRequest,
-    RuntimeObligationFacts, RuntimeStatus, SavedDevice, SavedDeviceCapabilities,
+    RuntimeObligationFacts, RuntimeStatus, SavedDevice, SavedDeviceCapabilities, SenderProgress,
     ShareMetadataInput, ShareResult, ShareSource, SourceKind, StoredTransfer,
     TargetedOfferResponse, TargetedOutputVerifier, TargetedPreparationStopOutcome,
     TargetedTransfer, TargetedTransferRole, TargetedTransferState, TicketInspection,

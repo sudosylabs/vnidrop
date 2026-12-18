@@ -723,6 +723,17 @@ pub struct RuntimeStatus {
     pub active_shares: u64,
 }
 
+/// Live file bytes sent in one collection request. Delivery is confirmed
+/// separately by the receiver's receipt. The key matches receiver_progress_key.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct SenderProgress {
+    pub transfer_id: u64,
+    pub receiver_key: String,
+    pub connection_id: u64,
+    pub request_id: u64,
+    pub payload_bytes: u64,
+}
+
 /// Neutral core facts used by platform lifecycle policy.
 #[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize, uniffi::Record)]
 pub struct RuntimeObligationFacts {

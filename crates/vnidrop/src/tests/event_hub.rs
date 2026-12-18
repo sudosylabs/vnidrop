@@ -39,3 +39,26 @@ fn progress_sampling_is_local_and_preserves_final_offsets() {
     assert!(other.due(false));
     assert!(first.due(true));
 }
+
+#[tokio::test]
+async fn bulk_progress_cannot_evict_approval_history() {
+    let temp = tempfile::tempdir().unwrap();
+    let repository = Repository::open(temp.path()).await.unwrap();
+    let hub = EventHub::start(repository.clone(), Arc::new(NoopSink), 8, 8);
+    hub.emit_transfer(1, "send", "approval", "receiver-requested", json!({}));
+    hub.flush().await;
+    for offset in 0..1024 {
+        hub.emit_transfer(
+            2,
+            "receive",
+            "download",
+            "progress",
+            json!({"downloaded":offset}),
+        );
+    }
+    hub.flush().await;
+    let events = repository.list_events(None, 8).await.unwrap();
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].kind, "receiver-requested");
+    hub.shutdown().await;
+}

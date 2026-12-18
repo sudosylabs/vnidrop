@@ -57,32 +57,31 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 	var sendFiles: (() -> Void)?
 	var openInvitation: (() -> Void)?
 	var reopenWindow: (() -> Void)?
-	/// What quitting would interrupt, read fresh at quit time; nil when no core is running.
-	var runtimeObligations: (() async -> RuntimeObligationFactsModel?)?
-	/// Shuts the core down so shares end and the database closes before the process exits.
-	var closeCore: (() async -> Void)?
-	private var isDecidingQuit = false
+	/// Reads fresh facts at quit time, asks when something would end, and closes the core.
+	/// Nil before the session exists, when there is nothing to interrupt.
+	var quitDecider: QuitDecider?
 
 	/// Quitting mid-transfer asks first, as on Windows and Linux; then the core is closed
 	/// before the process ends rather than torn down by exit.
 	func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-		guard let runtimeObligations, !isDecidingQuit else { return .terminateNow }
-		isDecidingQuit = true
+		guard let quitDecider else { return .terminateNow }
+		// A repeated Quit while the first is being decided must not end the app early.
+		if quitDecider.isDeciding { return .terminateCancel }
 		Task { @MainActor in
-			let facts = await runtimeObligations()
-			let quits = !BackgroundActivityPolicy.quitNeedsConfirmation(facts) || confirmQuit()
-			if quits { await closeCore?() }
-			isDecidingQuit = false
+			guard let quits = await quitDecider.decide() else { return }
 			sender.reply(toApplicationShouldTerminate: quits)
 		}
 		return .terminateLater
 	}
 
-	private func confirmQuit() -> Bool {
+	static func confirmQuit(_ reason: QuitConfirmation) -> Bool {
 		let alert = NSAlert()
 		alert.alertStyle = .warning
 		alert.messageText = String(localized: L10n.Linux.closeTitle)
-		alert.informativeText = String(localized: L10n.Linux.closeBody)
+		switch reason {
+		case .activeWork: alert.informativeText = String(localized: L10n.Linux.closeBody)
+		case .unknown: alert.informativeText = String(localized: L10n.Macos.quitUnknownBody)
+		}
 		let stop = alert.addButton(withTitle: String(localized: L10n.Linux.quitStop))
 		stop.hasDestructiveAction = true
 		alert.addButton(withTitle: String(localized: L10n.Button.cancel))

@@ -67,17 +67,8 @@ struct PhoneReceiveReviewView: View {
 					}
 				}
 				Section {
-					Button(action: settingsModel.chooseReceiveFolder) {
-						LabeledContent(String(localized: L10n.Ios.saveTo)) {
-							HStack(spacing: 6) {
-								Text(state.receiveFolder?.displayName ?? "")
-								Image(systemSymbol: .chevronRight).font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-							}
-						}
-						.contentShape(Rectangle())
-					}
-					.buttonStyle(.plain)
-					.disabled(settingsModel.state.isValidatingFolder)
+					// iOS saves into the app's own folder and offers no other, so this is a fact, not a control.
+					LabeledContent(String(localized: L10n.Ios.saveTo), value: state.receiveFolder?.displayName ?? "")
 				} footer: {
 					if state.folderAccessStatus != .writable {
 						Text(String(localized: L10n.Macos.folderAccessHint))

@@ -52,6 +52,7 @@ extension View {
 enum PhoneRoute: Hashable {
 	case device(String)
 	case allDevices
+	case history
 }
 
 /// The phone app: one navigation stack, no tab bar. Send, Receive and Settings
@@ -89,6 +90,11 @@ struct PhoneRoot: View {
 					PhoneDeviceView(model: savedDevicesModel, peerId: peerId)
 						.zoomTransition(from: reduceMotion ? nil : peerId, in: zoom)
 				case .allDevices: PhoneAllDevicesView(model: savedDevicesModel)
+				case .history:
+					PhoneHistoryView(
+						sendModel: sendModel, receiveModel: receiveModel,
+						savedDevices: savedDevicesModel.state.savedDevices
+					)
 				}
 			}
 		}

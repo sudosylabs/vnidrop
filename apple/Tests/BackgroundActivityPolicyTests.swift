@@ -29,12 +29,54 @@ final class BackgroundActivityPolicyTests: XCTestCase {
 		))
 	}
 
-	func testQuittingAsksFirstWhenAShareOrTransferWouldEnd() {
-		XCTAssertTrue(BackgroundActivityPolicy.quitNeedsConfirmation(facts(invitationProviderAvailability: 1)),
+	func testQuittingAsksFirstWhenAShareOrTransferWouldEndOrNothingIsKnown() {
+		XCTAssertEqual(BackgroundActivityPolicy.quitConfirmation(.read(facts(invitationProviderAvailability: 1))), .activeWork,
 			"an invitation others may still use ends on quit")
-		XCTAssertTrue(BackgroundActivityPolicy.quitNeedsConfirmation(facts(activeTargetedTransfers: 1)))
-		XCTAssertFalse(BackgroundActivityPolicy.quitNeedsConfirmation(facts()))
-		XCTAssertFalse(BackgroundActivityPolicy.quitNeedsConfirmation(nil), "no core, nothing to interrupt")
+		XCTAssertEqual(BackgroundActivityPolicy.quitConfirmation(.read(facts(activeTargetedTransfers: 1))), .activeWork)
+		XCTAssertNil(BackgroundActivityPolicy.quitConfirmation(.read(facts())))
+		XCTAssertNil(BackgroundActivityPolicy.quitConfirmation(.noCore), "no core, nothing to interrupt")
+		XCTAssertEqual(BackgroundActivityPolicy.quitConfirmation(.unavailable), .unknown, "unread facts are not idle")
+	}
+
+	@MainActor
+	func testARepeatedQuitWhileDecidingNeitherEndsTheAppNorAsksTwice() async {
+		var asked: [QuitConfirmation] = []
+		var closed = 0
+		var answer: CheckedContinuation<Bool, Never>?
+		let decider = QuitDecider(
+			readFacts: { .unavailable },
+			confirm: { reason in
+				asked.append(reason)
+				return await withCheckedContinuation { answer = $0 }
+			},
+			close: { closed += 1 }
+		)
+
+		let first = Task { await decider.decide() }
+		await waitUntil { answer != nil }
+		XCTAssertTrue(decider.isDeciding)
+		let repeated = await decider.decide()
+		XCTAssertNil(repeated, "the first request still owns the decision")
+
+		answer?.resume(returning: true)
+		let firstResult = await first.value
+		XCTAssertEqual(firstResult, true)
+		XCTAssertEqual(asked, [.unknown])
+		XCTAssertEqual(closed, 1)
+		XCTAssertFalse(decider.isDeciding)
+	}
+
+	@MainActor
+	func testKeepingTheAppOpenLeavesTheCoreRunning() async {
+		var closed = 0
+		let decider = QuitDecider(
+			readFacts: { [facts = facts(activeInvitationTransfers: 1)] in .read(facts) },
+			confirm: { _ in false },
+			close: { closed += 1 }
+		)
+		let quits = await decider.decide()
+		XCTAssertEqual(quits, false)
+		XCTAssertEqual(closed, 0)
 	}
 
 	private func facts(

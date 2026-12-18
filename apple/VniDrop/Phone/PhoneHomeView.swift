@@ -91,6 +91,11 @@ struct PhoneHomeView: View {
 		.motionChange(value: devices.map(\.endpointId))
 		.motionChange(value: savedDevicesModel.state.attentionItems.map(\.id))
 		.toolbar {
+			ToolbarItem(placement: .topBarLeading) {
+				NavigationLink(value: PhoneRoute.history) {
+					Label(String(localized: L10n.Receive.historyTitle), systemSymbol: .clock)
+				}
+			}
 			ToolbarItem(placement: .topBarTrailing) {
 				Button(action: onSettings) {
 					Label(String(localized: L10n.Nav.settings), systemSymbol: .gearshape)

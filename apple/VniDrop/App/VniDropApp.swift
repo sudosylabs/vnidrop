@@ -108,10 +108,18 @@ private struct DockMenuActions: ViewModifier {
 					NSApp.setActivationPolicy(.regular)
 					openWindow(id: windowId)
 				}
-				delegate.runtimeObligations = {
-					try? await session.graph.coreRepository.runtimeObligationFacts().get()
-				}
-				delegate.closeCore = { await session.graph.close() }
+				let repository = session.graph.coreRepository
+				delegate.quitDecider = QuitDecider(
+					readFacts: {
+						guard repository.state.isInitialized else { return .noCore }
+						switch await repository.runtimeObligationFacts() {
+						case .success(let facts): return .read(facts)
+						case .failure: return .unavailable
+						}
+					},
+					confirm: { MacAppDelegate.confirmQuit($0) },
+					close: { await session.graph.close() }
+				)
 			}
 			// With the window closed the app lives in the menu bar only, so it
 			// leaves the Dock and the app switcher until the window returns.

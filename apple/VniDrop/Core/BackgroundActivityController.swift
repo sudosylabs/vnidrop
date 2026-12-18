@@ -4,15 +4,69 @@ import Foundation
 import UIKit
 #endif
 
+/// What quitting would interrupt, as far as the app can tell at quit time.
+enum QuitFacts: Equatable {
+	case noCore
+	case read(RuntimeObligationFactsModel)
+	/// The core is running but its facts could not be read.
+	case unavailable
+}
+
+enum QuitConfirmation: Equatable {
+	case activeWork
+	case unknown
+}
+
+/// Decides one quit request at a time. A request that arrives while one is being
+/// decided gets nil and must not end the app: the first request still owns the
+/// decision, and ending early would skip both the question and closing the core.
+@MainActor
+final class QuitDecider {
+	private let readFacts: () async -> QuitFacts
+	private let confirm: (QuitConfirmation) async -> Bool
+	private let close: () async -> Void
+	private(set) var isDeciding = false
+
+	init(
+		readFacts: @escaping () async -> QuitFacts,
+		confirm: @escaping (QuitConfirmation) async -> Bool,
+		close: @escaping () async -> Void
+	) {
+		self.readFacts = readFacts
+		self.confirm = confirm
+		self.close = close
+	}
+
+	/// True when the app may end (the core is closed by then), false when the person
+	/// kept it open, nil when another request is already being decided.
+	func decide() async -> Bool? {
+		guard !isDeciding else { return nil }
+		isDeciding = true
+		defer { isDeciding = false }
+		let quits: Bool
+		if let reason = BackgroundActivityPolicy.quitConfirmation(await readFacts()) {
+			quits = await confirm(reason)
+		} else {
+			quits = true
+		}
+		if quits { await close() }
+		return quits
+	}
+}
+
 enum BackgroundActivityPolicy {
 	static func requiresAssertion(_ facts: RuntimeObligationFactsModel) -> Bool {
 		facts.requiresRuntime
 	}
 
-	/// Quitting would end a transfer, a preparation or an invitation someone may still use.
-	/// Unknown facts (no core) mean there is nothing to interrupt.
-	static func quitNeedsConfirmation(_ facts: RuntimeObligationFactsModel?) -> Bool {
-		facts?.requiresRuntime ?? false
+	/// Why quitting must ask first, or nil when it need not. No core means nothing to
+	/// interrupt; facts that could not be read are not idle, so quitting asks and says so.
+	static func quitConfirmation(_ facts: QuitFacts) -> QuitConfirmation? {
+		switch facts {
+		case .noCore: return nil
+		case .read(let facts): return facts.requiresRuntime ? .activeWork : nil
+		case .unavailable: return .unknown
+		}
 	}
 
 	static func requiresForegroundIdleHold(_ facts: RuntimeObligationFactsModel) -> Bool {

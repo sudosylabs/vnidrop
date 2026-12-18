@@ -21331,6 +21331,57 @@
         "nl": "Dit verzoek wacht niet meer op een antwoord.",
         "ru": "Этот запрос больше не ожидает ответа."
       }
+    },
+    "ios_history_empty_title": {
+      "context": "iPhone History page: empty state title when no invitation transfer has finished yet.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "No Finished Transfers",
+        "fr": "Aucun transfert terminé",
+        "es": "No hay transferencias finalizadas",
+        "it": "Nessun trasferimento concluso",
+        "de": "Keine abgeschlossenen Übertragungen",
+        "pt": "Nenhuma transferência concluída",
+        "pl": "Brak zakończonych transferów",
+        "nl": "Geen voltooide overdrachten",
+        "ru": "Нет завершённых передач"
+      }
+    },
+    "ios_history_empty_body": {
+      "context": "iPhone History page: empty state body. Transfers with saved devices stay on each device's page.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Transfers you send or receive with an invitation appear here once they finish, fail or are canceled.",
+        "fr": "Les transferts envoyés ou reçus avec une invitation apparaissent ici une fois terminés, échoués ou annulés.",
+        "es": "Las transferencias que envías o recibes con una invitación aparecen aquí cuando terminan, fallan o se cancelan.",
+        "it": "I trasferimenti inviati o ricevuti con un invito compaiono qui quando terminano, non riescono o vengono annullati.",
+        "de": "Übertragungen, die Sie per Einladung senden oder empfangen, erscheinen hier, sobald sie abgeschlossen, fehlgeschlagen oder abgebrochen sind.",
+        "pt": "As transferências que envia ou recebe com um convite aparecem aqui quando terminam, falham ou são canceladas.",
+        "pl": "Transfery wysłane lub odebrane przez zaproszenie pojawiają się tutaj po zakończeniu, niepowodzeniu lub anulowaniu.",
+        "nl": "Overdrachten die je met een uitnodiging verstuurt of ontvangt, verschijnen hier zodra ze klaar, mislukt of geannuleerd zijn.",
+        "ru": "Передачи, отправленные или полученные по приглашению, появляются здесь после завершения, ошибки или отмены."
+      }
+    },
+    "macos_quit_unknown_body": {
+      "context": "macOS quit confirmation body when VniDrop could not read whether anything is running. Quitting would stop whatever is.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "VniDrop couldn’t check whether transfers or sharing are active. Quitting stops anything that is. Your history and received files will be kept.",
+        "fr": "VniDrop n’a pas pu vérifier si des transferts ou partages sont en cours. Quitter arrête tout ce qui l’est. Votre historique et les fichiers reçus sont conservés.",
+        "es": "VniDrop no pudo comprobar si hay transferencias o envíos activos. Al salir se detiene todo lo que esté en curso. Se conservan el historial y los archivos recibidos.",
+        "it": "VniDrop non è riuscito a verificare se ci sono trasferimenti o condivisioni attivi. Uscendo si interrompe tutto ciò che è in corso. La cronologia e i file ricevuti vengono conservati.",
+        "de": "VniDrop konnte nicht prüfen, ob Übertragungen oder Freigaben aktiv sind. Beim Beenden wird alles Laufende gestoppt. Verlauf und empfangene Dateien bleiben erhalten.",
+        "pt": "O VniDrop não conseguiu verificar se há transferências ou partilhas ativas. Ao sair, tudo o que estiver em curso é interrompido. O histórico e os ficheiros recebidos são mantidos.",
+        "pl": "VniDrop nie mógł sprawdzić, czy trwają transfery lub udostępnianie. Zamknięcie zatrzyma wszystko, co trwa. Historia i odebrane pliki zostaną zachowane.",
+        "nl": "VniDrop kon niet controleren of er overdrachten of delen actief zijn. Afsluiten stopt alles wat bezig is. Je geschiedenis en ontvangen bestanden blijven bewaard.",
+        "ru": "VniDrop не удалось проверить, идут ли передачи или раздача. При выходе всё текущее будет остановлено. История и полученные файлы сохранятся."
+      }
     }
   }
 }

@@ -128,6 +128,7 @@
   <data name="error_camera" xml:space="preserve"><value>Geef VniDrop toegang tot de camera om een QR-code te scannen.</value></data>
   <data name="error_destination_exists" xml:space="preserve"><value>Er staat al een bestand met die naam. Kies een andere map of verplaats het bestaande bestand.</value></data>
   <data name="error_device_info" xml:space="preserve"><value>Kan apparaatgegevens niet laden.</value></data>
+  <data name="error_device_unavailable" xml:space="preserve"><value>Kan het andere apparaat niet bereiken. Zorg dat beide apparaten online zijn en VniDrop open hebben, en probeer het opnieuw.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>VniDrop kan de geselecteerde bestanden of map niet openen. Kies ze opnieuw of controleer of VniDrop toegang heeft.</value></data>
   <data name="error_generic" xml:space="preserve"><value>Dat is niet gelukt. Probeer het opnieuw.</value></data>
   <data name="error_initialization" xml:space="preserve"><value>VniDrop kon niet volledig opstarten. Sluit VniDrop af en open het opnieuw.</value></data>
@@ -136,7 +137,10 @@
   <data name="error_invitation_empty" xml:space="preserve"><value>Die uitnodiging is leeg. Probeer deze opnieuw te openen.</value></data>
   <data name="error_missing_native_library" xml:space="preserve"><value>Deze kopie van VniDrop is onvolledig. Installeer VniDrop opnieuw.</value></data>
   <data name="error_network" xml:space="preserve"><value>Kan de afzender niet bereiken. Zorg dat beide apparaten online zijn en VniDrop open hebben, en probeer het opnieuw.</value></data>
+  <data name="error_offer_timeout" xml:space="preserve"><value>Het andere apparaat heeft niet op tijd geantwoord. Probeer het opnieuw.</value></data>
   <data name="error_permission" xml:space="preserve"><value>De afzender heeft dit verzoek geweigerd of nog niet goedgekeurd.</value></data>
+  <data name="error_protocol_incompatible" xml:space="preserve"><value>Deze versie van VniDrop kan geen verbinding maken met het andere apparaat. Werk VniDrop bij op beide apparaten.</value></data>
+  <data name="error_relay_policy_incompatible" xml:space="preserve"><value>Met de relay-instellingen van deze apparaten is geen verbinding mogelijk. Controleer de netwerkinstellingen op beide apparaten.</value></data>
   <data name="error_repository" xml:space="preserve"><value>VniDrop kon de overdrachtsgegevens niet op dit apparaat bewaren. Zorg voor vrije ruimte en probeer het opnieuw.</value></data>
   <data name="error_selection_failed" xml:space="preserve"><value>Kan het geselecteerde onderdeel niet openen. Kies het opnieuw.</value></data>
   <data name="error_share_empty" xml:space="preserve"><value>Selecteer minstens één item om te delen.</value></data>

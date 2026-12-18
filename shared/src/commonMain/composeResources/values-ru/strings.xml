@@ -558,6 +558,10 @@
     <string name="saved_devices_unblocked">Устройство разблокировано.</string>
     <string name="android_background_paused_title">Приостановлено в фоне</string>
     <string name="android_background_paused_body">Android ограничивает время работы VniDrop в фоне. Откройте VniDrop, чтобы продолжить отправку.</string>
+    <string name="error_device_unavailable">Не удаётся связаться с другим устройством. Убедитесь, что оба устройства в сети и VniDrop открыт, затем повторите попытку.</string>
+    <string name="error_offer_timeout">Другое устройство не ответило вовремя. Повторите попытку.</string>
+    <string name="error_relay_policy_incompatible">Настройки ретрансляции на этих устройствах не позволяют им подключиться. Проверьте сетевые настройки на обоих устройствах.</string>
+    <string name="error_protocol_incompatible">Эта версия VniDrop не может подключиться к другому устройству. Обновите VniDrop на обоих устройствах.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файла</item>

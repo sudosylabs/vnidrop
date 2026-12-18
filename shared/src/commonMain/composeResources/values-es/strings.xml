@@ -558,6 +558,10 @@
     <string name="saved_devices_unblocked">Dispositivo desbloqueado.</string>
     <string name="android_background_paused_title">En pausa en segundo plano</string>
     <string name="android_background_paused_body">Android limita el tiempo que VniDrop puede ejecutarse en segundo plano. Abre VniDrop para seguir compartiendo.</string>
+    <string name="error_device_unavailable">No se ha podido contactar con el otro dispositivo. Asegúrese de que ambos dispositivos están conectados y con VniDrop abierto, y vuelva a intentarlo.</string>
+    <string name="error_offer_timeout">El otro dispositivo no ha respondido a tiempo. Vuelva a intentarlo.</string>
+    <string name="error_relay_policy_incompatible">La configuración de retransmisión de estos dispositivos no les permite conectarse. Revise la configuración de red de ambos dispositivos.</string>
+    <string name="error_protocol_incompatible">Esta versión de VniDrop no puede conectarse con el otro dispositivo. Actualice VniDrop en ambos dispositivos.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d archivo</item>
         <item quantity="other">%1$d archivos</item>

@@ -558,6 +558,10 @@
     <string name="saved_devices_unblocked">Apparaat gedeblokkeerd.</string>
     <string name="android_background_paused_title">Gepauzeerd op de achtergrond</string>
     <string name="android_background_paused_body">Android beperkt hoe lang VniDrop op de achtergrond kan draaien. Open VniDrop om verder te delen.</string>
+    <string name="error_device_unavailable">Kan het andere apparaat niet bereiken. Zorg dat beide apparaten online zijn en VniDrop open hebben, en probeer het opnieuw.</string>
+    <string name="error_offer_timeout">Het andere apparaat heeft niet op tijd geantwoord. Probeer het opnieuw.</string>
+    <string name="error_relay_policy_incompatible">Met de relay-instellingen van deze apparaten is geen verbinding mogelijk. Controleer de netwerkinstellingen op beide apparaten.</string>
+    <string name="error_protocol_incompatible">Deze versie van VniDrop kan geen verbinding maken met het andere apparaat. Werk VniDrop bij op beide apparaten.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d bestand</item>
         <item quantity="other">%1$d bestanden</item>

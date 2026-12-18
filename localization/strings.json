@@ -21211,6 +21211,86 @@
           "other": "Не удалось добавить {count} элемента."
         }
       }
+    },
+    "error_device_unavailable": {
+      "context": "Error: a saved device could not be reached during a send or receive between saved devices. Neutral about direction: this device may be the sender or the receiver.",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows",
+        "linux"
+      ],
+      "translations": {
+        "en": "Couldn’t reach the other device. Make sure both devices are online with VniDrop open, then try again.",
+        "fr": "Impossible de joindre l’autre appareil. Vérifiez que les deux appareils sont en ligne avec VniDrop ouvert, puis réessayez.",
+        "es": "No se ha podido contactar con el otro dispositivo. Asegúrese de que ambos dispositivos están conectados y con VniDrop abierto, y vuelva a intentarlo.",
+        "it": "Impossibile raggiungere l’altro dispositivo. Verifichi che entrambi i dispositivi siano online con VniDrop aperto, poi riprovi.",
+        "de": "Das andere Gerät ist nicht erreichbar. Achten Sie darauf, dass beide Geräte online sind und VniDrop geöffnet ist, und versuchen Sie es dann erneut.",
+        "pt": "Não foi possível contactar o outro dispositivo. Confirme que ambos os dispositivos estão online com o VniDrop aberto e tente novamente.",
+        "pl": "Nie można połączyć się z drugim urządzeniem. Upewnij się, że oba urządzenia są online i mają otwarty VniDrop, a potem spróbuj ponownie.",
+        "nl": "Kan het andere apparaat niet bereiken. Zorg dat beide apparaten online zijn en VniDrop open hebben, en probeer het opnieuw.",
+        "ru": "Не удаётся связаться с другим устройством. Убедитесь, что оба устройства в сети и VniDrop открыт, затем повторите попытку."
+      }
+    },
+    "error_offer_timeout": {
+      "context": "Error: a saved device did not answer a send in time.",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows",
+        "linux"
+      ],
+      "translations": {
+        "en": "The other device didn’t answer in time. Try again.",
+        "fr": "L’autre appareil n’a pas répondu à temps. Réessayez.",
+        "es": "El otro dispositivo no ha respondido a tiempo. Vuelva a intentarlo.",
+        "it": "L’altro dispositivo non ha risposto in tempo. Riprovi.",
+        "de": "Das andere Gerät hat nicht rechtzeitig geantwortet. Versuchen Sie es erneut.",
+        "pt": "O outro dispositivo não respondeu a tempo. Tente novamente.",
+        "pl": "Drugie urządzenie nie odpowiedziało na czas. Spróbuj ponownie.",
+        "nl": "Het andere apparaat heeft niet op tijd geantwoord. Probeer het opnieuw.",
+        "ru": "Другое устройство не ответило вовремя. Повторите попытку."
+      }
+    },
+    "error_relay_policy_incompatible": {
+      "context": "Error: the two devices' relay settings cannot reach each other (for example one allows only its own relay servers).",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows",
+        "linux"
+      ],
+      "translations": {
+        "en": "The relay settings on these devices don’t let them connect. Check the network settings on both devices.",
+        "fr": "Les paramètres de relais de ces appareils ne leur permettent pas de se connecter. Vérifiez les paramètres réseau des deux appareils.",
+        "es": "La configuración de retransmisión de estos dispositivos no les permite conectarse. Revise la configuración de red de ambos dispositivos.",
+        "it": "Le impostazioni relay di questi dispositivi non consentono la connessione. Controlli le impostazioni di rete su entrambi i dispositivi.",
+        "de": "Die Relay-Einstellungen dieser Geräte lassen keine Verbindung zu. Prüfen Sie die Netzwerkeinstellungen auf beiden Geräten.",
+        "pt": "As definições de retransmissão destes dispositivos não permitem a ligação. Verifique as definições de rede em ambos os dispositivos.",
+        "pl": "Ustawienia przekaźników na tych urządzeniach nie pozwalają na połączenie. Sprawdź ustawienia sieci na obu urządzeniach.",
+        "nl": "Met de relay-instellingen van deze apparaten is geen verbinding mogelijk. Controleer de netwerkinstellingen op beide apparaten.",
+        "ru": "Настройки ретрансляции на этих устройствах не позволяют им подключиться. Проверьте сетевые настройки на обоих устройствах."
+      }
+    },
+    "error_protocol_incompatible": {
+      "context": "Error: the other device runs a VniDrop version that cannot talk to this one.",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows",
+        "linux"
+      ],
+      "translations": {
+        "en": "This version of VniDrop can’t connect to the other device. Update VniDrop on both devices.",
+        "fr": "Cette version de VniDrop ne peut pas se connecter à l’autre appareil. Mettez à jour VniDrop sur les deux appareils.",
+        "es": "Esta versión de VniDrop no puede conectarse con el otro dispositivo. Actualice VniDrop en ambos dispositivos.",
+        "it": "Questa versione di VniDrop non può connettersi all’altro dispositivo. Aggiorni VniDrop su entrambi i dispositivi.",
+        "de": "Diese VniDrop-Version kann keine Verbindung zum anderen Gerät herstellen. Aktualisieren Sie VniDrop auf beiden Geräten.",
+        "pt": "Esta versão do VniDrop não consegue ligar-se ao outro dispositivo. Atualize o VniDrop em ambos os dispositivos.",
+        "pl": "Ta wersja VniDrop nie może połączyć się z drugim urządzeniem. Zaktualizuj VniDrop na obu urządzeniach.",
+        "nl": "Deze versie van VniDrop kan geen verbinding maken met het andere apparaat. Werk VniDrop bij op beide apparaten.",
+        "ru": "Эта версия VniDrop не может подключиться к другому устройству. Обновите VniDrop на обоих устройствах."
+      }
     }
   }
 }

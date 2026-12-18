@@ -558,6 +558,10 @@
     <string name="saved_devices_unblocked">Urządzenie odblokowane.</string>
     <string name="android_background_paused_title">Wstrzymano w tle</string>
     <string name="android_background_paused_body">Android ogranicza czas działania VniDrop w tle. Otwórz VniDrop, aby kontynuować udostępnianie.</string>
+    <string name="error_device_unavailable">Nie można połączyć się z drugim urządzeniem. Upewnij się, że oba urządzenia są online i mają otwarty VniDrop, a potem spróbuj ponownie.</string>
+    <string name="error_offer_timeout">Drugie urządzenie nie odpowiedziało na czas. Spróbuj ponownie.</string>
+    <string name="error_relay_policy_incompatible">Ustawienia przekaźników na tych urządzeniach nie pozwalają na połączenie. Sprawdź ustawienia sieci na obu urządzeniach.</string>
+    <string name="error_protocol_incompatible">Ta wersja VniDrop nie może połączyć się z drugim urządzeniem. Zaktualizuj VniDrop na obu urządzeniach.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d plik</item>
         <item quantity="few">%1$d pliki</item>

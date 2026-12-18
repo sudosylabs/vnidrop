@@ -89,6 +89,28 @@ final class UserFacingErrorTests: XCTestCase {
 		XCTAssertEqual(InvitationError.raw("something entirely unexpected").toUiText(), .resource(L10n.Error.generic))
 	}
 
+	func testSavedDeviceFailuresSayWhatWentWrongWithoutCallingThePeerTheSender() {
+		let expected: [UiText] = [
+			.resource(L10n.Error.deviceUnavailable),
+			.resource(L10n.Error.offerTimeout),
+			.resource(L10n.Error.relayPolicyIncompatible),
+			.resource(L10n.Error.protocolIncompatible),
+		]
+		XCTAssertEqual(
+			[
+				VnidropError.DeviceUnavailable(reason: "device is not reachable").toUiText(),
+				VnidropError.OfferTimeout(reason: "no answer").toUiText(),
+				VnidropError.RelayPolicyIncompatible(reason: "strict relay").toUiText(),
+				VnidropError.ProtocolIncompatible(reason: "version 1").toUiText(),
+			],
+			expected
+		)
+		XCTAssertEqual(
+			["device_unavailable", "offer_timeout", "relay_policy_incompatible", "protocol_incompatible"].map(receiverReasonUiText),
+			expected
+		)
+	}
+
 	func testToUiTextMapsTypedTransferFailures() {
 		XCTAssertEqual(VnidropError.FilesystemPermission(reason: "read-only folder").toUiText(), .resource(L10n.Error.filesystem))
 		XCTAssertEqual(VnidropError.DestinationExists(reason: "target exists").toUiText(), .resource(L10n.Error.destinationExists))

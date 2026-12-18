@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import uniffi.vnidrop.VnidropException
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.error_device_info
+import vnidrop.shared.generated.resources.error_device_unavailable
 import vnidrop.shared.generated.resources.error_destination_exists
 import vnidrop.shared.generated.resources.error_filesystem
 import vnidrop.shared.generated.resources.error_generic
@@ -18,6 +19,9 @@ import vnidrop.shared.generated.resources.error_selection_failed
 import vnidrop.shared.generated.resources.error_socket_bind
 import vnidrop.shared.generated.resources.error_camera
 import vnidrop.shared.generated.resources.error_network
+import vnidrop.shared.generated.resources.error_offer_timeout
+import vnidrop.shared.generated.resources.error_protocol_incompatible
+import vnidrop.shared.generated.resources.error_relay_policy_incompatible
 import vnidrop.shared.generated.resources.error_share_empty
 import vnidrop.shared.generated.resources.error_starting_up
 import vnidrop.shared.generated.resources.error_storage_full
@@ -37,6 +41,11 @@ fun Throwable.toUiText(): UiText =
 		is VnidropException.DestinationExists -> UiText.Resource(Res.string.error_destination_exists)
 		is VnidropException.StorageFull -> UiText.Resource(Res.string.error_storage_full)
 		is VnidropException.Network -> UiText.Resource(Res.string.error_network)
+		// Raised between saved devices in either direction, so none of these says "sender".
+		is VnidropException.DeviceUnavailable -> UiText.Resource(Res.string.error_device_unavailable)
+		is VnidropException.OfferTimeout -> UiText.Resource(Res.string.error_offer_timeout)
+		is VnidropException.RelayPolicyIncompatible -> UiText.Resource(Res.string.error_relay_policy_incompatible)
+		is VnidropException.ProtocolIncompatible -> UiText.Resource(Res.string.error_protocol_incompatible)
 		is VnidropException.Transfer -> transferUiText(reason)
 		is VnidropException.Repository -> UiText.Resource(Res.string.error_repository)
 		is VnidropException.Cancelled -> UiText.Resource(Res.string.error_generic)

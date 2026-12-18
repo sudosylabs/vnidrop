@@ -11,11 +11,12 @@ pub fn message_key(error: VnidropError) -> &'static str {
         }
         VnidropError::DestinationExists { .. } => "error_destination_exists",
         VnidropError::StorageFull { .. } => "error_storage_full",
-        VnidropError::Network { .. }
-        | VnidropError::DeviceUnavailable { .. }
-        | VnidropError::OfferTimeout { .. } => "error_network",
-        VnidropError::RelayPolicyIncompatible { .. }
-        | VnidropError::ProtocolIncompatible { .. } => "error_transfer",
+        VnidropError::Network { .. } => "error_network",
+        // Raised between saved devices in either direction, so none of these says "sender".
+        VnidropError::DeviceUnavailable { .. } => "error_device_unavailable",
+        VnidropError::OfferTimeout { .. } => "error_offer_timeout",
+        VnidropError::RelayPolicyIncompatible { .. } => "error_relay_policy_incompatible",
+        VnidropError::ProtocolIncompatible { .. } => "error_protocol_incompatible",
         VnidropError::Transfer { .. } => "error_transfer",
         VnidropError::Permission { .. } => "error_permission",
         VnidropError::Repository { .. } => "error_repository",
@@ -39,11 +40,50 @@ pub fn code_key(code: &str) -> &'static str {
         "filesystem" | "filesystem_permission_denied" => "error_filesystem",
         "destination_exists" => "error_destination_exists",
         "storage_full" => "error_storage_full",
-        "network" | "device_unavailable" | "offer_timeout" => "error_network",
-        "relay_policy_incompatible" | "protocol_incompatible" | "transfer" => "error_transfer",
+        "network" => "error_network",
+        "device_unavailable" => "error_device_unavailable",
+        "offer_timeout" => "error_offer_timeout",
+        "relay_policy_incompatible" => "error_relay_policy_incompatible",
+        "protocol_incompatible" => "error_protocol_incompatible",
+        "transfer" => "error_transfer",
         "permission_denied" => "error_permission",
         "repository" => "error_repository",
         "cancelled" => "progress_cancelled",
         _ => "error_generic",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_device_failures_say_what_went_wrong_without_calling_the_peer_the_sender() {
+        let expected = [
+            "error_device_unavailable",
+            "error_offer_timeout",
+            "error_relay_policy_incompatible",
+            "error_protocol_incompatible",
+        ];
+        let reason = || "detail".to_owned();
+        assert_eq!(
+            [
+                message_key(VnidropError::DeviceUnavailable { reason: reason() }),
+                message_key(VnidropError::OfferTimeout { reason: reason() }),
+                message_key(VnidropError::RelayPolicyIncompatible { reason: reason() }),
+                message_key(VnidropError::ProtocolIncompatible { reason: reason() }),
+            ],
+            expected
+        );
+        assert_eq!(
+            [
+                "device_unavailable",
+                "offer_timeout",
+                "relay_policy_incompatible",
+                "protocol_incompatible",
+            ]
+            .map(code_key),
+            expected
+        );
     }
 }

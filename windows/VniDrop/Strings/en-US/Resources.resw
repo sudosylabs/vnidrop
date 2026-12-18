@@ -128,6 +128,7 @@
   <data name="error_camera" xml:space="preserve"><value>To scan a QR code, allow VniDrop to use the camera.</value></data>
   <data name="error_destination_exists" xml:space="preserve"><value>A file with that name is already there. Choose another folder or move the existing file.</value></data>
   <data name="error_device_info" xml:space="preserve"><value>Couldn’t load device information.</value></data>
+  <data name="error_device_unavailable" xml:space="preserve"><value>Couldn’t reach the other device. Make sure both devices are online with VniDrop open, then try again.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>VniDrop can’t open the selected files or folder. Choose them again, or check that VniDrop has access.</value></data>
   <data name="error_generic" xml:space="preserve"><value>That didn’t work. Try again.</value></data>
   <data name="error_initialization" xml:space="preserve"><value>VniDrop couldn’t finish starting. Quit VniDrop and open it again.</value></data>
@@ -136,7 +137,10 @@
   <data name="error_invitation_empty" xml:space="preserve"><value>This invitation is empty. Try opening it again.</value></data>
   <data name="error_missing_native_library" xml:space="preserve"><value>This copy of VniDrop is incomplete. Reinstall VniDrop.</value></data>
   <data name="error_network" xml:space="preserve"><value>Couldn’t reach the sender. Make sure both devices are online with VniDrop open, then try again.</value></data>
+  <data name="error_offer_timeout" xml:space="preserve"><value>The other device didn’t answer in time. Try again.</value></data>
   <data name="error_permission" xml:space="preserve"><value>The sender declined this request or hasn’t approved it yet.</value></data>
+  <data name="error_protocol_incompatible" xml:space="preserve"><value>This version of VniDrop can’t connect to the other device. Update VniDrop on both devices.</value></data>
+  <data name="error_relay_policy_incompatible" xml:space="preserve"><value>The relay settings on these devices don’t let them connect. Check the network settings on both devices.</value></data>
   <data name="error_repository" xml:space="preserve"><value>VniDrop couldn’t save transfer details on this device. Make sure there’s free space, then try again.</value></data>
   <data name="error_selection_failed" xml:space="preserve"><value>Couldn’t open the selected item. Choose it again.</value></data>
   <data name="error_share_empty" xml:space="preserve"><value>Select at least one item to share.</value></data>

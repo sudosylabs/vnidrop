@@ -128,6 +128,7 @@
   <data name="error_camera" xml:space="preserve"><value>Para escanear un código QR, permita que VniDrop use la cámara.</value></data>
   <data name="error_destination_exists" xml:space="preserve"><value>Ya hay un archivo con ese nombre. Elija otra carpeta o mueva el archivo existente.</value></data>
   <data name="error_device_info" xml:space="preserve"><value>No se ha podido cargar la información del dispositivo.</value></data>
+  <data name="error_device_unavailable" xml:space="preserve"><value>No se ha podido contactar con el otro dispositivo. Asegúrese de que ambos dispositivos están conectados y con VniDrop abierto, y vuelva a intentarlo.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>VniDrop no puede abrir los archivos o la carpeta seleccionados. Vuelva a elegirlos o compruebe que VniDrop tiene acceso.</value></data>
   <data name="error_generic" xml:space="preserve"><value>No ha funcionado. Inténtelo de nuevo.</value></data>
   <data name="error_initialization" xml:space="preserve"><value>VniDrop no ha podido terminar de iniciarse. Cierre VniDrop y vuelva a abrirlo.</value></data>
@@ -136,7 +137,10 @@
   <data name="error_invitation_empty" xml:space="preserve"><value>Esa invitación está vacía. Intente abrirla de nuevo.</value></data>
   <data name="error_missing_native_library" xml:space="preserve"><value>Esta copia de VniDrop está incompleta. Reinstale VniDrop.</value></data>
   <data name="error_network" xml:space="preserve"><value>No se ha podido contactar con el remitente. Asegúrese de que ambos dispositivos están conectados y con VniDrop abierto, y vuelva a intentarlo.</value></data>
+  <data name="error_offer_timeout" xml:space="preserve"><value>El otro dispositivo no ha respondido a tiempo. Vuelva a intentarlo.</value></data>
   <data name="error_permission" xml:space="preserve"><value>El remitente ha rechazado esta solicitud o aún no la ha aprobado.</value></data>
+  <data name="error_protocol_incompatible" xml:space="preserve"><value>Esta versión de VniDrop no puede conectarse con el otro dispositivo. Actualice VniDrop en ambos dispositivos.</value></data>
+  <data name="error_relay_policy_incompatible" xml:space="preserve"><value>La configuración de retransmisión de estos dispositivos no les permite conectarse. Revise la configuración de red de ambos dispositivos.</value></data>
   <data name="error_repository" xml:space="preserve"><value>VniDrop no ha podido guardar los detalles de la transferencia en este dispositivo. Asegúrese de que hay espacio libre y vuelva a intentarlo.</value></data>
   <data name="error_selection_failed" xml:space="preserve"><value>No se ha podido abrir el elemento seleccionado. Vuelva a elegirlo.</value></data>
   <data name="error_share_empty" xml:space="preserve"><value>Seleccione al menos un elemento para compartir.</value></data>

@@ -136,6 +136,13 @@ final class AppModel: ObservableObject {
 		messages.error(error)
 	}
 
+	/// Startup failed while the saved mode allows only the person's own relays. A retry
+	/// cannot help while those are down, so the page says why and offers Network Settings,
+	/// where choosing another mode starts the core with it. The policy itself is unchanged.
+	var startupNeedsNetworkSettings: Bool {
+		startupError != nil && networkConfiguration.mode == .strictCustom
+	}
+
 	func retryStartup() {
 		guard startupError != nil else { return }
 		Task { await initializeCore() }

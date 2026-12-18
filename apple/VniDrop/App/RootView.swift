@@ -9,6 +9,7 @@ struct RootView: View {
 	@ObservedObject private var sendModel: SendModel
 	@ObservedObject private var receiveModel: ReceiveModel
 	@ObservedObject private var settingsModel: SettingsModel
+	@State private var showsStartupNetworkSettings = false
 	@ObservedObject private var savedDevicesModel: SavedDevicesModel
 
 	@Environment(\.scenePhase) private var scenePhase
@@ -75,12 +76,17 @@ struct RootView: View {
 						error: appModel.startupError,
 						detail: appModel.startupErrorDetail,
 						onRetry: appModel.retryStartup,
+						onNetworkSettings: appModel.startupNeedsNetworkSettings ? { showsStartupNetworkSettings = true } : nil,
 						recovery: appModel.startupRecovery,
 						isResettingIdentity: appModel.isResettingIdentity,
 						onResetIdentity: {
 							Task { await appModel.resetUnrecoverableIdentity() }
 						}
 					)
+					.sheet(isPresented: $showsStartupNetworkSettings) {
+						StartupNetworkSettingsSheet(model: settingsModel)
+							.messageHost()
+					}
 				}
 			}
 			.animation(.easeInOut(duration: 0.25), value: sendModel.coreState.isInitialized)
@@ -259,6 +265,8 @@ private struct CoreStartingOverlay: View {
 	/// Debug builds only; nil in Release.
 	let detail: String?
 	let onRetry: () -> Void
+	/// Set when an unreachable strict relay stopped startup.
+	let onNetworkSettings: (() -> Void)?
 	let recovery: AppStartupRecovery?
 	let isResettingIdentity: Bool
 	let onResetIdentity: () -> Void
@@ -305,13 +313,18 @@ private struct CoreStartingOverlay: View {
 				// Not "Starting…": startup has stopped, and saying otherwise
 				// while showing an error contradicts itself.
 				StartupStateView(
-					symbol: .exclamationmarkTriangleFill,
+					symbol: onNetworkSettings == nil ? .exclamationmarkTriangleFill : .wifiExclamationmark,
 					title: String(localized: L10n.Startup.failedTitle),
-					message: error.resolved(),
+					message: onNetworkSettings == nil ? error.resolved() : String(localized: L10n.Startup.strictRelayBody),
 					detail: detail
 				) {
-					Button(String(localized: L10n.Button.retry), action: onRetry)
-						.prominentButtonStyle()
+					VStack(spacing: 10) {
+						Button(String(localized: L10n.Button.retry), action: onRetry)
+							.prominentButtonStyle()
+						if let onNetworkSettings {
+							Button(String(localized: L10n.Linux.networkSettingsEllipsis), action: onNetworkSettings)
+						}
+					}
 				}
 			} else {
 				VStack(spacing: 16) {
@@ -355,6 +368,30 @@ private struct CoreStartingOverlay: View {
 		Color(uiColor: .systemBackground)
 		#else
 		Color(nsColor: .windowBackgroundColor)
+		#endif
+	}
+}
+
+/// The Network settings, reachable while startup is stopped by an unreachable strict relay.
+/// Applying another configuration restarts the core with it; on success the startup page,
+/// and this sheet with it, goes away.
+private struct StartupNetworkSettingsSheet: View {
+	@ObservedObject var model: SettingsModel
+	@Environment(\.dismiss) private var dismiss
+
+	var body: some View {
+		NavigationStack {
+			Form { NetworkSettings(model: model) }
+				.formStyle(.grouped)
+				.navigationTitle(String(localized: L10n.Settings.networkTitle))
+				.toolbar {
+					ToolbarItem(placement: .cancellationAction) {
+						Button(String(localized: L10n.Button.cancel)) { dismiss() }
+					}
+				}
+		}
+		#if os(macOS)
+		.frame(minWidth: 460, minHeight: 420)
 		#endif
 	}
 }

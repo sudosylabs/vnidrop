@@ -111,6 +111,8 @@ public sealed class AppViewModel : ObservableModel
             try
             {
                 var snapshot = await session.SnapshotAsync(force);
+                // Live provider requests change with every progress event, so they are read on each refresh.
+                var senderProgress = await session.RunAsync(c => c.ListSenderProgress());
                 var artifacts = !ReferenceEquals(snapshot, Snapshot) && snapshot.Transfers.Any(t => t.Direction == InvitationDirection.Receive && t.Status == InvitationStatus.Done
                     && !Incoming.Any(item => item.Transfer.localId == t.Value.localId && item.PreviewPath.Length > 0))
                     ? await session.RunAsync(c => c.ListReceivedArtifacts()) : null;
@@ -130,6 +132,7 @@ public sealed class AppViewModel : ObservableModel
                             transferEvents.Remove(previousTransfer.Value.transferId);
                 }
                 Snapshot = snapshot;
+                SenderProgress = senderProgress;
                 Sync(Outgoing, snapshot.Transfers.Where(t => t.Direction == InvitationDirection.Send));
                 Sync(Incoming, snapshot.Transfers.Where(t => t.Direction == InvitationDirection.Receive));
                 Sync(Transfers, snapshot.Transfers.Where(t => t.Direction is InvitationDirection.Send or InvitationDirection.Receive));
@@ -167,6 +170,9 @@ public sealed class AppViewModel : ObservableModel
             row.Update(rows[i], EventsForTransfer(rows[i].Value.transferId, includeEndpointEvents: rows[i].Direction == InvitationDirection.Send), Snapshot?.Requests ?? []);
         }
     }
+
+    /// <summary>The provider's live requests; activity for receivers, never their share of a transfer.</summary>
+    public SenderProgress[] SenderProgress { get; private set; } = [];
 
     public CoreEvent[] EventsForTransfer(ulong transferId, bool includeEndpointEvents = false) =>
         transferEvents.ForTransfer(transferId, includeEndpointEvents);

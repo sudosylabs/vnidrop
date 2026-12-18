@@ -65,7 +65,7 @@ public sealed class TransferDetailsPageActions(TransferItem item)
     public async Task ReceiversAsync()
     {
         var receivers = App.Window.Model.Snapshot?.Requests.Where(r => r.Value.transferId == item.Transfer.transferId).OrderByDescending(r => r.Value.requestedAt).ToArray() ?? [];
-        var events = App.Window.Model.EventsForTransfer(item.Transfer.transferId, includeEndpointEvents: true);
+        var samples = App.Window.Model.SenderProgress;
         var panel = Panel();
         if (receivers.Length == 0) panel.Children.Add(Text(Strings.Get("transfer_no_receivers"), true));
         foreach (var entry in receivers)
@@ -76,11 +76,11 @@ public sealed class TransferDetailsPageActions(TransferItem item)
             block.Children.Add(new TextBlock { Text = name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             if (receiver.receiverDeviceName is { } device && device != name) block.Children.Add(Text(device, true));
             var status = entry.Status;
-            var progress = status is ReceiverStatus.Requested or ReceiverStatus.Accepted ? TransferPresentation.ReceiverProgress(events, item.Transfer.transferId, receiver.remoteEndpointId, item.Transfer.totalSize) : null;
+            var progress = TransferDetailsPage.ReceiverActivity(entry, samples);
             if (progress is not null)
             {
-                block.Children.Add(new ProgressBar { IsIndeterminate = progress.Fraction is null, Value = (progress.Fraction ?? 0) * 100 });
-                block.Children.Add(Text(Strings.Get(progress.LabelKey) + (progress.Fraction is { } p ? " · " + p.ToString("P0") : ""), true));
+                block.Children.Add(new ProgressBar { IsIndeterminate = true });
+                block.Children.Add(Text(Strings.Get(progress.LabelKey) + (progress.FileName is { } bytes ? " · " + bytes : ""), true));
             }
             else block.Children.Add(Text(Strings.Get(status switch
             {

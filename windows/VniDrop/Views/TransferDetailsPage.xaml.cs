@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
 using QRCoder;
 using VniDrop.Core;
+using VniDrop.Native;
 using VniDrop.Platform;
 using VniDrop.Services;
 using VniDrop.ViewModels;
@@ -102,21 +103,24 @@ public sealed partial class TransferDetailsPage : Page
     private void RenderReceivers()
     {
         var requests = Requests().ToArray();
-        var events = App.Window.Model.EventsForTransfer(Item.Transfer.transferId, includeEndpointEvents: true);
-        var rows = requests.Select(entry =>
-        {
-            var progress = entry.Status == ReceiverStatus.Accepted
-                ? TransferPresentation.ReceiverProgress(events, Item.Transfer.transferId, entry.Value.remoteEndpointId, Item.Transfer.totalSize)
-                : null;
-            return (Entry: entry, Progress: progress);
-        }).ToArray();
-        var layout = string.Join("|", rows.Select(r => $"{r.Entry.Value.id}:{r.Entry.Status}:{r.Progress?.Fraction:P0}:{deciding.Contains(r.Entry.Value.id)}"));
+        var samples = App.Window.Model.SenderProgress;
+        var rows = requests.Select(entry => (Entry: entry, Progress: ReceiverActivity(entry, samples))).ToArray();
+        var layout = string.Join("|", rows.Select(r => $"{r.Entry.Value.id}:{r.Entry.Status}:{r.Progress?.FileName}:{deciding.Contains(r.Entry.Value.id)}"));
         if (layout == receiversLayout) return;
         receiversLayout = layout;
         ReceiverRows.Children.Clear();
         foreach (var (entry, progress) in rows) ReceiverRows.Children.Add(ReceiverRow(entry, progress));
         NoReceivers.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>
+    /// Activity for an accepted receiver: Sending, with the bytes of the request in flight when there
+    /// is one. Never a fraction; only the durable status says the receiver has the files.
+    /// </summary>
+    internal static TransferProgress? ReceiverActivity(InvitationReceiver entry, IReadOnlyList<SenderProgress> samples) =>
+        entry.Status != ReceiverStatus.Accepted ? null : new(null, "progress_sending",
+            TransferPresentation.SenderActivityBytes(samples, entry.Value.transferId, VnidropMethods.ReceiverProgressKey(entry.Value.remoteEndpointId)) is { } bytes
+                ? Strings.Size(bytes) : null);
 
     private Grid ReceiverRow(InvitationReceiver entry, TransferProgress? progress)
     {
@@ -132,8 +136,8 @@ public sealed partial class TransferDetailsPage : Page
         var caption = entry.Status switch
         {
             ReceiverStatus.Requested => Strings.Get("mac_wants_to_receive"),
-            ReceiverStatus.Accepted => progress is { Fraction: { } fraction }
-                ? Strings.Format("format_separated_pair", ("first", Strings.Get(progress.LabelKey)), ("second", fraction.ToString("P0")))
+            ReceiverStatus.Accepted => progress is { FileName: { } bytes }
+                ? Strings.Format("format_separated_pair", ("first", Strings.Get(progress.LabelKey)), ("second", bytes))
                 : Strings.Get(progress?.LabelKey ?? "transfer_receiver_accepted"),
             ReceiverStatus.Completed => Strings.Get("status_received"),
             ReceiverStatus.Refused => Strings.Get("transfer_receiver_refused"),

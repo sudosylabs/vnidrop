@@ -185,14 +185,22 @@ public class PresentationTests
     }
 
     [Fact]
-    public void TypedReceiverMatchesItsRedactedProviderProgress()
+    public void SenderActivityIsOnlyThatReceiversLiveRequestsOnThatShare()
     {
-        const string receiver = "fixture-receiver";
-        var progress = Event("transfer", "progress", System.Text.Json.JsonSerializer.Serialize(new {
-            endpoint_id = VnidropMethods.ReceiverProgressKey(receiver), offset = 25
-        })) with { direction = "send" };
-        Assert.Equal(.25, TransferPresentation.ReceiverProgress([progress], 7, receiver, 100)?.Fraction);
-        Assert.Null(TransferPresentation.ReceiverProgress([progress], 7, "other-receiver", 100));
+        static SenderProgress Sample(TransferIdentity transfer, string receiver, ulong request, ulong bytes) =>
+            new(transfer, receiver, 1, request, bytes);
+        var samples = new[]
+        {
+            Sample(new TransferIdentity.Invitation(7), "key-a", 1, 40),
+            Sample(new TransferIdentity.Invitation(7), "key-a", 2, 5),
+            Sample(new TransferIdentity.Invitation(7), "key-b", 1, 90),
+            Sample(new TransferIdentity.Invitation(8), "key-a", 1, 70),
+            // A targeted transfer is a different identity even with a similar-looking ID.
+            Sample(new TransferIdentity.Targeted("7"), "key-a", 1, 60),
+        };
+        Assert.Equal(45UL, TransferPresentation.SenderActivityBytes(samples, 7, "key-a"));
+        Assert.Null(TransferPresentation.SenderActivityBytes(samples, 7, "key-c"));
+        Assert.Null(TransferPresentation.SenderActivityBytes([], 7, "key-a"));
     }
 
     [Fact]

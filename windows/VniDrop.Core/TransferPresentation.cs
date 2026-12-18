@@ -3,6 +3,8 @@ using VniDrop.Native;
 
 namespace VniDrop.Core;
 
+/// <summary>A phase and, when known, its fraction. <c>FileName</c> is the text after the label: the file in
+/// progress, or for a share's receiver the bytes of its request in flight.</summary>
 public sealed record TransferProgress(double? Fraction, string LabelKey, string? FileName = null);
 
 public static class TransferPresentation
@@ -62,35 +64,17 @@ public static class TransferPresentation
         return new(done is not null && total > 0 ? Math.Clamp(done.Value / total, 0, 1) : null, label, Text(data, "file_name"));
     }
 
-    public static TransferProgress? ReceiverProgress(IReadOnlyList<CoreEvent> events, ulong id, string endpoint, ulong totalSize)
+    /// <summary>
+    /// Bytes the provider is moving to one receiver of a share right now, or null when it serves no
+    /// request for that receiver. A sample covers one request and restarts on the next, so callers
+    /// show activity, never a percentage, and take delivery only from the receiver's durable status.
+    /// </summary>
+    /// <param name="receiverKey">The receiver's <c>VnidropMethods.ReceiverProgressKey</c>.</param>
+    public static ulong? SenderActivityBytes(IReadOnlyList<SenderProgress> samples, ulong transferId, string receiverKey)
     {
-        var progressKey = VnidropMethods.ReceiverProgressKey(endpoint);
-        bool MatchesReceiver(string? value) => value == progressKey || value == endpoint;
-        var parsed = events.Select(e => (Event: e, Data: Data(e))).ToArray();
-        var connections = parsed.Where(p => MatchesReceiver(Text(p.Data, "endpoint_id"))).Select(p => Text(p.Data, "connection_id")).Where(c => c is not null).ToHashSet();
-        var relevant = parsed.Where(p => p.Event.transferId == id && p.Event.direction == "send" && p.Event.phase == "transfer" &&
-            p.Event.kind is "started" or "progress" or "completed" or "aborted" &&
-            (Text(p.Data, "endpoint_id") is { } peer ? MatchesReceiver(peer) : Text(p.Data, "connection_id") is { } connection && connections.Contains(connection))).ToArray();
-        if (relevant.Length == 0) return null;
-        if (relevant[^1].Event.kind == "aborted") return new(null, "progress_interrupted");
-        var requests = new Dictionary<string, (double Offset, double? Size, bool Aborted)>();
-        double? connectionOffset = null;
-        double? connectionSize = null;
-        foreach (var (e, data) in relevant)
-        {
-            var offset = Number(data, "end_offset", "offset", "transferred");
-            var size = Number(data, "size");
-            if (Text(data, "request_id") is not { } request) { connectionOffset = offset ?? connectionOffset; connectionSize = size ?? connectionSize; continue; }
-            var key = Text(data, "connection_id") + ":" + request;
-            requests.TryGetValue(key, out var previous);
-            size ??= previous.Size;
-            requests[key] = (e.kind == "completed" ? size ?? previous.Offset : Math.Max(previous.Offset, offset ?? 0), size, e.kind == "aborted");
-        }
-        var active = requests.Values.Where(r => !r.Aborted).ToArray();
-        var done = requests.Count > 0 ? active.Sum(r => r.Offset) : connectionOffset;
-        var total = totalSize > 0 ? totalSize : requests.Count > 0 ? active.Sum(r => r.Size ?? 0) : connectionSize ?? 0;
-        double? fraction = done is not null && total > 0 ? Math.Clamp(done.Value / total, 0, 1) : null;
-        return new(fraction, relevant[^1].Event.kind == "completed" && fraction is >= .999 ? "progress_completed" : "progress_sending");
+        var live = samples.Where(sample => sample.transfer is TransferIdentity.Invitation invitation
+            && invitation.id == transferId && sample.receiverKey == receiverKey).ToArray();
+        return live.Length == 0 ? null : live.Aggregate(0UL, (sum, sample) => sum + sample.requestPayloadBytes);
     }
 
     public static string? ActivityKey(CoreEvent e) => (e.phase, e.kind) switch

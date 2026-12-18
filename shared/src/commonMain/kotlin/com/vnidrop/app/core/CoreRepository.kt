@@ -86,6 +86,12 @@ class CoreRepository internal constructor(
 	}
 
 	override suspend fun initialize(appDataDir: String, relaySettings: RelaySettings): Result<Unit> =
+		start(appDataDir, relaySettings, resetUnrecoverableIdentity = false)
+
+	override suspend fun resetUnrecoverableIdentity(appDataDir: String, relaySettings: RelaySettings): Result<Unit> =
+		start(appDataDir, relaySettings, resetUnrecoverableIdentity = true)
+
+	private suspend fun start(appDataDir: String, relaySettings: RelaySettings, resetUnrecoverableIdentity: Boolean): Result<Unit> =
 		runReconfiguration {
 			val previousCore = core
 			if (previousCore != null) {
@@ -96,7 +102,7 @@ class CoreRepository internal constructor(
 			_state.update { it.copy(isInitialized = false, status = null) }
 			core = null
 			disposeCore(previousCore)
-			core = createCore(appDataDir, relaySettings)
+			core = coreFactory.create(appDataDir, sink, relaySettings, resetUnrecoverableIdentity)
 			currentAppDataDir = appDataDir
 			currentRelaySettings = relaySettings
 			refreshSnapshot(requireCore())
@@ -228,7 +234,7 @@ class CoreRepository internal constructor(
 	}
 
 	private fun createCore(appDataDir: String, relaySettings: RelaySettings): VnidropCore =
-		coreFactory.create(appDataDir, sink, relaySettings)
+		coreFactory.create(appDataDir, sink, relaySettings, resetUnrecoverableIdentity = false)
 
 	override suspend fun receivedArtifacts(): Result<List<ReceivedArtifactModel>> = runCore { activeCore ->
 		activeCore.listReceivedArtifacts().map { artifact ->
@@ -528,7 +534,12 @@ class CoreRepository internal constructor(
 }
 
 internal fun interface CoreFactory {
-	fun create(appDataDir: String, eventSink: CoreEventSink, relaySettings: RelaySettings): VnidropCore
+	fun create(
+		appDataDir: String,
+		eventSink: CoreEventSink,
+		relaySettings: RelaySettings,
+		resetUnrecoverableIdentity: Boolean,
+	): VnidropCore
 }
 
 private object ProtectedCoreFactory : CoreFactory {
@@ -536,12 +547,16 @@ private object ProtectedCoreFactory : CoreFactory {
 		appDataDir: String,
 		eventSink: CoreEventSink,
 		relaySettings: RelaySettings,
-	): VnidropCore = VnidropCore.initializeWithLimitsAndNetworkConfig(
-		appDataDir,
-		eventSink,
-		defaultCoreLimits(),
-		relaySettings.toNative(),
-	).also {
+		resetUnrecoverableIdentity: Boolean,
+	): VnidropCore = if (resetUnrecoverableIdentity) {
+		VnidropCore.resetUnrecoverableIdentityWithLimitsAndNetworkConfig(
+			appDataDir, eventSink, defaultCoreLimits(), relaySettings.toNative(),
+		)
+	} else {
+		VnidropCore.initializeWithLimitsAndNetworkConfig(
+			appDataDir, eventSink, defaultCoreLimits(), relaySettings.toNative(),
+		)
+	}.also {
 		localAndroidDocuments()?.let(it::setAndroidDocuments)
 		it.setDevicePlatform(localDevicePlatform())
 		it.setDeviceFormFactor(localDeviceFormFactor())

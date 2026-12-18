@@ -49,6 +49,7 @@ import com.vnidrop.app.core.rememberPickedShareSourceAdapter
 import com.vnidrop.app.feature.app.AppGraphViewModel
 import com.vnidrop.app.feature.app.AppViewModel
 import com.vnidrop.app.feature.app.StartupErrorPage
+import com.vnidrop.app.feature.app.StartupRecovery
 import com.vnidrop.app.feature.approvals.ApprovalModalHost
 import com.vnidrop.app.feature.receive.ReceiveMethod
 import com.vnidrop.app.feature.receive.ReceiveViewModel
@@ -404,6 +405,9 @@ fun App(
 					showOverlay = !sendCoreState.isInitialized && !appState.startupSettled,
 					windowChrome = windowChrome,
 					error = appState.startupError,
+					recovery = appState.startupRecovery,
+					isResettingIdentity = appState.isResettingIdentity,
+					onResetIdentity = appViewModel::resetUnrecoverableIdentity,
 					onRetry = appViewModel::retryStartup,
 					onReportBug = {
 						appViewModel.dismissStartupError()
@@ -430,6 +434,9 @@ internal fun StartupLayer(
 	showOverlay: Boolean,
 	windowChrome: (@Composable () -> Unit)?,
 	error: UiText? = null,
+	recovery: StartupRecovery? = null,
+	isResettingIdentity: Boolean = false,
+	onResetIdentity: () -> Unit = {},
 	onRetry: () -> Unit = {},
 	onReportBug: () -> Unit = {},
 ) {
@@ -441,7 +448,10 @@ internal fun StartupLayer(
 		StartupOverlay(label)
 	}
 	if (error != null && LocalUiPlatform.current == UiPlatform.Android) {
-		StartupErrorPage(error, onRetry, onReportBug)
+		StartupErrorPage(
+			error, onRetry, onReportBug,
+			recovery = recovery, isResettingIdentity = isResettingIdentity, onResetIdentity = onResetIdentity,
+		)
 	}
 	windowChrome?.invoke()
 }

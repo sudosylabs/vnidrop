@@ -30,6 +30,12 @@
     <string name="about_tagline">Отправляйте файлы напрямую. Сохраняйте контроль над тем, кто их получает.</string>
     <string name="about_title">О приложении</string>
     <string name="app_starting">Запуск…</string>
+    <string name="app_identity_reset_action">Сбросить идентификатор устройства</string>
+    <string name="app_identity_reset_confirmation">История передач и полученные файлы останутся на этом устройстве. Сохранённые устройства будут удалены, и их потребуется связать заново.</string>
+    <string name="app_identity_reset_title">Не удаётся проверить это устройство</string>
+    <string name="app_identity_reset_message">VniDrop не может прочитать защищённую идентичность, по которой он узнаёт это устройство. Сбросьте её, чтобы продолжить с новой идентичностью.</string>
+    <string name="app_secure_storage_unavailable_title">Не удаётся запустить VniDrop</string>
+    <string name="app_secure_storage_unavailable_message">VniDrop не может получить доступ к защищённому хранилищу устройства. Обычно помогает переустановка VniDrop.</string>
     <string name="appearance_auto_description">Следовать светлому или тёмному оформлению этого устройства.</string>
     <string name="appearance_dark_mode">Тёмное</string>
     <string name="appearance_light_mode">Светлое</string>

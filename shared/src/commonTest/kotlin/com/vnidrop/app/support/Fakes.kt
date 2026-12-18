@@ -96,6 +96,14 @@ class FakeCoreGateway : CoreGateway {
 			mutableState.value = mutableState.value.copy(isInitialized = true)
 		}
 	}
+	var resetIdentityResult: Result<Unit> = Result.success(Unit)
+	var resetIdentityCount = 0
+	override suspend fun resetUnrecoverableIdentity(appDataDir: String, relaySettings: RelaySettings): Result<Unit> {
+		resetIdentityCount += 1
+		return resetIdentityResult.onSuccess {
+			mutableState.value = mutableState.value.copy(isInitialized = true)
+		}
+	}
 	override fun shutdown() = Unit
 	var lastShareSourceCount: Int = 0
 	override suspend fun sharePath(path: String, transferName: String, senderName: String, accessPolicy: ShareAccessPolicy): Result<Share> =

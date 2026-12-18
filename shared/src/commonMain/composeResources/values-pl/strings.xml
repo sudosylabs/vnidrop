@@ -30,6 +30,12 @@
     <string name="about_tagline">Wysyłaj pliki bezpośrednio. Zachowaj kontrolę nad tym, kto je otrzymuje.</string>
     <string name="about_title">Informacje</string>
     <string name="app_starting">Uruchamianie…</string>
+    <string name="app_identity_reset_action">Zresetuj tożsamość urządzenia</string>
+    <string name="app_identity_reset_confirmation">Historia transferów i odebrane pliki pozostaną na tym urządzeniu. Zapisane urządzenia zostaną usunięte i trzeba będzie sparować je ponownie.</string>
+    <string name="app_identity_reset_title">Nie można zweryfikować tego urządzenia</string>
+    <string name="app_identity_reset_message">VniDrop nie może odczytać bezpiecznej tożsamości, po której rozpoznaje to urządzenie. Zresetuj ją, aby kontynuować z nową tożsamością.</string>
+    <string name="app_secure_storage_unavailable_title">Nie można uruchomić VniDrop</string>
+    <string name="app_secure_storage_unavailable_message">VniDrop nie ma dostępu do bezpiecznego magazynu tego urządzenia. Zwykle pomaga ponowna instalacja VniDrop.</string>
     <string name="appearance_auto_description">Dopasuj do jasnego lub ciemnego wyglądu tego urządzenia.</string>
     <string name="appearance_dark_mode">Ciemny</string>
     <string name="appearance_light_mode">Jasny</string>

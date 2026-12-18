@@ -30,6 +30,12 @@
     <string name="about_tagline">Verstuur bestanden rechtstreeks. Houd controle over wie ze ontvangt.</string>
     <string name="about_title">Over</string>
     <string name="app_starting">Bezig met starten…</string>
+    <string name="app_identity_reset_action">Apparaatidentiteit opnieuw instellen</string>
+    <string name="app_identity_reset_confirmation">De overdrachtsgeschiedenis en ontvangen bestanden blijven op dit apparaat. Opgeslagen apparaten worden verwijderd en moeten opnieuw worden gekoppeld.</string>
+    <string name="app_identity_reset_title">Kan dit apparaat niet verifiëren</string>
+    <string name="app_identity_reset_message">VniDrop kan de beveiligde identiteit waarmee het dit apparaat herkent niet lezen. Stel deze opnieuw in om verder te gaan met een nieuwe identiteit.</string>
+    <string name="app_secure_storage_unavailable_title">Kan VniDrop niet starten</string>
+    <string name="app_secure_storage_unavailable_message">VniDrop kan de beveiligde opslag van dit apparaat niet bereiken. Opnieuw installeren van VniDrop lost dit meestal op.</string>
     <string name="appearance_auto_description">De lichte of donkere weergave van dit apparaat volgen.</string>
     <string name="appearance_dark_mode">Donker</string>
     <string name="appearance_light_mode">Licht</string>

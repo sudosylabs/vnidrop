@@ -30,6 +30,12 @@
     <string name="about_tagline">Envie ficheiros diretamente. Mantenha o controlo sobre quem os recebe.</string>
     <string name="about_title">Acerca de</string>
     <string name="app_starting">A iniciar…</string>
+    <string name="app_identity_reset_action">Repor a identidade do dispositivo</string>
+    <string name="app_identity_reset_confirmation">O histórico de transferências e os ficheiros recebidos permanecem neste dispositivo. Os dispositivos guardados serão removidos e terão de ser emparelhados novamente.</string>
+    <string name="app_identity_reset_title">Não é possível verificar este dispositivo</string>
+    <string name="app_identity_reset_message">O VniDrop não consegue ler a identidade segura que usa para reconhecer este dispositivo. Reponha-a para continuar com uma nova identidade.</string>
+    <string name="app_secure_storage_unavailable_title">Não é possível iniciar o VniDrop</string>
+    <string name="app_secure_storage_unavailable_message">O VniDrop não consegue aceder ao armazenamento seguro deste dispositivo. Reinstalar o VniDrop costuma resolver o problema.</string>
     <string name="appearance_auto_description">Acompanhar o aspeto claro ou escuro deste dispositivo.</string>
     <string name="appearance_dark_mode">Escuro</string>
     <string name="appearance_light_mode">Claro</string>

@@ -30,6 +30,12 @@
     <string name="about_tagline">Send files directly. Stay in control of who receives them.</string>
     <string name="about_title">About</string>
     <string name="app_starting">Starting…</string>
+    <string name="app_identity_reset_action">Reset device identity</string>
+    <string name="app_identity_reset_confirmation">Your transfer history and received files stay on this device. Saved devices are removed and need to be paired again.</string>
+    <string name="app_identity_reset_title">Can’t verify this device</string>
+    <string name="app_identity_reset_message">VniDrop can’t read the secure identity it uses to recognize this device. Reset it to continue with a new identity.</string>
+    <string name="app_secure_storage_unavailable_title">Can’t start VniDrop</string>
+    <string name="app_secure_storage_unavailable_message">VniDrop can’t reach this device’s secure storage. Reinstalling VniDrop usually fixes this.</string>
     <string name="appearance_auto_description">Match this device’s light or dark appearance.</string>
     <string name="appearance_dark_mode">Dark</string>
     <string name="appearance_light_mode">Light</string>

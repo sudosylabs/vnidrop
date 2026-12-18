@@ -30,6 +30,12 @@
     <string name="about_tagline">Invii file direttamente. Mantenga il controllo su chi li riceve.</string>
     <string name="about_title">Informazioni</string>
     <string name="app_starting">Avvio…</string>
+    <string name="app_identity_reset_action">Reimposta l’identità del dispositivo</string>
+    <string name="app_identity_reset_confirmation">La cronologia dei trasferimenti e i file ricevuti resteranno su questo dispositivo. I dispositivi salvati verranno rimossi e dovranno essere associati di nuovo.</string>
+    <string name="app_identity_reset_title">Impossibile verificare questo dispositivo</string>
+    <string name="app_identity_reset_message">VniDrop non riesce a leggere l’identità sicura che usa per riconoscere questo dispositivo. La reimposti per continuare con una nuova identità.</string>
+    <string name="app_secure_storage_unavailable_title">Impossibile avviare VniDrop</string>
+    <string name="app_secure_storage_unavailable_message">VniDrop non riesce ad accedere all’archivio sicuro di questo dispositivo. Reinstallare VniDrop di solito risolve il problema.</string>
     <string name="appearance_auto_description">Segue l’aspetto chiaro o scuro di questo dispositivo.</string>
     <string name="appearance_dark_mode">Scuro</string>
     <string name="appearance_light_mode">Chiaro</string>

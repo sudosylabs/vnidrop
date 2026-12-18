@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import uniffi.vnidrop.VnidropException
 
 data class AppState(
 	val destination: AppDestination = AppDestination.Transfers,
@@ -28,7 +29,24 @@ data class AppState(
 	val startupSettled: Boolean = false,
 	/** Why the last core initialize attempt failed, until the user retries or moves on. */
 	val startupError: UiText? = null,
+	/** Set when retrying cannot help, so the error page offers what can. */
+	val startupRecovery: StartupRecovery? = null,
+	val isResettingIdentity: Boolean = false,
 )
+
+enum class StartupRecovery {
+	/** The stored identity is missing or corrupted; only a reset to a new identity continues. */
+	IdentityUnrecoverable,
+	/** Secure storage cannot be reached at all; reinstalling is the remedy, not retrying. */
+	SecureStorageUnavailable,
+}
+
+internal fun Throwable.startupRecovery(): StartupRecovery? = when (this) {
+	is VnidropException.SecureStorageMissing, is VnidropException.SecureStorageCorrupted -> StartupRecovery.IdentityUnrecoverable
+	// A locked store unlocks, so Retry stays the answer there.
+	is VnidropException.SecureStorageUnavailable -> StartupRecovery.SecureStorageUnavailable
+	else -> null
+}
 
 class AppGraphViewModel(dependencies: AppDependencies) : ViewModel() {
 	val graph = AppGraph(dependencies)
@@ -61,8 +79,27 @@ class AppViewModel(
 	fun retryStartup() {
 		val current = _state.value
 		if (!current.startupSettled || current.startupError == null) return
-		_state.update { it.copy(startupSettled = false, startupError = null) }
+		_state.update { it.copy(startupSettled = false, startupError = null, startupRecovery = null) }
 		startCore()
+	}
+
+	fun resetUnrecoverableIdentity() {
+		val current = _state.value
+		if (current.startupRecovery != StartupRecovery.IdentityUnrecoverable || current.isResettingIdentity) return
+		_state.update { it.copy(isResettingIdentity = true) }
+		viewModelScope.launch {
+			val relaySettings = preferencesRepository.preferences.first().relaySettings
+			repository.resetUnrecoverableIdentity(environment.defaultCoreDataDir, relaySettings).fold(
+				onSuccess = {
+					AppLogger.info("lifecycle", "device identity reset")
+					_state.update { it.copy(isResettingIdentity = false, startupError = null, startupRecovery = null) }
+				},
+				onFailure = { error ->
+					messages.error(error)
+					_state.update { it.copy(isResettingIdentity = false) }
+				},
+			)
+		}
 	}
 
 	fun dismissStartupError() {
@@ -74,7 +111,9 @@ class AppViewModel(
 			val relaySettings = preferencesRepository.preferences.first().relaySettings
 			val failure = repository.initialize(environment.defaultCoreDataDir, relaySettings).exceptionOrNull()
 			failure?.let(messages::error)
-			_state.update { it.copy(startupSettled = true, startupError = failure?.toUiText()) }
+			_state.update {
+				it.copy(startupSettled = true, startupError = failure?.toUiText(), startupRecovery = failure?.startupRecovery())
+			}
 		}
 	}
 

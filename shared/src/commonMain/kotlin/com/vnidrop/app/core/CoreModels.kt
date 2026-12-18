@@ -222,6 +222,12 @@ interface CoreGateway {
 		appDataDir: String,
 		relaySettings: RelaySettings = RelaySettings(),
 	): Result<Unit>
+	/**
+	 * Starts with a new device identity when the stored one is missing or corrupted. The core
+	 * refuses to replace an identity it can still read. Saved devices must pair again; history
+	 * and received files stay.
+	 */
+	suspend fun resetUnrecoverableIdentity(appDataDir: String, relaySettings: RelaySettings): Result<Unit>
 	fun shutdown()
 	/** Re-reads the provider's live requests into [CoreState.senderProgress]. */
 	suspend fun refreshSenderProgress(): Result<Unit>

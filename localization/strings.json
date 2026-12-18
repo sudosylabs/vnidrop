@@ -510,7 +510,8 @@
       "context": "Startup recovery: destructive action that replaces an unrecoverable device identity.",
       "targets": [
         "apple",
-        "windows"
+        "windows",
+        "kmp"
       ],
       "translations": {
         "en": "Reset device identity",
@@ -533,7 +534,8 @@
       "context": "Startup recovery: confirmation explaining the effects of replacing an unrecoverable identity.",
       "targets": [
         "apple",
-        "windows"
+        "windows",
+        "kmp"
       ],
       "translations": {
         "en": "Your transfer history and received files stay on this device. Saved devices are removed and need to be paired again.",
@@ -551,7 +553,8 @@
       "context": "Startup recovery: title when the protected endpoint identity is permanently unavailable.",
       "targets": [
         "apple",
-        "windows"
+        "windows",
+        "kmp"
       ],
       "translations": {
         "en": "Can’t verify this device",
@@ -574,7 +577,8 @@
       "context": "Startup recovery: explanation when the protected endpoint identity cannot be recovered.",
       "targets": [
         "apple",
-        "windows"
+        "windows",
+        "kmp"
       ],
       "translations": {
         "en": "VniDrop can’t read the secure identity it uses to recognize this device. Reset it to continue with a new identity.",
@@ -591,7 +595,8 @@
     "app_secure_storage_unavailable_title": {
       "context": "Startup failure: title when the system keychain cannot be reached at all, so no secret can be read or written.",
       "targets": [
-        "apple"
+        "apple",
+        "kmp"
       ],
       "translations": {
         "en": "Can’t start VniDrop",
@@ -614,7 +619,8 @@
       "context": "Startup failure: explanation when the keychain is unreachable. Retrying and resetting both use the same store, so neither can help; reinstalling is the only fix.",
       "targets": [
         "apple",
-        "windows"
+        "windows",
+        "kmp"
       ],
       "translations": {
         "en": "VniDrop can’t reach this device’s secure storage. Reinstalling VniDrop usually fixes this.",

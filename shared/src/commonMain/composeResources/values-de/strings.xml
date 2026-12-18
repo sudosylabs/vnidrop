@@ -30,6 +30,12 @@
     <string name="about_tagline">Senden Sie Dateien direkt. Behalten Sie die Kontrolle darüber, wer sie empfängt.</string>
     <string name="about_title">Über</string>
     <string name="app_starting">Wird gestartet…</string>
+    <string name="app_identity_reset_action">Geräteidentität zurücksetzen</string>
+    <string name="app_identity_reset_confirmation">Übertragungsverlauf und empfangene Dateien bleiben auf diesem Gerät. Gespeicherte Geräte werden entfernt und müssen erneut gekoppelt werden.</string>
+    <string name="app_identity_reset_title">Dieses Gerät kann nicht überprüft werden</string>
+    <string name="app_identity_reset_message">VniDrop kann die sichere Identität nicht lesen, an der es dieses Gerät erkennt. Setzen Sie sie zurück, um mit einer neuen Identität fortzufahren.</string>
+    <string name="app_secure_storage_unavailable_title">VniDrop kann nicht starten</string>
+    <string name="app_secure_storage_unavailable_message">VniDrop kann nicht auf den sicheren Speicher dieses Geräts zugreifen. Eine Neuinstallation von VniDrop behebt das meist.</string>
     <string name="appearance_auto_description">Der hellen oder dunklen Darstellung dieses Geräts folgen.</string>
     <string name="appearance_dark_mode">Dunkel</string>
     <string name="appearance_light_mode">Hell</string>

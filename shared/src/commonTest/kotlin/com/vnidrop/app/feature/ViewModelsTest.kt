@@ -4,6 +4,7 @@ import com.vnidrop.app.DeviceInfo
 import com.vnidrop.app.PlatformEnvironment
 import com.vnidrop.app.core.CoreState
 import kotlinx.coroutines.flow.update
+import com.vnidrop.app.feature.app.startupRecovery
 import com.vnidrop.app.core.CoreEventModel
 import com.vnidrop.app.core.TransferIdentityModel
 import com.vnidrop.app.core.SenderProgressModel
@@ -111,6 +112,39 @@ class ViewModelsTest {
 		assertEquals(null, viewModel.state.value.startupError)
 		assertTrue(core.state.value.isInitialized)
 		assertEquals(2, core.initializedRelaySettings.size)
+	}
+
+	@Test
+	fun aMissingIdentityOffersAResetThatStartsTheCore() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply {
+			initializeHandler = { Result.failure(uniffi.vnidrop.VnidropException.SecureStorageMissing("identity key gone")) }
+			resetIdentityResult = Result.failure(IllegalStateException("disk full"))
+		}
+		val viewModel = AppViewModel(environment(), core, preferences(), UiMessageController())
+		advanceUntilIdle()
+		assertEquals(com.vnidrop.app.feature.app.StartupRecovery.IdentityUnrecoverable, viewModel.state.value.startupRecovery)
+
+		viewModel.resetUnrecoverableIdentity()
+		advanceUntilIdle()
+		assertEquals(1, core.resetIdentityCount)
+		assertEquals(com.vnidrop.app.feature.app.StartupRecovery.IdentityUnrecoverable, viewModel.state.value.startupRecovery, "a failed reset keeps the way forward")
+		assertFalse(viewModel.state.value.isResettingIdentity)
+
+		core.resetIdentityResult = Result.success(Unit)
+		viewModel.resetUnrecoverableIdentity()
+		advanceUntilIdle()
+		assertEquals(null, viewModel.state.value.startupError)
+		assertEquals(null, viewModel.state.value.startupRecovery)
+		assertTrue(core.state.value.isInitialized)
+	}
+
+	@Test
+	fun startupFailuresAreSortedByWhatCanFixThem() {
+		assertEquals(com.vnidrop.app.feature.app.StartupRecovery.IdentityUnrecoverable, uniffi.vnidrop.VnidropException.SecureStorageCorrupted("bad").startupRecovery())
+		assertEquals(com.vnidrop.app.feature.app.StartupRecovery.SecureStorageUnavailable, uniffi.vnidrop.VnidropException.SecureStorageUnavailable("none").startupRecovery())
+		assertEquals(null, uniffi.vnidrop.VnidropException.SecureStorageLocked("locked").startupRecovery(), "a locked store unlocks, so Retry applies")
+		assertEquals(null, IllegalStateException("socket").startupRecovery())
 	}
 
 	@Test

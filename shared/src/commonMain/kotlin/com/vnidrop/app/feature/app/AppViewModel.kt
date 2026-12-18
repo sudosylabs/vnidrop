@@ -7,6 +7,7 @@ import com.vnidrop.app.AppGraph
 import com.vnidrop.app.PlatformEnvironment
 import com.vnidrop.app.core.CoreGateway
 import com.vnidrop.app.logging.AppLogger
+import com.vnidrop.app.core.RelayMode
 import com.vnidrop.app.preferences.PreferencesRepository
 import com.vnidrop.app.ui.feedback.UiMessageController
 import com.vnidrop.app.ui.feedback.UiText
@@ -39,6 +40,11 @@ enum class StartupRecovery {
 	IdentityUnrecoverable,
 	/** Secure storage cannot be reached at all; reinstalling is the remedy, not retrying. */
 	SecureStorageUnavailable,
+	/**
+	 * Only the person's own relays are allowed and the core could not start. Retry helps only
+	 * once they are back, so the page also offers Network settings; the policy is not relaxed.
+	 */
+	StrictRelayUnreachable,
 }
 
 internal fun Throwable.startupRecovery(): StartupRecovery? = when (this) {
@@ -111,8 +117,10 @@ class AppViewModel(
 			val relaySettings = preferencesRepository.preferences.first().relaySettings
 			val failure = repository.initialize(environment.defaultCoreDataDir, relaySettings).exceptionOrNull()
 			failure?.let(messages::error)
+			val recovery = failure?.startupRecovery()
+				?: StartupRecovery.StrictRelayUnreachable.takeIf { failure != null && relaySettings.mode == RelayMode.StrictCustom }
 			_state.update {
-				it.copy(startupSettled = true, startupError = failure?.toUiText(), startupRecovery = failure?.startupRecovery())
+				it.copy(startupSettled = true, startupError = failure?.toUiText(), startupRecovery = recovery)
 			}
 		}
 	}

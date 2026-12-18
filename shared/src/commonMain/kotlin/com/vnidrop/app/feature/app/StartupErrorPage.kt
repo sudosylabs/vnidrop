@@ -42,7 +42,9 @@ import vnidrop.shared.generated.resources.app_secure_storage_unavailable_title
 import vnidrop.shared.generated.resources.button_cancel
 import vnidrop.shared.generated.resources.button_retry
 import vnidrop.shared.generated.resources.startup_failed_title
+import vnidrop.shared.generated.resources.startup_network_settings
 import vnidrop.shared.generated.resources.startup_socket_hint
+import vnidrop.shared.generated.resources.startup_strict_relay_body
 
 internal const val StartupErrorTestTag = "startup-error"
 
@@ -60,6 +62,7 @@ internal fun StartupErrorPage(
 	recovery: StartupRecovery? = null,
 	isResettingIdentity: Boolean = false,
 	onResetIdentity: () -> Unit = {},
+	onNetworkSettings: () -> Unit = {},
 ) {
 	val scheme = MaterialTheme.colorScheme
 	var confirmsReset by remember { mutableStateOf(false) }
@@ -73,6 +76,11 @@ internal fun StartupErrorPage(
 			AppIcon.Lock,
 			stringResource(Res.string.app_secure_storage_unavailable_title),
 			stringResource(Res.string.app_secure_storage_unavailable_message),
+		)
+		StartupRecovery.StrictRelayUnreachable -> Triple(
+			AppIcon.CloudOff,
+			stringResource(Res.string.startup_failed_title),
+			stringResource(Res.string.startup_strict_relay_body),
 		)
 		null -> Triple(
 			AppIcon.CloudOff,
@@ -93,7 +101,11 @@ internal fun StartupErrorPage(
 			Text(title, color = scheme.onSurface, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
 			Text(body, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
 			Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-				FilledTonalButton(onClick = onReportBug) { Text(stringResource(Res.string.about_bug_report)) }
+				if (recovery == StartupRecovery.StrictRelayUnreachable) {
+					FilledTonalButton(onClick = onNetworkSettings) { Text(stringResource(Res.string.startup_network_settings)) }
+				} else {
+					FilledTonalButton(onClick = onReportBug) { Text(stringResource(Res.string.about_bug_report)) }
+				}
 				when (recovery) {
 					StartupRecovery.IdentityUnrecoverable -> Button(
 						colors = androidFilledButtonColors(),
@@ -101,7 +113,7 @@ internal fun StartupErrorPage(
 						onClick = { confirmsReset = true },
 					) { Text(stringResource(Res.string.app_identity_reset_action)) }
 					StartupRecovery.SecureStorageUnavailable -> Unit
-					null -> Button(colors = androidFilledButtonColors(), onClick = onRetry) { Text(stringResource(Res.string.button_retry)) }
+					StartupRecovery.StrictRelayUnreachable, null -> Button(colors = androidFilledButtonColors(), onClick = onRetry) { Text(stringResource(Res.string.button_retry)) }
 				}
 			}
 			if (isResettingIdentity) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)

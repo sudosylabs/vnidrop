@@ -414,6 +414,12 @@ fun App(
 						settingsViewModel.selectSection(SettingsSection.BugReport)
 						appViewModel.selectDestination(AppDestination.Settings)
 					},
+					// Applying another mode there starts the core with it, as from Settings.
+					onNetworkSettings = {
+						appViewModel.dismissStartupError()
+						settingsViewModel.selectSection(SettingsSection.Network)
+						appViewModel.selectDestination(AppDestination.Settings)
+					},
 				)
 			}
 		}
@@ -439,6 +445,7 @@ internal fun StartupLayer(
 	onResetIdentity: () -> Unit = {},
 	onRetry: () -> Unit = {},
 	onReportBug: () -> Unit = {},
+	onNetworkSettings: () -> Unit = {},
 ) {
 	AnimatedVisibility(
 		visible = showOverlay,
@@ -451,6 +458,7 @@ internal fun StartupLayer(
 		StartupErrorPage(
 			error, onRetry, onReportBug,
 			recovery = recovery, isResettingIdentity = isResettingIdentity, onResetIdentity = onResetIdentity,
+			onNetworkSettings = onNetworkSettings,
 		)
 	}
 	windowChrome?.invoke()

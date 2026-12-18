@@ -115,6 +115,40 @@ class ViewModelsTest {
 	}
 
 	@Test
+	fun anUnreachableStrictRelayOffersNetworkSettingsAndAnotherModeStartsTheCore() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val strict = RelaySettings(RelayMode.StrictCustom, listOf("https://relay.invalid"))
+		val core = FakeCoreGateway().apply {
+			initializeHandler = { Result.failure(IllegalStateException("no relay reachable")) }
+		}
+		val preferences = preferences().apply { setRelaySettings(strict) }
+		val app = AppViewModel(environment(), core, preferences, UiMessageController())
+		advanceUntilIdle()
+		assertEquals(com.vnidrop.app.feature.app.StartupRecovery.StrictRelayUnreachable, app.state.value.startupRecovery)
+
+		core.initializeHandler = { Result.success(Unit) }
+		val settings = settingsViewModel(preferences = preferences, repository = core)
+		advanceUntilIdle()
+		settings.setRelayMode(RelayMode.LocalOnly)
+		settings.applyRelaySettings()
+		advanceUntilIdle()
+
+		assertTrue(core.state.value.isInitialized)
+		assertEquals(RelayMode.LocalOnly, preferences.preferences.first().relaySettings.mode)
+	}
+
+	@Test
+	fun otherStartupFailuresDoNotOfferNetworkSettings() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply {
+			initializeHandler = { Result.failure(IllegalStateException("port in use")) }
+		}
+		val app = AppViewModel(environment(), core, preferences(), UiMessageController())
+		advanceUntilIdle()
+		assertEquals(null, app.state.value.startupRecovery)
+	}
+
+	@Test
 	fun aMissingIdentityOffersAResetThatStartsTheCore() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val core = FakeCoreGateway().apply {

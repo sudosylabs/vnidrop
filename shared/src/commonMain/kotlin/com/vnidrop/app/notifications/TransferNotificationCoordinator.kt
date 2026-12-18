@@ -15,6 +15,7 @@ import com.vnidrop.app.feature.saveddevices.SavedDevicesReadInputs
 import com.vnidrop.app.feature.saveddevices.SavedDevicesReadModel
 import com.vnidrop.app.feature.saveddevices.SavedDevicesReadSnapshot
 import com.vnidrop.app.platform.AppVisibility
+import com.vnidrop.app.preferences.NotificationTopics
 import com.vnidrop.app.runtime.SavedDeviceListenIntent
 import com.vnidrop.app.ui.feedback.UiMessageController
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -99,10 +101,8 @@ internal fun plannedSavedDevicePrompts(
 	snapshot.pendingRelationships
 		.filter { it.state == DeviceRelationshipStateModel.PendingIncoming }
 		.forEach { relationship ->
-			val name = snapshot.eligibilities
-				.firstOrNull { it.peerEndpointId == relationship.remoteEndpointId }
-				?.remoteDisplayName
-				?: snapshot.senderDisplayNames[relationship.remoteEndpointId]
+			// The read model already resolved the best name onto the request.
+			val name = relationship.remoteDisplayName
 			add(
 				PlannedSavedDeviceNotification(
 					id = "pairing-request-${relationship.remoteEndpointId}",
@@ -161,6 +161,7 @@ class TransferNotificationCoordinator internal constructor(
 	private val messages: UiMessageController,
 	private val scope: CoroutineScope,
 	private val notificationText: NotificationTextFormatter,
+	topics: Flow<NotificationTopics> = flowOf(NotificationTopics()),
 ) {
 	constructor(
 		repository: CoreGateway,
@@ -169,6 +170,7 @@ class TransferNotificationCoordinator internal constructor(
 		visibility: AppVisibility,
 		messages: UiMessageController,
 		scope: CoroutineScope,
+		topics: Flow<NotificationTopics> = flowOf(NotificationTopics()),
 	) : this(
 		repository,
 		listenIntent,
@@ -177,11 +179,13 @@ class TransferNotificationCoordinator internal constructor(
 		messages,
 		scope,
 		LocalizedNotificationTextFormatter,
+		topics,
 	)
 
 	private val publishedInvitationIds = mutableSetOf<String>()
 	private var transfersPrimed = false
 	private var listenEnabled = false
+	private var chosenTopics = NotificationTopics()
 	private val publishedPrompts = mutableSetOf<String>()
 	private val publishedOutcomes = mutableSetOf<String>()
 	private var primedOutcomes = false
@@ -191,9 +195,11 @@ class TransferNotificationCoordinator internal constructor(
 
 	init {
 		scope.launch {
-			combine(snapshot, listenIntent, visibility.isForeground) { current, intent, foreground ->
-				Triple(current, intent, foreground)
-			}.collect { (current, intent, foreground) ->
+			combine(snapshot, listenIntent, visibility.isForeground, topics) { current, intent, foreground, chosen ->
+				chosen to Triple(current, intent, foreground)
+			}.collect { (chosen, state) ->
+				val (current, intent, foreground) = state
+				chosenTopics = chosen
 				listenEnabled = intent.optedIn && intent.permissionGranted
 				synchronizeSavedDevices(current, canPublish = listenEnabled && !foreground)
 			}
@@ -296,7 +302,7 @@ class TransferNotificationCoordinator internal constructor(
 		snapshot: SavedDevicesReadSnapshot,
 		canPublish: Boolean,
 	) {
-		val planned = plannedSavedDevicePrompts(snapshot)
+		val planned = plannedSavedDevicePrompts(snapshot).filter { chosenTopics.allows(it.kind) }
 		withdrawPrompts(keep = planned.map { it.id }.toSet())
 		if (!canPublish) {
 			withdrawPrompts(keep = emptySet())
@@ -328,14 +334,14 @@ class TransferNotificationCoordinator internal constructor(
 		}
 		for (plan in planned) {
 			publishedOutcomes += plan.id
-			if (!canPublish) continue
+			if (!canPublish || !chosenTopics.allows(plan.kind)) continue
 			publishSavedDevice(plan)
 		}
 	}
 
 	private suspend fun deliverInvitation(plan: PlannedTransferNotification) {
 		publishedInvitationIds += plan.id
-		if (!listenEnabled || visibility.isForeground.value) return
+		if (!listenEnabled || !chosenTopics.finished || visibility.isForeground.value) return
 		val text = notificationText.transfer(plan)
 		notifications.publish(LocalNotification(plan.id, text.title, text.body)).onFailure(messages::error)
 	}
@@ -365,3 +371,12 @@ private val SavedDeviceNotificationKind.idPrefix: String
 		SavedDeviceNotificationKind.TargetedSendCompleted -> "send-completed"
 		SavedDeviceNotificationKind.TargetedSendFailed -> "send-failed"
 	}
+
+internal fun NotificationTopics.allows(kind: SavedDeviceNotificationKind): Boolean = when (kind) {
+	SavedDeviceNotificationKind.PairingRequest -> requests
+	SavedDeviceNotificationKind.TargetedOffer -> devices
+	SavedDeviceNotificationKind.TargetedReceiveCompleted,
+	SavedDeviceNotificationKind.TargetedReceiveFailed,
+	SavedDeviceNotificationKind.TargetedSendCompleted,
+	SavedDeviceNotificationKind.TargetedSendFailed -> finished
+}

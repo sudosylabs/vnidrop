@@ -3,5 +3,8 @@
   <gresource prefix="/com/vnidrop/VniDrop/icons">
     <file alias="scalable/apps/com.vnidrop.VniDrop.svg">app-icon.svg</file>
     <file alias="scalable/actions/qr-code-symbolic.svg">qr-code-symbolic.svg</file>
+    <file alias="scalable/apps/vnidrop-mark.svg">mark-light.svg</file>
+    <file alias="scalable/apps/vnidrop-mark-dark.svg">mark-dark.svg</file>
+    <file alias="scalable/status/emblem-ok-symbolic.svg">done-symbolic.svg</file>
   </gresource>
 </gresources>

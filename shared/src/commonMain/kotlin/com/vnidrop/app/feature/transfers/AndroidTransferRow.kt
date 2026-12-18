@@ -1,5 +1,8 @@
 package com.vnidrop.app.feature.transfers
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -10,6 +13,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -165,7 +169,9 @@ private fun RowProgress(progress: Float?) {
 
 @Composable
 private fun TransferThumbnail(transfer: Transfer, name: String, thumbnailBytes: ByteArray?) {
-	Box(Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+	// Without a preview the glyph sits on a tonal tile, so every row's artwork has the same footprint.
+	val tile = if (thumbnailBytes == null) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+	Box(Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(tile), contentAlignment = Alignment.Center) {
 		if (thumbnailBytes != null) {
 			FileArtwork(thumbnailBytes, Modifier.fillMaxSize())
 		} else {
@@ -173,8 +179,8 @@ private fun TransferThumbnail(transfer: Transfer, name: String, thumbnailBytes: 
 			PlatformIcon(
 				glyph,
 				contentDescription = null,
-				tint = if (glyph == AppIcon.FilePdf) PdfGlyphColor else MaterialTheme.colorScheme.onSurfaceVariant,
-				modifier = Modifier.size(36.dp),
+				tint = if (glyph == AppIcon.FilePdf) PdfGlyphColor else MaterialTheme.colorScheme.onSecondaryContainer,
+				modifier = Modifier.size(24.dp),
 			)
 		}
 	}
@@ -198,7 +204,8 @@ internal fun transferGlyph(transfer: Transfer, name: String): AppIcon {
 internal fun AnimatedDigits(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
 	val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
 	val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-	Row(modifier) {
+	// Each digit animates on its own, but the value is read once, as a whole.
+	Row(modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }) {
 		text.forEachIndexed { index, char ->
 			AnimatedContent(
 				targetState = char,

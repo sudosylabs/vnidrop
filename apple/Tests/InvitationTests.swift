@@ -1,4 +1,5 @@
 import XCTest
+import UniformTypeIdentifiers
 @testable import VniDrop
 #if os(iOS)
 import UIKit
@@ -25,6 +26,15 @@ final class InvitationTests: XCTestCase {
 		let secondInvitation = try XCTUnwrap(controller.nextInvitation)
 		XCTAssertEqual(try controller.takeInvitation(secondInvitation.id)?.result.get(), "second-ticket")
 		XCTAssertNil(controller.nextInvitation)
+	}
+
+	func testInvitationDetailsSeparateEveryPart() {
+		let transfer = Fixtures.transfer(id: 1, direction: .send, status: .sharing)
+		let parts = [
+			L10n.Transfer.fileCount(count: 1), formatBytes(1024),
+			accessPolicyLabel(.requireApproval),
+		]
+		XCTAssertEqual(transfer.detailsSummary, parts.joined(separator: " · "))
 	}
 
 	func testInvitationReaderEnforcesByteLimit() throws {
@@ -193,4 +203,12 @@ final class InvitationTests: XCTestCase {
 		}
 	}
 	#endif
+
+	/// The invitation picker lists `.vnd` files only, not every file as `.data` did.
+	func testInvitationTypeMatchesVndFilesOnly() throws {
+		let vnd = try XCTUnwrap(UTType(filenameExtension: vniDropInvitationExtension))
+		XCTAssertTrue(vnd.conforms(to: vniDropInvitationType))
+		XCTAssertFalse(UTType.pdf.conforms(to: vniDropInvitationType))
+		XCTAssertFalse(UTType.plainText.conforms(to: vniDropInvitationType))
+	}
 }

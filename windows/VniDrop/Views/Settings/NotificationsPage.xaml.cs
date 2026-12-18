@@ -28,9 +28,31 @@ public sealed partial class NotificationsPage : Page
 
     private void Render()
     {
-        Notifications.IsOn = App.Window.Model.Preferences.Notifications;
+        var preferences = App.Window.Model.Preferences;
+        Notifications.IsOn = preferences.Notifications;
         Notifications.IsEnabled = NativeNotifications.Available && !saving;
         NotificationUnavailable.IsOpen = !NativeNotifications.Available;
+        SystemState.Text = NativeNotifications.Available ? Strings.Get("windows_allowed_in_settings") : "";
+        SystemState.Visibility = NativeNotifications.Available ? Visibility.Visible : Visibility.Collapsed;
+        RequestsTopic.IsChecked = preferences.NotificationTopics.Requests;
+        DevicesTopic.IsChecked = preferences.NotificationTopics.Devices;
+        FinishedTopic.IsChecked = preferences.NotificationTopics.Finished;
+        RequestsTopic.IsEnabled = DevicesTopic.IsEnabled = FinishedTopic.IsEnabled = preferences.Notifications && !saving;
+    }
+
+    private async void TopicChanged(object sender, RoutedEventArgs e)
+    {
+        if (initializing || saving) return;
+        var topics = new NotificationTopics(RequestsTopic.IsChecked == true, DevicesTopic.IsChecked == true, FinishedTopic.IsChecked == true);
+        try { await App.Window.Model.SavePreferencesAsync(App.Window.Model.Preferences with { NotificationTopics = topics }); }
+        catch (Exception ex)
+        {
+            App.Window.Model.Report(ex);
+            App.Window.Model.DiscardPreferenceWriteFailure(PreferenceWriteScope.NotificationTopics);
+            initializing = true;
+            Render();
+            initializing = false;
+        }
     }
 
     private void Back(object sender, RoutedEventArgs e) => App.Window.GoBack();
@@ -52,7 +74,9 @@ public sealed partial class NotificationsPage : Page
         finally
         {
             saving = false;
-            Notifications.IsEnabled = NativeNotifications.Available;
+            initializing = true;
+            Render();
+            initializing = false;
         }
     }
 }

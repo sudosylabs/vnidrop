@@ -20,11 +20,21 @@ protocol ReceiveInvitationActions: AnyObject {
 struct ReceiveSheet: View {
 	@ObservedObject var model: ReceiveModel
 	let actions: ReceiveInvitationActions
-	/// Opens the file picker; on macOS it is the only way in.
+	/// Opens the file picker; on macOS it is the only method in the chooser.
 	let pickInvitation: () -> Void
 
 	private var state: ReceiveState { model.state }
 	private var isReviewing: Bool { state.failure == nil && !state.ticket.isEmpty }
+	#if os(iOS)
+	/// The chooser's measured height, so the sheet ends under its two rows
+	/// instead of at half the screen; it follows Dynamic Type.
+	@State private var methodsHeight: CGFloat?
+
+	private var detents: Set<PresentationDetent> {
+		guard state.ticket.isEmpty && state.failure == nil else { return [.large] }
+		return [methodsHeight.map { .height($0) } ?? .medium]
+	}
+	#endif
 
 	var body: some View {
 		#if os(iOS)
@@ -34,41 +44,95 @@ struct ReceiveSheet: View {
 				.navigationBarTitleDisplayMode(.inline)
 				.toolbar {
 					ToolbarItem(placement: .cancellationAction) {
-						Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
-					}
-					if isReviewing {
-						ToolbarItem(placement: .confirmationAction) {
-							Button(String(localized: L10n.Button.receiveFiles), action: model.receive)
-								.disabled(!state.canReceive(coreInitialized: model.coreState.isInitialized))
+						Button(role: .cancel, action: model.dismissAcquisition) {
+							Label(String(localized: L10n.Button.cancel), systemSymbol: .xmark)
 						}
 					}
 				}
-		}
-		.presentationDetents(state.ticket.isEmpty && state.failure == nil ? [.medium] : [.large])
-		#else
-		VStack(alignment: .leading, spacing: 0) {
-			if state.failure == nil {
-				Text(String(localized: title))
-					.font(VniType.titleLarge)
-					.padding([.horizontal, .top], 20)
-			}
-			content
-			if isReviewing {
-				Divider()
-				HStack(spacing: 8) {
-					Spacer()
-					Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
-						.keyboardShortcut(.cancelAction)
-					Button(String(localized: L10n.Button.receiveFiles), action: model.receive)
+				.safeAreaInset(edge: .bottom) {
+					if isReviewing {
+						Button(action: model.receive) {
+							Text(String(localized: L10n.Button.receiveFiles)).frame(maxWidth: .infinity)
+						}
 						.prominentButtonStyle()
-						.keyboardShortcut(.defaultAction)
+						.buttonBorderShape(.capsule)
+						.controlSize(.extraLarge)
 						.disabled(!state.canReceive(coreInitialized: model.coreState.isInitialized))
+						.padding(.horizontal, 16)
+						.padding(.bottom, 8)
+					}
 				}
-				.padding(16)
+		}
+		.presentationDetents(detents)
+		#else
+		if let failure = state.failure {
+			failureView(failure)
+		} else if state.ticket.isEmpty {
+			MacSheet(
+				title: String(localized: L10n.Nav.receive),
+				message: String(localized: L10n.Macos.receiveMethodBody)
+			) {
+				MacSheetSymbol(symbol: .trayAndArrowDown)
+			} content: {
+				EmptyView()
+			} actions: {
+				Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
+					.keyboardShortcut(.cancelAction)
+				Button(String(localized: L10n.Button.openInvitationEllipsis), action: pickInvitation)
+					.prominentButtonStyle()
+					.keyboardShortcut(.defaultAction)
+			}
+		} else {
+			MacSheet(title: reviewTitle, message: reviewSubline) {
+				MacSheetSymbol(symbol: .arrowDownCircle)
+			} content: {
+				InvitationReview(model: model)
+			} actions: {
+				Button(String(localized: L10n.Button.cancel), action: model.dismissAcquisition)
+					.keyboardShortcut(.cancelAction)
+				Button(String(localized: L10n.Button.receiveFiles), action: model.receive)
+					.prominentButtonStyle()
+					.keyboardShortcut(.defaultAction)
+					.disabled(!state.canReceive(coreInitialized: model.coreState.isInitialized))
 			}
 		}
-		.frame(width: 460)
 		#endif
+	}
+
+	#if os(macOS)
+	/// “Receive “Thesis figures”?” once the invitation is read.
+	private var reviewTitle: String {
+		guard let metadata = state.inspection?.metadata else { return String(localized: L10n.Receive.reviewTitle) }
+		return L10n.Receive.reviewQuestion(transferName: metadata.transferName)
+	}
+
+	/// Who sent it and how much it is.
+	private var reviewSubline: String? {
+		guard let metadata = state.inspection?.metadata else { return nil }
+		let size = L10n.Format.separatedPair(
+			first: L10n.Transfer.fileCount(count: Int(metadata.fileCount)),
+			second: formatBytes(metadata.totalSize))
+		guard let sender = metadata.senderName, !sender.isEmpty else { return size }
+		return L10n.Format.separatedPair(first: L10n.Saved.devicesTransferDirectionIncoming(device: sender), second: size)
+	}
+	#endif
+
+	private func failureView(_ failure: ReceiveFailure) -> some View {
+		ReceiveFailureView(
+			failure: failure,
+			onRetry: model.retryFailedReceive,
+			onScanAgain: {
+				model.chooseAnotherInvitation()
+				actions.scanQrCode(onOpenFile: pickInvitation) { model.onInvitationResult(.qrCode, $0) }
+			},
+			onOpenAnother: {
+				model.chooseAnotherInvitation()
+				#if os(macOS)
+				pickInvitation()
+				#endif
+			},
+			onClose: model.dismissAcquisition
+		)
 	}
 
 	private var title: String.LocalizationValue {
@@ -78,21 +142,7 @@ struct ReceiveSheet: View {
 	@ViewBuilder
 	private var content: some View {
 		if let failure = state.failure {
-			ReceiveFailureView(
-				failure: failure,
-				onRetry: model.retryFailedReceive,
-				onScanAgain: {
-					model.chooseAnotherInvitation()
-					actions.scanQrCode(onOpenFile: pickInvitation) { model.onInvitationResult(.qrCode, $0) }
-				},
-				onOpenAnother: {
-					model.chooseAnotherInvitation()
-					#if os(macOS)
-					pickInvitation()
-					#endif
-				},
-				onClose: model.dismissAcquisition
-			)
+			failureView(failure)
 		} else if state.ticket.isEmpty {
 			methods
 		} else {
@@ -115,11 +165,32 @@ struct ReceiveSheet: View {
 					action: pickInvitation
 				)
 			} header: {
+				// The Mac has no camera flow, so its line names only the file.
+				#if os(macOS)
+				Text(String(localized: L10n.Macos.receiveMethodBody))
+					.textCase(nil)
+				#else
+				// The sheet's message, so it reads as text rather than a heading.
 				Text(String(localized: L10n.Receive.chooseMethodBody))
 					.textCase(nil)
+					.font(.subheadline)
+					.fontWeight(.regular)
+					.foregroundStyle(.secondary)
+				#endif
 			}
 		}
 		.formStyle(.grouped)
+		#if os(macOS)
+		.scrollDisabled(true)
+		.fixedSize(horizontal: false, vertical: true)
+		#else
+		.onScrollGeometryChange(for: CGFloat.self) { geometry in
+			// The bottom inset is the home indicator's, which the detent height already includes.
+			geometry.contentSize.height + geometry.contentInsets.top
+		} action: { _, height in
+			methodsHeight = height.rounded(.up)
+		}
+		#endif
 	}
 }
 
@@ -162,57 +233,98 @@ private struct InvitationReview: View {
 	private var state: ReceiveState { model.state }
 
 	var body: some View {
+		#if os(iOS)
+		phoneBody
+		#else
+		macBody
+		#endif
+	}
+
+	#if os(iOS)
+	/// A large title and summary, where it is saved, then the name the sender sees.
+	private var phoneBody: some View {
 		Form {
 			Section {
 				if let metadata = state.inspection?.metadata {
-					VStack(alignment: .leading, spacing: 2) {
-						if let sender = metadata.senderName, !sender.isEmpty {
-							Text(L10n.Saved.devicesTransferDirectionIncoming(device: sender))
-								.font(VniType.rowDetail).foregroundStyle(.secondary)
-						}
+					VStack(alignment: .leading, spacing: 4) {
 						Text(metadata.transferName)
-							.font(VniType.titleLarge)
+							.font(.title.bold())
 							.lineLimit(2)
-						Text(L10n.Format.separatedPair(
-							first: L10n.Transfer.fileCount(count: Int(metadata.fileCount)),
-							second: formatBytes(metadata.totalSize)))
-							.font(VniType.rowDetail).foregroundStyle(.secondary)
+						Text(summary(metadata))
+							.font(.subheadline)
+							.foregroundStyle(.secondary)
 					}
-					.padding(.vertical, 4)
 				} else {
 					ProgressView().frame(maxWidth: .infinity)
 				}
 			}
+			.listRowBackground(Color.clear)
 			Section {
-				LabeledContent(String(localized: L10n.Field.saveTo)) {
-					HStack(spacing: 8) {
-						Text(state.receiveFolder?.displayName ?? String(localized: L10n.Value.unavailable))
-							.lineLimit(1).truncationMode(.middle)
+				HStack(spacing: 8) {
+					Text(state.receiveFolder?.displayName ?? String(localized: L10n.Value.unavailable))
+						.lineLimit(1).truncationMode(.middle)
+					Spacer(minLength: 8)
+					if showsFolderStatus {
 						StatusPill(label: String(localized: folderStatusKey), tone: folderTone)
 					}
 				}
-				#if os(macOS)
+			} header: {
+				Text(String(localized: L10n.Receive.savingTo))
+			} footer: {
+				Text("\(String(localized: L10n.Receive.senderMayApprove)) \(String(localized: L10n.Receive.noOverwriteHint))")
+			}
+			Section {
+				nameField
+			} footer: {
+				VStack(alignment: .leading, spacing: 4) {
+					Text(String(localized: L10n.Receive.nameHint))
+					Text(String(localized: L10n.Apple.localNetworkHint))
+				}
+			}
+		}
+		.formStyle(.grouped)
+		.headerProminence(.increased)
+		.disabled(state.isInspecting)
+	}
+
+	private func summary(_ metadata: TransferMetadataModel) -> String {
+		let size = L10n.Format.separatedPair(
+			first: L10n.Transfer.fileCount(count: Int(metadata.fileCount)),
+			second: formatBytes(metadata.totalSize))
+		guard let sender = metadata.senderName, !sender.isEmpty else { return size }
+		return L10n.Format.separatedPair(first: L10n.Saved.devicesTransferDirectionIncoming(device: sender), second: size)
+	}
+	#else
+	private var macBody: some View {
+		Form {
+			Section {
+				LabeledContent(String(localized: L10n.Receive.savingTo)) {
+					HStack(spacing: 6) {
+						Image(systemSymbol: .folderFill).foregroundStyle(Color(red: 0.24, green: 0.62, blue: 0.9))
+						Text(state.receiveFolder?.displayName ?? String(localized: L10n.Value.unavailable))
+							.lineLimit(1).truncationMode(.middle)
+						if showsFolderStatus {
+							StatusPill(label: String(localized: folderStatusKey), tone: folderTone)
+						}
+					}
+				}
 				LabeledContent(String(localized: L10n.Receive.existingFilesLabel),
 							   value: String(localized: L10n.Receive.existingFilesValue))
-				#endif
 				nameField
 			} footer: {
 				VStack(alignment: .leading, spacing: 4) {
 					if state.folderAccessStatus == .permissionRequired {
-						#if os(macOS)
 						Text(String(localized: L10n.Macos.folderAccessHint))
-						#endif
 					}
 					Text(String(localized: L10n.Receive.nameHint))
-					#if os(iOS)
-					Text(String(localized: L10n.Apple.localNetworkHint))
-					#endif
+					Text(String(localized: L10n.Receive.senderMayApprove))
 				}
 			}
 		}
 		.formStyle(.grouped)
 		.disabled(state.isInspecting)
 	}
+	#endif
 
 	@ViewBuilder
 	private var nameField: some View {
@@ -228,6 +340,9 @@ private struct InvitationReview: View {
 		TextField(String(localized: L10n.Field.receiverName), text: text)
 		#endif
 	}
+
+	/// A writable folder needs no badge; only a problem is called out.
+	private var showsFolderStatus: Bool { state.folderAccessStatus != .writable }
 
 	private var folderStatusKey: String.LocalizationValue {
 		switch state.folderAccessStatus {
@@ -262,26 +377,29 @@ private struct ReceiveFailureView: View {
 	}
 
 	var body: some View {
+		#if os(macOS)
+		MacSheet(title: title, message: failure.message.resolved()) {
+			Image(systemSymbol: isInvitation ? .exclamationmarkTriangle : .xmarkCircle)
+				.font(.system(size: 30))
+				.foregroundStyle(colors.danger)
+				.accessibilityHidden(true)
+		} content: {
+			tipsBox.padding(.horizontal, 20)
+		} actions: {
+			Button(String(localized: L10n.Button.close), action: onClose)
+				.keyboardShortcut(.cancelAction)
+			primaryAction
+		}
+		#else
 		VStack(spacing: 14) {
 			Image(systemSymbol: isInvitation ? .exclamationmarkTriangle : .xmarkCircle)
 				.font(.system(size: 40, weight: .regular))
 				.foregroundStyle(colors.danger)
-			Text(String(localized: isInvitation ? L10n.Receive.invitationUnusableTitle : L10n.Notifications.receiveFailedTitle))
+			Text(title)
 				.font(VniType.titleLarge)
 			Text(failure.message.resolved())
 				.multilineTextAlignment(.center)
-			VStack(alignment: .leading, spacing: 6) {
-				Text(String(localized: L10n.Receive.failureTipsTitle)).font(VniType.rowTitle)
-				ForEach(Array(tips.enumerated()), id: \.offset) { _, tip in
-					Label(String(localized: tip), systemSymbol: .circleFill)
-						.labelStyle(TipLabelStyle())
-				}
-			}
-			.font(VniType.rowDetail)
-			.foregroundStyle(.secondary)
-			.frame(maxWidth: .infinity, alignment: .leading)
-			.padding(14)
-			.background(colors.neutralFill, in: RoundedRectangle(cornerRadius: 12))
+			tipsBox
 			VStack(spacing: 8) {
 				primaryAction
 				Button(String(localized: L10n.Button.close), action: onClose)
@@ -292,6 +410,26 @@ private struct ReceiveFailureView: View {
 		}
 		.padding(24)
 		.frame(maxWidth: .infinity)
+		#endif
+	}
+
+	private var title: String {
+		String(localized: isInvitation ? L10n.Receive.invitationUnusableTitle : L10n.Notifications.receiveFailedTitle)
+	}
+
+	private var tipsBox: some View {
+		VStack(alignment: .leading, spacing: 6) {
+			Text(String(localized: L10n.Receive.failureTipsTitle)).font(VniType.rowTitle)
+			ForEach(Array(tips.enumerated()), id: \.offset) { _, tip in
+				Label(String(localized: tip), systemSymbol: .circleFill)
+					.labelStyle(TipLabelStyle())
+			}
+		}
+		.font(VniType.rowDetail)
+		.foregroundStyle(.secondary)
+		.frame(maxWidth: .infinity, alignment: .leading)
+		.padding(14)
+		.background(colors.neutralFill, in: RoundedRectangle(cornerRadius: 12))
 	}
 
 	@ViewBuilder

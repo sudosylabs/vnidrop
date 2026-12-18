@@ -7,26 +7,22 @@ use super::{
 use adw::prelude::*;
 use gtk::glib;
 use std::{
-    cell::{Cell, RefCell},
+    cell::RefCell,
     collections::{BTreeSet, HashMap},
     rc::Rc,
     time::Duration,
 };
 use vnidrop_gnome::devices::{Device, DeviceAction, DeviceState};
 
+/// The device page: identity, consent decisions and that device's transfers.
 pub(super) struct DevicesView {
-    pub root: gtk::ScrolledWindow,
-    pub details: gtk::Box,
     pub device_root: gtk::ScrolledWindow,
     pub device_details: gtk::Box,
-    pub blocked: Cell<bool>,
     management: RefCell<Option<(adw::Dialog, Rc<DeviceEditor>)>>,
-    rendered: RefCell<String>,
     pub selected: RefCell<Option<String>>,
     pub editor: RefCell<Option<Rc<DeviceEditor>>>,
     pub transfers: RefCell<Option<Rc<super::device_transfers::DeviceTransfers>>>,
     drafts: RefCell<HashMap<String, String>>,
-    remote_names: RefCell<HashMap<String, String>>,
 }
 
 pub(super) struct DeviceEditor {
@@ -37,6 +33,33 @@ pub(super) struct DeviceEditor {
 }
 
 impl App {
+    /// Devices from the latest snapshot. Pairing consumes eligibility, which carried the
+    /// authenticated name, so keep that name while consent is pending in either direction.
+    pub(super) fn named_devices(&self) -> Vec<Device> {
+        let mut devices = self
+            .snapshot
+            .borrow()
+            .as_ref()
+            .map(|s| s.devices.list(glib::real_time() / 1000))
+            .unwrap_or_default();
+        let mut names = self.device_names.borrow_mut();
+        for device in &mut devices {
+            if let Some(name) = &device.remote_name {
+                names.insert(device.peer.clone(), name.clone());
+            }
+            if matches!(
+                device.state,
+                DeviceState::Incoming { .. } | DeviceState::Outgoing { .. }
+            ) && device.name.is_none()
+            {
+                device.remote_name = names.get(&device.peer).cloned();
+                device.name.clone_from(&device.remote_name);
+            }
+        }
+        names.retain(|peer, _| devices.iter().any(|device| device.peer == *peer));
+        devices
+    }
+
     pub(super) fn schedule_device_expiry(self: &Rc<Self>, deadline: Option<i64>) {
         if self.device_expiry.borrow().as_ref().map(|(time, _)| *time) == deadline {
             return;
@@ -61,33 +84,32 @@ impl App {
         }
     }
 
-    pub(super) fn show_devices(self: &Rc<Self>) {
+    /// Opens a device page above Home. Back always returns to Home.
+    pub(super) fn open_device(self: &Rc<Self>, target: &Device) {
         if self.window.visible_dialog().is_some() {
             return;
         }
-        if self.devices.borrow().is_none() {
+        let existing = self.devices.borrow().clone();
+        let view = existing.unwrap_or_else(|| {
             let view = DevicesView::new(self);
-            self.object::<gtk::Stack>("home_stack")
-                .add_named(&view.root, Some("devices"));
             self.object::<gtk::Stack>("content_stack")
                 .add_named(&view.device_root, Some("device"));
-            self.devices.replace(Some(view));
-        }
+            self.devices.replace(Some(view.clone()));
+            view
+        });
         self.clear_review_highlight();
+        view.selected.replace(Some(target.peer.clone()));
         self.showing_devices.set(true);
         self.render();
     }
 
-    fn device_action(self: &Rc<Self>, target: Device, action: DeviceAction) {
+    pub(super) fn device_action(self: &Rc<Self>, target: Device, action: DeviceAction) {
         self.clear_review_highlight();
         if !self.device_busy.borrow_mut().insert(target.peer.clone()) {
             return;
         }
         let peer = target.peer.clone();
-        let view = self.devices.borrow().clone();
-        if let Some(view) = view {
-            view.render(self);
-        }
+        self.render();
         self.dispatch(
             move |session| {
                 session.call(|core| {
@@ -161,20 +183,15 @@ impl DevicesView {
                 .build();
             (root, details)
         };
-        let ((root, details), (device_root, device_details)) = (page(12), page(24));
+        let (device_root, device_details) = page(24);
         let view = Rc::new(Self {
-            root,
-            details,
             device_root,
             device_details,
-            blocked: Cell::new(false),
             management: RefCell::new(None),
-            rendered: RefCell::new(String::new()),
             selected: RefCell::new(None),
             editor: RefCell::new(None),
             transfers: RefCell::new(None),
             drafts: RefCell::new(HashMap::new()),
-            remote_names: RefCell::new(HashMap::new()),
         });
         let (weak, weak_app) = (Rc::downgrade(&view), Rc::downgrade(app));
         app.object::<gtk::Button>("manage_device")
@@ -184,15 +201,6 @@ impl DevicesView {
                 }
             });
         view
-    }
-
-    /// Devices to review, saved devices and the Blocked devices entry.
-    pub(super) fn show_overview(self: &Rc<Self>, app: &Rc<App>, blocked: bool) {
-        app.clear_review_highlight();
-        self.selected.replace(None);
-        self.blocked.set(blocked);
-        app.render();
-        app.split.set_show_content(true);
     }
 
     pub(super) fn show_management(self: &Rc<Self>, app: &Rc<App>) {
@@ -222,40 +230,16 @@ impl DevicesView {
             }
         });
         self.management.replace(Some((dialog.clone(), editor)));
-        dialog.present(Some(&app.window));
+        super::dialogs::present(&dialog, &app.window);
     }
 
     pub fn render(self: &Rc<Self>, app: &Rc<App>) {
-        let mut devices = app
-            .snapshot
-            .borrow()
-            .as_ref()
-            .map(|s| s.devices.list(glib::real_time() / 1000))
-            .unwrap_or_default();
-        // Eligibility is consumed during pairing; keep the authenticated name while consent is pending.
-        for device in &mut devices {
-            if let Some(name) = &device.remote_name {
-                self.remote_names
-                    .borrow_mut()
-                    .insert(device.peer.clone(), name.clone());
-            }
-            if matches!(
-                device.state,
-                DeviceState::Incoming { .. } | DeviceState::Outgoing { .. }
-            ) && device.name.is_none()
-            {
-                device.remote_name = self.remote_names.borrow().get(&device.peer).cloned();
-                device.name.clone_from(&device.remote_name);
-            }
-        }
+        let devices = app.named_devices();
         self.drafts.borrow_mut().retain(|peer, _| {
             devices.iter().any(|device| {
                 device.peer == *peer && matches!(device.state, DeviceState::Saved { .. })
             })
         });
-        self.remote_names
-            .borrow_mut()
-            .retain(|peer, _| devices.iter().any(|device| device.peer == *peer));
         let busy = app.device_busy.borrow().clone();
         let management = self.management.borrow().clone();
         if let Some((dialog, editor)) = management {
@@ -285,47 +269,9 @@ impl DevicesView {
             let title = app.object::<adw::WindowTitle>("detail_title");
             title.set_subtitle("");
             title.set_title(&device_name(target));
-            manage.set_visible(matches!(
-                target.state,
-                DeviceState::Saved { .. } | DeviceState::Blocked
-            ));
+            manage.set_visible(matches!(target.state, DeviceState::Blocked));
         }
         self.render_device(app, target.as_ref(), &busy);
-        let offers = app
-            .snapshot
-            .borrow()
-            .as_ref()
-            .map(|s| s.offers.clone())
-            .unwrap_or_default();
-        let fingerprint = std::format!("{:?}", (self.blocked.get(), &devices, &busy, &offers));
-        if *self.rendered.borrow() == fingerprint {
-            return;
-        }
-        self.rendered.replace(fingerprint);
-        clear(app, &self.details);
-        if devices.is_empty() && offers.is_empty() {
-            let empty = adw::StatusPage::builder()
-                .title(text("saved_devices_empty_title"))
-                .description(text("saved_devices_empty"))
-                .icon_name("computer-symbolic")
-                .vexpand(true)
-                .build();
-            empty.add_css_class("compact");
-            self.details.append(&empty);
-        } else if self.blocked.get() {
-            let group = adw::PreferencesGroup::builder()
-                .title(text("linux_blocked_devices"))
-                .build();
-            for device in devices
-                .iter()
-                .filter(|d| matches!(d.state, DeviceState::Blocked))
-            {
-                group.add(&self.device_row(app, device, &busy));
-            }
-            self.details.append(&group);
-        } else {
-            self.render_overview(app, &devices, &offers, &busy);
-        }
     }
 
     fn render_device(
@@ -365,182 +311,9 @@ impl DevicesView {
         self.device_details.append(&transfers.root);
         transfers.render(app);
         self.transfers.replace(Some(transfers));
-        self.device_details.append(&identity(target));
-    }
-
-    fn render_overview(
-        self: &Rc<Self>,
-        app: &Rc<App>,
-        devices: &[Device],
-        offers: &[vnidrop::PendingTargetedOffer],
-        busy: &BTreeSet<String>,
-    ) {
-        let review: Vec<_> = devices.iter().filter(|d| d.needs_attention()).collect();
-        if !review.is_empty() || !offers.is_empty() {
-            let group = adw::PreferencesGroup::builder()
-                .title(text("linux_device_requests"))
-                .build();
-            for device in review {
-                let row = self.device_row(app, device, busy);
-                if matches!(device.state, DeviceState::Incoming { .. }) {
-                    row.set_subtitle(&text("linux_device_wants_remember"));
-                }
-                for (key, action, suggested) in decisions(&device.state) {
-                    let button = gtk::Button::builder()
-                        .label(text(key))
-                        .valign(gtk::Align::Center)
-                        .build();
-                    if suggested {
-                        button.add_css_class("suggested-action");
-                    }
-                    let (weak, target) = (Rc::downgrade(app), device.clone());
-                    button.connect_clicked(move |_| {
-                        if let Some(app) = weak.upgrade() {
-                            app.device_action(target.clone(), action.clone());
-                        }
-                    });
-                    row.add_suffix(&button);
-                }
-                group.add(&row);
-            }
-            for offer in offers {
-                let sender = devices.iter().find(|d| d.peer == offer.sender_endpoint_id);
-                let row = adw::ActionRow::builder()
-                    .title(glib::markup_escape_text(&offer.transfer_name))
-                    .subtitle(glib::markup_escape_text(&format(
-                        "saved_devices_transfer_direction_incoming",
-                        &[(
-                            "device",
-                            &sender
-                                .map(device_name)
-                                .unwrap_or_else(|| text("transfer_nearby_device")),
-                        )],
-                    )))
-                    .activatable(sender.is_some())
-                    .build();
-                row.add_prefix(&gtk::Image::from_icon_name("go-down-symbolic"));
-                row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
-                if let Some(sender) = sender.cloned() {
-                    let (weak, weak_app) = (Rc::downgrade(self), Rc::downgrade(app));
-                    row.connect_activated(move |_| {
-                        if let (Some(view), Some(app)) = (weak.upgrade(), weak_app.upgrade()) {
-                            view.show_device(&app, sender.clone());
-                        }
-                    });
-                }
-                group.add(&row);
-            }
-            self.details.append(&group);
+        if !matches!(target.state, DeviceState::Saved { .. }) {
+            self.device_details.append(&identity(target));
         }
-        let saved: Vec<_> = devices
-            .iter()
-            .filter(|d| !d.needs_attention() && !matches!(d.state, DeviceState::Blocked))
-            .collect();
-        if !saved.is_empty() {
-            let group = adw::PreferencesGroup::builder()
-                .title(text("linux_saved_devices"))
-                .build();
-            for device in saved {
-                let row = self.device_row(app, device, busy);
-                if matches!(device.state, DeviceState::Saved { .. }) {
-                    let send = gtk::Button::builder()
-                        .icon_name("document-send-symbolic")
-                        .tooltip_text(text("saved_devices_send_action"))
-                        .valign(gtk::Align::Center)
-                        .build();
-                    send.add_css_class("flat");
-                    let (weak, target) = (Rc::downgrade(app), device.clone());
-                    send.connect_clicked(move |_| {
-                        if let Some(app) = weak.upgrade() {
-                            app.compose_for_device(target.clone());
-                        }
-                    });
-                    row.add_suffix(&send);
-                    let forget = gtk::Button::builder()
-                        .icon_name("user-trash-symbolic")
-                        .tooltip_text(text("saved_devices_forget_action"))
-                        .valign(gtk::Align::Center)
-                        .build();
-                    forget.add_css_class("flat");
-                    let (weak, target) = (Rc::downgrade(app), device.clone());
-                    forget.connect_clicked(move |_| {
-                        if let Some(app) = weak.upgrade() {
-                            confirm_device_action(
-                                app,
-                                target.clone(),
-                                DeviceAction::Forget,
-                                "saved_devices_forget_action",
-                            );
-                        }
-                    });
-                    row.add_suffix(&forget);
-                }
-                group.add(&row);
-            }
-            self.details.append(&group);
-            let footer = gtk::Label::builder()
-                .label(text("linux_saved_devices_footer"))
-                .wrap(true)
-                .xalign(0.0)
-                .build();
-            footer.add_css_class("dim-label");
-            footer.add_css_class("caption-text");
-            self.details.append(&footer);
-        }
-        let blocked = devices
-            .iter()
-            .filter(|d| matches!(d.state, DeviceState::Blocked))
-            .count();
-        if blocked != 0 {
-            let row = adw::ActionRow::builder()
-                .title(text("linux_blocked_devices"))
-                .subtitle(format(
-                    "blocked_devices_count",
-                    &[("count", &blocked.to_string())],
-                ))
-                .activatable(true)
-                .build();
-            row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
-            let (weak, weak_app) = (Rc::downgrade(self), Rc::downgrade(app));
-            row.connect_activated(move |_| {
-                if let (Some(view), Some(app)) = (weak.upgrade(), weak_app.upgrade()) {
-                    view.show_overview(&app, true);
-                }
-            });
-            let group = adw::PreferencesGroup::new();
-            group.add(&row);
-            self.details.append(&group);
-        }
-    }
-
-    fn device_row(
-        self: &Rc<Self>,
-        app: &Rc<App>,
-        device: &Device,
-        busy: &BTreeSet<String>,
-    ) -> adw::ActionRow {
-        let row = adw::ActionRow::builder()
-            .title(glib::markup_escape_text(&device_name(device)))
-            .subtitle(text(device.status_key()))
-            .activatable(true)
-            .build();
-        row.add_prefix(&gtk::Image::from_icon_name(device_icon(device)));
-        row.set_sensitive(!busy.contains(&device.peer));
-        let (weak, weak_app, target) = (Rc::downgrade(self), Rc::downgrade(app), device.clone());
-        row.connect_activated(move |_| {
-            if let (Some(view), Some(app)) = (weak.upgrade(), weak_app.upgrade()) {
-                view.show_device(&app, target.clone());
-            }
-        });
-        row
-    }
-
-    pub(super) fn show_device(self: &Rc<Self>, app: &Rc<App>, target: Device) {
-        app.clear_review_highlight();
-        self.selected.replace(Some(target.peer.clone()));
-        self.blocked.set(false);
-        app.render();
-        app.split.set_show_content(true);
     }
 
     fn build_editor(
@@ -556,8 +329,10 @@ impl DevicesView {
                 .spacing(6)
                 .halign(gtk::Align::Center)
                 .build();
-            let picture = avatar(device_icon(&target), 72);
-            picture.set_halign(gtk::Align::Center);
+            let picture = gtk::Image::from_icon_name(target.icon_name());
+            picture.set_pixel_size(40);
+            picture.set_margin_top(18);
+            picture.set_margin_bottom(6);
             header.append(&picture);
             let title = gtk::Label::builder()
                 .label(device_name(&target))
@@ -566,7 +341,10 @@ impl DevicesView {
                 .build();
             title.add_css_class("title-2");
             header.append(&title);
-            let status = gtk::Label::new(Some(&text(target.status_key())));
+            let status = gtk::Label::new(Some(&match target.state {
+                DeviceState::Saved { .. } => saved_status(app, &target),
+                _ => text(target.status_key()),
+            }));
             status.add_css_class("dim-label");
             header.append(&status);
             rows.append(&header);
@@ -630,7 +408,11 @@ impl DevicesView {
                     actions.push((key, None, action));
                 }
             }
-            DeviceState::Outgoing { .. } => {}
+            DeviceState::Outgoing { can_retry, .. } => {
+                if can_retry {
+                    actions.push(("button_retry", None, DeviceAction::Remember));
+                }
+            }
             DeviceState::Blocked if management => actions.push((
                 "linux_unblock_device",
                 Some("changes-allow-symbolic"),
@@ -690,7 +472,7 @@ impl DevicesView {
                 ));
             }
             DeviceState::Saved { .. } => {
-                let send = gtk::Button::with_label(&text("saved_devices_send_action"));
+                let send = gtk::Button::with_label(&text("linux_send_files_ellipsis"));
                 send.add_css_class("suggested-action");
                 send.add_css_class("pill");
                 let (weak, target) = (Rc::downgrade(app), target.clone());
@@ -743,15 +525,18 @@ impl DevicesView {
         editor
             .controls
             .set_sensitive(!app.device_busy.borrow().contains(&target.peer));
+        if !management && matches!(target.state, DeviceState::Saved { .. }) {
+            saved_groups(app, &target, rows);
+        }
         editor
     }
 }
 
 /// Decline first, then the suggested decision, as both the overview and device page show them.
-fn decisions(state: &DeviceState) -> Vec<(&'static str, DeviceAction, bool)> {
+pub(super) fn decisions(state: &DeviceState) -> Vec<(&'static str, DeviceAction, bool)> {
     match state {
         DeviceState::Eligible { .. } => vec![
-            ("pairing_decline", DeviceAction::Decline, false),
+            ("linux_not_now", DeviceAction::Decline, false),
             ("pairing_accept", DeviceAction::Remember, true),
         ],
         DeviceState::Incoming { .. } => vec![
@@ -765,40 +550,130 @@ fn decisions(state: &DeviceState) -> Vec<(&'static str, DeviceAction, bool)> {
     }
 }
 
-fn device_icon(device: &Device) -> &'static str {
-    if matches!(device.state, DeviceState::Blocked) {
-        "action-unavailable-symbolic"
-    } else {
-        "computer-symbolic"
+fn platform_name(platform: vnidrop::DevicePlatform) -> Option<&'static str> {
+    match platform {
+        vnidrop::DevicePlatform::Android => Some("Android"),
+        vnidrop::DevicePlatform::Ios => Some("iOS"),
+        vnidrop::DevicePlatform::Macos => Some("macOS"),
+        vnidrop::DevicePlatform::Linux => Some("Linux"),
+        vnidrop::DevicePlatform::Windows => Some("Windows"),
+        vnidrop::DevicePlatform::Unknown => None,
     }
 }
 
-fn avatar(icon: &str, size: i32) -> gtk::Box {
-    let avatar = gtk::Box::builder()
-        .width_request(size)
-        .height_request(size)
-        .valign(gtk::Align::Center)
+/// “Android · Last seen today” under a saved device's name.
+fn saved_status(app: &App, target: &Device) -> String {
+    let seen = app.snapshot.borrow().as_ref().and_then(|snapshot| {
+        snapshot
+            .devices
+            .saved
+            .iter()
+            .find(|s| s.endpoint_id == target.peer)
+            .and_then(|s| s.last_authenticated_at)
+    });
+    let seen = seen.map(|seen| {
+        format(
+            "saved_devices_last_seen",
+            &[("time", &super::sidebar::last_seen_day(seen))],
+        )
+    });
+    match (platform_name(target.platform), seen) {
+        (Some(platform), Some(seen)) => format(
+            "format_separated_pair",
+            &[("first", platform), ("second", &seen)],
+        ),
+        (Some(only), None) => only.to_owned(),
+        (None, Some(only)) => only,
+        (None, None) => text(target.status_key()),
+    }
+}
+
+/// Name and Device ID, then Block Device and Forget Device, below a saved device's header.
+fn saved_groups(app: &Rc<App>, target: &Device, rows: &gtk::Box) {
+    let facts = super::send_details::boxed_list();
+    facts.set_margin_top(12);
+    let name = adw::ActionRow::builder()
+        .title(text("linux_name"))
+        .subtitle(glib::markup_escape_text(&device_name(target)))
         .build();
-    avatar.add_css_class("device-avatar");
-    let image = gtk::Image::from_icon_name(icon);
-    image.set_pixel_size(size * 4 / 9);
-    image.set_hexpand(true);
-    avatar.append(&image);
-    avatar
+    let rename = super::settings::flat_icon("document-edit-symbolic", "linux_rename_device");
+    let (weak, renamed) = (Rc::downgrade(app), target.clone());
+    rename.connect_clicked(move |_| {
+        let Some(app) = weak.upgrade() else {
+            return;
+        };
+        let target = renamed.clone();
+        glib::spawn_future_local(async move {
+            let current = device_name(&target);
+            if let Some(name) =
+                super::settings::ask_name(&app.window, "linux_rename_device", &current).await
+            {
+                app.device_action(target, DeviceAction::Label(name));
+            }
+        });
+    });
+    name.add_suffix(&rename);
+    facts.append(&name);
+    let id = adw::ActionRow::builder()
+        .title(text("device_id_label"))
+        .subtitle(&target.peer)
+        .subtitle_lines(0)
+        .build();
+    id.add_css_class("device-id");
+    let copy = super::settings::flat_icon("edit-copy-symbolic", "linux_copy_device_id");
+    let (weak, peer) = (Rc::downgrade(app), target.peer.clone());
+    copy.connect_clicked(move |button| {
+        button.clipboard().set_text(&peer);
+        if let Some(app) = weak.upgrade() {
+            app.toasts
+                .add_toast(adw::Toast::new(&text("linux_device_id_copied")));
+        }
+    });
+    id.add_suffix(&copy);
+    facts.append(&id);
+    rows.append(&facts);
+
+    let actions = super::send_details::boxed_list();
+    for (key, action, confirm, destructive) in [
+        (
+            "ios_block_device",
+            DeviceAction::Block,
+            "saved_devices_block_action",
+            false,
+        ),
+        (
+            "ios_forget_device",
+            DeviceAction::Forget,
+            "saved_devices_forget_action",
+            true,
+        ),
+    ] {
+        let row = adw::ButtonRow::builder().title(text(key)).build();
+        if destructive {
+            row.add_css_class("destructive-action");
+        }
+        let (weak, target) = (Rc::downgrade(app), target.clone());
+        row.connect_activated(move |_| {
+            if let Some(app) = weak.upgrade() {
+                confirm_device_action(app, target.clone(), action.clone(), confirm);
+            }
+        });
+        actions.append(&row);
+    }
+    rows.append(&actions);
 }
 
 fn identity(target: &Device) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title(text("linux_device_identity"))
         .build();
-    if let Some(name) = &target.remote_name {
-        group.add(&dialogs::fact("device_name_title", name));
+    // The page title already shows the name; repeat it only when a local label hides it.
+    if let (Some(name), Some(_)) = (&target.remote_name, &target.label) {
+        group.add(&dialogs::fact("linux_original_name", name));
     }
-    let row = adw::ActionRow::builder()
-        .title(vnidrop_gnome::devices::grouped_id(&target.peer))
-        .title_selectable(true)
-        .build();
-    row.add_css_class("monospace");
+    let row = dialogs::fact("device_id_label", &target.peer);
+    row.set_subtitle_lines(0);
+    row.add_css_class("device-id");
     let copy = gtk::Button::builder()
         .label(text("button_copy"))
         .valign(gtk::Align::Center)
@@ -811,11 +686,14 @@ fn identity(target: &Device) -> adw::PreferencesGroup {
     group
 }
 
+/// "Saved device" only for one that is saved; an unnamed peer still to be decided is unknown.
 pub(super) fn device_name(device: &Device) -> String {
-    device
-        .name
-        .clone()
-        .unwrap_or_else(|| text("saved_devices_unnamed"))
+    device.name.clone().unwrap_or_else(|| {
+        text(match device.state {
+            DeviceState::Saved { .. } => "saved_devices_unnamed",
+            _ => "saved_devices_unknown",
+        })
+    })
 }
 
 fn clear(app: &App, container: &gtk::Box) {
@@ -828,7 +706,12 @@ fn clear(app: &App, container: &gtk::Box) {
 }
 
 /// Forget and Block ask first; the management dialog closes so the alert is not stacked on it.
-fn confirm_device_action(app: Rc<App>, target: Device, action: DeviceAction, key: &'static str) {
+pub(super) fn confirm_device_action(
+    app: Rc<App>,
+    target: Device,
+    action: DeviceAction,
+    key: &'static str,
+) {
     glib::spawn_future_local(async move {
         let dialog = app.devices.borrow().as_ref().and_then(|view| {
             view.management
@@ -859,7 +742,7 @@ fn confirm_device_action(app: Rc<App>, target: Device, action: DeviceAction, key
         alert.set_close_response("cancel");
         alert.set_default_response(Some("cancel"));
         alert.set_response_appearance("confirm", adw::ResponseAppearance::Destructive);
-        if alert.choose_future(Some(&app.window)).await == "confirm" {
+        if super::dialogs::choose(alert, &app.window).await == "confirm" {
             app.device_action(target, action);
         }
     });

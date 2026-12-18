@@ -311,7 +311,7 @@ jobs:
           # pins them to NO so local and PR builds stay unsigned.
           # -allowProvisioningUpdates lets xcodebuild create and refresh the App
           # Store profiles itself, so none are stored as secrets.
-          xcodebuild archive \
+          xcodebuild archive -onlyUsePackageVersionsFromResolvedFile \
             -project apple/VniDrop.xcodeproj \
             -scheme VniDrop \
             -destination "generic/platform=$PLATFORM" \

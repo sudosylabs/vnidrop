@@ -166,6 +166,11 @@ impl TransferDraft {
             return;
         }
         self.sources.retain(|item| item.id != id);
+        if self.sources.is_empty() {
+            // Removing the last file starts the draft over, as the name is hidden with the list.
+            self.clear_sources();
+            return;
+        }
         self.update_name(multiple_files_name);
     }
 

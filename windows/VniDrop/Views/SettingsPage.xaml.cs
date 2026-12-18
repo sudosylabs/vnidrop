@@ -38,6 +38,12 @@ public sealed partial class SettingsPage : Page
             CoreRelayMode.LocalOnly => "relay_mode_local_only",
             _ => throw new ArgumentOutOfRangeException(),
         });
+        if (App.Window.Model.Snapshot is { } snapshot)
+            DevicesRow.Description = string.Join(" · ", new[]
+            {
+                Strings.Plural("android_saved_count", (ulong)snapshot.Devices.Length),
+                snapshot.BlockedDevices.Length > 0 ? Strings.Plural("blocked_devices_count", (ulong)snapshot.BlockedDevices.Length) : null,
+            }.Where(part => part is not null));
         AboutRow.Description = Strings.Format("about_version_license", ("version", typeof(SettingsPage).Assembly.GetName().Version?.ToString(3) ?? Strings.Get("value_unavailable")), ("license", "Apache 2.0"));
     }
 
@@ -47,6 +53,7 @@ public sealed partial class SettingsPage : Page
     private void OpenStorage(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.StoragePage));
     private void OpenNetwork(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.NetworkPage));
     private void OpenBugReport(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.BugReportPage));
+    private void OpenDevices(object sender, RoutedEventArgs e) => App.Window.ShowDevices();
     private void OpenAbout(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.AboutPage));
 
     private void UpdateContentWidth()

@@ -36,7 +36,12 @@ public static class Strings
         VnidropException.FilesystemPermission or UnauthorizedAccessException => "error_filesystem",
         VnidropException.Filesystem or IOException => "error_selection_failed",
         VnidropException.Ticket or System.Text.DecoderFallbackException => "error_invalid_ticket",
-        VnidropException.Network or VnidropException.DeviceUnavailable or VnidropException.OfferTimeout => "error_network",
+        VnidropException.Network => "error_network",
+        // Raised between saved devices in either direction, so none of these says "sender".
+        VnidropException.DeviceUnavailable => "error_device_unavailable",
+        VnidropException.OfferTimeout => "error_offer_timeout",
+        VnidropException.RelayPolicyIncompatible => "error_relay_policy_incompatible",
+        VnidropException.ProtocolIncompatible => "error_protocol_incompatible",
         VnidropException.Permission => "error_permission",
         VnidropException.Repository => "error_repository",
         VnidropException.SecureStorageMissing or VnidropException.SecureStorageCorrupted => "app_identity_reset_message",

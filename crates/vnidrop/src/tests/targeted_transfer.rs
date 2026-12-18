@@ -10,19 +10,30 @@ use iroh_blobs::{get::request::get_hash_seq_and_sizes, ticket::BlobTicket};
 
 use crate::{
     secure_secret::{FaultInjectingSecretStore, ReferenceStoreFailure},
-    CoreEvent, CoreEventSink, CoreNetworkConfig, CoreRelayMode, DeviceRelationshipState,
-    PendingTargetedOffer, PublishedOutput, ReceiveOutputSink, ReceiveOutputSinkV2,
-    ReceivedLocatorKind, ShareMetadataInput, ShareSource, SourceKind,
+    CoreEvent, CoreEventSink, CoreNetworkConfig, CoreRelayMode, DeviceFormFactor, DevicePlatform,
+    DeviceRelationshipState, PendingTargetedOffer, PublishedOutput, ReceiveOutputSink,
+    ReceiveOutputSinkV2, ReceivedLocatorKind, ShareMetadataInput, ShareSource, SourceKind,
     TargetedPreparationStopOutcome, TargetedTransferRole, TargetedTransferState,
     TransferAccessMode, VnidropCore, VnidropError,
 };
 
+#[derive(Default)]
 struct RecordingSink {
     events: Mutex<Vec<CoreEvent>>,
+    progress_gate: Mutex<Option<std::sync::mpsc::Sender<std::sync::mpsc::Sender<()>>>>,
 }
 
 impl CoreEventSink for RecordingSink {
     fn on_event(&self, event: CoreEvent) {
+        if event.phase == "transfer" && event.kind == "progress" {
+            let gate = self.progress_gate.lock().unwrap().take();
+            if let Some(arrived) = gate {
+                let (release, wait) = std::sync::mpsc::channel();
+                if arrived.send(release).is_ok() {
+                    let _ = wait.recv_timeout(Duration::from_secs(10));
+                }
+            }
+        }
         self.events.lock().unwrap().push(event);
     }
 }
@@ -42,9 +53,7 @@ impl ProtectedNode {
 
     fn with_network_config(network_config: CoreNetworkConfig) -> Self {
         let data_dir = tempfile::tempdir().unwrap();
-        let sink = Arc::new(RecordingSink {
-            events: Mutex::new(Vec::new()),
-        });
+        let sink = Arc::new(RecordingSink::default());
         let store = Arc::new(FaultInjectingSecretStore::default());
         let core = VnidropCore::initialize_with_test_secret_store_and_network(
             data_dir.path().to_string_lossy().into_owned(),
@@ -70,9 +79,7 @@ impl ProtectedNode {
         if let Some(core) = self.core.take() {
             core.shutdown();
         }
-        let sink = Arc::new(RecordingSink {
-            events: Mutex::new(Vec::new()),
-        });
+        let sink = Arc::new(RecordingSink::default());
         let core = VnidropCore::initialize_with_test_secret_store_and_network(
             self.data_dir.path().to_string_lossy().into_owned(),
             sink.clone(),
@@ -849,6 +856,186 @@ fn preapproval_offer_is_authenticated_without_ordinary_share_ticket() {
         )
         .unwrap();
     accept.join().unwrap();
+}
+
+/// Regression: "last seen" moved only after invitation transfers, so a saved
+/// device that had just sent or received directly still looked minutes stale.
+#[test]
+fn direct_transfer_refreshes_last_seen_on_both_devices() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    let bob_id = bob.core().status().endpoint_id.clone();
+    establish_saved(&alice, &bob, 10_011);
+
+    let last_seen = |core: &VnidropCore| {
+        core.list_saved_devices().unwrap()[0]
+            .last_authenticated_at
+            .expect("saved device has a last seen time")
+    };
+    let alice_before = last_seen(alice.core().as_ref());
+    let bob_before = last_seen(bob.core().as_ref());
+    std::thread::sleep(std::time::Duration::from_millis(20));
+
+    let source_dir = tempfile::tempdir().unwrap();
+    let source_path = source_dir.path().join("payload.txt");
+    std::fs::write(&source_path, b"seen body").unwrap();
+    let bob_core = bob.core().clone();
+    let accept = std::thread::spawn(move || {
+        let offer = wait_for_pending_offer(&bob_core);
+        bob_core
+            .respond_to_targeted_offer(offer.transfer_id, true)
+            .unwrap()
+    });
+    alice
+        .core()
+        .run_targeted_transfer_for_test(
+            bob_id,
+            vec![targeted_source(&source_path)],
+            Some("payload.txt".to_string()),
+        )
+        .unwrap();
+    accept.join().unwrap();
+
+    assert!(
+        last_seen(alice.core().as_ref()) > alice_before,
+        "sender's view of the receiver was not refreshed"
+    );
+    assert!(
+        last_seen(bob.core().as_ref()) > bob_before,
+        "receiver's view of the sender was not refreshed"
+    );
+}
+
+/// Devices saved before either reported its shape (or by a build too old to)
+/// learn it from their next direct transfer, both ways.
+#[test]
+fn direct_transfer_tells_both_saved_devices_what_the_other_is() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    let bob_id = bob.core().status().endpoint_id.clone();
+    establish_saved(&alice, &bob, 10_012);
+    let kind = |core: &VnidropCore| {
+        let device = &core.list_saved_devices().unwrap()[0];
+        (device.remote_platform, device.remote_form_factor)
+    };
+    let unknown = (DevicePlatform::Unknown, DeviceFormFactor::Unknown);
+    assert_eq!(kind(alice.core().as_ref()), unknown);
+    assert_eq!(kind(bob.core().as_ref()), unknown);
+
+    alice.core().set_device_platform(DevicePlatform::Macos);
+    alice
+        .core()
+        .set_device_form_factor(DeviceFormFactor::Desktop);
+    bob.core().set_device_platform(DevicePlatform::Ios);
+    bob.core().set_device_form_factor(DeviceFormFactor::Phone);
+    let source_dir = tempfile::tempdir().unwrap();
+    let source_path = source_dir.path().join("payload.txt");
+    std::fs::write(&source_path, b"described body").unwrap();
+    let bob_core = bob.core().clone();
+    let accept = std::thread::spawn(move || {
+        let offer = wait_for_pending_offer(&bob_core);
+        bob_core
+            .respond_to_targeted_offer(offer.transfer_id, true)
+            .unwrap()
+    });
+    alice
+        .core()
+        .run_targeted_transfer_for_test(
+            bob_id,
+            vec![targeted_source(&source_path)],
+            Some("payload.txt".to_string()),
+        )
+        .unwrap();
+    accept.join().unwrap();
+
+    let expected_alice = (DevicePlatform::Ios, DeviceFormFactor::Phone);
+    let expected_bob = (DevicePlatform::Macos, DeviceFormFactor::Desktop);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while (kind(alice.core().as_ref()), kind(bob.core().as_ref())) != (expected_alice, expected_bob)
+        && Instant::now() < deadline
+    {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(
+        kind(alice.core().as_ref()),
+        expected_alice,
+        "sender's view of the receiver"
+    );
+    assert_eq!(
+        kind(bob.core().as_ref()),
+        expected_bob,
+        "receiver's view of the sender"
+    );
+}
+
+/// One side's Remember must never save the device on the other side; only
+/// that side's own answer may. Covers the fresh case and re-pairing after
+/// a forget.
+#[test]
+fn one_sided_remember_never_saves_the_other_device() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    let alice_id = alice.core().status().endpoint_id.clone();
+    let bob_id = bob.core().status().endpoint_id.clone();
+
+    let assert_bob_waits = |label: &str| {
+        wait_for_relationship(
+            &bob.core(),
+            &alice_id,
+            DeviceRelationshipState::PendingIncoming,
+        );
+        std::thread::sleep(Duration::from_secs(2));
+        let states: Vec<_> = bob
+            .core()
+            .list_device_relationships()
+            .unwrap()
+            .into_iter()
+            .filter(|entry| entry.remote_endpoint_id == alice_id)
+            .map(|entry| entry.state)
+            .collect();
+        assert_eq!(
+            states,
+            vec![DeviceRelationshipState::PendingIncoming],
+            "{label}: bob was saved without answering"
+        );
+    };
+
+    complete_transfer(&alice, &bob, 10_012);
+    assert!(alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    assert_bob_waits("fresh pairing");
+
+    assert!(bob
+        .core()
+        .respond_to_device_pairing(alice_id.clone(), true)
+        .unwrap());
+    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+    wait_for_relationship(&bob.core(), &alice_id, DeviceRelationshipState::Saved);
+
+    alice.core().forget_saved_device(bob_id.clone()).unwrap();
+    let started = Instant::now();
+    while bob
+        .core()
+        .list_device_relationships()
+        .unwrap()
+        .iter()
+        .any(|entry| entry.remote_endpoint_id == alice_id)
+    {
+        assert!(
+            started.elapsed() < Duration::from_secs(15),
+            "forget never reached bob"
+        );
+        std::thread::sleep(Duration::from_millis(25));
+    }
+
+    complete_transfer(&alice, &bob, 10_013);
+    assert!(alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    assert_bob_waits("re-pairing after forget");
 }
 
 fn alice_id_from(bob: &VnidropCore) -> String {
@@ -1838,6 +2025,15 @@ fn approved_transfer_resumes_after_restart_without_reapproval() {
 
 #[test]
 fn completion_retries_after_receiver_restart_without_failing_published_receive() {
+    lost_receipt(false);
+}
+
+#[test]
+fn deleting_published_history_preserves_the_receipt_across_restart() {
+    lost_receipt(true);
+}
+
+fn lost_receipt(delete: bool) {
     let alice = ProtectedNode::new();
     let bob = ProtectedNode::new();
     establish_saved(&alice, &bob, 11_025);
@@ -1876,6 +2072,27 @@ fn completion_retries_after_receiver_restart_without_failing_published_receive()
         TargetedTransferState::Approved
     );
 
+    // A delayed Cancel from the previous screen cannot turn an already
+    // published receive into a sender-side cancellation.
+    bob.core()
+        .cancel_targeted_transfer(transfer.id.clone())
+        .unwrap();
+    assert_eq!(
+        alice
+            .core()
+            .get_targeted_transfer(transfer.id.clone())
+            .unwrap()
+            .unwrap()
+            .state,
+        TargetedTransferState::Approved
+    );
+    if delete {
+        for _ in 0..2 {
+            bob.core()
+                .delete_targeted_transfer(transfer.id.clone())
+                .unwrap();
+        }
+    }
     let bob = bob.restart();
     let started = Instant::now();
     loop {
@@ -1899,7 +2116,11 @@ fn completion_retries_after_receiver_restart_without_failing_published_receive()
             .unwrap()
             .unwrap()
             .state,
-        TargetedTransferState::Completed
+        if delete {
+            TargetedTransferState::Deleted
+        } else {
+            TargetedTransferState::Completed
+        }
     );
 }
 
@@ -1952,6 +2173,49 @@ fn targeted_completion_waits_for_the_senders_protected_authorization() {
     }
 }
 
+/// Holds every numbered name a clash on `name` could move to, so publication
+/// has nowhere left and fails. The caller writes `name` itself.
+fn occupy_every_numbered_name(dir: &Path, name: &str) {
+    for attempt in 2..=1000 {
+        let path = crate::filesystem::numbered_output_path(&dir.join(name), attempt);
+        std::fs::write(path, b"held").unwrap();
+    }
+}
+
+#[test]
+fn targeted_path_receive_saves_beside_an_existing_file() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    establish_saved(&alice, &bob, 11_029);
+    let transfer = approve_one(&alice, &bob, b"new payload", "payload.txt");
+    let output = tempfile::tempdir().unwrap();
+    std::fs::write(output.path().join("payload.txt"), b"keep me").unwrap();
+
+    bob.core()
+        .receive_targeted_transfer(
+            transfer.id.clone(),
+            output.path().to_string_lossy().into_owned(),
+        )
+        .unwrap();
+
+    assert_eq!(
+        std::fs::read(output.path().join("payload.txt")).unwrap(),
+        b"keep me"
+    );
+    assert_eq!(
+        std::fs::read(output.path().join("payload 2.txt")).unwrap(),
+        b"new payload"
+    );
+    assert_eq!(
+        bob.core()
+            .get_targeted_transfer(transfer.id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TargetedTransferState::Completed
+    );
+}
+
 #[test]
 fn targeted_path_receive_preserves_no_overwrite_and_resumes_elsewhere() {
     let alice = ProtectedNode::new();
@@ -1960,6 +2224,7 @@ fn targeted_path_receive_preserves_no_overwrite_and_resumes_elsewhere() {
     let transfer = approve_one(&alice, &bob, b"new payload", "payload.txt");
     let occupied = tempfile::tempdir().unwrap();
     std::fs::write(occupied.path().join("payload.txt"), b"keep me").unwrap();
+    occupy_every_numbered_name(occupied.path(), "payload.txt");
 
     assert!(bob
         .core()
@@ -1986,8 +2251,9 @@ fn targeted_path_receive_preserves_no_overwrite_and_resumes_elsewhere() {
         .unwrap()
         .unwrap();
     assert_eq!(interrupted.verified_bytes, interrupted.total_size);
-
+    assert!(bob.core().targeted_pinned_for_test(&transfer.id));
     let bob = bob.restart();
+    assert!(bob.core().targeted_pinned_for_test(&transfer.id));
     let restored = bob
         .core()
         .get_targeted_transfer(transfer.id.clone())
@@ -1996,8 +2262,12 @@ fn targeted_path_receive_preserves_no_overwrite_and_resumes_elsewhere() {
     assert_eq!(restored.verified_bytes, interrupted.verified_bytes);
     let clean = tempfile::tempdir().unwrap();
     bob.core()
-        .resume_targeted_transfer(transfer.id, clean.path().to_string_lossy().into_owned())
+        .resume_targeted_transfer(
+            transfer.id.clone(),
+            clean.path().to_string_lossy().into_owned(),
+        )
         .unwrap();
+    assert!(!bob.core().targeted_pinned_for_test(&transfer.id));
     assert_eq!(
         std::fs::read(clean.path().join("payload.txt")).unwrap(),
         b"new payload"
@@ -2046,6 +2316,7 @@ fn targeted_path_receive_recovers_after_partial_publication_and_restart() {
     let output = tempfile::tempdir().unwrap();
     let destination = output.path().to_string_lossy().into_owned();
     std::fs::write(output.path().join("b.txt"), b"existing").unwrap();
+    occupy_every_numbered_name(output.path(), "b.txt");
     assert!(bob
         .core()
         .receive_targeted_transfer(transfer.id.clone(), destination.clone())
@@ -2083,8 +2354,8 @@ fn targeted_path_receive_recovers_after_partial_publication_and_restart() {
 }
 
 #[cfg(unix)]
-#[test]
-fn targeted_sink_resumes_verified_published_output_after_restart() {
+mod verified_documents {
+    use super::*;
     use crate::TargetedOutputVerifier;
     use std::{fs::File, io::Write, os::fd::IntoRawFd, path::PathBuf};
 
@@ -2173,55 +2444,119 @@ fn targeted_sink_resumes_verified_published_output_after_restart() {
         }
     }
 
-    let alice = ProtectedNode::new();
-    let bob = ProtectedNode::new();
-    establish_saved(&alice, &bob, 11_036);
-    let source = tempfile::tempdir().unwrap();
-    let first = source.path().join("a.txt");
-    let second = source.path().join("b.txt");
-    std::fs::write(&first, b"first").unwrap();
-    std::fs::write(&second, b"second").unwrap();
-    let transfer = approve_targeted_files(&alice, &bob, &[&first, &second]);
+    #[test]
+    fn invitation_retries_reuse_only_verified_documents() {
+        let sender = ProtectedNode::new();
+        let receiver = ProtectedNode::new();
+        let source = tempfile::tempdir().unwrap();
+        let output = tempfile::tempdir().unwrap();
+        let sources = ["a.txt", "b.txt"]
+            .into_iter()
+            .map(|name| {
+                let path = source.path().join(name);
+                std::fs::write(&path, name).unwrap();
+                ShareSource {
+                    kind: SourceKind::Path,
+                    value: path.to_string_lossy().into_owned(),
+                    display_name: Some(name.into()),
+                    is_directory: false,
+                }
+            })
+            .collect();
+        let share = sender
+            .core()
+            .share_files(
+                sources,
+                ShareMetadataInput {
+                    transfer_id: 110_309,
+                    transfer_name: None,
+                    sender_name: None,
+                    access_mode: TransferAccessMode::Public,
+                },
+            )
+            .unwrap();
+        let receive = |node: &ProtectedNode| {
+            let sink = Arc::new(FileSink {
+                directory: output.path().into(),
+                pending: Mutex::new(None),
+                lose_receipt: false,
+            });
+            node.core()
+                .receive_with_resumable_sink(share.ticket.clone(), sink.clone(), sink, None)
+        };
+        let first = output.path().join("a.txt");
+        let second = output.path().join("b.txt");
+        std::fs::write(&second, b"b.txt").unwrap();
+        assert!(
+            receive(&receiver).is_err(),
+            "an unrelated equal file must not be adopted"
+        );
+        assert_eq!(std::fs::read(&first).unwrap(), b"a.txt");
+        std::fs::remove_file(&second).unwrap();
+        let receiver = receiver.restart();
+        std::fs::write(&first, b"edits").unwrap();
+        assert!(
+            receive(&receiver).is_err(),
+            "edited output must not count as verified"
+        );
+        assert_eq!(std::fs::read(&first).unwrap(), b"edits");
+        std::fs::write(&first, b"a.txt").unwrap();
+        receive(&receiver).unwrap();
+        assert_eq!(std::fs::read(&second).unwrap(), b"b.txt");
+    }
 
-    let output = tempfile::tempdir().unwrap();
-    let make_sink = |lose_receipt| {
-        Arc::new(FileSink {
-            directory: output.path().to_path_buf(),
-            pending: Mutex::new(None),
-            lose_receipt,
-        })
-    };
-    let sink = make_sink(true);
-    assert!(bob
-        .core()
-        .receive_targeted_transfer_with_resumable_sink(transfer.id.clone(), sink.clone(), sink)
-        .is_err());
-    assert_eq!(
-        std::fs::read(output.path().join("a.txt")).unwrap(),
-        b"first"
-    );
-    assert!(!output.path().join("b.txt").exists());
-    let bob = bob.restart();
-    let sink = make_sink(false);
-    bob.core()
-        .receive_targeted_transfer_with_resumable_sink(transfer.id.clone(), sink.clone(), sink)
-        .unwrap();
-    assert_eq!(
-        std::fs::read(output.path().join("a.txt")).unwrap(),
-        b"first"
-    );
-    assert_eq!(
-        std::fs::read(output.path().join("b.txt")).unwrap(),
-        b"second"
-    );
-    assert_eq!(
+    #[test]
+    fn targeted_sink_resumes_verified_published_output_after_restart() {
+        let alice = ProtectedNode::new();
+        let bob = ProtectedNode::new();
+        establish_saved(&alice, &bob, 11_036);
+        let source = tempfile::tempdir().unwrap();
+        let first = source.path().join("a.txt");
+        let second = source.path().join("b.txt");
+        std::fs::write(&first, b"first").unwrap();
+        std::fs::write(&second, b"second").unwrap();
+        let transfer = approve_targeted_files(&alice, &bob, &[&first, &second]);
+
+        let output = tempfile::tempdir().unwrap();
+        let make_sink = |lose_receipt| {
+            Arc::new(FileSink {
+                directory: output.path().to_path_buf(),
+                pending: Mutex::new(None),
+                lose_receipt,
+            })
+        };
+        let sink = make_sink(true);
+        assert!(bob
+            .core()
+            .receive_targeted_transfer_with_resumable_sink(transfer.id.clone(), sink.clone(), sink)
+            .is_err());
+        assert_eq!(
+            std::fs::read(output.path().join("a.txt")).unwrap(),
+            b"first"
+        );
+        assert!(!output.path().join("b.txt").exists());
+        let bob = bob.restart();
+        let sink = make_sink(false);
         bob.core()
-            .get_targeted_transfer(transfer.id)
-            .unwrap()
-            .unwrap()
-            .state,
-        TargetedTransferState::Completed
-    );
+            .receive_targeted_transfer_with_resumable_sink(transfer.id.clone(), sink.clone(), sink)
+            .unwrap();
+        assert_eq!(
+            std::fs::read(output.path().join("a.txt")).unwrap(),
+            b"first"
+        );
+        assert_eq!(
+            std::fs::read(output.path().join("b.txt")).unwrap(),
+            b"second"
+        );
+        assert_eq!(
+            bob.core()
+                .get_targeted_transfer(transfer.id)
+                .unwrap()
+                .unwrap()
+                .state,
+            TargetedTransferState::Completed
+        );
+    }
 }
 
 #[test]
@@ -2433,6 +2768,7 @@ fn delete_keeps_durable_denial_and_retries_secure_secret_cleanup() {
     let bob = ProtectedNode::new();
     establish_saved(&alice, &bob, 11_051);
     let transfer = approve_one(&alice, &bob, b"delete retry", "payload.txt");
+    let before = bob.secret_store.stored_value_count_for_test();
 
     bob.secret_store
         .fail_with(Some(ReferenceStoreFailure::Unavailable));
@@ -2451,6 +2787,7 @@ fn delete_keeps_durable_denial_and_retries_secure_secret_cleanup() {
     bob.core()
         .delete_targeted_transfer(transfer.id.clone())
         .unwrap();
+    assert_eq!(bob.secret_store.stored_value_count_for_test(), before - 1);
     let retried = bob
         .core()
         .get_targeted_transfer(transfer.id.clone())
@@ -3471,18 +3808,28 @@ fn invitation_retry_after_restart_reuses_its_verified_output() {
         )
         .unwrap();
     let destination = output.path().to_string_lossy().into_owned();
+    // "a" clashes once and is published as "a 2"; every name "b" could take is
+    // held, so the first attempt fails after "a" is out.
+    std::fs::write(output.path().join("a"), b"previous a").unwrap();
     std::fs::write(output.path().join("b"), b"previous").unwrap();
+    occupy_every_numbered_name(output.path(), "b");
     let first = receiver
         .core()
         .receive(shared.ticket.clone(), destination.clone(), None);
     assert!(matches!(first, Err(VnidropError::DestinationExists { .. })));
-    assert_eq!(std::fs::read(output.path().join("a")).unwrap(), b"a");
+    assert_eq!(
+        std::fs::read(output.path().join("a")).unwrap(),
+        b"previous a"
+    );
+    assert_eq!(std::fs::read(output.path().join("a 2")).unwrap(), b"a");
     assert_eq!(std::fs::read(output.path().join("b")).unwrap(), b"previous");
     std::fs::remove_file(output.path().join("b")).unwrap();
     let receiver = receiver.restart();
     let retry = receiver.core().receive(shared.ticket, destination, None);
     retry.unwrap();
-    assert_eq!(std::fs::read(output.path().join("a")).unwrap(), b"a");
+    // The retry finds "a" where the clash put it instead of saving it again.
+    assert_eq!(std::fs::read(output.path().join("a 2")).unwrap(), b"a");
+    assert!(!output.path().join("a 3").exists());
     assert_eq!(std::fs::read(output.path().join("b")).unwrap(), b"b");
     let receiver = receiver.restart();
     assert_eq!(receiver.core().list_transfers().unwrap()[0].status, "done");
@@ -3513,3 +3860,315 @@ fn cold_sender_can_offer_to_saved_local_only_peer() {
         transfer.id
     );
 }
+
+#[test]
+fn failed_share_status_write_revokes_access_and_survives_restart() {
+    for delete in [false, true] {
+        let node = ProtectedNode::new();
+        let source = tempfile::tempdir().unwrap();
+        let file = source.path().join("a.txt");
+        std::fs::write(&file, b"revocable").unwrap();
+        let sender = node.core();
+        share_path(&sender, &file, 11_990);
+        sender.register_provider_request_for_test(11_990);
+        assert!(sender.provider_request_is_active_for_test());
+        sender.fail_next_invitation_write_for_test();
+        if delete {
+            sender.delete_transfer(11_990).unwrap();
+        } else {
+            sender.cancel_transfer(11_990).unwrap();
+        }
+        assert!(!sender.provider_request_is_active_for_test());
+        drop(sender);
+        let restarted = node.restart();
+        assert_eq!(restarted.core().status().active_shares, 0);
+    }
+}
+
+#[test]
+fn recorded_stop_prevents_republishing_after_database_failure() {
+    let node = ProtectedNode::new();
+    let source = tempfile::tempdir().unwrap();
+    let file = source.path().join("a.txt");
+    std::fs::write(&file, b"revocable").unwrap();
+    share_path(&node.core(), &file, 11_991);
+    let local_id = node.core().list_transfers().unwrap().remove(0).local_id;
+    let marker = crate::runtime::stop_marker(node.data_dir.path(), &local_id);
+    let core = node.core();
+    core.fail_next_invitation_write_for_test();
+    core.fail_next_invitation_write_for_test();
+    assert!(core.cancel_transfer(11_991).is_err());
+    assert!(marker.is_file());
+    assert!(!core.serving_for_test(11_991));
+    assert_eq!(core.status().active_shares, 0);
+    assert_eq!(
+        core.runtime_obligation_facts()
+            .unwrap()
+            .invitation_provider_availability,
+        0
+    );
+    drop(core);
+    let restarted = node.restart();
+    assert_eq!(restarted.core().status().active_shares, 0);
+    assert!(!marker.exists());
+    assert_eq!(
+        restarted.core().list_transfers().unwrap()[0].status,
+        "stopped"
+    );
+}
+
+#[test]
+fn remote_forget_ends_an_approved_transfer_without_restart() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    establish_saved(&alice, &bob, 11_992);
+    let transfer = approve_one(&alice, &bob, b"revocable", "a.txt");
+    bob.core()
+        .forget_saved_device(alice.core().status().endpoint_id)
+        .unwrap();
+    assert!(alice.core().list_saved_devices().unwrap().is_empty());
+    assert_eq!(
+        alice
+            .core()
+            .get_targeted_transfer(transfer.id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TargetedTransferState::Cancelled
+    );
+}
+
+#[test]
+fn queued_share_can_be_cancelled_before_import() {
+    let sender = ProtectedNode::new();
+    let release = sender
+        .core()
+        .targeted_faults_for_test()
+        .timing
+        .hold_all_transfer_slots();
+    let source = tempfile::NamedTempFile::new().unwrap();
+    let core = sender.core();
+    let id = 110_308;
+    let (done, completion) = std::sync::mpsc::channel();
+    let worker = std::thread::spawn(move || {
+        let result = core.share_files(
+            vec![ShareSource {
+                kind: SourceKind::Path,
+                value: source.path().to_string_lossy().into_owned(),
+                display_name: None,
+                is_directory: false,
+            }],
+            ShareMetadataInput {
+                transfer_id: id,
+                transfer_name: None,
+                sender_name: None,
+                access_mode: TransferAccessMode::ApprovalRequired,
+            },
+        );
+        done.send(result).unwrap();
+    });
+    let started = Instant::now();
+    while sender.core().status().active_transfers == 0 {
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "queued share not registered"
+        );
+        std::thread::yield_now();
+    }
+    sender.core().cancel_transfer(id).unwrap();
+    let result = completion.recv_timeout(Duration::from_secs(3)).unwrap();
+    assert!(matches!(result, Err(crate::VnidropError::Cancelled { .. })));
+    assert_eq!(sender.core().status().active_shares, 0);
+    let _ = release.send(());
+    worker.join().unwrap();
+}
+
+#[test]
+fn remote_forget_revokes_every_share_before_vault_cleanup() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    establish_saved(&alice, &bob, 110_321);
+    let first = approve_one(&alice, &bob, b"one", "one.txt");
+    let second = approve_one(&alice, &bob, b"two", "two.txt");
+    let ids = [&first, &second].map(|entry| {
+        alice
+            .core()
+            .targeted_blob_ticket_for_test(entry.id.clone())
+            .unwrap()
+            .0
+    });
+    assert!(ids.iter().all(|id| alice.core().serving_for_test(*id)));
+    alice.secret_store.refuse_deletion(true);
+    bob.core()
+        .forget_saved_device(alice.core().status().endpoint_id)
+        .unwrap();
+    assert!(ids.iter().all(|id| !alice.core().serving_for_test(*id)));
+    assert!(alice.core().list_saved_devices().unwrap().is_empty());
+    assert_eq!(
+        alice
+            .core()
+            .targeted_authorization_handle_count_for_test()
+            .unwrap(),
+        0
+    );
+    let alice = alice.restart();
+    assert_eq!(
+        alice
+            .core()
+            .runtime_obligation_facts()
+            .unwrap()
+            .targeted_provider_availability,
+        0
+    );
+    alice.secret_store.refuse_deletion(false);
+    let alice = alice.restart();
+    assert_eq!(
+        alice.secret_store.stored_value_count_for_test(),
+        1,
+        "only the endpoint identity remains"
+    );
+}
+
+#[test]
+fn pairing_can_resume_after_both_devices_restart_following_a_timeout() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    complete_transfer(&alice, &bob, 110_324);
+    let bob_id = bob.core().status().endpoint_id;
+    let alice_id = alice.core().status().endpoint_id;
+    bob.core().shutdown();
+    alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap();
+    let pending = wait_for_relationship(
+        &alice.core(),
+        &bob_id,
+        DeviceRelationshipState::PendingOutgoing,
+    );
+    let alice = alice.restart();
+    let bob = bob.restart();
+    assert!(alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    let incoming = wait_for_relationship(
+        &bob.core(),
+        &alice_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    assert_eq!(incoming.generation, pending.generation);
+    bob.core()
+        .respond_to_device_pairing(alice_id.clone(), true)
+        .unwrap();
+    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+    wait_for_relationship(&bob.core(), &alice_id, DeviceRelationshipState::Saved);
+    assert!(alice
+        .core()
+        .list_pairing_eligibilities()
+        .unwrap()
+        .is_empty());
+    verify_both_directions(&alice, &bob);
+}
+
+fn verify_both_directions(alice: &ProtectedNode, bob: &ProtectedNode) {
+    for (from, to) in [(alice, bob), (bob, alice)] {
+        let transfer = approve_one(from, to, b"both ways", "both.txt");
+        let out = tempfile::tempdir().unwrap();
+        to.core()
+            .receive_targeted_transfer(transfer.id, out.path().to_string_lossy().into_owned())
+            .unwrap();
+        assert_eq!(
+            std::fs::read(out.path().join("both.txt")).unwrap(),
+            b"both ways"
+        );
+    }
+}
+
+#[test]
+fn offline_forget_reconciles_before_the_next_invitation() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    establish_saved(&alice, &bob, 110_325);
+    let bob_id = bob.core().status().endpoint_id;
+    bob.core().shutdown();
+    alice.core().forget_saved_device(bob_id).unwrap();
+    let bob = bob.restart();
+    let alice = alice.restart();
+    assert_eq!(bob.core().list_saved_devices().unwrap().len(), 1);
+    establish_saved(&alice, &bob, 110_326);
+    verify_both_directions(&alice, &bob);
+}
+
+#[test]
+fn retry_after_lost_pairing_ack_restores_both_directions() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    complete_transfer(&alice, &bob, 110_327);
+    let alice_id = alice.core().status().endpoint_id;
+    let bob_id = bob.core().status().endpoint_id;
+    alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap();
+    wait_for_relationship(
+        &bob.core(),
+        &alice_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    bob.core()
+        .targeted_faults_for_test()
+        .negotiation
+        .lose_next_pairing_ack();
+    bob.core()
+        .respond_to_device_pairing(alice_id.clone(), true)
+        .unwrap();
+    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+    wait_for_relationship(
+        &bob.core(),
+        &alice_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    let bob = bob.restart();
+    bob.core()
+        .respond_to_device_pairing(alice_id.clone(), true)
+        .unwrap();
+    wait_for_relationship(&bob.core(), &alice_id, DeviceRelationshipState::Saved);
+    verify_both_directions(&alice, &bob);
+}
+
+#[test]
+fn blocked_peer_cleanup_failure_does_not_strand_an_unrelated_approved_share() {
+    let owner = ProtectedNode::new();
+    let blocked = ProtectedNode::new();
+    let valid = ProtectedNode::new();
+    establish_saved(&owner, &blocked, 110_328);
+    establish_saved(&owner, &valid, 110_329);
+    let revoked = approve_one(&owner, &blocked, b"blocked", "a.txt");
+    let kept = approve_one(&owner, &valid, b"keep", "b.txt");
+    owner
+        .core()
+        .persist_block_without_cleanup_for_test(blocked.core().status().endpoint_id)
+        .unwrap();
+    owner.secret_store.refuse_deletion(true);
+    let owner = owner.restart();
+    assert!(!owner
+        .core()
+        .targeted_payload_is_registered_for_test(revoked.id)
+        .unwrap());
+    assert!(owner
+        .core()
+        .targeted_payload_is_registered_for_test(kept.id.clone())
+        .unwrap());
+    let dir = tempfile::tempdir().unwrap();
+    valid
+        .core()
+        .receive_targeted_transfer(kept.id, dir.path().to_string_lossy().into_owned())
+        .unwrap();
+    assert_eq!(std::fs::read(dir.path().join("b.txt")).unwrap(), b"keep");
+}
+
+#[path = "targeted_transfer/relationship_recovery.rs"]
+mod relationship_recovery;
+#[path = "targeted_transfer/sender_progress.rs"]
+mod sender_progress;

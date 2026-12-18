@@ -11,6 +11,7 @@ import com.vnidrop.app.ui.state.WindowClass
 internal fun SettingsRoute(
 	viewModel: SettingsViewModel,
 	windowClass: WindowClass,
+	devicesRow: SettingsDevicesRow? = null,
 ) {
 	val state by viewModel.state.collectAsStateWithLifecycle()
 	val folderPicker = rememberReceiveFolderPicker(viewModel::onReceiveFolderPicked, viewModel::onReceiveFolderPickFailed)
@@ -32,11 +33,13 @@ internal fun SettingsRoute(
 		onRelayUrlChanged = viewModel::setRelayUrl,
 		onAddRelayUrl = viewModel::addRelayUrl,
 		onRemoveRelayUrl = viewModel::removeRelayUrl,
+		onRelayTextChanged = viewModel::setRelayUrlText,
 		onApplyRelaySettings = viewModel::applyRelaySettings,
 		onChooseFolder = viewModel::chooseReceiveFolder,
 		onResetFolder = viewModel::resetReceiveFolder,
 		onNotificationsChanged = viewModel::setNotificationsEnabled,
 		onOpenNotificationSettings = viewModel::openNotificationSettings,
+		onNotificationTopicChanged = viewModel::setNotificationTopic,
 		onBugWhatChanged = viewModel::setBugWhatHappened,
 		onBugExpectedChanged = viewModel::setBugExpected,
 		onBugStepsChanged = viewModel::setBugSteps,
@@ -47,5 +50,6 @@ internal fun SettingsRoute(
 		onClearTransferCache = viewModel::clearTransferCache,
 		onFreeUpSpace = viewModel::freeUpSpace,
 		onRefreshStorage = viewModel::loadStorageUsage,
+		devicesRow = devicesRow,
 	)
 }

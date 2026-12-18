@@ -19,6 +19,31 @@ final class UiMessageControllerTests: XCTestCase {
 		XCTAssertNil(c.current)
 	}
 
+	func testOnlyTheLatestHostDrawsAndAClosedSheetHandsBack() {
+		let c = UiMessageController()
+		let window = UUID(), sheet = UUID(), nested = UUID()
+		c.attachHost(window)
+		XCTAssertEqual(c.activeHost, window)
+		c.attachHost(sheet)
+		XCTAssertEqual(c.activeHost, sheet, "a sheet covers the window's host")
+		c.attachHost(nested)
+		c.detachHost(nested)
+		XCTAssertEqual(c.activeHost, sheet)
+		c.detachHost(sheet)
+		XCTAssertEqual(c.activeHost, window)
+	}
+
+	func testAStaleDismissDoesNotSkipTheNextMessage() {
+		let c = UiMessageController()
+		let first = UiMessage(text: .dynamic("first"))
+		c.show(first)
+		c.show(UiMessage(text: .dynamic("second")))
+		c.advance(dismissing: first.id)
+		// The host that drew "first" before a sheet opened times out late.
+		c.advance(dismissing: first.id)
+		XCTAssertEqual(c.current?.text, .dynamic("second"))
+	}
+
 	func testErrorSuppressesUserCancellation() {
 		let c = UiMessageController()
 		c.error(InvitationError.cancelled)
@@ -62,6 +87,28 @@ final class UserFacingErrorTests: XCTestCase {
 
 	func testToUiTextFallsBackToGeneric() {
 		XCTAssertEqual(InvitationError.raw("something entirely unexpected").toUiText(), .resource(L10n.Error.generic))
+	}
+
+	func testSavedDeviceFailuresSayWhatWentWrongWithoutCallingThePeerTheSender() {
+		let expected: [UiText] = [
+			.resource(L10n.Error.deviceUnavailable),
+			.resource(L10n.Error.offerTimeout),
+			.resource(L10n.Error.relayPolicyIncompatible),
+			.resource(L10n.Error.protocolIncompatible),
+		]
+		XCTAssertEqual(
+			[
+				VnidropError.DeviceUnavailable(reason: "device is not reachable").toUiText(),
+				VnidropError.OfferTimeout(reason: "no answer").toUiText(),
+				VnidropError.RelayPolicyIncompatible(reason: "strict relay").toUiText(),
+				VnidropError.ProtocolIncompatible(reason: "version 1").toUiText(),
+			],
+			expected
+		)
+		XCTAssertEqual(
+			["device_unavailable", "offer_timeout", "relay_policy_incompatible", "protocol_incompatible"].map(receiverReasonUiText),
+			expected
+		)
 	}
 
 	func testToUiTextMapsTypedTransferFailures() {

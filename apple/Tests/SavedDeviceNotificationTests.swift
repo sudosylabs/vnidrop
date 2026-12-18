@@ -72,10 +72,12 @@ final class SavedDeviceNotificationTests: XCTestCase {
 			peerEndpointId: Self.peer, remoteDisplayName: "Alice's Mac", sessionId: "s",
 			protocolVersion: 1, createdAt: 1, expiresAt: 2
 		)
-		let planned = plannedSavedDevicePrompts(state(
-			pendingRelationships: [relationship(.pendingIncoming)],
-			eligibilities: [eligibility]
+		// The read model resolves the request's name from the eligibility, as in the app.
+		let snapshot = SavedDevicesReadModel().derive(SavedDevicesReadInputs(
+			eligibilities: [eligibility],
+			relationships: [relationship(.pendingIncoming)]
 		))
+		let planned = plannedSavedDevicePrompts(state(pendingRelationships: snapshot.pendingRelationships))
 
 		XCTAssertEqual(planned.first?.deviceName, "Alice's Mac")
 	}
@@ -163,5 +165,82 @@ final class SavedDeviceNotificationTests: XCTestCase {
 			published: Set(first.map(\.id))
 		)
 		XCTAssertTrue(second.isEmpty)
+	}
+
+	/// Saved-device transfers that ended before launch must not notify. The
+	/// coordinator starts before the list loads, as in `AppSession`, so it must
+	/// not take the empty pre-load state as the history to skip.
+	func testOutcomesFromBeforeLaunchDoNotNotify() async {
+		let gateway = FakeCoreGateway()
+		var core = CoreState()
+		core.isInitialized = true
+		core.status = CoreStatus(endpointId: "local", activeTransfers: 0, activeShares: 0)
+		gateway.setState(core)
+		gateway.targetedTransfers = [targeted("old")]
+		let publisher = RecordingNotificationPublisher()
+		let visibility = AppVisibility()
+		visibility.setForeground(false)  // iOS notifies only from the background.
+		let model = SavedDevicesModel(
+			repository: gateway, fileSystemService: FakeFileSystemService(),
+			preferences: Fixtures.preferences(), messages: UiMessageController()
+		)
+		let coordinator = SavedDeviceNotificationCoordinator(
+			model: model, notifications: publisher, visibility: visibility, messages: UiMessageController()
+		)
+		await waitUntil { model.state.targetedTransfers.count == 1 }
+
+		gateway.targetedTransfers.append(targeted("new"))
+		gateway.emit(.targetedTransferChanged)
+
+		await waitUntil { !publisher.published.isEmpty }
+		XCTAssertEqual(publisher.published.map(\.id), ["targeted-receive-completed-new"])
+		withExtendedLifetime(coordinator) {}
+	}
+
+	/// Offers and pairing requests carry their alert's buttons, and a press
+	/// answers the request that notification was shown for.
+	func testNotificationButtonsAnswerOffersAndPairingRequests() async {
+		let gateway = FakeCoreGateway()
+		var core = CoreState()
+		core.isInitialized = true
+		core.status = CoreStatus(endpointId: "local", activeTransfers: 0, activeShares: 0)
+		gateway.setState(core)
+		gateway.pendingTargetedOffers = [offer("t1")]
+		gateway.deviceRelationships = [relationship(.pendingIncoming)]
+		let publisher = RecordingNotificationPublisher()
+		let visibility = AppVisibility()
+		visibility.setForeground(false)  // iOS notifies only from the background.
+		let model = SavedDevicesModel(
+			repository: gateway, fileSystemService: FakeFileSystemService(),
+			preferences: Fixtures.preferences(), messages: UiMessageController()
+		)
+		let coordinator = SavedDeviceNotificationCoordinator(
+			model: model, notifications: publisher, visibility: visibility, messages: UiMessageController()
+		)
+		await waitUntil { publisher.published.count == 2 }
+		let answers = Dictionary(uniqueKeysWithValues: publisher.published.map { ($0.id, $0.answers) })
+		XCTAssertEqual(answers, [
+			"pairing-request-\(Self.peer)": .rememberOrDecline,
+			"targeted-offer-t1": .approveOrDecline,
+		])
+
+		publisher.press("targeted-offer-gone", accepted: true)
+		publisher.press("targeted-offer-t1", accepted: false)
+		publisher.press("pairing-request-\(Self.peer)", accepted: true)
+		await waitUntil { !gateway.offerResponses.isEmpty && !gateway.pairingResponses.isEmpty }
+
+		XCTAssertEqual(gateway.offerResponses.map(\.transferId), ["t1"])
+		XCTAssertEqual(gateway.offerResponses.first?.accepted, false)
+		XCTAssertEqual(gateway.pairingResponses.map(\.peerEndpointId), [Self.peer])
+		XCTAssertEqual(gateway.pairingResponses.first?.accepted, true)
+		withExtendedLifetime(coordinator) {}
+	}
+
+	private func targeted(_ id: String) -> TargetedTransferModel {
+		TargetedTransferModel(
+			id: id, role: .receiver, senderEndpointId: "peer", receiverEndpointId: "local", manifestId: "m",
+			transferName: "Photos", fileCount: 1, totalSize: 1, verifiedBytes: 1,
+			state: .completed, createdAt: 1, updatedAt: 1
+		)
 	}
 }

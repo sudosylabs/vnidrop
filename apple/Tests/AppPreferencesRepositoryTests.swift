@@ -22,6 +22,22 @@ final class AppPreferencesRepositoryTests: XCTestCase {
 		XCTAssertEqual(repo.preferences.relayConfiguration, .automatic)
 	}
 
+	func testNotificationTopicsStartOnAndATurnedOffTopicIsNotPublished() {
+		let store = defaults()
+		let repo = AppPreferencesRepository(defaults: store, fallback: fallback())
+		XCTAssertEqual(repo.preferences.disabledNotificationTopics, [])
+		let offer = LocalNotification(id: "offer", title: "", body: "", topic: .offers)
+		let delivery = LocalNotification(id: "delivery", title: "", body: "", topic: .deliveries)
+		XCTAssertTrue(LocalNotificationService.shouldPublish(offer, defaults: store))
+
+		repo.setNotificationTopic(.offers, enabled: false)
+
+		XCTAssertEqual(AppPreferencesRepository(defaults: store, fallback: fallback()).preferences.disabledNotificationTopics, [.offers])
+		XCTAssertFalse(LocalNotificationService.shouldPublish(offer, defaults: store))
+		XCTAssertTrue(LocalNotificationService.shouldPublish(delivery, defaults: store))
+		XCTAssertTrue(LocalNotificationService.shouldPublish(LocalNotification(id: "x", title: "", body: ""), defaults: store))
+	}
+
 	func testDiagnosticsInstallIdIsStableAcrossRepositoryReloads() {
 		let store = defaults()
 		let first = AppPreferencesRepository(defaults: store, fallback: fallback()).ensureDiagnosticsInstallId()

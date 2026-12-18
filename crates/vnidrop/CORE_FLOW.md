@@ -20,7 +20,9 @@ bytes through Kotlin memory.
    `list_receiver_requests(transfer_id)`.
 6. `respond_receiver_request(request_id, accepted, reason)` accepts or refuses a
    pending request. Accepted requests create a time-limited access session for
-   the receiver endpoint.
+   the receiver endpoint. Only one unanswered request per endpoint and
+   transfer is admitted. When capacity exceeds one, a single peer cannot
+   occupy the final slot.
 7. Ticket strings are capabilities. Share events emit hash/size metadata only —
    never the full ticket payload.
 
@@ -28,7 +30,9 @@ bytes through Kotlin memory.
 
 1. `receive(ticket, output_dir, receiver_name)` parses and validates the ticket.
 2. VniDrop tickets first connect to the handshake ALPN
-   `/vnidrop/handshake/2` and send `RequestTransfer` metadata to the sender.
+   `/vnidrop/handshake/4` (offering `/3` and `/2` for older senders) and send
+   `RequestTransfer` metadata, including this device's platform and form
+   factor, to the sender.
 3. If approved, the receiver connects to the blobs ALPN, downloads the
    collection, and streams files to `output_dir`. Each export must match the
    downloaded collection's file size before publication.
@@ -80,6 +84,45 @@ bytes through Kotlin memory.
    action availability from durable core reads; see the
    [UI contract](../../shared/docs/saved-devices-ui-contract.md).
 
+A completed receiver can remove its history while the sender is unreachable.
+The completion outbox keeps the protected authorization needed to deliver
+the receipt. History deletion does not send cancellation in that case.
+Reconciliation spaces out retries up to five minutes for an unreachable peer.
+The authorization and completion queues stop automatic delivery after seven
+days from enqueue, even if the transfer was subsequently edited or hidden.
+The v3 wire rejection can also indicate a temporary credential failure. An
+authenticated peer stop is definitive. A generic rejection keeps the bounded
+retry schedule. Expiring a notification does not cancel an approved transfer.
+
+Startup checks saved relationships against the protected grants issued to each
+peer before restoring sender access. The router starts after recovery. Missing
+or corrupt issued grants retire the relationship and its transfers. A temporarily
+unreadable issued grant keeps the relationship and payload pinned without
+restoring provider access. A subsequent verified restart restores it. A missing
+held grant during rotation is a different case. Failure to establish the local
+endpoint identity still prevents startup.
+
+New pairing requests and eligibility summaries use the same order, newest
+first with insertion order breaking timestamp ties. An existing attempt uses
+only its original session. A matching incoming request followed by a local
+Remember decision answers the existing request in its original generation.
+A rejection can release an unacknowledged outgoing request only while its
+peer, session and generation still match and neither grant has been stored.
+The next explicit attempt can select a newer valid invitation.
+
+An outgoing pairing attempt keeps its original protected capability until a
+positive reply, explicit decision, revocation or the original 24-hour expiry.
+An explicit retry after a timeout can reuse its pending session and generation.
+A missed local revocation is tracked by generation. On the next valid invitation
+contact the core tries to deliver it before creating new pairing eligibility.
+A stale notice cannot end a newer relationship. This recovery requires contact
+and does not run a background discovery service.
+
+Peer teardown revokes every live stream before reclaiming the first payload.
+An unavailable credential store can postpone physical erasure. Disabled secret
+metadata remains available to retry cleanup. Endpoint identity errors continue
+to prevent an unsafe restart.
+
 ## Core States And Events
 
 - Invitation transfer statuses include `importing`, `sharing`, `receiving`,
@@ -88,9 +131,40 @@ bytes through Kotlin memory.
   `import`, `ticket`, `lifecycle`, `network`, `download`, `export`, `access`,
   `handshake`, `approval`, `transfer`, `delivery`, `pairing`,
   `targeted_transfer`, and `runtime_obligation`.
-- Events are sent to `CoreEventSink` immediately and persisted through the event
-  hub. `list_events` flushes queued persistence before reading SQLite.
+- Events reach `CoreEventSink` immediately. `list_events` flushes queued
+  persistence before reading SQLite. Progress samples occupy at most a quarter
+  of the configured history. Approval, delivery and lifecycle events bypass
+  the routine queue limit.
 - `shutdown()` is idempotent and flushes events before stopping the router.
+
+### Sender progress
+
+`list_sender_progress()` returns live attributable requests after the first
+file bytes are observed. Match `SenderProgress.transfer` directly to the
+corresponding public record.
+
+| TransferIdentity | Public record |
+| --- | --- |
+| `Invitation { id }` | `StoredTransfer.transfer_id` (numeric) |
+| `Targeted { id }` | `TargetedTransfer.id` (string) |
+
+Use the receiver key to distinguish receivers. Connection and request IDs
+identify this stream only. Replace the previous `request_payload_bytes`
+sample for that stream. A reconnect can start a different request that
+sends only missing ranges. Never add successive samples together or present
+this counter as an overall verified percentage. Use the receiver's durable
+`verified_bytes` where available. Only a receipt confirms delivery.
+Absence of a live sample does not imply completion.
+
+This changes the pre-release sender snapshot binding. Regenerate platform
+bindings with the core. The network protocol and stored IDs are unchanged.
+
+The provider emits cumulative payload bytes in `payload_bytes` and the existing
+`end_offset` field. File offsets reset at each blob. Rust counts the requested
+ranges of each file and excludes the collection header, names and size probes.
+A probe marker has no payload count. A request that could belong to multiple
+authorized shares has no attributed progress. Every requested hash must keep
+at least one of its original authorizations until that request finishes.
 
 ### Pairing and targeted-transfer event catalog
 
@@ -110,8 +184,10 @@ Domain contract v2 does not transport transfer identity in these event payloads.
 ## Platform File Rules
 
 - Desktop uses normal filesystem paths.
-- Android opens SAF/content URIs in Kotlin and passes a borrowed file
-  descriptor; Rust duplicates the descriptor before streaming.
+- Android expands SAF folders to relative document names before import. Rust
+  asks Kotlin for each file when a streaming slot opens and owns its detached
+  descriptor. Direct file selections can also lend descriptors for duplication.
+  The source limit counts picker selections and the collection limit counts files.
 - iOS starts the security-scoped URL lease in Swift and keeps it alive while
   Rust streams from the accessible file URL/path.
 
@@ -138,8 +214,9 @@ Domain contract v2 does not transport transfer identity in these event payloads.
   user's Downloads UI like a browser download. Custom folders still use a SAF
   tree URI from the folder picker. Both Android sinks open a writable file
   descriptor for each staged file and lend it to Rust through
-  `ReceiveOutputSinkV2`. Pre-Android 10 falls back to the public Downloads
-  path with legacy storage permission.
+  `ReceiveOutputSinkV2`. On invitation retry the sink reopens only a recorded
+  publication at the requested destination. Rust verifies its content hash
+  and size before skipping it. An unrecorded file remains a conflict.
 - Foreign output sinks receive exactly one terminal callback after a successful
   `start_file`: `finish_file` or `abort_file`.
 
@@ -151,9 +228,17 @@ chunks are not force-deleted at stop time because content-addressed chunks may b
 shared by another active collection. Every active outgoing share has a persistent
 `vnidrop/share/<local-id>` tag; stopping or deleting it removes that tag, and the
 configured garbage collector later reclaims content with no remaining persistent
-or temporary tag. Receive downloads keep a temporary tag through export and become
-reclaimable after publication. Restart reconciliation repairs active-share tags,
-removes orphan share tags, and never restores a stopped share.
+or temporary tag. Invitation downloads keep a temporary tag through export.
+Targeted downloads retain a persistent tag while interrupted and release it
+on completion or termination. Restart reconciliation repairs active-share tags,
+removes orphan share tags, and honors outstanding stop markers before serving.
+A failed stop write does not count as a live share. If neither SQLite nor the
+marker can be written, the error explicitly limits denial to this run.
+
+The store checks for unreferenced blobs every minute. A sweep is allowed only
+after successful restoration. A session shorter than a minute can still leave
+data for a later session. The collector traces shared collection members
+through their tags. Never delete individual content hashes on a stop.
 
 The explicit transfer-cache action is available only when no transfer or share is
 active. It shuts the core down cleanly, removes the app-owned blob store, and then

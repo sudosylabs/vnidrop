@@ -88,3 +88,33 @@ async fn recovery_concentrates_in_flight_interruption() {
         TargetedTransferState::Approved
     );
 }
+
+#[tokio::test]
+async fn only_the_bound_senders_stop_settles_a_published_receipt() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = crate::persistence::open_all(dir.path())
+        .await
+        .unwrap()
+        .targeted;
+    store
+        .insert(&row(
+            "done",
+            TargetedTransferRole::Receiver,
+            TargetedTransferState::Transferring,
+        ))
+        .await
+        .unwrap();
+    store
+        .complete_receiver_and_enqueue("done", 8)
+        .await
+        .unwrap();
+    let module = TargetedTransferModule::for_test(store.clone(), Default::default());
+    assert!(!module.cancel_from_peer("other", "done").await.unwrap());
+    assert!(store.completion_pending("done").await.unwrap());
+    assert!(module.cancel_from_peer("sender", "done").await.unwrap());
+    assert!(!store.completion_pending("done").await.unwrap());
+    assert_eq!(
+        store.get_row("done").await.unwrap().unwrap().state,
+        TargetedTransferState::Completed
+    );
+}

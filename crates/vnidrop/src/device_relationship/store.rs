@@ -7,7 +7,10 @@
 use sqlx::{Row, SqlitePool};
 
 use crate::{
-    api::{DeviceRelationship, DeviceRelationshipState, SavedDevice},
+    api::{
+        DeviceFormFactor, DeviceKind, DevicePlatform, DeviceRelationship, DeviceRelationshipState,
+        SavedDevice,
+    },
     error::VnidropError,
     util::now_ms,
 };
@@ -36,7 +39,6 @@ pub(super) struct RelationshipRow {
     pub(super) held_grant_handle: Option<String>,
     pub(super) issued_grant_id: Option<String>,
     pub(super) held_grant_id: Option<String>,
-    pub(super) created_at: i64,
 }
 
 /// Compact projection used by grant-secret reconcile.
@@ -55,6 +57,8 @@ pub(super) struct RelationshipUpsert<'a> {
     pub(super) minimum_protocol_version: u16,
     pub(super) session_id: Option<&'a str>,
     pub(super) remote_display_name: Option<&'a str>,
+    pub(super) remote_platform: DevicePlatform,
+    pub(super) remote_form_factor: DeviceFormFactor,
     pub(super) last_authenticated_at: Option<i64>,
     pub(super) issued_grant_handle: Option<&'a str>,
     pub(super) held_grant_handle: Option<&'a str>,
@@ -87,6 +91,8 @@ impl DeviceRelationshipStore {
                 minimum_protocol_version INTEGER NOT NULL,
                 session_id TEXT,
                 remote_display_name TEXT,
+                remote_platform INTEGER,
+                remote_form_factor INTEGER,
                 last_authenticated_at INTEGER,
                 issued_grant_handle TEXT,
                 held_grant_handle TEXT,
@@ -130,6 +136,16 @@ impl DeviceRelationshipStore {
                 .execute(pool)
                 .await?;
         }
+        if !has("remote_platform") {
+            sqlx::query("ALTER TABLE device_relationships ADD COLUMN remote_platform INTEGER")
+                .execute(pool)
+                .await?;
+        }
+        if !has("remote_form_factor") {
+            sqlx::query("ALTER TABLE device_relationships ADD COLUMN remote_form_factor INTEGER")
+                .execute(pool)
+                .await?;
+        }
         if !has("last_authenticated_at") {
             sqlx::query(
                 "ALTER TABLE device_relationships ADD COLUMN last_authenticated_at INTEGER",
@@ -151,6 +167,47 @@ impl DeviceRelationshipStore {
         )
         .execute(pool)
         .await?;
+        let columns = sqlx::query("PRAGMA table_info(relationship_generation_tombstones)")
+            .fetch_all(pool)
+            .await?;
+        if !columns
+            .iter()
+            .any(|row| row.get::<String, _>("name") == "notify_peer")
+        {
+            sqlx::query("ALTER TABLE relationship_generation_tombstones ADD COLUMN notify_peer INTEGER NOT NULL DEFAULT 0").execute(pool).await?;
+        }
+        Ok(())
+    }
+
+    pub(super) async fn pending_revoke(
+        &self,
+        peer: &str,
+    ) -> Result<Option<(u64, Option<String>)>, VnidropError> {
+        let row: Option<(i64, Option<String>)> = sqlx::query_as(
+            "SELECT generation, issued_grant_id FROM relationship_generation_tombstones
+             WHERE remote_endpoint_id = ?1 AND notify_peer = 1 ORDER BY generation DESC LIMIT 1",
+        )
+        .bind(peer)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(VnidropError::repository)?;
+        Ok(row.map(|(generation, id)| (generation as u64, id)))
+    }
+
+    pub(super) async fn acknowledge_revoke(
+        &self,
+        peer: &str,
+        generation: u64,
+    ) -> Result<(), VnidropError> {
+        sqlx::query(
+            "UPDATE relationship_generation_tombstones SET notify_peer = 0
+            WHERE remote_endpoint_id = ?1 AND generation <= ?2",
+        )
+        .bind(peer)
+        .bind(generation as i64)
+        .execute(&self.pool)
+        .await
+        .map_err(VnidropError::repository)?;
         Ok(())
     }
 
@@ -192,7 +249,8 @@ impl DeviceRelationshipStore {
     pub(super) async fn list(&self) -> Result<Vec<DeviceRelationship>, VnidropError> {
         let rows = sqlx::query(
             r#"
-            SELECT remote_endpoint_id, state, generation, minimum_protocol_version, created_at, updated_at
+            SELECT remote_endpoint_id, state, generation, minimum_protocol_version, created_at, updated_at,
+                remote_display_name, remote_platform, remote_form_factor
             FROM device_relationships
             ORDER BY updated_at DESC
             "#,
@@ -206,8 +264,8 @@ impl DeviceRelationshipStore {
     pub(crate) async fn list_saved_devices(&self) -> Result<Vec<SavedDevice>, VnidropError> {
         let rows = sqlx::query(
             r#"
-            SELECT remote_endpoint_id, local_label, remote_display_name, created_at,
-                   last_authenticated_at
+            SELECT remote_endpoint_id, local_label, remote_display_name, remote_platform,
+                   remote_form_factor, created_at, last_authenticated_at
             FROM device_relationships
             WHERE state = 'saved'
             ORDER BY updated_at DESC
@@ -222,6 +280,8 @@ impl DeviceRelationshipStore {
                 endpoint_id: row.get("remote_endpoint_id"),
                 local_label: row.get("local_label"),
                 remote_display_name: row.get("remote_display_name"),
+                remote_platform: DevicePlatform::from_stored(row.get("remote_platform")),
+                remote_form_factor: DeviceFormFactor::from_stored(row.get("remote_form_factor")),
                 created_at: row.get("created_at"),
                 last_authenticated_at: row.get("last_authenticated_at"),
             })
@@ -232,12 +292,15 @@ impl DeviceRelationshipStore {
         &self,
         peer_endpoint_id: &str,
         remote_display_name: Option<&str>,
+        remote: DeviceKind,
         authenticated_at: i64,
     ) -> Result<bool, VnidropError> {
         let result = sqlx::query(
             r#"
             UPDATE device_relationships
             SET remote_display_name = COALESCE(?2, remote_display_name),
+                remote_platform = COALESCE(?4, remote_platform),
+                remote_form_factor = COALESCE(?5, remote_form_factor),
                 last_authenticated_at = ?3,
                 updated_at = ?3
             WHERE remote_endpoint_id = ?1 AND state = 'saved'
@@ -246,6 +309,8 @@ impl DeviceRelationshipStore {
         .bind(peer_endpoint_id)
         .bind(remote_display_name)
         .bind(authenticated_at)
+        .bind(remote.platform.stored())
+        .bind(remote.form_factor.stored())
         .execute(&self.pool)
         .await
         .map_err(VnidropError::repository)?;
@@ -439,9 +504,8 @@ impl DeviceRelationshipStore {
     ) -> Result<Option<RelationshipRow>, VnidropError> {
         let row = sqlx::query(
             r#"
-            SELECT remote_endpoint_id, state, generation, minimum_protocol_version, session_id,
-                   issued_grant_handle, held_grant_handle, issued_grant_id, held_grant_id,
-                   peer_ack, local_ack, created_at, updated_at
+            SELECT state, generation, minimum_protocol_version, session_id,
+                   issued_grant_handle, held_grant_handle, issued_grant_id, held_grant_id
             FROM device_relationships WHERE remote_endpoint_id = ?1
             "#,
         )
@@ -471,6 +535,27 @@ impl DeviceRelationshipStore {
         .await
         .map_err(VnidropError::repository)?;
         Ok(row.get::<Option<i64>, _>("generation").unwrap_or(0) as u64)
+    }
+
+    pub(super) async fn drop_rejected_request(
+        &self,
+        peer: &str,
+        session: &str,
+        generation: u64,
+    ) -> Result<bool, VnidropError> {
+        let deleted = sqlx::query(
+            "DELETE FROM device_relationships
+             WHERE remote_endpoint_id = ?1 AND session_id = ?2 AND generation = ?3
+               AND state = 'pending_outgoing'
+               AND issued_grant_handle IS NULL AND held_grant_handle IS NULL",
+        )
+        .bind(peer)
+        .bind(session)
+        .bind(generation as i64)
+        .execute(&self.pool)
+        .await
+        .map_err(VnidropError::repository)?;
+        Ok(deleted.rows_affected() == 1)
     }
 
     pub(super) async fn set_pending_generation(
@@ -513,14 +598,16 @@ impl DeviceRelationshipStore {
                 remote_display_name,
                 last_authenticated_at,
                 issued_grant_handle, held_grant_handle, issued_grant_id, held_grant_id,
-                peer_ack, local_ack, created_at, updated_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)
+                peer_ack, local_ack, created_at, updated_at, remote_platform, remote_form_factor
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
             ON CONFLICT(remote_endpoint_id) DO UPDATE SET
                 state = excluded.state,
                 generation = excluded.generation,
                 minimum_protocol_version = excluded.minimum_protocol_version,
                 session_id = excluded.session_id,
                 remote_display_name = COALESCE(excluded.remote_display_name, device_relationships.remote_display_name),
+                remote_platform = COALESCE(excluded.remote_platform, device_relationships.remote_platform),
+                remote_form_factor = COALESCE(excluded.remote_form_factor, device_relationships.remote_form_factor),
                 last_authenticated_at = COALESCE(excluded.last_authenticated_at, device_relationships.last_authenticated_at),
                 issued_grant_handle = CASE
                     WHEN excluded.generation = device_relationships.generation
@@ -562,6 +649,8 @@ impl DeviceRelationshipStore {
         .bind(i64::from(entry.local_ack))
         .bind(entry.created_at)
         .bind(entry.updated_at)
+        .bind(entry.remote_platform.stored())
+        .bind(entry.remote_form_factor.stored())
         .execute(&self.pool)
         .await
         .map_err(VnidropError::repository)?;
@@ -599,23 +688,24 @@ impl DeviceRelationshipStore {
         &self,
         peer_endpoint_id: &str,
         row: &RelationshipRow,
+        notify_peer: bool,
     ) -> Result<(), VnidropError> {
         sqlx::query(
             r#"
             INSERT INTO relationship_generation_tombstones (
-                remote_endpoint_id, generation, issued_grant_id, held_grant_id, revoked_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5)
+                remote_endpoint_id, generation, issued_grant_id, held_grant_id, revoked_at, notify_peer
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
             ON CONFLICT(remote_endpoint_id, generation) DO UPDATE SET
                 issued_grant_id = COALESCE(excluded.issued_grant_id, relationship_generation_tombstones.issued_grant_id),
                 held_grant_id = COALESCE(excluded.held_grant_id, relationship_generation_tombstones.held_grant_id),
-                revoked_at = excluded.revoked_at
+                revoked_at = excluded.revoked_at, notify_peer = excluded.notify_peer
             "#,
         )
         .bind(peer_endpoint_id)
         .bind(row.generation as i64)
         .bind(row.issued_grant_id.as_deref())
         .bind(row.held_grant_id.as_deref())
-        .bind(now_ms())
+        .bind(now_ms()).bind(notify_peer)
         .execute(&self.pool)
         .await
         .map_err(VnidropError::repository)?;
@@ -731,6 +821,9 @@ fn row_to_relationship(row: sqlx::sqlite::SqliteRow) -> Result<DeviceRelationshi
         minimum_protocol_version: row.get::<i64, _>("minimum_protocol_version") as u16,
         created_at: row.get("created_at"),
         updated_at: row.get("updated_at"),
+        remote_display_name: row.get("remote_display_name"),
+        remote_platform: DevicePlatform::from_stored(row.get("remote_platform")),
+        remote_form_factor: DeviceFormFactor::from_stored(row.get("remote_form_factor")),
     })
 }
 
@@ -746,6 +839,5 @@ fn relationship_row_from_sql(
         held_grant_handle: row.get("held_grant_handle"),
         issued_grant_id: row.get("issued_grant_id"),
         held_grant_id: row.get("held_grant_id"),
-        created_at: row.get("created_at"),
     })
 }

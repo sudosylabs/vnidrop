@@ -110,8 +110,20 @@ final class SavedDevicesModelTests: XCTestCase {
 		gateway.pairingEligibilities = [eligibility(), eligibility("other-peer")]
 		let model = await makeModel()
 
-		XCTAssertEqual(model.state.pendingEligibilities.map(\.peerEndpointId), ["other-peer"])
+		XCTAssertEqual(model.state.eligibilities.map(\.peerEndpointId), ["other-peer"])
 		XCTAssertEqual(model.state.attentionCount, 2)
+	}
+
+	func testUnblockRemovesTheDeviceFromTheBlockedList() async {
+		gateway.blockedDevices = [Self.peer]
+		let model = await makeModel()
+		XCTAssertEqual(model.state.blockedPeerIds, [Self.peer])
+
+		gateway.blockedDevices = []
+		model.unblock(Self.peer)
+		await waitUntil { model.state.blockedPeerIds.isEmpty }
+
+		XCTAssertEqual(gateway.unblockedCalls, [Self.peer])
 	}
 
 	func testOpenDeviceSelectsItAndCloseClearsIt() async {
@@ -122,6 +134,22 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertNil(model.state.selectedPeerId)
 	}
 
+
+	func testShowReceivedTransferRevealsItInTheReceiveFolder() async {
+		gateway.savedDevices = [savedDevice()]
+		gateway.deviceRelationships = [relationship(state: .saved)]
+		gateway.targetedTransfers = [
+			transfer(id: "in", sender: Self.peer, receiver: Self.localEndpoint),
+			transfer(id: "out"),
+		]
+		let model = await makeModel()
+
+		model.showReceivedTransfer("out")
+		model.showReceivedTransfer("in")
+		await waitUntil { !self.fileSystem.revealedItems.isEmpty }
+
+		XCTAssertEqual(fileSystem.revealedItems, [["/tmp/vnidrop-tests/Photos"]])
+	}
 
 	func testLoadsSnapshotAndKeepsTransfersOutOfTheDeviceList() async {
 		gateway.savedDevices = [savedDevice()]
@@ -230,6 +258,29 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertEqual(model.state.eligibilities.count, 1)
 	}
 
+	func testADeferredEligibilityStaysReachableFromHome() async {
+		gateway.pairingEligibilities = [eligibility()]
+		let model = await makeModel()
+
+		model.dismissPairingPrompt()
+
+		XCTAssertEqual(model.state.attentionItems.map(\.peerEndpointId), [Self.peer],
+			"Not now must defer the question, not lose it until relaunch")
+		XCTAssertEqual(model.state.attentionItems.first?.kind, .readyToRemember)
+	}
+
+	func testHomeAttentionListsIncomingRequestsButNotOutgoingOnes() async {
+		gateway.deviceRelationships = [
+			relationship(state: .pendingIncoming),
+			relationship("outgoing-peer", state: .pendingOutgoing),
+		]
+		gateway.pairingEligibilities = [eligibility("other-peer")]
+		let model = await makeModel()
+
+		XCTAssertEqual(model.state.attentionItems.map(\.peerEndpointId), [Self.peer, "other-peer"])
+		XCTAssertEqual(model.state.attentionItems.map(\.kind), [.incomingRequest, .readyToRemember])
+	}
+
 	func testDismissedEligibilityDoesNotReappearOnRefresh() async {
 		gateway.pairingEligibilities = [eligibility()]
 		let model = await makeModel()
@@ -246,9 +297,9 @@ final class SavedDevicesModelTests: XCTestCase {
 	func testAnsweredPairingPromptLeavesImmediately() async {
 		gateway.deviceRelationships = [relationship(state: .pendingIncoming)]
 		let model = await makeModel()
-		XCTAssertNotNil(model.state.pairingPrompt.prompt)
+		let prompt = try! XCTUnwrap(model.state.pairingPrompt.prompt)
 
-		model.acceptPairingPrompt()
+		model.acceptPairingPrompt(prompt)
 
 		XCTAssertNil(model.state.pairingPrompt.prompt)
 	}
@@ -258,20 +309,92 @@ final class SavedDevicesModelTests: XCTestCase {
 		gateway.respondToPairingResult = .failure(TestError.unimplemented)
 		let model = await makeModel()
 
-		model.acceptPairingPrompt()
+		model.acceptPairingPrompt(try! XCTUnwrap(model.state.pairingPrompt.prompt))
 		await waitUntil { !model.state.pairingPrompt.busy && !model.state.isLoading }
 
 		XCTAssertNotNil(model.state.pairingPrompt.prompt)
+	}
+
+	func testARememberThatTheCoreRefusesIsReportedNotTakenAsSuccess() async {
+		gateway.pairingEligibilities = [eligibility()]
+		gateway.requestPairingResult = .success(false)
+		let model = await makeModel()
+
+		model.rememberEligible(Self.peer)
+		await waitUntil { model.state.busyPeerIds.isEmpty && !model.state.isLoading && self.messages.current != nil }
+
+		XCTAssertEqual(messages.current?.text, .resource(L10n.Pairing.requestUnsuccessful))
+		XCTAssertEqual(messages.current?.tone, .error)
+	}
+
+	func testAnAnswerToARequestNoLongerWaitingSaysSo() async {
+		gateway.deviceRelationships = [relationship(state: .pendingIncoming)]
+		gateway.respondToPairingResult = .success(false)
+		let model = await makeModel()
+
+		model.acceptPairingPrompt(try! XCTUnwrap(model.state.pairingPrompt.prompt))
+		await waitUntil { !model.state.pairingPrompt.busy && self.messages.current != nil }
+
+		XCTAssertEqual(messages.current?.text, .resource(L10n.Pairing.responseUnsuccessful))
+	}
+
+	func testPendingRequestCanBeRetriedWithoutAnotherConsentPrompt() async {
+		gateway.deviceRelationships = [relationship(state: .pendingOutgoing), relationship("waiting", state: .pendingOutgoing)]
+		gateway.pairingEligibilities = [eligibility(), eligibility(Self.peer, createdAt: 5)]
+		let model = await makeModel()
+		XCTAssertNil(model.state.pairingPrompt.prompt)
+		XCTAssertEqual(model.state.attentionItems.map(\.id), [Self.peer])
+		XCTAssertEqual(model.state.attentionItems.first?.kind, .retryOutgoing)
+	}
+
+	func testHomeListsOneDecisionPerPeerHoweverManySessionsItHas() async {
+		gateway.pairingEligibilities = [
+			eligibility(Self.peer, createdAt: 1),
+			eligibility(Self.peer, remoteDisplayName: "Site laptop", createdAt: 5),
+			eligibility("other-peer", createdAt: 3),
+		]
+		let model = await makeModel()
+
+		XCTAssertEqual(model.state.attentionItems.map(\.id), [Self.peer, "other-peer"])
+		XCTAssertEqual(model.state.attentionItems.first?.name, "Site laptop")
+		XCTAssertEqual(Set(model.state.attentionItems.map(\.id)).count, model.state.attentionItems.count)
 	}
 
 	func testDecliningEligibilityConsumesItInTheCore() async {
 		gateway.pairingEligibilities = [eligibility()]
 		let model = await makeModel()
 
-		model.declinePairingPrompt()
+		model.declinePairingPrompt(try! XCTUnwrap(model.state.pairingPrompt.prompt))
 		await waitUntil { !model.state.pairingPrompt.busy }
 
 		XCTAssertEqual(gateway.declinedEligibilities, [Self.peer])
+	}
+
+	/// The peer's own request can replace "Let this device send to you?" while
+	/// that question is on screen. Remember tapped on the old question must not
+	/// accept the new request: an answer counts only for the question it was
+	/// given to.
+	func testAnswerToAReplacedPromptIsIgnored() async {
+		gateway.pairingEligibilities = [eligibility()]
+		let model = await makeModel()
+		let shown = try! XCTUnwrap(model.state.pairingPrompt.prompt)
+
+		gateway.deviceRelationships = [relationship(state: .pendingIncoming)]
+		gateway.emit(.pairingChanged)
+		await waitUntil {
+			if case .incomingRequest = model.state.pairingPrompt.prompt { return true }
+			return false
+		}
+		model.acceptPairingPrompt(shown)
+		model.declinePairingPrompt(shown)
+		await waitUntil { !model.state.pairingPrompt.busy && !model.state.isLoading }
+
+		XCTAssertTrue(gateway.pairingResponses.isEmpty)
+		XCTAssertTrue(gateway.requestedPairings.isEmpty)
+		XCTAssertTrue(gateway.declinedEligibilities.isEmpty)
+		if case .incomingRequest = model.state.pairingPrompt.prompt {} else {
+			XCTFail("the incoming request must still be waiting for an answer")
+		}
 	}
 
 	// MARK: - Label editing
@@ -424,6 +547,69 @@ final class SavedDevicesModelTests: XCTestCase {
 
 	// MARK: - Transfer lifecycle
 
+	func testARunningReceiveKeepsCancelUsableAndBlocksOnlyWhatConflicts() async {
+		gateway.targetedTransfers = [transfer(sender: Self.peer, receiver: Self.localEndpoint, state: .approved)]
+		var release: CheckedContinuation<Void, Never>?
+		gateway.targetedReceiveGate = { await withCheckedContinuation { release = $0 } }
+		let model = await makeModel()
+		gateway.targetedTransfers = [
+			transfer(sender: Self.peer, receiver: Self.localEndpoint, state: .transferring, verifiedBytes: 40),
+		]
+
+		model.receiveTargetedTransfer("t1")
+		await waitUntil { release != nil }
+		gateway.emit(.targetedTransferChanged)
+		await waitUntil { model.state.targetedTransfers.first?.state == .transferring }
+		let running = model.state.targetedTransfers[0]
+
+		XCTAssertTrue(model.state.pullingTransferIds.contains("t1"))
+		XCTAssertTrue(model.state.canUse(.cancel, on: running), "Cancel is what a running receive needs")
+		XCTAssertEqual(running.progressFraction, 0.4)
+
+		model.cancelTargetedTransfer("t1")
+		await waitUntil { !model.state.busyTransferIds.contains("t1") }
+		XCTAssertEqual(gateway.cancelledTargetedTransfers, ["t1"])
+
+		gateway.targetedTransfers = [
+			transfer(sender: Self.peer, receiver: Self.localEndpoint, state: .interrupted, verifiedBytes: 40),
+		]
+		gateway.emit(.targetedTransferChanged)
+		await waitUntil { model.state.targetedTransfers.first?.state == .interrupted }
+		let interrupted = model.state.targetedTransfers[0]
+		XCTAssertFalse(model.state.canUse(.resume, on: interrupted), "no second pull while the first is open")
+		XCTAssertEqual(interrupted.progressFraction, 0.4, "interrupted progress stays visible")
+
+		release?.resume()
+		await waitUntil { !model.state.pullingTransferIds.contains("t1") }
+		XCTAssertTrue(model.state.canUse(.resume, on: model.state.targetedTransfers[0]))
+	}
+
+	func testAnOutgoingDirectTransferSaysSendingOnlyWhileTheProviderServesIt() async {
+		gateway.targetedTransfers = [transfer(state: .approved, verifiedBytes: 0)]
+		let model = await makeModel()
+		let outgoing = model.state.targetedTransfers[0]
+		XCTAssertEqual(outgoing.direction, .outgoing)
+		XCTAssertNil(outgoing.progressFraction, "the sender never shows a fraction")
+		XCTAssertEqual(model.statusLine(for: outgoing), outgoing.state.label)
+
+		var state = gateway.state
+		state.senderProgress = [
+			SenderProgressModel(transfer: .targeted(id: "t1"), receiverKey: "k", requestId: 1, requestPayloadBytes: 1_500),
+			SenderProgressModel(transfer: .invitation(id: 1), receiverKey: "k", requestId: 2, requestPayloadBytes: 7),
+		]
+		gateway.setState(state)
+		await waitUntil { model.senderProgress.count == 2 }
+		XCTAssertEqual(
+			model.statusLine(for: outgoing),
+			L10n.Format.separatedPair(first: String(localized: L10n.Progress.sending), second: formatBytes(1_500))
+		)
+
+		state.senderProgress = []
+		gateway.setState(state)
+		await waitUntil { model.senderProgress.isEmpty }
+		XCTAssertEqual(model.statusLine(for: outgoing), outgoing.state.label, "a vanished sample is not completion")
+	}
+
 	func testResumeUsesTheResumePath() async {
 		let model = await makeModel()
 
@@ -529,6 +715,32 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertFalse(model.state.canCreateTargetedTransfer, "a blank name is not a name")
 	}
 
+	func testSeveralFilesAreNamedLikeAnInvitation() async {
+		gateway.savedDevices = [savedDevice()]
+		let model = await makeModel()
+		model.beginSend(to: Self.peer)
+
+		model.onSendFilesPicked([picked("a.txt"), picked("b.txt")])
+
+		XCTAssertEqual(model.state.sendTransferName, L10n.Transfer.fileCount(count: 2))
+	}
+
+	func testAddingFilesKeepsTheSelectionAndAnEditedName() async {
+		gateway.savedDevices = [savedDevice()]
+		let model = await makeModel()
+		model.beginSend(to: Self.peer)
+
+		model.addSendFiles([picked("a.txt")])
+		model.addSendFiles([picked("b.txt"), picked("a.txt")])
+		XCTAssertEqual(model.state.sendFiles.map(\.displayName), ["a.txt", "b.txt"])
+		XCTAssertEqual(model.state.sendTransferName, L10n.Transfer.fileCount(count: 2))
+
+		model.setSendTransferName("Site visit")
+		model.addSendFiles([picked("c.txt")])
+		XCTAssertEqual(model.state.sendFiles.count, 3)
+		XCTAssertEqual(model.state.sendTransferName, "Site visit")
+	}
+
 	func testSendCreatesTargetedTransferAndClosesComposition() async {
 		gateway.savedDevices = [savedDevice()]
 		gateway.createTargetedTransferResult = .success(transfer())
@@ -557,13 +769,39 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertTrue(model.state.isCreatingSend)
 	}
 
+	func testSkippedPicksAreReportedAndNoneIsQuiet() async {
+		let model = await makeModel()
+		model.onPicksSkipped(0)
+		XCTAssertNil(messages.current)
+
+		model.onPicksSkipped(2)
+		XCTAssertEqual(messages.current?.tone, .warning)
+		XCTAssertEqual(messages.current?.text, .dynamic(L10n.Picker.itemsSkipped(count: 2)))
+	}
+
+	func testCloseDuringPreparationAbandonsItLikeEveryCloseControl() async {
+		gateway.savedDevices = [savedDevice()]
+		gateway.createTargetedTransferResult = .success(transfer(id: "t-closed"))
+		let model = await makeModel()
+		await stalledSend(model)
+
+		// The iPhone Cancel button and swipe-down both call closeSend; before the
+		// fix the phone's Cancel called a close that ignored a send in progress.
+		model.closeSend()
+
+		await waitUntil { self.gateway.stoppedTargetedPreparations == 1 }
+		XCTAssertFalse(model.state.isCreatingSend)
+		XCTAssertNil(model.state.sendTargetPeerId)
+		gateway.releaseTargetedCreate()
+	}
+
 	func testAbandonStopsPreparationWhileSendIsStillRunning() async {
 		gateway.savedDevices = [savedDevice()]
 		gateway.createTargetedTransferResult = .success(transfer(id: "t-inflight"))
 		let model = await makeModel()
 		await stalledSend(model)
 
-		model.abandonSend()
+		model.closeSend()
 
 		await waitUntil { self.gateway.stoppedTargetedPreparations == 1 }
 		XCTAssertFalse(model.state.isCreatingSend)
@@ -582,7 +820,7 @@ final class SavedDevicesModelTests: XCTestCase {
 		gateway.createTargetedTransferResult = .failure(TestError.unimplemented)
 		let model = await makeModel()
 		await stalledSend(model)
-		model.abandonSend()
+		model.closeSend()
 		gateway.releaseTargetedCreate()
 		await waitUntil { !self.fileSystem.discardedFiles.isEmpty }
 		XCTAssertTrue(model.state.sendFiles.isEmpty)
@@ -594,7 +832,7 @@ final class SavedDevicesModelTests: XCTestCase {
 		gateway.createTargetedTransferResult = .success(transfer(id: "t-inflight"))
 		let model = await makeModel()
 		await stalledSend(model)
-		model.abandonSend()
+		model.closeSend()
 
 		// The user starts composing again while the first call is still pending.
 		model.beginSend(to: Self.peer)
@@ -654,7 +892,7 @@ final class SavedDevicesModelTests: XCTestCase {
 		model.beginSend(to: Self.peer)
 		model.onSendFilesPicked([picked("a.txt")])
 
-		model.cancelSend()
+		model.closeSend()
 		await waitUntil { !self.fileSystem.discardedFiles.isEmpty }
 
 		XCTAssertNil(model.state.sendTargetPeerId)
@@ -672,6 +910,15 @@ final class SavedDevicesModelTests: XCTestCase {
 		await waitUntil { !model.state.isCreatingSend }
 
 		XCTAssertEqual(fileSystem.targetedSends.first?.files.first?.isDirectory, true)
+	}
+
+	// MARK: - Prompts
+
+	func testRememberPromptNamesTheDeviceItWouldRemember() {
+		let named = PairingPrompt.eligibility(peerEndpointId: Self.peer, remoteDisplayName: "Site laptop")
+		XCTAssertEqual(named.message, "Site laptop\n" + String(localized: L10n.Pairing.allowBody))
+		let unnamed = PairingPrompt.eligibility(peerEndpointId: Self.peer, remoteDisplayName: nil)
+		XCTAssertTrue(unnamed.message.hasPrefix(String(localized: L10n.Saved.devicesUnnamed) + "\n"))
 	}
 
 	// MARK: - Signals

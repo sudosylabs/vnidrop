@@ -2,23 +2,34 @@ use super::*;
 use vnidrop::TargetedTransferState as State;
 
 fn offer_files(app: &Rc<App>, peer: &vnidrop_gnome::devices::Device, source: &std::path::Path) {
-    app.show_devices();
+    app.open_device(peer);
     let view = app.devices.borrow().clone().unwrap();
-    view.show_device(app, peer.clone());
-    activate_button(&view.device_details, "saved_devices_send_action");
-    let dialog = app.window.visible_dialog().unwrap();
-    assert!(
-        entry(&dialog, &text("field_sender_name")).is_none(),
-        "Direct sending must not expose invitation sender controls"
-    );
-    app.compose(vec![gio::File::for_path(source)]);
-    until("direct draft files ready", || app.busy.get() == 0);
     render_window(&app.window);
-    capture(&app.window, "device-send-draft");
-    activate_button(&dialog, "saved_devices_send_action");
+    capture(&app.window, "device-page");
+    assert!(
+        button(&view.device_details, &|b| b.label().as_deref()
+            == Some(&text("linux_send_files_ellipsis")))
+        .is_some_and(|b| b.has_css_class("suggested-action")),
+        "a saved device offers Send Files…"
+    );
+    assert!(action_row(&view.device_details, &text("device_id_label"))
+        .is_some_and(|row| row.subtitle().as_deref() == Some(peer.peer.as_str())));
+    composer::Review::open(
+        app,
+        Some(peer.clone()),
+        vec![gio::File::for_path(source)],
+        false,
+    );
+    confirm_review(app, "send_title");
     until("direct offer registered", || {
-        app.composer.borrow().is_none()
+        app.busy.get() == 0
+            && app
+                .snapshot
+                .borrow()
+                .as_ref()
+                .is_some_and(|s| !s.targeted.is_empty())
     });
+    assert!(app.window.visible_dialog().is_none());
 }
 
 pub(super) fn native_saved_device_delivery(
@@ -248,7 +259,6 @@ pub(super) fn native_saved_device_delivery(
     app.session.borrow_mut().take();
     app.closing.set(true);
     app.window.destroy();
-    sender.show_devices();
     capture(&sender.window, "device-transfer-history");
     sender.show_transfers();
 }

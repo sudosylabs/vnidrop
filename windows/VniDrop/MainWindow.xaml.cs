@@ -16,13 +16,14 @@ namespace VniDrop;
 public sealed partial class MainWindow : Window
 {
     public AppViewModel Model { get; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint window);
     private readonly DispatcherQueueTimer refreshTimer;
     private readonly HashSet<string> shownRequests = [];
     private bool checkingRequests;
     private bool closing;
     private bool canClose;
-    private readonly Queue<string> invitations;
-    private bool openingInvitations;
+    private readonly ExternalInvitationQueue invitations;
     private readonly NativeNotifications notifications = new();
     private bool active;
     public NativeShare NativeShare { get; }
@@ -33,11 +34,15 @@ public sealed partial class MainWindow : Window
         App.Window = this;
         Model = new(profile); this.invitations = new(invitations);
         InitializeComponent();
-        Navigation.IsEnabled = false;
         Model.PropertyChanged += ModelPropertyChanged;
         Dialogs = new(Root);
         NativeShare = new(this);
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 900));
+        // One compact window: the width is fixed, the height follows the page up to 880 epx.
+        windowScale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+        ApplyWindowLimits(windowScale);
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(CompactWindowSize.For(windowScale).Width, CompactWindowSize.InitialHeight(windowScale)));
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter) presenter.IsMaximizable = false;
+        Root.Loaded += (_, _) => Root.XamlRoot.Changed += (_, _) => FollowDisplayScale();
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets/app-icon.ico"));
         SystemBackdrop = new MicaBackdrop();
         ExtendsContentIntoTitleBar = true;
@@ -56,11 +61,50 @@ public sealed partial class MainWindow : Window
         Activated += (_, args) => active = args.WindowActivationState != WindowActivationState.Deactivated;
         AppWindow.Closing += OnClosing;
         Root.Loaded += async (_, _) => await StartAsync();
-        Navigation.SelectedItem = Navigation.MenuItems[0];
+        NavigateRoot(typeof(HomePage));
     }
+    private double windowScale;
+
+    // Limits are physical pixels, so a window moved to a display with another scale would keep
+    // the old display's size: clipped going up, stretched going down.
+    private void FollowDisplayScale()
+    {
+        var scale = Root.XamlRoot?.RasterizationScale ?? windowScale;
+        if (Math.Abs(scale - windowScale) < 0.001) return;
+        var height = CompactWindowSize.HeightAfterScaleChange(AppWindow.Size.Height, windowScale, scale);
+        windowScale = scale;
+        ApplyWindowLimits(scale);
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(CompactWindowSize.For(scale).Width, height));
+    }
+
+    private void ApplyWindowLimits(double scale)
+    {
+        if (AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter presenter) return;
+        var limits = CompactWindowSize.For(scale);
+        // Widen before narrowing so the minimum never exceeds the maximum in between.
+        if (limits.Width > presenter.PreferredMaximumWidth.GetValueOrDefault(int.MaxValue))
+        {
+            presenter.PreferredMaximumWidth = limits.Width;
+            presenter.PreferredMinimumWidth = limits.Width;
+        }
+        else
+        {
+            presenter.PreferredMinimumWidth = limits.Width;
+            presenter.PreferredMaximumWidth = limits.Width;
+        }
+        presenter.PreferredMaximumHeight = Math.Max(limits.MaxHeight, presenter.PreferredMinimumHeight.GetValueOrDefault());
+        presenter.PreferredMinimumHeight = limits.MinHeight;
+        presenter.PreferredMaximumHeight = limits.MaxHeight;
+    }
+
     private async Task StartAsync(bool reset = false)
     {
         await Model.StartAsync(reset);
+        await FinishStartupAsync();
+    }
+
+    private async Task FinishStartupAsync()
+    {
         if (!Model.Ready) return;
         Startup.Visibility = Visibility.Collapsed;
         ApplyAppearance(); refreshTimer.Start();
@@ -83,48 +127,12 @@ public sealed partial class MainWindow : Window
 
     private void UpdateInteractionState()
     {
-        Navigation.IsEnabled = CanNavigate;
         ContentFrame.IsEnabled = CanNavigate;
         AppTitleBar.IsEnabled = CanNavigate;
         AppTitleBar.IsBackButtonEnabled = CanNavigate && ContentFrame.CanGoBack;
     }
 
     private bool CanNavigate => WindowInteractionPolicy.AllowsNavigation(Model.Ready, Model.Maintaining, closing);
-
-    private void Navigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        if (args.IsSettingsSelected)
-        {
-            NavigateRoot(typeof(SettingsPage));
-            return;
-        }
-        if (args.SelectedItemContainer?.Tag is not string tag) return;
-        NavigateRoot(tag);
-    }
-
-    private void NavigateInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
-    {
-        if (!ContentFrame.CanGoBack) return;
-        if (args.IsSettingsInvoked && ReferenceEquals(sender.SelectedItem, sender.SettingsItem))
-        {
-            NavigateRoot(typeof(SettingsPage));
-            return;
-        }
-        if (args.InvokedItemContainer?.Tag is string tag
-            && sender.SelectedItem is NavigationViewItem selected
-            && string.Equals(selected.Tag as string, tag, StringComparison.Ordinal))
-            NavigateRoot(tag);
-    }
-
-    private void NavigateRoot(string tag)
-    {
-        switch (tag)
-        {
-            case "send": NavigateRoot(typeof(TransfersPage)); break;
-            case "receive": NavigateRoot(typeof(ReceiveHomePage)); break;
-            case "devices": NavigateRoot(typeof(DevicesPage)); break;
-        }
-    }
 
     private void NavigateRoot(Type pageType, object? parameter = null)
     {
@@ -138,49 +146,41 @@ public sealed partial class MainWindow : Window
     public bool GoBack()
     {
         if (!CanNavigate || Dialogs.HasActiveDialog) return false;
-        if (Navigation.DisplayMode != NavigationViewDisplayMode.Expanded && Navigation.IsPaneOpen)
-        {
-            Navigation.IsPaneOpen = false;
-            return true;
-        }
-        if (!ContentFrame.CanGoBack) return false;
+        if (!ContentFrame.CanGoBack || ContentFrame.Content is ReceivePage { IsReceiving: true }) return false;
         ContentFrame.GoBack();
         return true;
     }
 
     private void TitleBarBackRequested(TitleBar sender, object args) => GoBack();
 
-    private void TitleBarPaneToggleRequested(TitleBar sender, object args)
-    {
-        if (CanNavigate && !Dialogs.HasActiveDialog)
-            Navigation.IsPaneOpen = !Navigation.IsPaneOpen;
-    }
-
-    private void NavigationDisplayModeChanged(NavigationView sender, NavigationViewDisplayModeChangedEventArgs args)
-    {
-        AppTitleBar.IsPaneToggleButtonVisible = args.DisplayMode != NavigationViewDisplayMode.Expanded;
-    }
-
     private void FrameNavigated(object sender, NavigationEventArgs e)
     {
         UpdateInteractionState();
     }
 
-    public void ShowTransfers(bool receive)
+    /// Home is the only root; every other page is pushed on top of it.
+    public void ShowHome() => NavigateRoot(typeof(HomePage));
+
+    public void ShowTransfers()
     {
-        var item = Navigation.MenuItems[receive ? 1 : 0];
-        if (!ReferenceEquals(Navigation.SelectedItem, item)) Navigation.SelectedItem = item;
-        else NavigateRoot(receive ? typeof(ReceiveHomePage) : typeof(TransfersPage));
+        ShowHome();
+        NavigateTo(typeof(TransfersPage));
     }
 
-    private void ShowActiveTransfers(object sender, RoutedEventArgs e) => ShowTransfers(false);
+    private void ShowActiveTransfers(object sender, RoutedEventArgs e) => ShowTransfers();
 
-    public void ShowTransferDetails(TransferItem item) => NavigateTo(typeof(TransferDetailsPage), item);
+    public void ShowTransferDetails(TransferItem item)
+    {
+        if (item.Direction == InvitationDirection.Receive)
+            NavigateTo(typeof(ReceivePage), new ReceiveRequest(null, item.Transfer.transferId));
+        else
+            NavigateTo(typeof(TransferDetailsPage), item);
+    }
 
     public void ShowDevices()
     {
-        if (!ReferenceEquals(Navigation.SelectedItem, NavDevices)) Navigation.SelectedItem = NavDevices;
-        else NavigateRoot(typeof(DevicesPage));
+        if (ContentFrame.Content is DevicesPage) return;
+        NavigateTo(typeof(DevicesPage));
     }
     public Task ShowDraftAsync(SavedDevice? receiver = null, IReadOnlyList<DraftSource>? sources = null)
     {
@@ -189,49 +189,56 @@ public sealed partial class MainWindow : Window
         return Task.CompletedTask;
     }
 
-    public async Task CompleteDraftAsync(object? result)
+    public Task CompleteDraftAsync(object? result)
     {
         if (result is ShareResult share && Model.Outgoing.FirstOrDefault(t => t.Transfer.transferId == share.transferId) is { } item)
         {
-            ShowTransfers(false);
+            ShowHome();
             ShowTransferDetails(item);
-            await new TransferDetailsPageActions(item).ShareAsync();
         }
         else if (result is not null)
         {
-            Navigation.SelectedItem = NavDevices;
-            if (ContentFrame.CurrentSourcePageType != typeof(DevicesPage)) NavigateRoot(typeof(DevicesPage));
+            ShowHome();
+            ShowDevices();
         }
         else if (ContentFrame.CanGoBack) ContentFrame.GoBack();
-        else ShowTransfers(false);
+        else ShowHome();
+        return Task.CompletedTask;
     }
-    public async Task ShowReceiveAsync(string? ticket = null) => await ShowDialogAsync(new ReceivePage(ticket));
-    public void EnableNavigation(bool enabled)
+    public Task ShowReceiveAsync(string? ticket = null) => TakeInvitationAsync(ticket);
+
+    /// <summary>
+    /// Opens the receive page on <paramref name="ticket"/>. Completes once the page has taken it
+    /// (review or error shown, or the page left), with false when the page could not be opened.
+    /// </summary>
+    private Task<bool> TakeInvitationAsync(string? ticket)
     {
-        foreach (var item in Navigation.MenuItems.OfType<NavigationViewItem>()) item.IsEnabled = enabled;
-        if (Navigation.SettingsItem is NavigationViewItem settings) settings.IsEnabled = enabled;
+        if (Dialogs.HasActiveDialog || !Model.Ready) return Task.FromResult(false);
+        // A running receive keeps its page; it is not replaced by another invitation.
+        if (ContentFrame.Content is ReceivePage { IsReceiving: true }) return Task.FromResult(false);
+        var request = new ReceiveRequest(ticket);
+        NavigateTo(typeof(ReceivePage), request);
+        if (ContentFrame.Content is not ReceivePage page || !ReferenceEquals(page.Request, request)) request.Taken.TrySetResult(false);
+        return request.Taken.Task;
     }
+    public void EnableNavigation(bool enabled) => AppTitleBar.IsBackButtonEnabled = enabled && CanNavigate && ContentFrame.CanGoBack;
     public async Task OpenInvitationAsync(string path)
     {
         invitations.Enqueue(path);
         await DrainInvitationsAsync();
     }
-    private async Task DrainInvitationsAsync()
-    {
-        if (openingInvitations || !Model.Ready) return;
-        openingInvitations = true;
-        try
-        {
-            while (Model.Ready && invitations.TryDequeue(out var path))
-                await Model.PerformAsync(async () =>
-                {
-                    var text = await InvitationDocument.ReadAsync(path);
-                    Navigation.SelectedItem = Navigation.MenuItems[1];
-                    await ShowReceiveAsync(text);
-                });
-        }
-        finally { openingInvitations = false; }
-    }
+    // An opened invitation waits for a dialog to close, a share being prepared to finish
+    // (leaving would cancel it) and an undecided or running receive (it would be replaced).
+    // The model update that follows each of those drains it again.
+    private bool CanShowExternalInvitation() =>
+        Model.Ready && !closing && !Dialogs.HasActiveDialog &&
+        ContentFrame.Content is not DraftPage { IsBusy: true } and not ReceivePage { CanTakeInvitation: false };
+
+    private Task DrainInvitationsAsync() => invitations.DrainAsync(
+        CanShowExternalInvitation,
+        InvitationDocument.ReadAsync,
+        TakeInvitationAsync,
+        Model.Report);
     public Task<ContentDialogResult> DialogAsync(
         string title,
         object content,
@@ -239,14 +246,15 @@ public sealed partial class MainWindow : Window
         string? secondary = null,
         DialogIntent intent = DialogIntent.Standard,
         DialogPriority priority = DialogPriority.Standard,
-        Func<bool>? canShow = null) =>
-        Dialogs.DecideAsync(title, content, primary, secondary, intent, priority, canShow);
+        Func<bool>? canShow = null,
+        string? close = null) =>
+        Dialogs.DecideAsync(title, content, primary, secondary, intent, priority, canShow, close);
 
     public Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog) => Dialogs.ShowAsync(dialog);
 
     private async void OnUpdated()
     {
-        if (Model.Snapshot is { } snapshot) notifications.Update(snapshot, Model.Preferences.Notifications && !active);
+        if (Model.Snapshot is { } snapshot) notifications.Update(snapshot, Model.Preferences.Notifications && !active, Model.Preferences.NotificationTopics);
         if (Model.Ready && !checkingRequests && !closing) await CheckRequestsAsync();
         await DrainInvitationsAsync();
     }
@@ -266,6 +274,8 @@ public sealed partial class MainWindow : Window
                 {
                     var key = "invitation:" + request.Value.id;
                     shownRequests.Add(key);
+                    // The invitation page answers its own receivers inline.
+                    if (ContentFrame.Content is TransferDetailsPage page && page.TransferId == request.Value.transferId) continue;
                     var position = Array.IndexOf(pendingRequests, request) + 1;
                     var result = await DialogAsync(
                         Strings.Get("approval_connection_request"),
@@ -336,7 +346,7 @@ public sealed partial class MainWindow : Window
                 }
                 var pairing = PairingPromptPolicy.Next(
                     snapshot.Relationships,
-                    snapshot.EligibleDevices,
+                    snapshot.RememberableDevices,
                     shownRequests);
                 if (pairing is null)
                 {
@@ -350,18 +360,22 @@ public sealed partial class MainWindow : Window
                         Strings.Get("pairing_request_title"),
                         Strings.Format("pairing_request_body", ("device", deviceName)),
                         Strings.Get("pairing_accept"),
-                        Strings.Get("pairing_decline"),
+                        Strings.Get("saved_devices_decline_action"),
                         intent: DialogIntent.Consent,
                         priority: DialogPriority.Attention,
-                        canShow: () => PairingStillPending(Model.Snapshot, pairing))
+                        canShow: () => PairingStillPending(Model.Snapshot, pairing),
+                        close: Strings.Get("pairing_decline"))
                     : await DialogAsync(
                         Strings.Get("pairing_allow_title"),
                         PromptContent(deviceName, Strings.Get("pairing_allow_body"), emphasizePrimary: true),
-                        Strings.Get("pairing_allow_confirm"),
-                        Strings.Get("pairing_decline"),
+                        Strings.Get("saved_devices_remember_action"),
+                        Strings.Get("saved_devices_decline_action"),
                         intent: DialogIntent.Consent,
                         priority: DialogPriority.Attention,
-                        canShow: () => PairingStillPending(Model.Snapshot, pairing));
+                        canShow: () => PairingStillPending(Model.Snapshot, pairing),
+                        close: Strings.Get("pairing_decline"));
+                // Not now (the close button) answers nothing: the key stays shown for this
+                // session and the decision stays on Home and Devices.
                 if (!Model.Ready || closing || pairingResult == ContentDialogResult.None)
                 {
                     return;
@@ -387,9 +401,19 @@ public sealed partial class MainWindow : Window
                             core.DeclinePairingEligibility(pairing.PeerEndpointId));
                     }
                 });
-                if (!pairingSuccess || !applied)
+                if (!pairingSuccess)
                 {
+                    // The failure was reported; ask again on the next refresh.
                     shownRequests.Remove(pairing.Key);
+                    return;
+                }
+                if (!applied)
+                {
+                    // The call worked but nothing happened. Keep the key so the same question is
+                    // not asked again at once; the refreshed lists show what remains to decide.
+                    Model.Report(pairing.Kind == PairingPromptKind.IncomingRequest
+                        ? "pairing_response_unsuccessful"
+                        : "pairing_request_unsuccessful");
                     return;
                 }
             }
@@ -399,9 +423,8 @@ public sealed partial class MainWindow : Window
 
     private static string PairingDeviceName(CoreSnapshot snapshot, PairingPromptCandidate pairing)
     {
-        var saved = snapshot.Devices.FirstOrDefault(device => device.endpointId == pairing.PeerEndpointId);
-        var name = saved?.localLabel ?? saved?.remoteDisplayName ?? pairing.RemoteDisplayName;
-        if (!string.IsNullOrWhiteSpace(name))
+        var name = DeviceNames.For(snapshot, pairing.PeerEndpointId, pairing.RemoteDisplayName);
+        if (name != pairing.PeerEndpointId)
         {
             return name;
         }
@@ -415,7 +438,7 @@ public sealed partial class MainWindow : Window
         snapshot is not null && PairingPromptPolicy.IsPending(
             pairing,
             snapshot.Relationships,
-            snapshot.EligibleDevices);
+            snapshot.RememberableDevices);
 
     private static StackPanel ApprovalContent(string body, string endpointId, int position, int count)
     {
@@ -478,6 +501,43 @@ public sealed partial class MainWindow : Window
     private void ErrorClosed(InfoBar sender, InfoBarClosedEventArgs args) => Model.ClearError();
     public Visibility Hidden(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
     private async void RetryStartup(object sender, RoutedEventArgs e) => await StartAsync();
+
+    // The Network page needs a running core, so the error page asks for the same choices here.
+    private async void StartupNetworkSettings(object sender, RoutedEventArgs e)
+    {
+        if (Model.StartupPreferences is not { } saved) return;
+        var modes = new[] { CoreRelayMode.Automatic, CoreRelayMode.LocalOnly, CoreRelayMode.CustomWithDirectFallback, CoreRelayMode.StrictCustom };
+        var choices = new RadioButtons { Header = Strings.Get("settings_network_title") };
+        foreach (var key in new[] { "relay_mode_automatic", "relay_mode_local_only", "relay_mode_custom_direct_fallback", "relay_mode_custom" })
+            choices.Items.Add(Strings.Get(key));
+        choices.SelectedIndex = Array.IndexOf(modes, saved.RelayMode);
+        var urls = new TextBox
+        {
+            Header = Strings.Get("relay_custom_urls_label"),
+            Text = string.Join("\r", saved.RelayUrls),
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            MinHeight = 80,
+        };
+        void Render() => urls.IsEnabled = RelaySettingsPolicy.UsesCustomUrls(modes[Math.Max(choices.SelectedIndex, 0)]);
+        choices.SelectionChanged += (_, _) => Render();
+        Render();
+        var content = new StackPanel { Spacing = 12, MinWidth = 320 };
+        content.Children.Add(choices);
+        content.Children.Add(urls);
+        if (await DialogAsync(Strings.Get("startup_network_settings"), content, Strings.Get("relay_apply"), Strings.Get("button_cancel")) != ContentDialogResult.Primary) return;
+        var mode = modes[Math.Max(choices.SelectedIndex, 0)];
+        var entered = urls.Text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // Shown on the error page, which keeps this button for another try.
+        if (!RelaySettingsPolicy.TryNormalize(mode, entered, saved.RelayUrls, out var normalized))
+        {
+            Model.Report(new InvalidDataException("windows_relay_invalid"));
+            return;
+        }
+        await Model.StartWithNetworkAsync(mode, normalized);
+        await FinishStartupAsync();
+    }
+
     private async void ResetIdentity(object sender, RoutedEventArgs e)
     {
         if (await DialogAsync(Strings.Get("app_identity_reset_title"), Strings.Get("app_identity_reset_confirmation"), Strings.Get("app_identity_reset_action"), intent: DialogIntent.Destructive) == ContentDialogResult.Primary)

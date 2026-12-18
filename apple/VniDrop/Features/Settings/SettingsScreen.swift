@@ -10,7 +10,7 @@ struct SettingsScreen: View {
 
 	var body: some View {
 		#if os(macOS)
-		SettingsTabs(model: model)
+		SettingsTabs(model: model, receiveModel: receiveModel)
 		#else
 		SettingsList(model: model, receiveModel: receiveModel)
 		#endif
@@ -44,6 +44,12 @@ private enum SettingsTab: Hashable {
 
 private struct SettingsTabs: View {
 	@ObservedObject var model: SettingsModel
+	@ObservedObject var receiveModel: ReceiveModel
+	@State private var confirmsClearHistory = false
+
+	private var hasHistory: Bool {
+		receiveModel.coreState.transfers.contains { $0.direction == .receive && $0.status.isTerminalReceiveHistory }
+	}
 
 	private var selection: Binding<SettingsTab> {
 		Binding(
@@ -58,9 +64,31 @@ private struct SettingsTabs: View {
 				Form {
 					PreferencesSettings(model: model)
 					AppearanceSettings(model: model)
-					NotificationSettings(model: model, showsTitle: true)
+					NotificationSettings(model: model)
+					Section {
+						// What clearing keeps sits under the label, where it is read
+						// before the button, not in a footer below the group.
+						LabeledContent {
+							Button(String(localized: L10n.Settings.clearTransferHistoryEllipsis)) {
+								confirmsClearHistory = true
+							}
+							.disabled(!hasHistory || receiveModel.state.isDeletingHistory)
+						} label: {
+							Text(String(localized: L10n.Linux.deviceTransferHistory))
+							Text(String(localized: L10n.Settings.clearHistoryFooter))
+						}
+					}
 				}
 				.formStyle(.grouped)
+				.alert(Text(String(localized: L10n.Receive.clearHistoryTitle)), isPresented: $confirmsClearHistory) {
+					Button(String(localized: L10n.Receive.clearHistory), role: .destructive) {
+						receiveModel.requestClearHistory()
+						receiveModel.confirmHistoryDelete()
+					}
+					Button(String(localized: L10n.Button.cancel), role: .cancel) {}
+				} message: {
+					Text(String(localized: L10n.Receive.clearHistoryDescription))
+				}
 			} label: {
 				Label(String(localized: L10n.Settings.general), systemSymbol: .gearshape)
 			}
@@ -119,9 +147,18 @@ private struct SettingsList: View {
 					Text(String(localized: L10n.Settings.deviceNameFooter))
 				}
 				Section {
-					link(.preferences, L10n.Settings.saveReceivedTo, value: model.state.receiveFolder?.displayName)
-					link(.notifications, L10n.Notifications.title,
-						value: model.state.notificationPermission == .granted ? String(localized: L10n.Windows.on) : nil)
+					if model.state.supportsCustomReceiveFolders {
+						link(.preferences, L10n.Settings.saveReceivedTo, value: model.state.receiveFolder?.displayName)
+					} else {
+						// The folder is fixed to the app's Documents, so the row opens it in Files.
+						Button(action: receiveModel.showReceivedFiles) {
+							SettingsRow(title: String(localized: L10n.Settings.saveReceivedTo),
+								value: model.state.receiveFolder?.displayName, showsChevron: true)
+						}
+						.foregroundStyle(.primary)
+						.disabled(!receiveModel.canShowReceivedFiles)
+					}
+					link(.notifications, L10n.Notifications.title, value: notificationsValue)
 					link(.network, L10n.Settings.networkTitle, value: model.state.relayMode == .automatic
 						? String(localized: L10n.Settings.networkDefaultRelays) : relayModeLabel(model.state.relayMode))
 					link(.appearance, L10n.Appearance.title, value: themeModeLabel(model.state.themeMode))
@@ -152,11 +189,13 @@ private struct SettingsList: View {
 					SettingsSectionContent(model: model, section: section)
 				}
 				.formStyle(.grouped)
-				.navigationTitle(Text(String(localized: section.titleKey)))
+				// The row that opens the name page is "Device Name"; "Preferences" is the Mac tab.
+				.navigationTitle(Text(String(localized: section == .preferences ? L10n.Device.nameTitle : section.titleKey)))
 				.navigationBarTitleDisplayMode(.inline)
 			}
 			.sheet(isPresented: $showBugReport) {
 				BugReportSheet(model: model)
+					.messageHost()
 			}
 			// The Transfers tab hosts the receive model's own confirmation, which
 			// cannot present while another tab is showing, so this asks here and
@@ -170,6 +209,14 @@ private struct SettingsList: View {
 			} message: {
 				Text(String(localized: L10n.Receive.clearHistoryDescription))
 			}
+		}
+	}
+
+	private var notificationsValue: String? {
+		switch model.state.notificationPermission {
+		case .granted: return String(localized: L10n.Windows.on)
+		case .notDetermined, .denied: return String(localized: L10n.Windows.off)
+		case .unsupported: return nil
 		}
 	}
 
@@ -194,15 +241,6 @@ private struct SettingsSectionContent: View {
 			AppearanceSettings(model: model)
 		case .notifications:
 			NotificationSettings(model: model)
-			// iOS suspends the app in the background, so serving and receiving
-			// stop there; saying so keeps the platform limit from reading as a bug.
-			Section {
-				Text(String(localized: L10n.Settings.iosBackgroundNoticeBody))
-					.font(.footnote)
-					.foregroundStyle(.secondary)
-			} header: {
-				Text(String(localized: L10n.Settings.iosBackgroundNoticeTitle))
-			}
 		case .network:
 			NetworkSettings(model: model)
 		case .storage:
@@ -253,6 +291,16 @@ func relayModeDescription(_ mode: RelayPreferenceMode) -> String.LocalizationVal
 	case .strictCustom: return L10n.Relay.modeCustomDescription
 	case .customWithDirectFallback: return L10n.Relay.modeCustomDirectFallbackDescription
 	case .localOnly: return L10n.Relay.modeLocalOnlyDescription
+	}
+}
+
+func relayModeFooter(_ mode: RelayPreferenceMode) -> String {
+	let description = String(localized: relayModeDescription(mode))
+	switch mode {
+	case .localOnly:
+		return description
+	case .automatic, .strictCustom, .customWithDirectFallback:
+		return description + " " + String(localized: L10n.Relay.privacyFollowUp)
 	}
 }
 

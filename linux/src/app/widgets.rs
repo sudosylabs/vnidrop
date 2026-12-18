@@ -17,8 +17,8 @@ pub(super) fn protect_selection(widget: &impl IsA<gtk::Widget>) {
     }
 }
 
-/// Live progress in one of three layouts: the original stacked one, the transfer page's status
-/// block, or a row whose subtitle carries the phase and percentage.
+/// Live progress in one of two layouts: the original stacked one, or a row whose subtitle
+/// carries the phase and percentage.
 pub(super) struct ProgressView {
     pub root: gtk::Box,
     label: gtk::Label,
@@ -26,23 +26,14 @@ pub(super) struct ProgressView {
     spinner: gtk::Spinner,
     statistics: gtk::Label,
     rate: std::cell::RefCell<vnidrop_gnome::progress::Rate>,
-    headline: Option<Headline>,
     row: Option<adw::ActionRow>,
     idle: std::cell::RefCell<Idle>,
-}
-
-struct Headline {
-    pub line: gtk::Box,
-    bytes: gtk::Label,
-    percent: gtk::Label,
 }
 
 /// What a status block or row shows while nothing is moving.
 #[derive(Default)]
 pub(super) struct Idle {
     pub heading: String,
-    pub detail: String,
-    pub hint: String,
 }
 
 impl ProgressView {
@@ -70,46 +61,9 @@ impl ProgressView {
             spinner,
             statistics,
             rate: Default::default(),
-            headline: None,
             row: None,
             idle: Default::default(),
         }
-    }
-
-    /// Heading and bytes, a `.title-1` percentage, the bar, then rate and time left.
-    pub fn headline(idle: Idle) -> Self {
-        let mut view = Self::new();
-        while let Some(child) = view.root.first_child() {
-            view.root.remove(&child);
-        }
-        let line = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-        view.label.set_wrap(true);
-        view.label.add_css_class("heading");
-        view.label.set_valign(gtk::Align::Center);
-        let bytes = gtk::Label::new(None);
-        bytes.add_css_class("dim-label");
-        bytes.add_css_class("numeric");
-        bytes.add_css_class("caption-text");
-        bytes.set_valign(gtk::Align::Center);
-        line.append(&view.label);
-        line.append(&view.spinner);
-        line.append(&bytes);
-        let percent = gtk::Label::builder().xalign(0.0).build();
-        percent.add_css_class("title-1");
-        percent.add_css_class("numeric");
-        view.root.append(&line);
-        view.root.append(&percent);
-        view.bar.add_css_class("status-bar");
-        view.root.append(&view.bar);
-        view.statistics.add_css_class("caption-text");
-        view.root.append(&view.statistics);
-        view.headline = Some(Headline {
-            line,
-            bytes,
-            percent,
-        });
-        view.idle.replace(idle);
-        view
     }
 
     /// Writes the phase and percentage into `row`'s subtitle; `root` holds only the spinner.
@@ -123,11 +77,6 @@ impl ProgressView {
         view.row = Some(row.clone());
         view.idle.replace(idle);
         view
-    }
-
-    /// The status block's top line, for a trailing action such as Open Folder.
-    pub fn line(&self) -> Option<&gtk::Box> {
-        self.headline.as_ref().map(|headline| &headline.line)
     }
 
     pub fn update(&self, progress: Option<&vnidrop_gnome::progress::Progress>) {
@@ -160,7 +109,7 @@ impl ProgressView {
                 .unwrap_or(speed);
             self.statistics.set_label(&value);
         }
-        if self.headline.is_some() || self.row.is_some() {
+        if self.row.is_some() {
             self.update_styled(progress, heading);
             return;
         }
@@ -186,7 +135,7 @@ impl ProgressView {
         self.label.set_label(&label);
         let fraction = progress.fraction();
         self.bar.set_visible(fraction.is_some());
-        self.bar.set_fraction(fraction.unwrap_or(0.0));
+        animate_fraction(&self.bar, fraction.unwrap_or(0.0));
         self.bar
             .update_property(&[gtk::accessible::Property::Label(&label)]);
         let waiting = fraction.is_none() && progress.label != "progress_interrupted";
@@ -223,37 +172,13 @@ impl ProgressView {
                 ),
                 None => heading,
             });
-            return;
-        }
-        let Some(headline) = &self.headline else {
-            return;
-        };
-        self.label.set_label(&heading);
-        headline
-            .bytes
-            .set_label(&match progress.and_then(|p| p.bytes.zip(p.total)) {
-                Some((bytes, total)) => super::i18n::format(
-                    "saved_devices_transfer_progress",
-                    &[
-                        ("verified", &gtk::glib::format_size(bytes.min(total))),
-                        ("total", &gtk::glib::format_size(total)),
-                    ],
-                ),
-                None => idle.detail.clone(),
-            });
-        headline.percent.set_visible(percent.is_some());
-        headline
-            .percent
-            .set_label(percent.as_deref().unwrap_or_default());
-        self.bar.set_visible(fraction.is_some());
-        self.bar.set_fraction(fraction.unwrap_or(0.0));
-        self.bar
-            .update_property(&[gtk::accessible::Property::Label(&heading)]);
-        if progress.is_none() && !idle.hint.is_empty() {
-            self.statistics.set_label(&idle.hint);
-            self.statistics.set_visible(true);
         }
     }
+}
+
+/// Toasts parse markup by default; names and file names come from other devices.
+pub(super) fn plain_toast(title: &str) -> adw::Toast {
+    adw::Toast::builder().title(title).use_markup(false).build()
 }
 
 pub(super) fn icon_button(key: &str, icon: &str) -> gtk::Button {
@@ -276,4 +201,187 @@ pub(super) fn set_icon_button_label(button: &gtk::Button, key: &str) {
         .unwrap()
         .set_label(&label);
     button.update_property(&[gtk::accessible::Property::Label(&label)]);
+}
+
+/// A status page inside a scrolled page: icon, title, one sentence, then `child`.
+pub(super) fn status(
+    icon: &impl IsA<gtk::Widget>,
+    title: &str,
+    description: &str,
+    child: Option<&gtk::Widget>,
+) -> gtk::Box {
+    let root = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .valign(gtk::Align::Center)
+        .vexpand(true)
+        .margin_top(24)
+        .margin_bottom(24)
+        .build();
+    root.add_css_class("status");
+    icon.set_halign(gtk::Align::Center);
+    icon.set_margin_bottom(24);
+    root.append(icon);
+    let heading = gtk::Label::builder()
+        .label(title)
+        .wrap(true)
+        .justify(gtk::Justification::Center)
+        .margin_bottom(12)
+        .build();
+    heading.add_css_class("title-1");
+    heading.set_accessible_role(gtk::AccessibleRole::Heading);
+    root.append(&heading);
+    if !description.is_empty() {
+        let body = gtk::Label::builder()
+            .label(description)
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .max_width_chars(40)
+            .build();
+        root.append(&body);
+    }
+    if let Some(child) = child {
+        root.append(child);
+    }
+    root
+}
+
+thread_local! {
+    /// The glide each bar is running, so a newer value takes over from it
+    /// instead of two animations fighting over one bar.
+    static FRACTION_ANIMATIONS: std::cell::RefCell<std::collections::HashMap<usize, adw::TimedAnimation>> =
+        Default::default();
+}
+
+/// Moves a bar to its new value over a short ease-out, so byte counts that arrive
+/// in bursts read as steady progress. Libadwaita jumps straight there when the
+/// desktop turns animations off.
+pub(super) fn animate_fraction(bar: &gtk::ProgressBar, target: f64) {
+    let key = bar.as_ptr() as usize;
+    if let Some(running) = FRACTION_ANIMATIONS.with_borrow_mut(|map| map.remove(&key)) {
+        running.pause();
+    }
+    let from = bar.fraction();
+    if (target - from).abs() < f64::EPSILON || target < from {
+        bar.set_fraction(target);
+        return;
+    }
+    let animation = adw::TimedAnimation::new(
+        bar,
+        from,
+        target,
+        350,
+        adw::PropertyAnimationTarget::new(bar, "fraction"),
+    );
+    animation.set_easing(adw::Easing::EaseOutCubic);
+    animation.connect_done(move |_| {
+        FRACTION_ANIMATIONS.with_borrow_mut(|map| map.remove(&key));
+    });
+    FRACTION_ANIMATIONS.with_borrow_mut(|map| map.insert(key, animation.clone()));
+    animation.play();
+}
+
+pub(super) fn status_icon(name: &str) -> gtk::Image {
+    gtk::Image::builder().icon_name(name).pixel_size(64).build()
+}
+
+pub(super) fn pill(key: &str, suggested: bool) -> gtk::Button {
+    let button = gtk::Button::builder()
+        .label(text(key))
+        .width_request(150)
+        .build();
+    button.add_css_class("pill");
+    if suggested {
+        button.add_css_class("suggested-action");
+    }
+    button
+}
+
+pub(super) fn pills(buttons: &[&gtk::Button]) -> gtk::Widget {
+    let column = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(12)
+        .halign(gtk::Align::Center)
+        .margin_top(24)
+        .build();
+    for button in buttons {
+        column.append(*button);
+    }
+    column.upcast()
+}
+
+/// One bar with bytes on the left and time left on the right, under a status page.
+pub(super) struct StatusProgress {
+    pub root: gtk::Box,
+    bar: gtk::ProgressBar,
+    bytes: gtk::Label,
+    left: gtk::Label,
+    rate: std::cell::RefCell<vnidrop_gnome::progress::Rate>,
+}
+
+impl StatusProgress {
+    pub fn new() -> Self {
+        let root = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .spacing(6)
+            .margin_top(24)
+            .build();
+        let bar = gtk::ProgressBar::new();
+        bar.add_css_class("status-bar");
+        root.append(&bar);
+        let meta = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        let bytes = gtk::Label::builder().xalign(0.0).hexpand(true).build();
+        let left = gtk::Label::builder().xalign(1.0).build();
+        for label in [&bytes, &left] {
+            label.add_css_class("caption-text");
+            label.add_css_class("dim-label");
+            label.add_css_class("numeric");
+            meta.append(label);
+        }
+        root.append(&meta);
+        Self {
+            root,
+            bar,
+            bytes,
+            left,
+            rate: Default::default(),
+        }
+    }
+
+    pub fn update(&self, progress: Option<&vnidrop_gnome::progress::Progress>) {
+        let rate = self
+            .rate
+            .borrow_mut()
+            .update(gtk::glib::monotonic_time() as u64 / 1000, progress);
+        let fraction = progress.and_then(vnidrop_gnome::progress::Progress::fraction);
+        match fraction {
+            Some(fraction) => animate_fraction(&self.bar, fraction),
+            None => self.bar.set_fraction(0.0),
+        }
+        if fraction.is_none() {
+            self.bar.pulse();
+        }
+        self.bytes
+            .set_label(&match progress.and_then(|p| p.bytes.zip(p.total)) {
+                Some((bytes, total)) => super::i18n::format(
+                    "saved_devices_transfer_progress",
+                    &[
+                        ("verified", &gtk::glib::format_size(bytes.min(total))),
+                        ("total", &gtk::glib::format_size(total)),
+                    ],
+                ),
+                None => String::new(),
+            });
+        let left = rate.and_then(|(_, seconds)| seconds).map(|seconds| {
+            super::i18n::format(
+                "mac_time_left",
+                &[(
+                    "time",
+                    &vnidrop_gnome::receiving::duration(seconds as i64 * 1000),
+                )],
+            )
+        });
+        self.left.set_label(left.as_deref().unwrap_or_default());
+        self.bar
+            .update_property(&[gtk::accessible::Property::Label(&self.bytes.label())]);
+    }
 }

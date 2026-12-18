@@ -1,6 +1,6 @@
 /** Structural checks on strings.json. Exits non-zero on errors (warnings don't fail). */
 import { STRINGS_JSON } from "../config";
-import type { StringsFile } from "../types";
+import { targetsOf, type StringsFile } from "../types";
 
 const TOKEN = /\{([A-Za-z_][A-Za-z0-9_]*)\}/g;
 const PLATFORM_PLACEHOLDER = /%(?:\d+\$)?(?:l{0,2})?[@sdif]/;
@@ -26,6 +26,16 @@ export async function validate() {
 
     const texts: string[] = [];
     if (entry.translations) texts.push(...Object.values(entry.translations));
+    for (const [target, byLang] of Object.entries(entry.targetTranslations ?? {})) {
+      if (!targetsOf(entry).includes(target as never)) {
+        errors.push(`${where}: overrides "${target}", which is not one of its targets.`);
+      }
+      if (entry.plural) errors.push(`${where}: targetTranslations work only with flat "translations".`);
+      for (const lang of Object.keys(byLang ?? {})) {
+        if (!doc.supportedLanguages.includes(lang)) errors.push(`${where} [${target}]: unknown language "${lang}".`);
+      }
+      texts.push(...Object.values(byLang ?? {}));
+    }
     if (entry.plural) {
       for (const [lang, forms] of Object.entries(entry.plural)) {
         if (!forms.other?.trim()) errors.push(`${where} [${lang}]: plural missing required "other".`);

@@ -45,6 +45,16 @@ final class FakeCoreGateway: CoreGateway {
 
 	func setState(_ state: CoreState) { stateSubject.send(state) }
 
+	private let startFailureSubject = PassthroughSubject<Error, Never>()
+	var startFailures: AnyPublisher<Error, Never> { startFailureSubject.eraseToAnyPublisher() }
+	var isStarting = false
+	/// What the repository does when a restart it was asked for elsewhere (a relay
+	/// change, a cache clear) fails: the core is gone, and the failure is published.
+	func stopAfterFailedRestart(_ error: Error) {
+		stateSubject.send(CoreState())
+		startFailureSubject.send(error)
+	}
+
 	func emit(_ signal: CoreSignal) { signalsSubject.send(signal) }
 
 	func initialize(
@@ -93,6 +103,11 @@ final class FakeCoreGateway: CoreGateway {
 	}
 	func cancel(transferId: UInt64) async -> Result<Void, Error> { cancelledTransfers.append(transferId); return cancelResult }
 	func delete(transferId: UInt64) async -> Result<Void, Error> { deletedTransfers.append(transferId); return deleteResult }
+	private(set) var accessChanges: [(transferId: UInt64, policy: ShareAccessPolicy)] = []
+	func setAccessPolicy(transferId: UInt64, policy: ShareAccessPolicy) async -> Result<Void, Error> {
+		accessChanges.append((transferId, policy))
+		return .success(())
+	}
 	private(set) var terminalHistoryClearCount = 0
 	func deleteTerminalTransferHistory(appDataDir: String, networkConfiguration: RelayConfiguration) async -> Result<Void, Error> {
 		terminalHistoryClearCount += 1
@@ -102,7 +117,16 @@ final class FakeCoreGateway: CoreGateway {
 	func storageUsage() async -> Result<CoreStorageUsageModel, Error> {
 		.success(CoreStorageUsageModel(blobStoreBytes: 0, appDataBytes: 0))
 	}
-	func receivedArtifacts() async -> Result<[ReceivedArtifactModel], Error> { .success([]) }
+	var artifacts: [ReceivedArtifactModel] = []
+	private(set) var artifactQueries = 0
+	func receivedArtifacts() async -> Result<[ReceivedArtifactModel], Error> {
+		artifactQueries += 1
+		return .success(artifacts)
+	}
+	var transferFilesById: [UInt64: [TransferFileModel]] = [:]
+	func transferFiles(transferId: UInt64) async -> Result<[TransferFileModel], Error> {
+		.success(transferFilesById[transferId] ?? [])
+	}
 	private(set) var receiverRequestQueries: [UInt64] = []
 	func receiverRequests(transferId: UInt64) async -> Result<[ReceiverRequestModel], Error> {
 		receiverRequestQueries.append(transferId)
@@ -142,6 +166,8 @@ final class FakeCoreGateway: CoreGateway {
 		)
 	)
 	var targetedReceiveResult: Result<Void, Error> = .success(())
+	/// Holds a receive or resume open until the test resumes it, as a long pull would.
+	var targetedReceiveGate: (() async -> Void)?
 	var targetedCancelResult: Result<Void, Error> = .success(())
 	var targetedDeleteResult: Result<Void, Error> = .success(())
 
@@ -261,10 +287,12 @@ final class FakeCoreGateway: CoreGateway {
 		transferId: String, outputDirectoryUrl: String
 	) async -> Result<Void, Error> {
 		targetedReceives.append((transferId, outputDirectoryUrl))
+		await targetedReceiveGate?()
 		return targetedReceiveResult
 	}
 	func resumeTargetedTransfer(id: String, outputDirectoryUrl: String) async -> Result<Void, Error> {
 		targetedResumes.append((id, outputDirectoryUrl))
+		await targetedReceiveGate?()
 		return targetedReceiveResult
 	}
 	func cancelTargetedTransfer(id: String) async -> Result<Void, Error> {
@@ -319,6 +347,16 @@ final class FakeFileSystemService: FileSystemService {
 	func defaultReceiveFolder() -> ReceiveFolder { folder }
 	func validateReceiveFolder(_ folder: ReceiveFolder) async -> FolderAccessStatus { .writable }
 	func canRevealReceiveFolder(_ folder: ReceiveFolder) -> Bool { false }
+	private(set) var revealedItems: [[String]] = []
+	private(set) var openedItems: [String] = []
+	func openReceivedItem(_ path: String, in folder: ReceiveFolder) async -> Result<Void, Error> {
+		openedItems.append(path)
+		return .success(())
+	}
+	func revealReceivedItems(_ paths: [String], in folder: ReceiveFolder) async -> Result<Void, Error> {
+		revealedItems.append(paths)
+		return .success(())
+	}
 	private(set) var shareDestinations: [ShareDestination] = []
 
 	func sharePickedFiles(repository: CoreGateway, files: [PickedShareFile], transferName: String, senderName: String, destination: ShareDestination) async -> Result<Share, Error> {
@@ -405,4 +443,46 @@ func waitUntil(timeout: TimeInterval = 2, _ condition: @escaping () -> Bool) asy
 	while !condition() && Date() < deadline {
 		try? await Task.sleep(nanoseconds: 5_000_000)
 	}
+}
+
+/// Hands back a fixed JPEG for the paths it knows and records every request.
+final class FakeThumbnailMaker: ThumbnailMaking, @unchecked Sendable {
+	static let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10])
+	private let lock = NSLock()
+	private var drawable: Set<String>
+	private var _requested: [String] = []
+
+	init(drawable: Set<String>) { self.drawable = drawable }
+
+	var requested: [String] { lock.withLock { _requested } }
+
+	func thumbnail(at url: URL) async -> Data? {
+		lock.withLock {
+			_requested.append(url.path)
+			return drawable.contains(url.path) ? Self.jpeg : nil
+		}
+	}
+}
+
+/// Records what the notification coordinators would show.
+@MainActor
+final class RecordingNotificationPublisher: LocalNotificationPublishing {
+	@Published var permission: NotificationPermission = .granted
+	private(set) var published: [LocalNotification] = []
+
+	var permissionPublisher: AnyPublisher<NotificationPermission, Never> { $permission.eraseToAnyPublisher() }
+	private let answers = PassthroughSubject<NotificationAnswer, Never>()
+	var answerPublisher: AnyPublisher<NotificationAnswer, Never> { answers.eraseToAnyPublisher() }
+
+	func publish(_ notification: LocalNotification) async -> Result<Void, Error> {
+		published.append(notification)
+		return .success(())
+	}
+
+	/// Presses Approve (or Remember) or Decline on a notification.
+	func press(_ notificationId: String, accepted: Bool) {
+		answers.send(NotificationAnswer(notificationId: notificationId, accepted: accepted))
+	}
+
+	func cancel(id: String) {}
 }

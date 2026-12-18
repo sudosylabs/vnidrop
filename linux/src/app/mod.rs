@@ -9,9 +9,11 @@ mod dialogs;
 mod i18n;
 mod navigation;
 mod notifications;
+mod prefs_pages;
 mod previews;
 mod qr;
 mod receive_details;
+mod receive_page;
 mod receivers;
 mod send_details;
 mod settings;
@@ -53,10 +55,7 @@ pub(super) struct App {
     application: adw::Application,
     window: adw::ApplicationWindow,
     builder: gtk::Builder,
-    split: adw::NavigationSplitView,
-    sidebar: adw::Sidebar,
     content_nav: adw::NavigationView,
-    navigation: RefCell<Option<sidebar::Navigation>>,
     transfer_list: gtk::Box,
     details: gtk::Box,
     toasts: adw::ToastOverlay,
@@ -81,6 +80,8 @@ pub(super) struct App {
     preview_loading: Cell<bool>,
     notification_target: RefCell<Option<vnidrop_gnome::notifications::Target>>,
     reviewing: Cell<bool>,
+    /// An invitation review is on the Receive page; queued invitations wait for it to close.
+    review_on_screen: Cell<bool>,
     pending: RefCell<VecDeque<gio::File>>,
     receive_drafts: RefCell<HashMap<u64, dialogs::ReceiveDraft>>,
     rows: RefCell<Vec<sidebar::TransferRow>>,
@@ -94,6 +95,7 @@ pub(super) struct App {
     qr: RefCell<Option<Rc<qr::QrDialog>>>,
     devices: RefCell<Option<Rc<devices::DevicesView>>>,
     device_busy: RefCell<BTreeSet<String>>,
+    device_names: RefCell<HashMap<String, String>>,
     targeted_busy: RefCell<BTreeSet<String>>,
     targeted_history: RefCell<Option<Rc<device_transfers::DeviceTransfers>>>,
     device_expiry: RefCell<Option<(i64, glib::SourceId)>>,
@@ -104,7 +106,18 @@ pub(super) struct App {
     reviewed_request: RefCell<Option<String>>,
     reviewed_offer: RefCell<Option<String>>,
     review_actions: RefCell<HashMap<String, gtk::Button>>,
-    detail_progress: RefCell<Option<widgets::ProgressView>>,
+    status_progress: RefCell<Option<widgets::StatusProgress>>,
+    prefs_devices: RefCell<Option<glib::WeakRef<gtk::Box>>>,
+    relay_checks: RefCell<Vec<(vnidrop::CoreRelayMode, glib::WeakRef<gtk::CheckButton>)>>,
+    prefs_devices_rendered: RefCell<String>,
+    #[allow(clippy::type_complexity)]
+    storage_controls: RefCell<
+        Option<(
+            glib::WeakRef<gtk::Button>,
+            glib::WeakRef<gtk::Button>,
+            glib::WeakRef<adw::ButtonRow>,
+        )>,
+    >,
     receiver_progress: RefCell<Vec<(String, widgets::ProgressView)>>,
     banner_ticket: RefCell<Option<String>>,
     completions: RefCell<vnidrop_gnome::receiving::Completions>,
@@ -200,39 +213,11 @@ impl App {
         let builder = gtk::Builder::from_string(include_str!("window.ui"));
         let window: adw::ApplicationWindow = builder.object("window").unwrap();
         window.set_application(Some(application));
-        let split: adw::NavigationSplitView = builder.object("split").unwrap();
-        let sidebar: adw::Sidebar = builder.object("sidebar").unwrap();
-        for (id, key) in [
-            ("header_receive_content", "linux_receive_ellipsis"),
-            ("header_send_content", "linux_send_files_ellipsis"),
-        ] {
-            builder
-                .object::<adw::ButtonContent>(id)
-                .unwrap()
-                .set_label(&text(key));
-        }
-        let breakpoint =
-            adw::Breakpoint::new(adw::BreakpointCondition::parse("max-width: 400sp").unwrap());
-        breakpoint.add_setter(&split, "collapsed", Some(&true.to_value()));
-        breakpoint.add_setter(&sidebar, "mode", Some(&adw::SidebarMode::Page.to_value()));
-        // Narrow header bars keep the icons; the buttons keep their accessible names.
-        for id in ["header_receive_content", "header_send_content"] {
-            breakpoint.add_setter(
-                &builder.object::<adw::ButtonContent>(id).unwrap(),
-                "label",
-                Some(&"".to_value()),
-            );
-        }
-        window.add_breakpoint(breakpoint);
-        let downloads = glib::user_special_dir(glib::UserDirectory::Downloads)
-            .unwrap_or_else(|| glib::home_dir().join("Downloads"));
+        let downloads = dialogs::downloads_folder();
         let app = Rc::new(Self {
             application: application.clone(),
             window,
-            split,
-            sidebar,
             content_nav: builder.object("content_nav").unwrap(),
-            navigation: RefCell::new(None),
             transfer_list: builder.object("home_transfer_list").unwrap(),
             details: builder.object("details").unwrap(),
             toasts: builder.object("toasts").unwrap(),
@@ -240,7 +225,13 @@ impl App {
             profile,
             preferences: RefCell::new(Preferences::defaults(
                 downloads,
-                glib::host_name().to_string(),
+                vnidrop_gnome::settings::device_name(
+                    &["/run/host/etc/machine-info", "/etc/machine-info"]
+                        .iter()
+                        .find_map(|path| std::fs::read_to_string(path).ok())
+                        .unwrap_or_default(),
+                    &glib::host_name(),
+                ),
             )),
             report: RefCell::new(Default::default()),
             session: RefCell::new(None),
@@ -261,6 +252,7 @@ impl App {
             preview_loading: Cell::new(false),
             notification_target: RefCell::new(None),
             reviewing: Cell::new(false),
+            review_on_screen: Cell::new(false),
             pending: RefCell::new(VecDeque::new()),
             receive_drafts: RefCell::new(HashMap::new()),
             rows: RefCell::new(Vec::new()),
@@ -274,6 +266,7 @@ impl App {
             qr: RefCell::new(None),
             devices: RefCell::new(None),
             device_busy: RefCell::new(BTreeSet::new()),
+            device_names: RefCell::new(HashMap::new()),
             targeted_busy: RefCell::new(BTreeSet::new()),
             targeted_history: RefCell::new(None),
             device_expiry: RefCell::new(None),
@@ -284,39 +277,26 @@ impl App {
             reviewed_request: RefCell::new(None),
             reviewed_offer: RefCell::new(None),
             review_actions: RefCell::new(HashMap::new()),
-            detail_progress: RefCell::new(None),
             receiver_progress: RefCell::new(Vec::new()),
             banner_ticket: RefCell::new(None),
+            status_progress: RefCell::new(None),
+            prefs_devices: RefCell::new(None),
+            relay_checks: RefCell::new(Vec::new()),
+            prefs_devices_rendered: RefCell::new(String::new()),
+            storage_controls: RefCell::new(None),
             completions: RefCell::new(Default::default()),
         });
         app.object::<adw::NavigationPage>("detail_page")
             .set_title(&text("transfer_details_title"));
-        app.object::<adw::NavigationPage>("content_page")
-            .set_title(&text("linux_transfers"));
-        app.object::<adw::NavigationPage>("home_page")
-            .set_title(&text("linux_transfers"));
-        app.object::<adw::StatusPage>("empty")
-            .set_title(&text("linux_no_transfers"));
-        app.object::<adw::StatusPage>("empty")
-            .set_description(Some(&text("linux_empty_drop_body")));
         let drop_page = app.object::<adw::StatusPage>("drop_zone");
         drop_page.set_title(&text("linux_drop_to_share"));
         drop_page.set_description(Some(&text("linux_drop_next")));
         for (id, key) in [
-            ("empty_send", "linux_send_files_ellipsis"),
-            ("empty_open", "linux_open_invitation_ellipsis"),
             ("retry", "linux_try_again"),
+            ("startup_network", "linux_network_settings_ellipsis"),
             ("report_error", "linux_report_problem"),
         ] {
             app.object::<gtk::Button>(id).set_label(&text(key));
-        }
-        for (id, key) in [
-            ("receive", "linux_open_invitation"),
-            ("send", "linux_send_files"),
-        ] {
-            let button = app.object::<gtk::Button>(id);
-            button.set_tooltip_text(Some(&text(key)));
-            button.update_property(&[gtk::accessible::Property::Label(&text(key))]);
         }
         app.object::<adw::Banner>("requests")
             .set_button_label(Some(&text("linux_review_requests")));
@@ -326,20 +306,10 @@ impl App {
             .set_tooltip_text(Some(&text("linux_transfer_menu")));
         app.object::<gtk::MenuButton>("menu")
             .set_tooltip_text(Some(&text("linux_main_menu")));
-        let banner = app.object::<adw::Banner>("failure_banner");
-        banner.set_button_label(Some(&text("linux_try_again")));
-        let weak = Rc::downgrade(&app);
-        banner.connect_button_clicked(move |_| {
-            if let Some(app) = weak.upgrade() {
-                let ticket = app.banner_ticket.borrow().clone();
-                if let Some(ticket) = ticket {
-                    app.review_saved_invitation(ticket);
-                }
-            }
-        });
+        app.object::<adw::NavigationPage>("open_page")
+            .set_title(&text("nav_receive"));
         app.actions();
         app.setup_notifications();
-        app.connect_sidebar();
         app.connect_navigation();
         let weak = Rc::downgrade(&app);
         app.window.connect_close_request(move |_| {
@@ -413,18 +383,18 @@ impl App {
         });
         self.action("review-devices", |app| app.review_device_request());
         self.action("send", |app| app.compose(Vec::new()));
-        self.action("send-folder", |app| {
-            app.compose(Vec::new());
-            let composer = app.composer.borrow().clone();
-            if let Some(composer) = composer {
-                composer.choose_folder();
+        self.action("send-folder", |app| app.compose_folder());
+        self.action("open", |app| app.show_receive());
+        self.action("remove-transfer", |app| {
+            let selected = app.selected.borrow().clone();
+            if let Some((id, _)) = selected {
+                app.confirm_transfer_action(id);
             }
         });
-        self.action("open", |app| app.pick_invitation());
-        self.action("devices", |app| app.show_devices());
         self.action("preferences", |app| app.show_preferences());
         self.action("quit", |app| app.request_close());
         self.action("retry", |app| app.initialize());
+        self.action("startup-network", |app| app.show_startup_network());
         self.action("bug-report", |app| app.show_bug_report());
         self.action("about", |app| app.show_about());
         self.action("keyboard-shortcuts", |app| app.show_shortcuts());
@@ -445,6 +415,10 @@ impl App {
         self.object::<gtk::MenuButton>("menu")
             .set_menu_model(Some(&menu));
         let transfer = gio::Menu::new();
+        transfer.append(
+            Some(&text("linux_remove_history")),
+            Some("app.remove-transfer"),
+        );
         transfer.append(
             Some(&text("transfer_activity_title")),
             Some("app.transfer-activity"),
@@ -467,7 +441,7 @@ impl App {
             let title = match *action {
                 "send" => "linux_send_files",
                 "send-folder" => "linux_send_folder",
-                "open" => "linux_open_invitation",
+                "open" => "button_receive",
                 "preferences" => "preferences_title",
                 "keyboard-shortcuts" => "linux_keyboard_shortcuts",
                 _ => "linux_quit",
@@ -479,11 +453,11 @@ impl App {
         }
         let dialog = adw::ShortcutsDialog::new();
         dialog.add(section);
-        dialog.present(Some(&self.window));
+        dialogs::present(&dialog, &self.window);
     }
 
     fn set_ready(&self, ready: bool) {
-        for name in ["send", "send-folder", "open", "preferences", "devices"] {
+        for name in ["send", "send-folder", "open", "preferences"] {
             self.application
                 .lookup_action(name)
                 .and_downcast::<gio::SimpleAction>()
@@ -506,7 +480,9 @@ impl App {
             let result = gio::spawn_blocking(move || {
                 let preferences = Preferences::load(&profile, defaults)?;
                 let path = profile.to_str().ok_or("linux_local_files_only")?.to_owned();
-                let session = Session::open(path, preferences.network_config())?;
+                // Keep the loaded preferences when the core fails, so the error page can
+                // offer the network settings that caused it.
+                let session = Session::open(path, preferences.network_config());
                 Ok((preferences, session))
             })
             .await
@@ -516,8 +492,13 @@ impl App {
                 Ok((preferences, session)) => {
                     app.preferences.replace(preferences);
                     app.apply_appearance();
-                    app.attach_session(session);
-                    app.pump_invitations();
+                    match session {
+                        Ok(session) => {
+                            app.attach_session(session);
+                            app.pump_invitations();
+                        }
+                        Err(key) => app.startup_error(key),
+                    }
                 }
                 Err(key) => app.startup_error(key),
             }
@@ -544,11 +525,27 @@ impl App {
         page.set_title(&text("linux_startup_error"));
         page.set_description(Some(&text(key)));
         let keyring = matches!(key, "linux_keyring_locked" | "linux_keyring_unavailable");
+        // Only your servers is the one mode that cannot start without a relay.
+        let strict = !keyring
+            && self.preferences.borrow().network.mode == vnidrop::CoreRelayMode::StrictCustom;
+        // Strict mode can explain the failure but does not prove it: keep the real error first.
+        if strict {
+            page.set_description(Some(&format!(
+                "{} {}",
+                text(key),
+                text("startup_strict_relay_body")
+            )));
+        }
         page.set_icon_name(Some(if keyring {
             "dialog-password-symbolic"
+        } else if strict {
+            "network-offline-symbolic"
         } else {
             "dialog-error-symbolic"
         }));
+        self.object::<gtk::Button>("startup_network")
+            .set_visible(strict);
+
         let caption = self.object::<gtk::Label>("startup_caption");
         caption.set_label(&text("linux_keyring_explanation"));
         caption.set_visible(keyring);

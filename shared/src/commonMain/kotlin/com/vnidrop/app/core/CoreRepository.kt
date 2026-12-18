@@ -20,6 +20,8 @@ import uniffi.vnidrop.CoreEvent
 import uniffi.vnidrop.CoreEventSink
 import uniffi.vnidrop.CoreNetworkConfig
 import uniffi.vnidrop.CoreRelayMode
+import uniffi.vnidrop.DeviceFormFactor
+import uniffi.vnidrop.DevicePlatform
 import uniffi.vnidrop.DeviceRelationship
 import uniffi.vnidrop.DeviceRelationshipState
 import uniffi.vnidrop.PairingEligibilitySummary
@@ -30,6 +32,8 @@ import uniffi.vnidrop.TargetedOutputVerifier
 import uniffi.vnidrop.ReceiverRequest
 import uniffi.vnidrop.RuntimeObligationFacts
 import uniffi.vnidrop.SavedDevice
+import uniffi.vnidrop.SenderProgress
+import uniffi.vnidrop.TransferIdentity
 import uniffi.vnidrop.ShareMetadataInput
 import uniffi.vnidrop.ShareResult
 import uniffi.vnidrop.ShareSource
@@ -86,6 +90,12 @@ class CoreRepository internal constructor(
 	}
 
 	override suspend fun initialize(appDataDir: String, relaySettings: RelaySettings): Result<Unit> =
+		start(appDataDir, relaySettings, resetUnrecoverableIdentity = false)
+
+	override suspend fun resetUnrecoverableIdentity(appDataDir: String, relaySettings: RelaySettings): Result<Unit> =
+		start(appDataDir, relaySettings, resetUnrecoverableIdentity = true)
+
+	private suspend fun start(appDataDir: String, relaySettings: RelaySettings, resetUnrecoverableIdentity: Boolean): Result<Unit> =
 		runReconfiguration {
 			val previousCore = core
 			if (previousCore != null) {
@@ -95,7 +105,7 @@ class CoreRepository internal constructor(
 			}
 			_state.update { it.copy(isInitialized = false, status = null) }
 			disposeCore(takeCore())
-			publishCore(createCore(appDataDir, relaySettings))
+			publishCore(coreFactory.create(appDataDir, sink, relaySettings, resetUnrecoverableIdentity))
 			currentAppDataDir = appDataDir
 			currentRelaySettings = relaySettings
 			refreshSnapshot(requireCore())
@@ -178,7 +188,11 @@ class CoreRepository internal constructor(
 		outputSink: ReceiveOutputSinkV2,
 		receiverName: String,
 	): Result<Unit> = runCore { activeCore ->
-		activeCore.receiveWithOutputSinkV2(ticket, outputSink, receiverName.ifBlank { null })
+		if (outputSink is TargetedOutputVerifier) {
+			activeCore.receiveWithResumableSink(ticket, outputSink, outputSink, receiverName.ifBlank { null })
+		} else {
+			activeCore.receiveWithOutputSinkV2(ticket, outputSink, receiverName.ifBlank { null })
+		}
 		refreshSnapshot(activeCore)
 	}
 
@@ -206,7 +220,7 @@ class CoreRepository internal constructor(
 		try {
 			reclaimed = clearInactiveTransferCache(appDataDir)
 		} finally {
-			publishCore(createCore(appDataDir, relaySettings))
+			publishCore(coreFactory.create(appDataDir, sink, relaySettings, resetUnrecoverableIdentity = false))
 			refreshSnapshot(requireCore())
 			_state.update { it.copy(isInitialized = true) }
 		}
@@ -239,13 +253,11 @@ class CoreRepository internal constructor(
 		}
 	}
 
-	private fun createCore(appDataDir: String, relaySettings: RelaySettings): VnidropCore =
-		coreFactory.create(appDataDir, sink, relaySettings)
-
 	override suspend fun receivedArtifacts(): Result<List<ReceivedArtifactModel>> = runCore { activeCore ->
 		activeCore.listReceivedArtifacts().map { artifact ->
 			ReceivedArtifactModel(
 				id = artifact.id,
+				transferLocalId = artifact.transferLocalId,
 				locator = artifact.locator,
 				locatorKind = artifact.locatorKind,
 				logicalSize = artifact.logicalSize,
@@ -296,6 +308,11 @@ class CoreRepository internal constructor(
 		}
 
 	override suspend fun refresh(): Result<Unit> = runCore(::refreshSnapshot)
+
+	override suspend fun refreshSenderProgress(): Result<Unit> = runCore { activeCore ->
+		val samples = activeCore.listSenderProgress().map(SenderProgress::toModel)
+		_state.update { it.copy(senderProgress = samples) }
+	}
 
 	override suspend fun listPairingEligibilities(): Result<List<PairingEligibilityModel>> = runCore { activeCore ->
 		activeCore.listPairingEligibilities().map { it.toModel() }
@@ -448,10 +465,14 @@ class CoreRepository internal constructor(
 		index: Int = 0,
 		block: suspend () -> T,
 	): T {
-		if (index >= sources.size) return block()
-		val source = sources[index]
+		// SAF documents are opened lazily by the core. Avoid a recursive
+		// access lease for each child of a large tree.
+		var next = index
+		while (next < sources.size && sources[next].kind == SourceKind.ANDROID_CONTENT_URI) next++
+		if (next >= sources.size) return block()
+		val source = sources[next]
 		return withPlatformPathAccess(source.kind, source.value) {
-			withPlatformPathAccess(sources, index + 1, block)
+			withPlatformPathAccess(sources, next + 1, block)
 		}
 	}
 
@@ -479,12 +500,18 @@ class CoreRepository internal constructor(
 	}
 
 	private fun refreshSnapshot(activeCore: VnidropCore) {
+		// Native reads can block on the event queue. A concurrent callback may
+		// retry update's lambda, so only merge immutable snapshots inside it.
+		val before = _state.value.events
 		val status = activeCore.status()
-		_state.update {
-			it.copy(
+		val transfers = activeCore.listTransfers().map(StoredTransfer::toModel)
+		val persisted = activeCore.listEvents(null).take(MaxEvents).map(CoreEvent::toModel)
+		_state.update { current ->
+			current.copy(
 				status = CoreStatus(status.endpointId, status.activeTransfers, status.activeShares),
-				transfers = activeCore.listTransfers().map(StoredTransfer::toModel),
-				events = activeCore.listEvents(null).map(CoreEvent::toModel).take(MaxEvents),
+				transfers = transfers,
+				events = (current.events.takeWhile { it.id != before.firstOrNull()?.id } + persisted).distinctBy { it.id }
+					.sortedWith(compareByDescending<CoreEventModel> { it.timestamp }.thenByDescending { it.revision }).take(MaxEvents),
 			)
 		}
 	}
@@ -524,7 +551,12 @@ class CoreRepository internal constructor(
 }
 
 internal fun interface CoreFactory {
-	fun create(appDataDir: String, eventSink: CoreEventSink, relaySettings: RelaySettings): VnidropCore
+	fun create(
+		appDataDir: String,
+		eventSink: CoreEventSink,
+		relaySettings: RelaySettings,
+		resetUnrecoverableIdentity: Boolean,
+	): VnidropCore
 }
 
 private object ProtectedCoreFactory : CoreFactory {
@@ -532,13 +564,29 @@ private object ProtectedCoreFactory : CoreFactory {
 		appDataDir: String,
 		eventSink: CoreEventSink,
 		relaySettings: RelaySettings,
-	): VnidropCore = VnidropCore.initializeWithLimitsAndNetworkConfig(
-		appDataDir,
-		eventSink,
-		defaultCoreLimits(),
-		relaySettings.toNative(),
-	)
+		resetUnrecoverableIdentity: Boolean,
+	): VnidropCore = if (resetUnrecoverableIdentity) {
+		VnidropCore.resetUnrecoverableIdentityWithLimitsAndNetworkConfig(
+			appDataDir, eventSink, defaultCoreLimits(), relaySettings.toNative(),
+		)
+	} else {
+		VnidropCore.initializeWithLimitsAndNetworkConfig(
+			appDataDir, eventSink, defaultCoreLimits(), relaySettings.toNative(),
+		)
+	}.also {
+		localAndroidDocuments()?.let(it::setAndroidDocuments)
+		it.setDevicePlatform(localDevicePlatform())
+		it.setDeviceFormFactor(localDeviceFormFactor())
+	}
 }
+
+/** What peers are told this device is; the app knows it at build time. */
+internal expect fun localDevicePlatform(): DevicePlatform
+
+internal expect fun localAndroidDocuments(): uniffi.vnidrop.AndroidDocuments?
+
+/** This device's shape, so peers can show a tablet as a tablet. */
+internal expect fun localDeviceFormFactor(): DeviceFormFactor
 
 private fun RelaySettings.toNative(): CoreNetworkConfig = when (mode) {
 	RelayMode.Automatic -> defaultCoreNetworkConfig()
@@ -649,6 +697,8 @@ private fun ReceiverRequest.toModel(): ReceiverRequestModel = ReceiverRequestMod
 	transferName = transferName,
 	receiverName = receiverName,
 	receiverDeviceName = receiverDeviceName,
+	receiverPlatform = receiverPlatform,
+	receiverFormFactor = receiverFormFactor,
 	appVersion = appVersion,
 	status = when (status) {
 		"requested" -> ReceiverDeliveryStatus.Requested
@@ -681,6 +731,7 @@ private fun DeviceRelationship.toModel(): DeviceRelationshipModel = DeviceRelati
 	minimumProtocolVersion = minimumProtocolVersion,
 	createdAt = createdAt,
 	updatedAt = updatedAt,
+	remoteDisplayName = remoteDisplayName,
 )
 
 private fun DeviceRelationshipState.toModel(): DeviceRelationshipStateModel = when (this) {
@@ -697,6 +748,8 @@ private fun SavedDevice.toModel(): SavedDeviceModel = SavedDeviceModel(
 	remoteDisplayName = remoteDisplayName,
 	createdAt = createdAt,
 	lastAuthenticatedAt = lastAuthenticatedAt,
+	remotePlatform = remotePlatform,
+	remoteFormFactor = remoteFormFactor,
 )
 
 private fun PendingTargetedOffer.toModel(): PendingTargetedOfferModel = PendingTargetedOfferModel(
@@ -767,3 +820,13 @@ private fun TargetedOfferResponse.toModel(): TargetedOfferResponseModel = when (
 	TargetedOfferResponse.Declined -> TargetedOfferResponseModel.Declined
 	is TargetedOfferResponse.AlreadySettled -> TargetedOfferResponseModel.AlreadySettled(transferId)
 }
+
+private fun SenderProgress.toModel() = SenderProgressModel(
+	transfer = when (val identity = transfer) {
+		is TransferIdentity.Invitation -> TransferIdentityModel.Invitation(identity.id)
+		is TransferIdentity.Targeted -> TransferIdentityModel.Targeted(identity.id)
+	},
+	receiverKey = receiverKey,
+	requestId = requestId,
+	requestPayloadBytes = requestPayloadBytes,
+)

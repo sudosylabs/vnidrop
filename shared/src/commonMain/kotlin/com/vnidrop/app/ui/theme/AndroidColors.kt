@@ -4,56 +4,56 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
-// Accent roles come from material-color-utilities SchemeFidelity and surfaces from
-// SchemeNeutral (seed #A855F7), so pages stay neutral while the primary keeps its
-// saturation. The light page sits on surfaceContainer with white segments, as in
-// Android 16 system apps; dark pages sit on surface with surfaceContainer segments.
+// The redesign canvas's Material 3 roles (seed #8B2FE0): lavender-tinted pages
+// with tinted segments on them, and lavender tonal buttons. In dark, primary is the
+// canvas's light accent for text; filled buttons use inversePrimary (see brandButton).
 internal fun androidColorScheme(dark: Boolean): ColorScheme = if (dark) {
 	darkColorScheme(
-		primary = Color(0xFFDDB7FF), onPrimary = Color(0xFF490080),
-		primaryContainer = Color(0xFFB76DFF), onPrimaryContainer = Color(0xFF260046),
-		inversePrimary = Color(0xFF842BD2),
-		secondary = Color(0xFFDDB7FF), onSecondary = Color(0xFF421D65),
-		secondaryContainer = Color(0xFF5A357E), onSecondaryContainer = Color(0xFFEBD6FF),
+		primary = Color(0xFFC396EE), onPrimary = Color(0xFF3F1466),
+		primaryContainer = Color(0xFF4A3570), onPrimaryContainer = Color(0xFFB88BF9),
+		inversePrimary = Color(0xFF8B2FE0),
+		secondary = Color(0xFFCCC0E6), onSecondary = Color(0xFF342B4B),
+		secondaryContainer = Color(0xFF4A3570), onSecondaryContainer = Color(0xFFB88BF9),
 		tertiary = Color(0xFFFABC4E), onTertiary = Color(0xFF432C00),
 		tertiaryContainer = Color(0xFFBD871A), onTertiaryContainer = Color(0xFF221400),
-		surfaceTint = Color(0xFFDDB7FF),
-		background = Color(0xFF141314), onBackground = Color(0xFFE6E1E3),
-		surface = Color(0xFF141314), onSurface = Color(0xFFE6E1E3),
-		surfaceVariant = Color(0xFF484648), onSurfaceVariant = Color(0xFFCAC5C7),
-		inverseSurface = Color(0xFFE6E1E3), inverseOnSurface = Color(0xFF323031),
-		error = Color(0xFFFFB4AB), onError = Color(0xFF690005),
-		errorContainer = Color(0xFF93000A), onErrorContainer = Color(0xFFFFDAD6),
-		outline = Color(0xFF939091), outlineVariant = Color(0xFF484648),
+		surfaceTint = Color(0xFFC396EE),
+		background = Color(0xFF141218), onBackground = Color(0xFFE6E0E9),
+		surface = Color(0xFF141218), onSurface = Color(0xFFE6E0E9),
+		surfaceVariant = Color(0xFF49454F), onSurfaceVariant = Color(0xFFCAC4D0),
+		inverseSurface = Color(0xFFE6E0E9), inverseOnSurface = Color(0xFF322F35),
+		error = Color(0xFFF2B8B5), onError = Color(0xFF601410),
+		errorContainer = Color(0xFF601410), onErrorContainer = Color(0xFFF9DEDC),
+		outline = Color(0xFF938F99), outlineVariant = Color(0xFF49454F),
 		scrim = Color(0xFF000000),
-		surfaceBright = Color(0xFF3B393A), surfaceDim = Color(0xFF141314),
-		surfaceContainerLowest = Color(0xFF0F0E0F), surfaceContainerLow = Color(0xFF1D1B1D),
-		surfaceContainer = Color(0xFF211F21), surfaceContainerHigh = Color(0xFF2B292B),
-		surfaceContainerHighest = Color(0xFF363436),
+		surfaceBright = Color(0xFF3B383E), surfaceDim = Color(0xFF141218),
+		surfaceContainerLowest = Color(0xFF0F0D13), surfaceContainerLow = Color(0xFF1D1B20),
+		surfaceContainer = Color(0xFF211F26), surfaceContainerHigh = Color(0xFF2B2930),
+		surfaceContainerHighest = Color(0xFF36343B),
 	)
 } else {
 	lightColorScheme(
-		primary = Color(0xFF8127CF), onPrimary = Color(0xFFFFFFFF),
-		primaryContainer = Color(0xFF9C48EA), onPrimaryContainer = Color(0xFFFFFBFF),
-		inversePrimary = Color(0xFFDDB7FF),
-		secondary = Color(0xFF734D97), onSecondary = Color(0xFFFFFFFF),
-		secondaryContainer = Color(0xFFEEDCFB), onSecondaryContainer = Color(0xFF4F2A72),
+		primary = Color(0xFF8B2FE0), onPrimary = Color(0xFFFFFFFF),
+		primaryContainer = Color(0xFFEADDFF), onPrimaryContainer = Color(0xFF25005A),
+		inversePrimary = Color(0xFFD7B6FB),
+		secondary = Color(0xFF65558F), onSecondary = Color(0xFFFFFFFF),
+		secondaryContainer = Color(0xFFEADDFF), onSecondaryContainer = Color(0xFF25005A),
 		tertiary = Color(0xFF7B5500), onTertiary = Color(0xFFFFFFFF),
 		tertiaryContainer = Color(0xFF9B6B00), onTertiaryContainer = Color(0xFFFFFBFF),
-		surfaceTint = Color(0xFF842BD2),
-		background = Color(0xFFF2ECEE), onBackground = Color(0xFF1D1B1D),
-		surface = Color(0xFFFDF8FA), onSurface = Color(0xFF1D1B1D),
-		surfaceVariant = Color(0xFFE6E1E3), onSurfaceVariant = Color(0xFF484648),
-		inverseSurface = Color(0xFF323031), inverseOnSurface = Color(0xFFF5EFF1),
-		error = Color(0xFFBA1A1A), onError = Color(0xFFFFFFFF),
-		errorContainer = Color(0xFFFFDAD6), onErrorContainer = Color(0xFF93000A),
-		outline = Color(0xFF797678), outlineVariant = Color(0xFFCAC5C7),
+		surfaceTint = Color(0xFF8B2FE0),
+		background = Color(0xFFFEF7FF), onBackground = Color(0xFF1D1B20),
+		surface = Color(0xFFFEF7FF), onSurface = Color(0xFF1D1B20),
+		surfaceVariant = Color(0xFFE7E0EC), onSurfaceVariant = Color(0xFF49454F),
+		inverseSurface = Color(0xFF322F35), inverseOnSurface = Color(0xFFF5EFF7),
+		error = Color(0xFFB3261E), onError = Color(0xFFFFFFFF),
+		errorContainer = Color(0xFFF9DEDC), onErrorContainer = Color(0xFF410E0B),
+		outline = Color(0xFF79747E), outlineVariant = Color(0xFFCAC4D0),
 		scrim = Color(0xFF000000),
-		surfaceBright = Color(0xFFFDF8FA), surfaceDim = Color(0xFFDED9DA),
-		surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF8F2F4),
-		surfaceContainer = Color(0xFFF2ECEE), surfaceContainerHigh = Color(0xFFECE7E9),
-		surfaceContainerHighest = Color(0xFFE6E1E3),
+		surfaceBright = Color(0xFFFEF7FF), surfaceDim = Color(0xFFDED8E1),
+		surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF7F2FA),
+		surfaceContainer = Color(0xFFF3EDF7), surfaceContainerHigh = Color(0xFFECE6F0),
+		surfaceContainerHighest = Color(0xFFE6E0E9),
 	)
 }
 
@@ -86,7 +86,8 @@ internal fun VniDropColors.withMaterialColors(scheme: ColorScheme): VniDropColor
 	brand200 = scheme.primaryContainer,
 	brand600 = scheme.onPrimaryContainer,
 	brandLink = scheme.primary,
-	brandButton = scheme.primary,
+	// Dark schemes, wallpaper ones included, put white text on inversePrimary.
+	brandButton = if (scheme.surface.luminance() < 0.5f) scheme.inversePrimary else scheme.primary,
 	destructiveDefault = scheme.error,
 	destructive200 = scheme.errorContainer,
 	destructive600 = scheme.onErrorContainer,

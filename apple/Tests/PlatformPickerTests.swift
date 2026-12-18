@@ -86,6 +86,18 @@ final class PlatformPickerTests: XCTestCase {
 #if os(macOS)
 @MainActor
 final class MacShareBookmarkTests: XCTestCase {
+	func testPickerAndDropRequireFilesOrOneFolder() throws {
+		let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+		defer { try? FileManager.default.removeItem(at: folder) }
+		let file = folder.appendingPathComponent("file")
+		try Data().write(to: file)
+		XCTAssertEqual(PickerSupport.selectionKind([folder]), .folder)
+		XCTAssertEqual(PickerSupport.selectionKind([file]), .files)
+		XCTAssertNil(PickerSupport.selectionKind([file, folder]))
+		XCTAssertNil(PickerSupport.selectionKind([folder, folder.deletingLastPathComponent()]))
+	}
+
 	func testRenamedSelectionUsesResolvedFile() async throws {
 		let fm = FileManager.default
 		let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)

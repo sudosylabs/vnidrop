@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -48,23 +49,25 @@ import com.vnidrop.app.core.rememberPickedShareSourceAdapter
 import com.vnidrop.app.feature.app.AppGraphViewModel
 import com.vnidrop.app.feature.app.AppViewModel
 import com.vnidrop.app.feature.app.StartupErrorPage
+import com.vnidrop.app.feature.app.StartupRecovery
 import com.vnidrop.app.feature.approvals.ApprovalModalHost
 import com.vnidrop.app.feature.receive.ReceiveMethod
 import com.vnidrop.app.feature.receive.ReceiveViewModel
 import com.vnidrop.app.feature.saveddevices.PairingPromptHost
+import com.vnidrop.app.feature.saveddevices.SavedDevicesState
+import com.vnidrop.app.feature.saveddevices.savedDeviceItems
 import com.vnidrop.app.feature.saveddevices.SavedDevicesRoute
 import com.vnidrop.app.feature.saveddevices.SavedDevicesViewModel
 import com.vnidrop.app.feature.saveddevices.TargetedOfferModalHost
 import com.vnidrop.app.feature.send.SendViewModel
 import com.vnidrop.app.feature.send.TransferDraftHost
 import com.vnidrop.app.feature.send.TransferDraftViewModel
+import com.vnidrop.app.feature.settings.SettingsDevicesRow
 import com.vnidrop.app.feature.settings.SettingsRoute
 import com.vnidrop.app.feature.settings.SettingsSection
 import com.vnidrop.app.feature.settings.SettingsViewModel
 import com.vnidrop.app.feature.settings.title
-import com.vnidrop.app.feature.transfers.TransfersRailAction
 import com.vnidrop.app.feature.transfers.TransfersRoute
-import com.vnidrop.app.feature.transfers.TransfersTopBarActions
 import com.vnidrop.app.platform.PlatformSystemAppearance
 import com.vnidrop.app.ui.feedback.UiText
 import com.vnidrop.app.ui.feedback.VniDropSnackbarHost
@@ -85,10 +88,16 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.app_starting
-import vnidrop.shared.generated.resources.saved_devices_unnamed
+import vnidrop.shared.generated.resources.android_no_saved_devices_body
+import vnidrop.shared.generated.resources.android_blocked_count
+import vnidrop.shared.generated.resources.android_saved_count
+import vnidrop.shared.generated.resources.format_separated_pair
+import vnidrop.shared.generated.resources.app_brand_name
+import vnidrop.shared.generated.resources.nav_settings
 
 @Composable
 fun App(
@@ -197,10 +206,8 @@ fun App(
 					)
 					return@collect
 				}
-				// Avoid clobbering an in-flight inspection or receive.
-				receiveViewModel.state.filter { state ->
-					!state.isInspecting && !state.isReceiving && state.ticket.isBlank()
-				}.first()
+				// Queue behind work in flight and a draft on screen; see acceptsExternalInvitation.
+				receiveViewModel.state.filter { it.acceptsExternalInvitation }.first()
 			}
 			receiveViewModel.onInvitationResult(ReceiveMethod.InvitationFile, invitation)
 		}
@@ -245,7 +252,14 @@ fun App(
 						.padding(top = windowChromeTopInset),
 				) {
 					val windowClass = contentWindowClassFor(dependencies.environment.uiPlatform, maxWidth.value)
-					val unnamedDeviceName = stringResource(Res.string.saved_devices_unnamed)
+					val android = dependencies.environment.uiPlatform == UiPlatform.Android
+					// Where back from the saved devices goes: Home or Settings > Devices.
+					var devicesReturn by remember { mutableStateOf(AppDestination.Transfers) }
+					val openDevices: (AppDestination, String?) -> Unit = { from, peer ->
+						devicesReturn = from
+						peer?.let(savedDevicesViewModel::showDevice)
+						appViewModel.selectDestination(AppDestination.SavedDevices)
+					}
 					val page: @Composable (AppDestination) -> Unit = { destination ->
 						when (destination) {
 							AppDestination.Transfers -> TransfersRoute(
@@ -255,8 +269,6 @@ fun App(
 								username,
 								windowClass,
 								messages = graph.messages,
-								savedDevices = savedDevicesState.savedDevices,
-								onSendToDevice = { device -> targetedDraftViewModel.openTargeted(device, unnamedDeviceName) },
 								onChangeReceiveFolder = if (settingsState.supportsCustomReceiveFolders) receiveFolderPicker::pickFolder else null,
 								interruptedTransfers = savedDevicesState.targetedTransfers.filter { it.state == TargetedTransferStateModel.Interrupted },
 								onInterruptedDetails = { peer ->
@@ -266,14 +278,41 @@ fun App(
 								onTransferCreated = { creation ->
 									if (creation.awaitsRemoteApproval) settingsViewModel.promptForBackgroundNotifications()
 								},
+								homeTrailing = if (android) {
+									{
+										savedDeviceItems(
+											state = savedDevicesState,
+											onRetry = savedDevicesViewModel::retry,
+											onRememberEligible = savedDevicesViewModel::rememberEligible,
+											onDeclineEligible = savedDevicesViewModel::declineEligible,
+											onAcceptIncoming = savedDevicesViewModel::acceptIncoming,
+											onDeclineIncoming = savedDevicesViewModel::declineIncoming,
+											onAcceptOffer = savedDevicesViewModel::acceptTargetedOffer,
+											onDeclineOffer = savedDevicesViewModel::declineTargetedOffer,
+											onOpenDevice = { peer -> openDevices(AppDestination.Transfers, peer) },
+											emptyBody = Res.string.android_no_saved_devices_body,
+										)
+									}
+								} else null,
 							)
 							AppDestination.SavedDevices -> SavedDevicesRoute(
 								savedDevicesViewModel,
 								targetedDraftViewModel,
 								windowClass,
+								// A device opened from Home closes back to Home.
+								onDetailsClosed = { if (devicesReturn == AppDestination.Transfers) appViewModel.selectDestination(AppDestination.Transfers) },
 							)
-							AppDestination.Settings -> ScreenScrollContainer(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (dependencies.environment.uiPlatform == UiPlatform.Android && settingsState.selectedSection == SettingsSection.Overview) 0.dp else 16.dp, vertical = 12.dp)) {
-								SettingsRoute(settingsViewModel, windowClass)
+							AppDestination.Settings -> androidx.compose.foundation.layout.BoxWithConstraints {
+								val pageHeight = maxHeight - 24.dp
+								ScreenScrollContainer(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (dependencies.environment.uiPlatform == UiPlatform.Android && settingsState.selectedSection == SettingsSection.Overview) 0.dp else 16.dp, vertical = 12.dp)) {
+									androidx.compose.runtime.CompositionLocalProvider(com.vnidrop.app.feature.settings.LocalAndroidSettingsPageHeight provides pageHeight) {
+										SettingsRoute(
+											settingsViewModel,
+											windowClass,
+											devicesRow = if (android) SettingsDevicesRow(devicesSummary(savedDevicesState)) { openDevices(AppDestination.Settings, null) } else null,
+										)
+									}
+								}
 							}
 						}
 					}
@@ -281,33 +320,39 @@ fun App(
 						val details = appState.destination == AppDestination.Transfers && sendCoreState.transfers.any { it.transferId == sendState.selectedTransferId }
 						val settingsDetail = appState.destination == AppDestination.Settings && settingsState.selectedSection != SettingsSection.Overview
 						val draftOpen = invitationDraftState.isOpen || targetedDraftState.isOpen
+						val onBack: (() -> Unit)? = when {
+							settingsDetail -> ({ settingsViewModel.selectSection(if (settingsState.selectedSection == SettingsSection.BugReport) SettingsSection.About else SettingsSection.Overview) })
+							appState.destination == AppDestination.Settings -> ({ appViewModel.selectDestination(AppDestination.Transfers) })
+							appState.destination == AppDestination.SavedDevices -> ({ appViewModel.selectDestination(devicesReturn) })
+							else -> null
+						}
+						// One home with Settings behind the gear: no navigation bar or rail.
 						AndroidMainNavigation(
 							selected = appState.destination,
-							title = if (settingsDetail) settingsState.selectedSection.title() else stringResource(primaryNavigationItems.first { it.destination == appState.destination }.label),
+							title = when {
+								settingsDetail -> settingsState.selectedSection.title()
+								appState.destination == AppDestination.Transfers -> stringResource(Res.string.app_brand_name)
+								else -> stringResource(primaryNavigationItems.first { it.destination == appState.destination }.label)
+							},
 							showTopBar = !details,
-							showNavigation = !settingsDetail,
-							swipeEnabled = !details && !settingsDetail && !draftOpen && !receiveState.isAcquisitionOpen,
-							onBack = if (settingsDetail) ({ settingsViewModel.selectSection(if (settingsState.selectedSection == SettingsSection.BugReport) SettingsSection.About else SettingsSection.Overview) }) else null,
+							showNavigation = false,
+							swipeEnabled = false,
+							onBack = onBack,
 							onSelected = { destination ->
 								if (details && destination == AppDestination.Transfers) sendViewModel.closeTransferDetails()
 								appViewModel.selectDestination(destination)
 							},
 							topBarActions = {
 								if (appState.destination == AppDestination.Transfers) {
-									TransfersTopBarActions(
-										sendCoreState.transfers,
-										onScanQrCode = { receiveViewModel.startAcquisition(ReceiveMethod.QrCode) },
-										onClearReceiveHistory = receiveViewModel::requestClearHistory,
-									)
+									IconButton(onClick = { appViewModel.selectDestination(AppDestination.Settings) }, modifier = Modifier.testTag("home-settings")) {
+										PlatformIcon(AppIcon.Settings, stringResource(Res.string.nav_settings))
+									}
 								}
 							},
-							railHeader = {
-								TransfersRailAction(onSend = {
-									appViewModel.selectDestination(AppDestination.Transfers)
-									sendViewModel.openSendMenu()
-								})
+							railHeader = {},
+							snackbarHost = {
+								if (!draftOpen && !receiveState.isAcquisitionOpen) VniDropSnackbarHost(graph.messages)
 							},
-							snackbarHost = { if (!draftOpen && !receiveState.isAcquisitionOpen) VniDropSnackbarHost(graph.messages) },
 							content = page,
 						)
 					} else {
@@ -360,10 +405,19 @@ fun App(
 					showOverlay = !sendCoreState.isInitialized && !appState.startupSettled,
 					windowChrome = windowChrome,
 					error = appState.startupError,
+					recovery = appState.startupRecovery,
+					isResettingIdentity = appState.isResettingIdentity,
+					onResetIdentity = appViewModel::resetUnrecoverableIdentity,
 					onRetry = appViewModel::retryStartup,
 					onReportBug = {
 						appViewModel.dismissStartupError()
 						settingsViewModel.selectSection(SettingsSection.BugReport)
+						appViewModel.selectDestination(AppDestination.Settings)
+					},
+					// Applying another mode there starts the core with it, as from Settings.
+					onNetworkSettings = {
+						appViewModel.dismissStartupError()
+						settingsViewModel.selectSection(SettingsSection.Network)
 						appViewModel.selectDestination(AppDestination.Settings)
 					},
 				)
@@ -386,8 +440,12 @@ internal fun StartupLayer(
 	showOverlay: Boolean,
 	windowChrome: (@Composable () -> Unit)?,
 	error: UiText? = null,
+	recovery: StartupRecovery? = null,
+	isResettingIdentity: Boolean = false,
+	onResetIdentity: () -> Unit = {},
 	onRetry: () -> Unit = {},
 	onReportBug: () -> Unit = {},
+	onNetworkSettings: () -> Unit = {},
 ) {
 	AnimatedVisibility(
 		visible = showOverlay,
@@ -397,7 +455,11 @@ internal fun StartupLayer(
 		StartupOverlay(label)
 	}
 	if (error != null && LocalUiPlatform.current == UiPlatform.Android) {
-		StartupErrorPage(error, onRetry, onReportBug)
+		StartupErrorPage(
+			error, onRetry, onReportBug,
+			recovery = recovery, isResettingIdentity = isResettingIdentity, onResetIdentity = onResetIdentity,
+			onNetworkSettings = onNetworkSettings,
+		)
 	}
 	windowChrome?.invoke()
 }
@@ -466,4 +528,12 @@ internal fun StartupOverlay(
 			}
 		}
 	}
+}
+
+/** “3 saved · 1 blocked” for the Devices row in Android Settings. */
+@Composable
+private fun devicesSummary(state: SavedDevicesState): String? {
+	val saved = state.savedDevices.size.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.android_saved_count, it, it) }
+	val blocked = state.blockedPeerIds.size.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.android_blocked_count, it, it) }
+	return if (saved != null && blocked != null) stringResource(Res.string.format_separated_pair, saved, blocked) else saved ?: blocked
 }

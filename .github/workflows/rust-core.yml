@@ -56,3 +56,15 @@ jobs:
       - name: Audit Rust dependencies
         # Ignores are listed in .cargo/audit.toml for known transitive issues.
         run: make audit-rust
+
+  native-core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test native filesystem and transfer contracts
+        run: cargo test --locked -p vnidrop --features integration-test-store --lib --tests

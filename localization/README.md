@@ -56,6 +56,9 @@ regenerate. Regenerated output is deterministic (sorted keys), so diffs stay sma
 - **`context`** *(required)* — where the string appears and its purpose. Emitted as the
   `.xcstrings` comment and an XML comment; also the note translators see.
 - **`targets`** *(optional)* — any of `kmp`, `apple`, `windows`, and `linux`. Omit to mean **all** targets.
+- **`targetTranslations`** *(optional)* — wording one target shows instead of `translations`,
+  keyed by target then language. Apple uses it for Title Case button and menu labels
+  (`{ "apple": { "en": "Send Files" } }`); other targets keep the sentence-case text.
 - **`args`** *(optional)* — ordered list of `{ name, type }`, `type` ∈ `string | int | double`.
   Referenced in text as `{name}`.
 - **`translations`** — flat text per language. **Mutually exclusive with `plural`.**

@@ -58,6 +58,7 @@ class ReleaseWorkflowsTest < Minitest::Test
 
   def test_android_ci_retains_the_checks_moved_out_of_release_packaging
     job = workflow("shared-kmp").fetch("jobs").fetch("jvm-test")
+    assert_equal "make test-android-host", step(job, "Run Android host tests").fetch("run")
     assert_equal "./gradlew :androidApp:check --no-daemon --stacktrace",
       step(job, "Check Android app and native libraries").fetch("run")
     assert_equal "python3 packaging/android/tests/test_diagnostics_config.py",

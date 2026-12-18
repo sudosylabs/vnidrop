@@ -207,7 +207,7 @@ private fun AttentionSection(
 					if (hasPrevious) GroupDivider()
 					PendingPairingRow(
 						relationship,
-						state.eligibilities.firstOrNull { it.peerEndpointId == relationship.remoteEndpointId }?.remoteDisplayName,
+						relationship.remoteDisplayName,
 						relationship.remoteEndpointId in state.busyPeerIds,
 						{ onAcceptIncoming(relationship.remoteEndpointId) },
 						{ onDeclineIncoming(relationship.remoteEndpointId) },

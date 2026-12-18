@@ -9,15 +9,33 @@
       Subtitle="{x:Bind p:Strings.Get('notifications_description')}"
       BackRequested="Back">
     <settings:SettingsPageLayout.PageContent>
-      <StackPanel Spacing="16">
-        <Border Style="{StaticResource VniDropCardStyle}" Padding="16">
-          <Grid ColumnSpacing="16">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <TextBlock Text="{x:Bind p:Strings.Get('notifications_local_title')}" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" VerticalAlignment="Center" />
-            <ToggleSwitch x:Name="Notifications" Grid.Column="1" VerticalAlignment="Center" OnContent="{x:Bind p:Strings.Get('windows_on')}" OffContent="{x:Bind p:Strings.Get('windows_off')}" Toggled="NotificationsChanged" />
-          </Grid>
-        </Border>
+      <StackPanel Spacing="8">
+        <Grid Style="{StaticResource VniDropListRowStyle}" Padding="12,10">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <FontIcon Glyph="&#xEA8F;" FontSize="20" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Text="{x:Bind p:Strings.Get('notifications_title')}" AutomationProperties.AccessibilityView="Raw" />
+            <TextBlock x:Name="SystemState" Style="{StaticResource VniDropCaptionTextStyle}" />
+          </StackPanel>
+          <ToggleSwitch
+              x:Name="Notifications"
+              Grid.Column="2"
+              MinWidth="0"
+              VerticalAlignment="Center"
+              OnContent=""
+              OffContent=""
+              AutomationProperties.Name="{x:Bind p:Strings.Get('notifications_title')}"
+              Toggled="NotificationsChanged" />
+        </Grid>
         <InfoBar x:Name="NotificationUnavailable" Severity="Warning" IsOpen="False" IsClosable="False" Message="{x:Bind p:Strings.Get('notifications_unsupported')}" />
+        <TextBlock Text="{x:Bind p:Strings.Get('windows_told_about')}" Style="{StaticResource VniDropSectionTitleStyle}" Margin="0,8,0,0" />
+        <CheckBox x:Name="RequestsTopic" Content="{x:Bind p:Strings.Get('windows_topic_requests')}" Click="TopicChanged" />
+        <CheckBox x:Name="DevicesTopic" Content="{x:Bind p:Strings.Get('windows_topic_devices')}" Click="TopicChanged" />
+        <CheckBox x:Name="FinishedTopic" Content="{x:Bind p:Strings.Get('windows_topic_finished')}" Click="TopicChanged" />
       </StackPanel>
     </settings:SettingsPageLayout.PageContent>
   </settings:SettingsPageLayout>

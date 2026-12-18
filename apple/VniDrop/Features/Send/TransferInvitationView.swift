@@ -27,18 +27,16 @@ struct TransferInvitationView: View {
 				}
 		}
 		#else
-		VStack(spacing: 16) {
-			card
+		MacSheet(title: String(localized: L10n.Invite.title), width: 340) {
+			EmptyView()
+		} content: {
+			card.padding(.horizontal, 20)
+		} actions: {
 			if let onDone {
-				HStack {
-					Spacer()
-					Button(String(localized: L10n.Common.done), action: onDone)
-						.keyboardShortcut(.defaultAction)
-				}
+				Button(String(localized: L10n.Common.done), action: onDone)
+					.keyboardShortcut(.defaultAction)
 			}
 		}
-		.padding(20)
-		.frame(width: 340)
 		#endif
 	}
 
@@ -153,6 +151,11 @@ private struct DashedDivider: View {
 }
 
 extension Transfer {
+	/// When the transfer last changed; the core stores Unix milliseconds.
+	var updatedDate: Date {
+		Date(timeIntervalSince1970: TimeInterval(updatedAt) / 1000)
+	}
+
 	var displayName: String {
 		transferName ?? String(localized: L10n.Send.newTransferTitle)
 	}

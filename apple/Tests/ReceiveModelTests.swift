@@ -217,4 +217,54 @@ final class ReceiveModelTests: XCTestCase {
 		await waitUntil { core.cancelledTransfers.contains(7) }
 		XCTAssertEqual(core.cancelledTransfers, [7])
 	}
+
+	/// Show in Finder selects the transfer's own items, a shared folder once,
+	/// instead of opening the receive folder.
+	func testShowReceivedFilesRevealsTheTransfersItems() async throws {
+		let core = FakeCoreGateway()
+		let files = FakeFileSystemService()
+		let model = ReceiveModel(
+			repository: core, fileSystemService: files,
+			preferences: Fixtures.preferences(), messages: UiMessageController()
+		)
+		await waitUntil { model.state.receiveFolder != nil }
+		let root = try XCTUnwrap(model.state.receiveFolder).value
+		core.artifacts = [
+			ReceivedArtifactModel(transferLocalId: "local-5", locator: "\(root)/Trip/a.jpg", logicalSize: 1),
+			ReceivedArtifactModel(transferLocalId: "local-5", locator: "\(root)/Trip/day 2/b.jpg", logicalSize: 1),
+			ReceivedArtifactModel(transferLocalId: "local-5", locator: "\(root)/notes.txt", logicalSize: 1),
+			ReceivedArtifactModel(transferLocalId: "local-6", locator: "\(root)/other.pdf", logicalSize: 1),
+		]
+
+		model.showReceivedFiles(of: Fixtures.transfer(id: 5, direction: .receive, status: .done))
+
+		await waitUntil { !files.revealedItems.isEmpty }
+		XCTAssertEqual(files.revealedItems, [["\(root)/Trip", "\(root)/notes.txt"]])
+	}
+
+	func testRevealTargetsKeepFilesOutsideTheFolderAsTheyAre() {
+		XCTAssertEqual(
+			receivedRevealTargets(locators: ["/elsewhere/x.pdf", "/dl/y.pdf"], folder: "/dl/"),
+			["/elsewhere/x.pdf", "/dl/y.pdf"]
+		)
+	}
+
+	func testOpenReceivedFileOpensTheTransfersOnlyFile() async {
+		let core = FakeCoreGateway()
+		let files = FakeFileSystemService()
+		let model = ReceiveModel(
+			repository: core, fileSystemService: files,
+			preferences: Fixtures.preferences(), messages: UiMessageController()
+		)
+		await waitUntil { model.state.receiveFolder != nil }
+		core.artifacts = [
+			ReceivedArtifactModel(transferLocalId: "local-6", locator: "/dl/other.pdf", logicalSize: 1),
+			ReceivedArtifactModel(transferLocalId: "local-5", locator: "/dl/report.pdf", logicalSize: 1),
+		]
+
+		model.openReceivedFile(of: Fixtures.transfer(id: 5, direction: .receive, status: .done))
+
+		await waitUntil { !files.openedItems.isEmpty }
+		XCTAssertEqual(files.openedItems, ["/dl/report.pdf"])
+	}
 }

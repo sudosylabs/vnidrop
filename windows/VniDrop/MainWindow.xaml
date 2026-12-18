@@ -5,24 +5,6 @@
     xmlns:p="using:VniDrop.Platform"
     Title="VniDrop">
   <Grid x:Name="Root" KeyboardAcceleratorPlacementMode="Hidden">
-    <VisualStateManager.VisualStateGroups>
-      <VisualStateGroup>
-        <VisualState x:Name="NarrowShell">
-          <VisualState.StateTriggers>
-            <AdaptiveTrigger MinWindowWidth="0" />
-          </VisualState.StateTriggers>
-        </VisualState>
-        <VisualState x:Name="WideShell">
-          <VisualState.StateTriggers>
-            <AdaptiveTrigger MinWindowWidth="1000" />
-          </VisualState.StateTriggers>
-          <VisualState.Setters>
-            <Setter Target="ErrorBar.Margin" Value="36,16,36,0" />
-            <Setter Target="RequestsBar.Margin" Value="36,8,36,0" />
-          </VisualState.Setters>
-        </VisualState>
-      </VisualStateGroup>
-    </VisualStateManager.VisualStateGroups>
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
@@ -33,8 +15,7 @@
         IsEnabled="False"
         IsBackButtonVisible="True"
         IsBackButtonEnabled="False"
-        BackRequested="TitleBarBackRequested"
-        PaneToggleRequested="TitleBarPaneToggleRequested">
+        BackRequested="TitleBarBackRequested">
       <TitleBar.Resources>
         <x:Double x:Key="TitleBarCompactHeight">48</x:Double>
       </TitleBar.Resources>
@@ -45,8 +26,9 @@
             Height="16"
             Margin="8,0,0,0"
             VerticalAlignment="Center"
+            Stretch="Uniform"
             AutomationProperties.AccessibilityView="Raw"
-            Data="M8,1.5 C8,1.5 12.5,6.2 12.5,9.5 A4.5,4.5 0 0 1 3.5,9.5 C3.5,6.2 8,1.5 8,1.5 Z"
+            Data="M13,30 H28 Q32,30 32,34 V55 C32,67 39,73 50,73 C61,73 68,67 68,55 V37 H84 Q89,37 89,42 V55 C89,77 73,91 50,91 C27,91 11,77 11,55 V32 Q11,30 13,30 Z M47,11 Q49,9 51,11 L62,22 Q64,24 63,27 L55,42 Q53,46 50,43 L38,32 Q36,30 38,27 Z"
             Fill="{ThemeResource AccentTextFillColorPrimaryBrush}" />
       </TitleBar.LeftHeader>
       <TitleBar.RightHeader>
@@ -73,90 +55,43 @@
         </Button>
       </TitleBar.RightHeader>
     </TitleBar>
-    <NavigationView
-        x:Name="Navigation"
-        Grid.Row="1"
-        PaneDisplayMode="Auto"
-        IsPaneOpen="True"
-        IsPaneToggleButtonVisible="False"
-        IsBackButtonVisible="Collapsed"
-        IsTitleBarAutoPaddingEnabled="False"
-        CompactModeThresholdWidth="641"
-        ExpandedModeThresholdWidth="1008"
-        OpenPaneLength="240"
-        AlwaysShowHeader="False"
-        SelectionChanged="Navigate"
-        ItemInvoked="NavigateInvoked"
-        DisplayModeChanged="NavigationDisplayModeChanged"
-        IsSettingsVisible="True">
-      <NavigationView.MenuItems>
-        <NavigationViewItem
-            x:Name="NavSend"
-            Content="{x:Bind p:Strings.Get('linux_transfers')}"
-            Tag="send">
-          <NavigationViewItem.Icon>
-            <FontIcon Glyph="&#xE8CB;" />
-          </NavigationViewItem.Icon>
-          <NavigationViewItem.InfoBadge>
-            <InfoBadge
-                Value="{x:Bind Model.ActiveTransfers, Mode=OneWay}"
-                Visibility="{x:Bind Model.HasActiveTransfers, Mode=OneWay}" />
-          </NavigationViewItem.InfoBadge>
-        </NavigationViewItem>
-        <NavigationViewItem
-            x:Name="NavReceive"
-            Content="{x:Bind p:Strings.Get('nav_receive')}"
-            Tag="receive">
-          <NavigationViewItem.Icon>
-            <FontIcon Glyph="&#xE896;" />
-          </NavigationViewItem.Icon>
-        </NavigationViewItem>
-        <NavigationViewItem
-            x:Name="NavDevices"
-            Content="{x:Bind p:Strings.Get('nav_saved_devices')}"
-            Tag="devices">
-          <NavigationViewItem.Icon>
-            <FontIcon Glyph="&#xE975;" />
-          </NavigationViewItem.Icon>
-        </NavigationViewItem>
-      </NavigationView.MenuItems>
-      <Grid>
-        <Grid.RowDefinitions>
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
-          <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-        <InfoBar
-            x:Name="ErrorBar"
-            Margin="24,16,24,0"
-            Visibility="{x:Bind Model.HasError, Mode=OneWay}"
-            IsOpen="{x:Bind Model.HasError, Mode=OneWay}"
-            Message="{x:Bind Model.Error, Mode=OneWay}"
-            Severity="Error"
-            Closed="ErrorClosed" />
-        <InfoBar
-            x:Name="RequestsBar"
-            Grid.Row="1"
-            Margin="24,8,24,0"
-            Visibility="{x:Bind Model.HasRequests, Mode=OneWay}"
-            IsOpen="{x:Bind Model.HasRequests, Mode=OneWay}"
-            IsClosable="False"
-            Title="{x:Bind p:Strings.Get('saved_devices_attention_title')}"
-            Severity="Informational">
-          <InfoBar.ActionButton>
-            <Button
-                Content="{x:Bind p:Strings.Get('windows_review_requests')}"
-                Click="ReviewRequests" />
-          </InfoBar.ActionButton>
-        </InfoBar>
-        <Frame
-            x:Name="ContentFrame"
-            Grid.Row="2"
-            HorizontalContentAlignment="Stretch"
-            VerticalContentAlignment="Stretch"
-            Navigated="FrameNavigated" />
-      </Grid>
-    </NavigationView>
+    <Grid Grid.Row="1">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+      <InfoBar
+          x:Name="ErrorBar"
+          Margin="24,16,24,0"
+          Visibility="{x:Bind Model.HasError, Mode=OneWay}"
+          IsOpen="{x:Bind Model.HasError, Mode=OneWay}"
+          Message="{x:Bind Model.Error, Mode=OneWay}"
+          Severity="Error"
+          Closed="ErrorClosed" />
+      <InfoBar
+          x:Name="RequestsBar"
+          Grid.Row="1"
+          Margin="24,8,24,0"
+          Visibility="{x:Bind Model.HasRequests, Mode=OneWay}"
+          IsOpen="{x:Bind Model.HasRequests, Mode=OneWay}"
+          IsClosable="False"
+          Title="{x:Bind p:Strings.Get('saved_devices_attention_title')}"
+          Severity="Informational">
+        <InfoBar.ActionButton>
+          <Button
+              Content="{x:Bind p:Strings.Get('windows_review_requests')}"
+              Click="ReviewRequests" />
+        </InfoBar.ActionButton>
+      </InfoBar>
+      <Frame
+          x:Name="ContentFrame"
+          Grid.Row="2"
+          IsEnabled="False"
+          HorizontalContentAlignment="Stretch"
+          VerticalContentAlignment="Stretch"
+          Navigated="FrameNavigated" />
+    </Grid>
 
     <!-- The shell is laid out underneath before start-up finishes; keep it from showing through. -->
     <Border
@@ -171,11 +106,14 @@
         <StackPanel
             Spacing="20"
             Visibility="{x:Bind Hidden(Model.HasError), Mode=OneWay}">
-          <FontIcon
-              Glyph="&#xE8B7;"
-              FontSize="40"
-              Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-              HorizontalAlignment="Center" />
+          <Path
+              Width="56"
+              Height="56"
+              HorizontalAlignment="Center"
+              Stretch="Uniform"
+              AutomationProperties.AccessibilityView="Raw"
+              Data="M13,30 H28 Q32,30 32,34 V55 C32,67 39,73 50,73 C61,73 68,67 68,55 V37 H84 Q89,37 89,42 V55 C89,77 73,91 50,91 C27,91 11,77 11,55 V32 Q11,30 13,30 Z M47,11 Q49,9 51,11 L62,22 Q64,24 63,27 L55,42 Q53,46 50,43 L38,32 Q36,30 38,27 Z"
+              Fill="{ThemeResource AccentTextFillColorPrimaryBrush}" />
           <TextBlock
               Text="VniDrop"
               Style="{StaticResource VniDropPageTitleStyle}"
@@ -216,6 +154,10 @@
                 Content="{x:Bind p:Strings.Get('button_retry')}"
                 Style="{StaticResource VniDropPrimaryButtonStyle}"
                 Click="RetryStartup" />
+            <Button
+                Content="{x:Bind p:Strings.Get('startup_network_settings')}"
+                Visibility="{x:Bind Model.NeedsNetworkSettings, Mode=OneWay}"
+                Click="StartupNetworkSettings" />
           </StackPanel>
         </StackPanel>
       </Grid>

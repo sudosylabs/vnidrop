@@ -16,8 +16,8 @@ use tokio::sync::Mutex as TokioMutex;
 
 use crate::{
     api::{
-        saved_device_capabilities, CoreRelayMode, DeviceRelationship, DeviceRelationshipState,
-        SavedDevice,
+        saved_device_capabilities, CoreRelayMode, DeviceKind, DeviceRelationship,
+        DeviceRelationshipState, SavedDevice,
     },
     blocked_devices::BlockStore,
     error::VnidropError,
@@ -49,6 +49,14 @@ mod pairing;
 
 const PENDING_TTL_MS: i64 = 30 * 60 * 1_000;
 
+/// Only verified grants may restore a provider. A temporary vault failure
+/// retains the relationship and its files for a later startup.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RecoveredGrant {
+    Verified,
+    Unavailable,
+}
+
 #[derive(Clone)]
 pub(crate) struct DeviceRelationshipService {
     pub(super) store: DeviceRelationshipStore,
@@ -62,6 +70,8 @@ pub(crate) struct DeviceRelationshipService {
     custom_relay_urls: Vec<RelayUrl>,
     max_saved_devices: u64,
     pairing_timeout: Duration,
+    #[cfg(test)]
+    pub(crate) lose_next_ack: Arc<std::sync::atomic::AtomicBool>,
     peer_locks: Arc<TokioMutex<HashMap<String, Weak<TokioMutex<()>>>>>,
 }
 
@@ -95,6 +105,8 @@ impl DeviceRelationshipService {
             custom_relay_urls,
             max_saved_devices,
             pairing_timeout: Duration::from_millis(pairing_timeout_ms),
+            #[cfg(test)]
+            lose_next_ack: Default::default(),
             peer_locks: Arc::new(TokioMutex::new(HashMap::new())),
         }
     }
@@ -139,46 +151,50 @@ impl DeviceRelationshipService {
             .unwrap_or(true)
     }
 
-    /// Drop orphaned relationship grant secrets and disable rows whose secrets are gone.
-    pub(crate) async fn reconcile(&self) -> Result<(), VnidropError> {
-        let Some(custody) = &self.custody else {
-            return Ok(());
-        };
-        let rows = self.store.list_reconcile_rows().await?;
-
+    /// Build one view of saved peers while the router is still stopped.
+    /// A saved database row alone does not establish current authority.
+    pub(crate) async fn reconcile(&self) -> Result<HashMap<String, RecoveredGrant>, VnidropError> {
+        let custody =
+            self.custody
+                .as_ref()
+                .ok_or_else(|| VnidropError::SecureStorageUnavailable {
+                    reason: "cannot verify relationship grants".into(),
+                })?;
+        let mut saved = HashMap::new();
         let mut live_handles = std::collections::HashSet::new();
-        for row in rows {
+        for row in self.store.list_reconcile_rows().await? {
             let peer = row.remote_endpoint_id;
-            let state = row.state;
             let issued = row.issued_grant_handle;
-            let held = row.held_grant_handle;
-            let mut issued_missing = issued.is_none();
-            if let Some(handle) = &issued {
-                live_handles.insert(handle.clone());
-                match custody
-                    .load(&SecretHandle::from_stored(handle.clone()))
-                    .await
-                {
-                    Ok(_) => {}
-                    Err(VnidropError::SecureStorageMissing { .. }) => issued_missing = true,
+            // Keep pending grants and held grants during rotation. A missing
+            // held grant does not invalidate the grant we issued to this peer.
+            live_handles.extend(row.held_grant_handle);
+            live_handles.extend(issued.iter().cloned());
+            if row.state != DeviceRelationshipState::Saved {
+                continue;
+            }
+
+            let grant = match issued {
+                None => None,
+                Some(handle) => match custody.load(&SecretHandle::from_stored(handle)).await {
+                    Ok(_) => Some(RecoveredGrant::Verified),
+                    Err(
+                        VnidropError::SecureStorageMissing { .. }
+                        | VnidropError::SecureStorageCorrupted { .. },
+                    ) => None,
+                    Err(
+                        VnidropError::SecureStorageLocked { .. }
+                        | VnidropError::SecureStorageUnavailable { .. },
+                    ) => Some(RecoveredGrant::Unavailable),
                     Err(error) => return Err(error),
+                },
+            };
+            match grant {
+                Some(status) => {
+                    saved.insert(peer, status);
                 }
-            }
-            if let Some(handle) = &held {
-                live_handles.insert(handle.clone());
-                // Held gaps after rotation are recoverable; orphaned handles are
-                // still tracked so reconcile does not delete live custody rows.
-                let _ = custody
-                    .load(&SecretHandle::from_stored(handle.clone()))
-                    .await;
-            }
-            // Issued grants authorize the peer. A missing held grant after
-            // rotation is recoverable while the peer is offline.
-            if state == DeviceRelationshipState::Saved && issued_missing {
-                self.delete_relationship(&peer).await?;
+                None => self.delete_relationship(&peer).await?,
             }
         }
-
         for handle in custody
             .list_active_handles(SecretKind::RelationshipGrant)
             .await?
@@ -187,7 +203,7 @@ impl DeviceRelationshipService {
                 let _ = custody.remove(&handle).await;
             }
         }
-        Ok(())
+        Ok(saved)
     }
 
     pub(crate) async fn list(&self) -> Result<Vec<DeviceRelationship>, VnidropError> {
@@ -341,7 +357,35 @@ impl DeviceRelationshipService {
             generation,
             protocol_version,
         )
-        .await
+        .await?;
+        if let Err(error) = self.record_seen(peer_endpoint_id).await {
+            tracing::debug!(error = %error, "could not record last seen for saved peer");
+        }
+        Ok(())
+    }
+
+    /// Records an authenticated exchange with a Saved peer, so "last seen"
+    /// follows direct transfers and not only invitation transfers.
+    pub(crate) async fn record_seen(&self, peer_endpoint_id: &str) -> Result<(), VnidropError> {
+        self.record_seen_as(peer_endpoint_id, DeviceKind::default())
+            .await
+    }
+
+    /// [`Self::record_seen`], also keeping what the peer said it is. Only a
+    /// Saved peer is updated, and `Unknown` keeps what was known.
+    pub(crate) async fn record_seen_as(
+        &self,
+        peer_endpoint_id: &str,
+        kind: DeviceKind,
+    ) -> Result<(), VnidropError> {
+        if self
+            .store
+            .refresh_authenticated_peer(peer_endpoint_id, None, kind, now_ms())
+            .await?
+        {
+            self.emit_changed(peer_endpoint_id, DeviceRelationshipState::Saved);
+        }
+        Ok(())
     }
 
     pub(crate) async fn require_saved(&self, peer_endpoint_id: &str) -> Result<(), VnidropError> {
@@ -365,6 +409,16 @@ impl DeviceRelationshipService {
         self.store
             .set_minimum_protocol_version(peer_endpoint_id, minimum_protocol_version)
             .await
+    }
+
+    #[cfg(test)]
+    pub(crate) async fn issued_handle_for_test(&self, peer: &str) -> SecretHandle {
+        let row = self
+            .find_row(peer)
+            .await
+            .unwrap()
+            .expect("saved relationship");
+        SecretHandle::from_stored(row.issued_grant_handle.expect("issued grant"))
     }
 
     #[cfg(test)]
@@ -497,6 +551,10 @@ impl DeviceRelationshipService {
                 "both pairing grants are required before saving a device"
             )));
         }
+        // Other invitations for the same peer are superseded by mutual consent.
+        if let Err(error) = self.eligibility.remove_for_peer(peer_endpoint_id).await {
+            tracing::warn!(%error, "could not retire superseded pairing eligibility");
+        }
         self.emit_changed(peer_endpoint_id, DeviceRelationshipState::Saved);
         Ok(())
     }
@@ -582,24 +640,62 @@ impl DeviceRelationshipService {
         );
     }
 
-    /// Best-effort signed/bound revocation notice; correctness never depends on delivery.
+    /// Replay only on renewed contact. The previous generation must be
+    /// retired before the invitation creates fresh pairing eligibility.
+    pub(crate) async fn retry_revoke_on_contact(&self, peer: &str, addr: Option<EndpointAddr>) {
+        match self.store.pending_revoke(peer).await {
+            Ok(Some((generation, issued_grant_id))) => {
+                let _ = tokio::time::timeout(
+                    Duration::from_secs(2),
+                    self.send_revoke(peer, generation, issued_grant_id, addr),
+                )
+                .await;
+            }
+            Err(error) => tracing::warn!(%error, "could not read pending revocation"),
+            Ok(None) => {}
+        }
+    }
+
     pub(crate) async fn notify_remote_revoke(
         &self,
-        peer_endpoint_id: &str,
+        peer: &str,
         generation: u64,
         issued_grant_id: Option<String>,
     ) {
-        let Ok(addr) = self.peer_addr(peer_endpoint_id).await else {
-            return;
-        };
-        let client = RelationshipClient::connect(self.endpoint.clone(), addr);
         let _ = tokio::time::timeout(
             self.pairing_timeout,
-            client.revoke_notice(RevokeNotice {
-                generation,
-                issued_grant_id,
-            }),
+            self.send_revoke(peer, generation, issued_grant_id, None),
         )
         .await;
+    }
+
+    async fn send_revoke(
+        &self,
+        peer: &str,
+        generation: u64,
+        issued_grant_id: Option<String>,
+        addr: Option<EndpointAddr>,
+    ) {
+        let addr = match addr {
+            Some(addr) => addr,
+            None => match self.peer_addr(peer).await {
+                Ok(addr) => addr,
+                Err(_) => return,
+            },
+        };
+        let client = RelationshipClient::connect(self.endpoint.clone(), addr);
+        if matches!(
+            client
+                .revoke_notice(RevokeNotice {
+                    generation,
+                    issued_grant_id
+                })
+                .await,
+            Ok(super::protocol::RevokeNoticeResponse::Acknowledged)
+        ) {
+            if let Err(error) = self.store.acknowledge_revoke(peer, generation).await {
+                tracing::warn!(%error, "could not settle revocation notice");
+            }
+        }
     }
 }

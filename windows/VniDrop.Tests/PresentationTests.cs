@@ -67,17 +67,48 @@ public class PresentationTests
     }
 
     [Fact]
+    public void PendingDeviceNamePrefersSavedThenEligibleThenRequestName()
+    {
+        CoreSnapshot Snapshot(SavedDevice[] devices, PairingEligibilitySummary[] eligible) =>
+            new(null!, null!, [], devices, [], eligible, [], [], [], []);
+
+        Assert.Equal("Site laptop", DeviceNames.For(Snapshot([], []), "peer", "Site laptop"));
+        Assert.Equal("peer", DeviceNames.For(Snapshot([], []), "peer", null));
+        Assert.Equal("Market stall", DeviceNames.For(
+            Snapshot([], [new PairingEligibilitySummary("peer", "Market stall", DevicePlatform.Android, DeviceFormFactor.Unknown, "session", 1, 1, 2)]),
+            "peer",
+            "Site laptop"));
+        Assert.Equal("Office", DeviceNames.For(
+            Snapshot([new SavedDevice("peer", "Office", "Site laptop", DevicePlatform.Linux, DeviceFormFactor.Unknown, 1, 1)], []),
+            "peer",
+            "Site laptop"));
+    }
+
+    [Fact]
+    public void IncomingPairingPromptNamesThePeerFromItsRequestWhenNoEligibilityRemains()
+    {
+        var relationships = new[]
+        {
+            new DeviceRelationship("peer", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20, "Site laptop", DevicePlatform.Linux, DeviceFormFactor.Unknown),
+        };
+
+        var prompt = PairingPromptPolicy.Next(relationships, [], new HashSet<string>());
+
+        Assert.Equal(new PairingPromptCandidate(PairingPromptKind.IncomingRequest, "peer", "Site laptop", "pairing:peer:1"), prompt);
+    }
+
+    [Fact]
     public void PairingPromptsPrioritizeIncomingRequestsAndKeepDismissedEligibilityPending()
     {
         var relationships = new[]
         {
-            new DeviceRelationship("older", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20),
-            new DeviceRelationship("newer", DeviceRelationshipState.PendingIncoming, 3, 1, 10, 30),
+            new DeviceRelationship("older", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20, null, DevicePlatform.Unknown, DeviceFormFactor.Unknown),
+            new DeviceRelationship("newer", DeviceRelationshipState.PendingIncoming, 3, 1, 10, 30, null, DevicePlatform.Unknown, DeviceFormFactor.Unknown),
         };
         var eligibilities = new[]
         {
-            new PairingEligibilitySummary("eligible", "Phone", "session", 1, 40, 100),
-            new PairingEligibilitySummary("newer", "Laptop", "incoming-session", 1, 25, 100),
+            new PairingEligibilitySummary("eligible", "Phone", DevicePlatform.Unknown, DeviceFormFactor.Unknown, "session", 1, 40, 100),
+            new PairingEligibilitySummary("newer", "Laptop", DevicePlatform.Unknown, DeviceFormFactor.Unknown, "incoming-session", 1, 25, 100),
         };
 
         var incoming = PairingPromptPolicy.Next(relationships, eligibilities, new HashSet<string>());
@@ -98,8 +129,8 @@ public class PresentationTests
 
         var onlyEligibility = PairingPromptPolicy.Next([], eligibilities, new HashSet<string>
         {
-            "eligibility:eligible:session",
-            "eligibility:newer:incoming-session",
+            "eligibility:eligible",
+            "eligibility:newer",
         });
         Assert.Null(onlyEligibility);
         Assert.True(PairingPromptPolicy.HasPending([], [], [], eligibilities));
@@ -154,14 +185,22 @@ public class PresentationTests
     }
 
     [Fact]
-    public void TypedReceiverMatchesItsRedactedProviderProgress()
+    public void SenderActivityIsOnlyThatReceiversLiveRequestsOnThatShare()
     {
-        const string receiver = "fixture-receiver";
-        var progress = Event("transfer", "progress", System.Text.Json.JsonSerializer.Serialize(new {
-            endpoint_id = VnidropMethods.ReceiverProgressKey(receiver), offset = 25
-        })) with { direction = "send" };
-        Assert.Equal(.25, TransferPresentation.ReceiverProgress([progress], 7, receiver, 100)?.Fraction);
-        Assert.Null(TransferPresentation.ReceiverProgress([progress], 7, "other-receiver", 100));
+        static SenderProgress Sample(TransferIdentity transfer, string receiver, ulong request, ulong bytes) =>
+            new(transfer, receiver, 1, request, bytes);
+        var samples = new[]
+        {
+            Sample(new TransferIdentity.Invitation(7), "key-a", 1, 40),
+            Sample(new TransferIdentity.Invitation(7), "key-a", 2, 5),
+            Sample(new TransferIdentity.Invitation(7), "key-b", 1, 90),
+            Sample(new TransferIdentity.Invitation(8), "key-a", 1, 70),
+            // A targeted transfer is a different identity even with a similar-looking ID.
+            Sample(new TransferIdentity.Targeted("7"), "key-a", 1, 60),
+        };
+        Assert.Equal(45UL, TransferPresentation.SenderActivityBytes(samples, 7, "key-a"));
+        Assert.Null(TransferPresentation.SenderActivityBytes(samples, 7, "key-c"));
+        Assert.Null(TransferPresentation.SenderActivityBytes([], 7, "key-a"));
     }
 
     [Fact]
@@ -363,6 +402,22 @@ public class PresentationTests
         await Assert.ThrowsAsync<IOException>(tracker.FlushAsync);
 
         await tracker.Track(Task.CompletedTask, PreferenceWriteScope.Username);
+        await tracker.FlushAsync();
+    }
+
+    [Fact]
+    public async Task AFailureTheCallerReportedDoesNotRefuseClosing()
+    {
+        var tracker = new PreferenceWriteTracker();
+        var relay = PreferenceWriteScope.RelayMode | PreferenceWriteScope.RelayUrls;
+
+        await Assert.ThrowsAsync<IOException>(() => tracker.Track(
+            Task.FromException(new IOException("relay restart failed")),
+            relay,
+            failureReportedByCaller: true));
+
+        // Closing waits for writes but no longer rethrows one the person already saw.
+        await tracker.FlushAsync();
         await tracker.FlushAsync();
     }
 

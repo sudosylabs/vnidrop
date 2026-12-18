@@ -26,7 +26,10 @@ async fn test_service() -> (Arc<DeviceRelationshipService>, tempfile::TempDir) {
     let service = Arc::new(DeviceRelationshipService::new(
         stores.relationships,
         stores.blocked,
-        None,
+        Some(Arc::new(SecretCustody::new(
+            stores.secrets,
+            Arc::new(crate::secure_secret::FaultInjectingSecretStore::default()),
+        ))),
         eligibility,
         hub.clone(),
         endpoint_id,
@@ -64,6 +67,8 @@ fn relationship(peer: &str, state: DeviceRelationshipState) -> RelationshipUpser
         minimum_protocol_version: saved_device_capabilities().relationship_protocol_version,
         session_id: Some("original-session"),
         remote_display_name: None,
+        remote_platform: crate::api::DevicePlatform::Unknown,
+        remote_form_factor: crate::api::DeviceFormFactor::Unknown,
         last_authenticated_at: None,
         issued_grant_handle: None,
         held_grant_handle: None,
@@ -118,6 +123,84 @@ async fn pairing_request_without_a_valid_capability_cannot_get_already_saved() {
     let existing = service.find_row(peer).await.unwrap().unwrap();
     assert_eq!(existing.generation, 1);
     assert_eq!(existing.state, DeviceRelationshipState::Saved);
+    service.endpoint.close().await;
+    service.event_hub.shutdown().await;
+}
+
+#[tokio::test]
+async fn retrying_consent_keeps_the_issued_grant() {
+    let (service, _temp) = test_service().await;
+    let peer = iroh::SecretKey::generate().public().to_string();
+    let row = relationship(&peer, DeviceRelationshipState::PendingIncoming);
+    let version = row.minimum_protocol_version;
+    service.store.upsert(row).await.unwrap();
+    let original = service.pairing_grant(&peer, 1, version).await.unwrap();
+    let retry = service.pairing_grant(&peer, 1, version).await.unwrap();
+    assert!(original.grant_id == retry.grant_id && original.secret == retry.secret);
+    assert!(service.pairing_grant(&peer, 2, version).await.is_err());
+    service.event_hub.shutdown().await;
+}
+
+#[tokio::test]
+async fn replaying_the_same_pairing_request_does_not_reissue_consent() {
+    let (service, _temp) = test_service().await;
+    let peer = "waiting";
+    service
+        .store
+        .upsert(relationship(peer, DeviceRelationshipState::PendingIncoming))
+        .await
+        .unwrap();
+    let request = PairingRequest {
+        session_id: "original-session".into(),
+        protocol_version: saved_device_capabilities().relationship_protocol_version,
+        capability: vec![7; 32],
+        generation: 1,
+    };
+    for _ in 0..2 {
+        assert_eq!(
+            service
+                .handle_pairing_request(peer.into(), request.clone())
+                .await,
+            PairingRequestResponse::AwaitingConsent { generation: 1 }
+        );
+    }
+    let pending = service.find_row(peer).await.unwrap().unwrap();
+    assert_eq!(pending.state, DeviceRelationshipState::PendingIncoming);
+    assert!(pending.issued_grant_handle.is_none());
+    service.endpoint.close().await;
+    service.event_hub.shutdown().await;
+}
+
+#[tokio::test]
+async fn stale_pairing_rejection_cannot_remove_a_different_session_or_grant() {
+    let (service, _temp) = test_service().await;
+    let peer = iroh::SecretKey::generate().public().to_string();
+    let row = relationship(&peer, DeviceRelationshipState::PendingOutgoing);
+    let version = row.minimum_protocol_version;
+    service.store.upsert(row).await.unwrap();
+    assert!(!service
+        .store
+        .drop_rejected_request(&peer, "old-session", 1)
+        .await
+        .unwrap());
+    assert!(!service
+        .store
+        .drop_rejected_request(&peer, "original-session", 2)
+        .await
+        .unwrap());
+    service.pairing_grant(&peer, 1, version).await.unwrap();
+    assert!(!service
+        .store
+        .drop_rejected_request(&peer, "original-session", 1)
+        .await
+        .unwrap());
+    assert!(service
+        .find_row(&peer)
+        .await
+        .unwrap()
+        .unwrap()
+        .issued_grant_handle
+        .is_some());
     service.endpoint.close().await;
     service.event_hub.shutdown().await;
 }

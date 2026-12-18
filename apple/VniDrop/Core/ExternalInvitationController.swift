@@ -1,7 +1,12 @@
 import Foundation
+import UniformTypeIdentifiers
 
 let vniDropInvitationMimeType = "application/vnd.vnidrop.transfer"
 let vniDropInvitationExtension = "vnd"
+
+/// The invitation type the app exports in Info.plist. Pickers list only this,
+/// so other files are greyed out; `.data` or `.text` would admit every file.
+let vniDropInvitationType = UTType(exportedAs: "com.vnidrop.app.invitation", conformingTo: .data)
 let maxVniDropInvitationBytes = 64 * 1024
 
 /// Buffered ingress for invitation documents opened by the OS, ported from

@@ -18,7 +18,7 @@ class CoreRepositoryStorageTest {
 		val appData = createTempDirectory("vnidrop-cache-clear")
 		val source = Files.write(appData.resolve("source.bin"), ByteArray(64 * 1024) { 5 })
 		val repository = CoreRepository(
-			coreFactory = CoreFactory { appDataDir, eventSink, _ ->
+			coreFactory = CoreFactory { appDataDir, eventSink, _, _ ->
 				VnidropCore.initializeWithNetworkConfig(
 					appDataDir,
 					eventSink,

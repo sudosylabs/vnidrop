@@ -11,28 +11,15 @@ struct ReceiveSheets: ViewModifier {
 		model.coreState.transfers.filter { $0.direction == .receive }
 	}
 
-	/// macOS has no method to choose (QR is hidden), so the sheet only appears
-	/// once there is an invitation to review or a failure to explain.
-	private var showsSheet: Bool {
-		let state = model.state
-		#if os(macOS)
-		return state.isAcquisitionOpen && (!state.ticket.isEmpty || state.failure != nil || state.isInspecting)
-		#else
-		return state.isAcquisitionOpen
-		#endif
-	}
+	private var showsSheet: Bool { model.state.isAcquisitionOpen }
 
 	func body(content: Content) -> some View {
 		content
 			.sheet(isPresented: Binding(get: { showsSheet }, set: { if !$0 { model.dismissAcquisition() } })) {
 				ReceiveSheet(model: model, actions: actions, pickInvitation: pickInvitation)
 					.interactiveDismissDisabled(model.state.isInspecting)
+					.messageHost()
 			}
-			#if os(macOS)
-			.onChange(of: model.state.isAcquisitionOpen) { _, isOpen in
-				if isOpen && !showsSheet { pickInvitation() }
-			}
-			#endif
 			.alert(
 				Text(String(localized: clearAllPending ? L10n.Receive.clearHistoryTitle : L10n.Receive.deleteHistoryTitle)),
 				isPresented: Binding(get: { model.state.historyDeleteTarget != nil }, set: { if !$0 { Task { @MainActor in model.dismissHistoryDelete() } } })
@@ -47,13 +34,8 @@ struct ReceiveSheets: ViewModifier {
 
 	private func pickInvitation() {
 		actions.pickInvitation { result in
-			if case .failure(let error) = result, error.isUserCancellation {
-				#if os(macOS)
-				// Nothing else is open on macOS: cancelling the panel ends the receive.
-				model.dismissAcquisition()
-				#endif
-				return
-			}
+			// Cancelling the panel goes back to the sheet, which stays open.
+			if case .failure(let error) = result, error.isUserCancellation { return }
 			model.onInvitationResult(.invitationFile, result)
 		}
 	}

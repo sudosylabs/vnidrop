@@ -2,6 +2,8 @@ package com.vnidrop.app.feature.saveddevices
 
 import com.vnidrop.app.core.PendingTargetedOfferModel
 import com.vnidrop.app.core.TargetedTransferStateModel
+import com.vnidrop.app.ui.state.targetedSenderActivityBytes
+import com.vnidrop.app.core.SenderProgressModel
 
 sealed interface PairingPrompt {
 	data class Eligibility(val peerEndpointId: String, val remoteDisplayName: String?) : PairingPrompt
@@ -52,7 +54,21 @@ data class SavedDeviceTransferItem(
 	val updatedAt: Long,
 	val availableActions: List<SavedDeviceTransferAction>,
 	val progressFraction: Float?,
+	/**
+	 * Bytes the provider is sending for this outgoing transfer now, from a live sample; null when
+	 * none is being served. Activity only: never a fraction, and its absence is not completion.
+	 */
+	val sendingBytes: ULong? = null,
 )
+
+/** Attaches live sender activity to approved outgoing transfers while the receiver pulls bytes. */
+internal fun List<SavedDeviceTransferItem>.withSendingActivity(samples: List<SenderProgressModel>): List<SavedDeviceTransferItem> =
+	map { transfer ->
+		val live = transfer.direction == SavedDeviceTransferDirection.Outgoing &&
+			transfer.state == TargetedTransferStateModel.Approved
+		val bytes = if (live) targetedSenderActivityBytes(samples, transfer.id) else null
+		if (bytes == transfer.sendingBytes) transfer else transfer.copy(sendingBytes = bytes)
+	}
 
 internal fun savedDeviceTransferActions(
 	direction: SavedDeviceTransferDirection,

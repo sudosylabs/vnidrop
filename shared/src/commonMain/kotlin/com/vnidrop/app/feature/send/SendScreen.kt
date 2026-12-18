@@ -1,5 +1,10 @@
 package com.vnidrop.app.feature.send
 
+import vnidrop.shared.generated.resources.approval_nearby_device
+import vnidrop.shared.generated.resources.windows_stop_sharing_body
+import vnidrop.shared.generated.resources.windows_stop_sharing_impact
+import vnidrop.shared.generated.resources.android_keep_sharing
+import vnidrop.shared.generated.resources.android_stop_sharing_title
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -97,6 +102,7 @@ fun SendScreen(
 						AndroidTransferDetails(
 							transfer = transfer,
 							events = coreState.events,
+							senderProgress = coreState.senderProgress,
 							receivers = state.receiverHistory,
 							loadingReceivers = state.isLoadingReceivers,
 							shareActions = shareActions,
@@ -151,8 +157,7 @@ fun SendScreen(
 				TransferDetailPanel.Receivers -> ReceiverHistoryPanel(
 					receivers = state.receiverHistory,
 					loading = state.isLoadingReceivers,
-					events = coreState.events,
-					transferTotalSize = selectedTransfer.totalSize,
+					senderProgress = coreState.senderProgress,
 				)
 				TransferDetailPanel.Share -> TransferSharePanel(
 					selectedTransfer,
@@ -185,7 +190,19 @@ fun SendScreen(
 	}
 
 	if (LocalPageActive.current && stopTarget != null) {
-		AlertDialog(
+		if (LocalUiPlatform.current == UiPlatform.Android) {
+			val receiving = state.receiversByTransfer[stopTarget.transferId].orEmpty().firstOrNull { it.status == ReceiverDeliveryStatus.Accepted }
+			val receiver = receiving?.let { it.receiverName ?: it.receiverDeviceName ?: stringResource(Res.string.approval_nearby_device) }
+			AlertDialog(
+				onDismissRequest = onDismissStopSharing,
+				title = { Text(stringResource(Res.string.android_stop_sharing_title)) },
+				text = {
+					Text(receiver?.let { stringResource(Res.string.windows_stop_sharing_impact, it) } ?: stringResource(Res.string.windows_stop_sharing_body))
+				},
+				confirmButton = { TextButton(onClick = onConfirmStopSharing, modifier = Modifier.testTag("confirm-stop-sharing")) { Text(stringResource(Res.string.send_stop_sharing)) } },
+				dismissButton = { TextButton(onClick = onDismissStopSharing) { Text(stringResource(Res.string.android_keep_sharing)) } },
+			)
+		} else AlertDialog(
 			onDismissRequest = onDismissStopSharing,
 			title = { Text(stringResource(Res.string.send_stop_sharing_title)) },
 			text = { Text(stringResource(Res.string.send_stop_sharing_description)) },

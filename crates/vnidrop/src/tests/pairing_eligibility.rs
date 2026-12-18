@@ -526,6 +526,8 @@ async fn delivery_receipts_only_create_eligibility_on_first_unblocked_completion
                 transfer_name: "demo",
                 receiver_name: Some(peer),
                 receiver_device_name: None,
+                receiver_platform: crate::api::DevicePlatform::Unknown,
+                receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
                 app_version: "0.1.0",
             })
             .await
@@ -634,6 +636,7 @@ fn missing_expired_replayed_and_fabricated_eligibility_are_silently_rejected() {
     )
     .unwrap();
     wait_for_eligibility(&sender.core, &receiver_id);
+    let eligibility = sender.core.list_pairing_eligibilities().unwrap().remove(0);
 
     // Consume once, then replay must not create a second prompt.
     assert!(sender
@@ -645,15 +648,20 @@ fn missing_expired_replayed_and_fabricated_eligibility_are_silently_rejected() {
         .core
         .request_saved_device_pairing(receiver_id)
         .unwrap());
+    let pending: Vec<_> = sender
+        .core
+        .list_device_relationships()
+        .unwrap()
+        .into_iter()
+        .filter(|row| row.state == crate::DeviceRelationshipState::PendingOutgoing)
+        .collect();
+    assert_eq!(pending.len(), 1);
+    // The eligibility is gone, so the request itself must keep the peer's name.
+    assert_eq!(pending[0].remote_display_name.as_deref(), Some("receiver"));
+    assert_eq!(pending[0].remote_platform, eligibility.remote_platform);
     assert_eq!(
-        sender
-            .core
-            .list_device_relationships()
-            .unwrap()
-            .iter()
-            .filter(|row| row.state == crate::DeviceRelationshipState::PendingOutgoing)
-            .count(),
-        1
+        pending[0].remote_form_factor,
+        eligibility.remote_form_factor
     );
     assert!(receiver
         .core
@@ -712,5 +720,30 @@ impl crate::ReceiveOutputSink for FailingOutputSink {
 
     fn abort_file(&self, _relative_path: String, _reason: String) -> Result<(), VnidropError> {
         Ok(())
+    }
+}
+
+#[test]
+fn invitation_must_describe_the_collection_before_publication() {
+    let sender = ProtectedNode::new();
+    let source = tempfile::tempdir().unwrap();
+    let path = source.path().join("hello.txt");
+    std::fs::write(&path, b"hello").unwrap();
+    for (id, count, size) in [(70_201, 2, 5), (70_202, 1, 4)] {
+        let receiver = ProtectedNode::new();
+        let output = tempfile::tempdir().unwrap();
+        let share = share_path(&sender.core, &path, id);
+        let edited = crate::ticket::change_totals_for_test(&share.ticket, count, size).unwrap();
+        let error = receive_with_response(
+            &sender.core,
+            id,
+            receiver.core.clone(),
+            edited,
+            output.path(),
+            true,
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("remote collection"), "{error}");
+        assert_eq!(output.path().read_dir().unwrap().count(), 0);
     }
 }

@@ -10,7 +10,7 @@ use std::path::Path;
 #[cfg(test)]
 use std::sync::{
     atomic::{AtomicBool, Ordering},
-    Arc,
+    Arc, Mutex,
 };
 
 use anyhow::{Context, Result};
@@ -19,7 +19,10 @@ use uuid::Uuid;
 
 use crate::{
     access_policy::mode_from_storage,
-    api::{CoreEvent, ReceivedArtifact, ReceivedLocatorKind, ReceiverRequest, StoredTransfer},
+    api::{
+        CoreEvent, DeviceFormFactor, DeviceKind, DevicePlatform, ReceivedArtifact,
+        ReceivedLocatorKind, ReceiverRequest, StoredTransfer, TransferFile,
+    },
     transfer_state::{ReceiverRequestStatus, TransferDirection, TransferStatus},
     util::now_ms,
 };
@@ -27,6 +30,9 @@ use crate::{
 mod delivery_receipts;
 mod receiver_requests;
 mod schema;
+mod transfer_files;
+
+use transfer_files::replace_transfer_files;
 
 /// Invitation-transfer durable store (history, receiver requests, receipts, events).
 ///
@@ -35,7 +41,7 @@ mod schema;
 pub(crate) struct Repository {
     pool: SqlitePool,
     #[cfg(test)]
-    fail_next_write: Arc<AtomicBool>,
+    pending_write_failures: Arc<Mutex<usize>>,
     #[cfg(test)]
     fail_receive_history_after_dependants: Arc<AtomicBool>,
 }
@@ -86,11 +92,16 @@ pub(crate) struct ReceiverRequestInsert<'a> {
     pub(crate) transfer_name: &'a str,
     pub(crate) receiver_name: Option<&'a str>,
     pub(crate) receiver_device_name: Option<&'a str>,
+    pub(crate) receiver_platform: DevicePlatform,
+    pub(crate) receiver_form_factor: DeviceFormFactor,
     pub(crate) app_version: &'a str,
 }
 
 pub(crate) enum DeliveryCompletion {
-    Recorded { remote_display_name: Option<String> },
+    Recorded {
+        remote_display_name: Option<String>,
+        remote: DeviceKind,
+    },
     AlreadyRecorded,
 }
 
@@ -119,7 +130,7 @@ impl Repository {
         Self {
             pool,
             #[cfg(test)]
-            fail_next_write: Arc::new(AtomicBool::new(false)),
+            pending_write_failures: Arc::default(),
             #[cfg(test)]
             fail_receive_history_after_dependants: Arc::new(AtomicBool::new(false)),
         }
@@ -253,6 +264,12 @@ impl Repository {
         Ok(())
     }
 
+    pub(crate) async fn published_document(&self, id: &str, path: &str) -> Result<Option<String>> {
+        Ok(sqlx::query_scalar("SELECT locator FROM received_artifacts
+            WHERE transfer_local_id = ?1 AND relative_path = ?2 AND locator_kind IN ('android_media_store', 'android_document')")
+            .bind(id).bind(path).fetch_optional(&self.pool).await?)
+    }
+
     pub(crate) async fn record_received_artifact(
         &self,
         artifact: ReceivedArtifactInsert<'_>,
@@ -310,13 +327,18 @@ impl Repository {
             .collect()
     }
 
-    pub(crate) async fn complete_share_import(&self, transfer: TransferUpsert<'_>) -> Result<()> {
+    pub(crate) async fn complete_share_import(
+        &self,
+        transfer: TransferUpsert<'_>,
+        files: &[TransferFile],
+    ) -> Result<()> {
         self.maybe_fail_write()?;
         if transfer.direction != TransferDirection::Send
             || transfer.status != TransferStatus::Sharing
         {
             anyhow::bail!("share import must complete in the sharing state");
         }
+        let mut transaction = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         let result = sqlx::query(
             r#"
             UPDATE transfers
@@ -344,9 +366,11 @@ impl Repository {
         .bind(transfer.access_mode)
         .bind(now_ms())
         .bind(to_db_id(transfer.transfer_id)?)
-        .execute(&self.pool)
+        .execute(&mut *transaction)
         .await?;
         require_one_changed(result.rows_affected(), "complete share import")?;
+        replace_transfer_files(&mut transaction, transfer.transfer_id, files).await?;
+        transaction.commit().await?;
         Ok(())
     }
 
@@ -489,7 +513,7 @@ impl Repository {
 
     #[cfg(test)]
     pub(crate) fn fail_next_write(&self) {
-        self.fail_next_write.store(true, Ordering::SeqCst);
+        *self.pending_write_failures.lock().unwrap() += 1;
     }
 
     #[cfg(test)]
@@ -500,7 +524,9 @@ impl Repository {
 
     #[cfg(test)]
     fn maybe_fail_write(&self) -> Result<()> {
-        if self.fail_next_write.swap(false, Ordering::SeqCst) {
+        let mut pending = self.pending_write_failures.lock().unwrap();
+        if *pending > 0 {
+            *pending -= 1;
             anyhow::bail!("injected repository write failure");
         }
         Ok(())
@@ -509,6 +535,17 @@ impl Repository {
     #[cfg(not(test))]
     fn maybe_fail_write(&self) -> Result<()> {
         Ok(())
+    }
+
+    pub(crate) async fn refresh_share_ticket(&self, transfer_id: u64, ticket: &str) -> Result<()> {
+        sqlx::query("UPDATE transfers SET ticket = ? WHERE transfer_id = ? AND status = 'sharing' AND direction = 'send'")
+            .bind(ticket).bind(to_db_id(transfer_id)?).execute(&self.pool).await?;
+        Ok(())
+    }
+
+    pub(crate) async fn sharing_local_id(&self, transfer_id: u64) -> Result<Option<String>> {
+        Ok(sqlx::query_scalar("SELECT local_id FROM transfers WHERE transfer_id = ?1 AND direction = 'send' AND status = 'sharing'")
+            .bind(to_db_id(transfer_id)?).fetch_optional(&self.pool).await?)
     }
 
     pub(crate) async fn list_active_shares(&self) -> Result<Vec<PersistedShare>> {
@@ -556,6 +593,23 @@ impl Repository {
         .bind(&event.data_json)
         .execute(&mut *transaction)
         .await?;
+        // Preserve replay for ordinary small transfers. Bulk samples may
+        // use at most a quarter of the history, leaving room for decisions.
+        if matches!(
+            event.kind.as_str(),
+            "progress" | "copy-progress" | "outboard-progress"
+        ) {
+            sqlx::query(
+                "DELETE FROM transfer_events WHERE id IN (
+                    SELECT id FROM transfer_events
+                    WHERE kind IN ('progress','copy-progress','outboard-progress')
+                    ORDER BY timestamp DESC, revision DESC LIMIT -1 OFFSET ?1
+                )",
+            )
+            .bind(to_db_id(max_history / 4)?)
+            .execute(&mut *transaction)
+            .await?;
+        }
         sqlx::query(
             r#"
             DELETE FROM transfer_events
@@ -821,6 +875,8 @@ fn row_to_receiver_request(row: sqlx::sqlite::SqliteRow) -> ReceiverRequest {
         transfer_name: row.get("transfer_name"),
         receiver_name: row.get("receiver_name"),
         receiver_device_name: row.get("receiver_device_name"),
+        receiver_platform: DevicePlatform::from_stored(row.get("receiver_platform")),
+        receiver_form_factor: DeviceFormFactor::from_stored(row.get("receiver_form_factor")),
         app_version: row.get("app_version"),
         status: ReceiverRequestStatus::try_from(status.as_str())
             .map(|status| status.as_str().to_string())

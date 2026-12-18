@@ -43,6 +43,7 @@ struct SendTransferNavigation: ViewModifier {
 			) {
 				if let shareTarget {
 					TransferInvitationView(model: model, transfer: shareTarget, onDone: model.closeShareTarget)
+						.messageHost()
 				}
 			}
 	}
@@ -87,6 +88,7 @@ struct SendSheets: ViewModifier {
 			.sheet(isPresented: Binding(get: { model.state.isComposerOpen }, set: { if !$0 { model.dismissComposer() } })) {
 				TransferComposer(model: model)
 					.interactiveDismissDisabled(model.state.isSharing)
+					.messageHost()
 			}
 			.alert(
 				Text(String(localized: L10n.Transfer.deleteTitle)),
@@ -132,23 +134,39 @@ extension SendModel {
 		}
 	}
 
-	/// Progress for an active share, driven by receivers whose delivery is still
-	/// in flight (`.accepted`). Returns nil when none are downloading, so the bar
-	/// clears once every receiver has completed even if byte events lag.
-	private func sharingProgress(for transfer: Transfer) -> TransferProgress? {
-		let active = (receiversByTransfer[transfer.transferId] ?? []).filter { $0.status == .accepted }
-		if active.isEmpty { return nil }
-		let fractions = active.compactMap {
-			progressForReceiver(events: coreState.events, transferId: transfer.transferId,
-								 remoteEndpointId: $0.progressKey ?? $0.remoteEndpointId, totalSizeHint: transfer.totalSize)?.progress
-		}
-		let combined = fractions.isEmpty ? nil : fractions.reduce(0, +) / Double(fractions.count)
-		if active.count == 1 {
-			return TransferProgress(transferId: transfer.transferId, phase: .transfer, kind: .progress,
-									labelKey: L10n.Progress.sending, progress: combined)
-		}
+	/// The receivers the provider is sending to now, each with its live activity.
+	/// Approval alone is not sending: an accepted receiver with no current sample
+	/// (connecting, between requests, or dropped) is left out and reads Approved.
+	func downloadingReceivers(
+		of transfer: Transfer,
+		among receivers: [ReceiverRequestModel]? = nil
+	) -> [(receiver: ReceiverRequestModel, progress: TransferProgress)] {
+		(receivers ?? receiversByTransfer[transfer.transferId] ?? [])
+			.compactMap { receiver in receiverProgress(for: receiver, of: transfer).map { (receiver, $0) } }
+	}
+
+	/// Activity for one accepted receiver while the provider serves it a request:
+	/// Sending, with the bytes of the requests in flight. Nil without a current
+	/// sample, which proves neither sending nor completion. Never a fraction: a
+	/// request's bytes are not the receiver's share of the transfer, and only the
+	/// durable status says it received the files.
+	func receiverProgress(for receiver: ReceiverRequestModel, of transfer: Transfer) -> TransferProgress? {
+		guard receiver.status == .accepted,
+			let bytes = senderActivityBytes(
+				samples: coreState.senderProgress, transferId: transfer.transferId,
+				receiverKey: receiver.progressKey ?? receiver.remoteEndpointId
+			)
+		else { return nil }
 		return TransferProgress(transferId: transfer.transferId, phase: .transfer, kind: .progress,
-								labelKey: L10n.Progress.sending, progress: combined,
+								labelKey: L10n.Progress.sending, progress: nil, detail: formatBytes(bytes))
+	}
+
+	/// An active share with receivers downloading: activity without a fraction.
+	private func sharingProgress(for transfer: Transfer) -> TransferProgress? {
+		let active = downloadingReceivers(of: transfer)
+		if active.isEmpty { return nil }
+		return TransferProgress(transferId: transfer.transferId, phase: .transfer, kind: .progress,
+								labelKey: L10n.Progress.sending, progress: nil,
 								label: L10n.Progress.sendingToCount(count: active.count))
 	}
 }

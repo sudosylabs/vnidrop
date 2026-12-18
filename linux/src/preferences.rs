@@ -19,7 +19,44 @@ pub struct Preferences {
     pub theme: String,
     pub network: CoreNetworkConfig,
     pub notifications: bool,
+    /// Which kinds are shown while `notifications` is on; older files predate the choice.
+    #[serde(default)]
+    pub notification_topics: NotificationTopics,
     pub diagnostics_install_id: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct NotificationTopics {
+    /// Receivers and devices waiting for this device's approval.
+    pub requests: bool,
+    /// Transfers that saved devices send directly.
+    pub devices: bool,
+    /// Completed and failed deliveries.
+    pub finished: bool,
+}
+
+impl NotificationTopics {
+    pub const ALL: Self = Self {
+        requests: true,
+        devices: true,
+        finished: true,
+    };
+    pub const NONE: Self = Self {
+        requests: false,
+        devices: false,
+        finished: false,
+    };
+
+    pub fn any(self) -> bool {
+        self.requests || self.devices || self.finished
+    }
+}
+
+impl Default for NotificationTopics {
+    fn default() -> Self {
+        Self::ALL
+    }
 }
 
 impl Preferences {
@@ -44,6 +81,7 @@ impl Preferences {
             theme: "System".into(),
             network: CoreNetworkConfig::default(),
             notifications: false,
+            notification_topics: NotificationTopics::ALL,
             diagnostics_install_id: String::new(),
         }
     }

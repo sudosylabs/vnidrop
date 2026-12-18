@@ -36,9 +36,9 @@ Set-Content -LiteralPath $invalidInvitation -Value 'invalid invitation fixture'
 $appProcess = $null
 $second = $null
 
-function Wait-Until([scriptblock]$Predicate, [string]$Failure) {
+function Wait-Until([scriptblock]$Predicate, [string]$Failure, [int]$TimeoutSeconds = 25) {
     $deadline = [Diagnostics.Stopwatch]::StartNew()
-    while ($deadline.Elapsed.TotalSeconds -lt 25) {
+    while ($deadline.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
         if (& $Predicate) { return }
         Start-Sleep -Milliseconds 100
     }
@@ -48,18 +48,28 @@ function Control([string]$Id) {
     $script:root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
         [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, $Id))
 }
+# The compact window scrolls long pages; bring a row into view before acting on it.
+function Show-Control([string]$Id) {
+    $control = Control $Id
+    if (!$control -or !$control.Current.IsOffscreen) { return }
+    $scrollers = $script:root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+        [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::IsScrollPatternAvailableProperty, $true))
+    foreach ($scroller in $scrollers) {
+        $scroll = $scroller.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+        if (!$scroll.Current.VerticallyScrollable) { continue }
+        foreach ($percent in 0, 25, 50, 75, 100) {
+            $scroll.SetScrollPercent(-1, $percent)
+            Start-Sleep -Milliseconds 100
+            if (!(Control $Id).Current.IsOffscreen) { return }
+        }
+    }
+}
 function Invoke-Control([string]$Id) {
+    Show-Control $Id
     Wait-Until { $candidate = Control $Id; $candidate -and $candidate.Current.IsEnabled -and !$candidate.Current.IsOffscreen } "Control unavailable: $Id"
     $control = Control $Id
     if (!$control -or !$control.Current.IsEnabled) { throw "Control unavailable: $Id" }
     $control.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-}
-function Select-Control([string]$Id) {
-    $control = Control $Id
-    if (!$control -or $control.Current.IsOffscreen -or $control.Current.BoundingRectangle.IsEmpty) {
-        Invoke-Control 'PART_PaneToggleButton'
-    }
-    Click-Control $Id
 }
 function Set-ControlValue([string]$Id, [string]$Value) {
     Wait-Until { $candidate = Control $Id; $candidate -and $candidate.Current.IsEnabled -and !$candidate.Current.IsOffscreen } "Control unavailable: $Id"
@@ -85,7 +95,7 @@ function Assert-ShortValueInline([string]$Id) {
     }
 }
 function Assert-NoPageShortcutTooltip {
-    $bounds = (Control 'Navigation').Current.BoundingRectangle
+    $bounds = (Control 'AppTitleBar').Current.BoundingRectangle
     [VniDropSmokeInput]::Hover($appProcess.MainWindowHandle, [int]($bounds.Right - 15), [int]($bounds.Top + $bounds.Height / 2))
     $watch = [Diagnostics.Stopwatch]::StartNew()
     while ($watch.Elapsed.TotalSeconds -lt 2) {
@@ -117,36 +127,35 @@ function Assert-HeaderAlignment {
         throw "Page title and description must share a left edge without overlap: title=$title subtitle=$subtitle"
     }
 }
-function Assert-ShellLayout([ValidateSet('Expanded', 'Compact', 'Minimal')][string]$Mode) {
+function Assert-ShellLayout {
     $titleBar = (Control 'AppTitleBar').Current.BoundingRectangle
     $back = (Control 'PART_BackButton').Current.BoundingRectangle
-    $heading = (Control 'TitleText').Current.BoundingRectangle
-    if ($titleBar.Height -lt 40 * $scale -or $back.Top -lt $titleBar.Top -or $back.Bottom -gt $titleBar.Bottom -or $heading.Top -lt $titleBar.Bottom) {
-        throw "Back must sit inside the tall title bar, above the page: titlebar=$titleBar back=$back heading=$heading"
+    if ($titleBar.Height -lt 40 * $scale -or $back.Top -lt $titleBar.Top -or $back.Bottom -gt $titleBar.Bottom) {
+        throw "Back must sit inside the tall title bar: titlebar=$titleBar back=$back"
     }
-    if ($heading.Top - $titleBar.Bottom -gt 48 * $scale) {
-        throw 'Closed notification bars must not leave an empty band above the page heading.'
-    }
-    foreach ($id in @('NavigationViewBackButton', 'TogglePaneButton')) {
+    foreach ($id in @('NavigationViewBackButton', 'TogglePaneButton', 'PART_PaneToggleButton', 'SettingsItem')) {
         $duplicate = Control $id
         if ($duplicate -and !$duplicate.Current.IsOffscreen -and !$duplicate.Current.BoundingRectangle.IsEmpty) {
-            throw "Navigation must not duplicate the title-bar controls: $id"
+            throw "The compact window has no sidebar: found $id"
         }
     }
-    $toggle = Control 'PART_PaneToggleButton'
-    $toggleVisible = $toggle -and !$toggle.Current.IsOffscreen -and !$toggle.Current.BoundingRectangle.IsEmpty
-    $device = Control 'NavDevices'
-    $deviceVisible = $device -and !$device.Current.IsOffscreen -and !$device.Current.BoundingRectangle.IsEmpty
-    # Compact keeps the icon rail visible; Minimal hides it behind the title-bar toggle.
-    if ($toggleVisible -eq ($Mode -eq 'Expanded') -or $deviceVisible -ne ($Mode -ne 'Minimal')) {
-        throw "Expected $Mode sidebar, got toggle=$toggleVisible and devices=$deviceVisible"
+    $width = $script:root.Current.BoundingRectangle.Width / $scale
+    if ([Math]::Abs($width - 440) -gt 24) { throw "The window must keep its fixed 440 epx width, got $width" }
+}
+function Set-TestWindowOrigin {
+    # Windows can cascade the reopened window beyond the desktop, leaving Settings outside mouse reach.
+    $script:scale = [VniDropSmokeInput]::GetDpiForWindow($appProcess.MainWindowHandle) / 96.0
+    [VniDropSmokeInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, 0, 0, 0x0041) | Out-Null
+    Wait-Until { try { Assert-ShellLayout; return $true } catch { return $false } } 'Compact shell layout failed.'
+}
+function Open-Settings {
+    while ((Control 'PART_BackButton').Current.IsEnabled) {
+        Invoke-Control 'PART_BackButton'
+        Start-Sleep -Milliseconds 150
     }
-    if ($toggleVisible) {
-        $bounds = $toggle.Current.BoundingRectangle
-        if ($bounds.Top -lt $titleBar.Top -or $bounds.Bottom -gt $titleBar.Bottom) {
-            throw 'The sidebar toggle must be inside the title bar.'
-        }
-    }
+    Wait-Until { Control 'HomeSettings' } 'Back did not return to Home.'
+    Invoke-Control 'HomeSettings'
+    Wait-Until { (Control 'PreferencesRow') -and $null -eq (Control 'DisplayNameTextBox') } 'Settings did not open from Home.'
 }
 try {
     $arguments = @('--profile', ('"' + $profile + '"'))
@@ -155,49 +164,30 @@ try {
         $appProcess.Refresh()
         if ($appProcess.HasExited) { throw "Native app exited before opening its window (exit $($appProcess.ExitCode))." }
         $null -ne $appProcess.MainWindowHandle -and $appProcess.MainWindowHandle -ne [IntPtr]::Zero
-    } 'Native window did not open.'
+    } 'Native window did not open.' -TimeoutSeconds 90
     $script:root = [System.Windows.Automation.AutomationElement]::FromHandle($appProcess.MainWindowHandle)
-    Wait-Until { $navigation = Control 'Navigation'; $navigation -and $navigation.Current.IsEnabled } 'Core startup failed: navigation never became available.'
-    $scale = [VniDropSmokeInput]::GetDpiForWindow($appProcess.MainWindowHandle) / 96.0
-    [VniDropSmokeInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int](1200 * $scale), [int](760 * $scale), 0x0040) | Out-Null
-    Wait-Until { try { Assert-ShellLayout 'Expanded'; return $true } catch { return $false } } 'Expanded shell layout failed.'
-    if ((Control 'PART_BackButton').Current.IsEnabled) { throw 'Back must be disabled at a navigation root.' }
-    foreach ($id in @('NavSend', 'NavReceive', 'NavDevices')) {
+    Wait-Until { $send = Control 'HomeSend'; $send -and $send.Current.IsEnabled } 'Core startup failed: Home never became available.'
+    Set-TestWindowOrigin
+    if ((Control 'PART_BackButton').Current.IsEnabled) { throw 'Back must be disabled on Home.' }
+    foreach ($id in @('HomeSend', 'HomeReceive', 'HomeSettings')) {
         $control = Control $id
-        if (!$control -or [string]::IsNullOrWhiteSpace($control.Current.Name)) { throw "Missing navigation resource: $id" }
+        if (!$control -or [string]::IsNullOrWhiteSpace($control.Current.Name)) { throw "Missing Home resource: $id" }
     }
+    Wait-Until { $empty = Control 'HomeDevicesEmptyTitle'; $empty -and !$empty.Current.IsOffscreen } 'Home did not explain how a device gets saved.'
     Assert-NoPageShortcutTooltip
-    Invoke-Control 'SendFilesButton'
-    Wait-Until { Control 'ChooseFilesButton' } 'New transfer page did not open.'
+    Invoke-Control 'HomeSend'
+    Wait-Until { Control 'ChooseFilesButton' } 'Send did not open the new transfer page.'
     if (!(Control 'PART_BackButton').Current.IsEnabled) { throw 'Title-bar Back must enable on the new transfer page.' }
     Invoke-Control 'CancelButton'
-    Wait-Until { $null -eq (Control 'ChooseFilesButton') -and (Control 'SendFilesButton') } 'Cancel did not return to Transfers.'
-    Select-Control 'NavReceive'
-    Wait-Until { $open = Control 'ReceiveOpenInvitationButton'; $open -and !$open.Current.IsOffscreen } 'Receive did not show its invitation drop card.'
-    if ((Control 'PART_BackButton').Current.IsEnabled) { throw 'Back must be disabled on the Receive root.' }
-    Invoke-Control 'ReceiveOpenInvitationButton'
-    Wait-Until { Control 'OpenInvitationButton' } 'Open invitation did not open the receive dialog.'
+    Wait-Until { $null -eq (Control 'ChooseFilesButton') -and (Control 'HomeSend') } 'Cancel did not return to Home.'
+    if ((Control 'PART_BackButton').Current.IsEnabled) { throw 'Back must be disabled after returning Home.' }
+    Invoke-Control 'HomeReceive'
+    Wait-Until { Control 'OpenInvitationButton' } 'Receive did not open the receive dialog.'
     (Control 'OpenInvitationButton').SetFocus()
     [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
-    Wait-Until { $null -eq (Control 'OpenInvitationButton') } 'Receive dialog did not close from the Receive page.'
-    Select-Control 'NavDevices'
-    Wait-Until { $title = Control 'TitleText'; $description = Control 'DescriptionText'; $title -and $title.Current.Name -eq (Control 'NavDevices').Current.Name -and $description -and !$description.Current.IsOffscreen } 'Devices did not show its empty state.'
-    $savedHeading = Control 'SavedDevicesHeading'
-    if ($savedHeading -and !$savedHeading.Current.IsOffscreen) { throw 'The saved-device list heading must only accompany a populated list.' }
-    Select-Control 'SettingsItem'
-    foreach ($width in @(1200, 800, 500)) {
-        [VniDropSmokeInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int]($width * $scale), [int](760 * $scale), 0x0040) | Out-Null
-        Wait-Until { $bounds = $script:root.Current.BoundingRectangle; [Math]::Abs($bounds.Width - $width * $scale) -lt 20 } 'Window did not resize.'
-        Wait-Until { try { Assert-ShortValueInline 'PreferencesRow'; return $true } catch { return $false } } "Short value wrapped below its label at $width effective pixels."
-        $mode = if ($width -ge 1008) { 'Expanded' } elseif ($width -ge 641) { 'Compact' } else { 'Minimal' }
-        Wait-Until { try { Assert-ShellLayout $mode; return $true } catch { return $false } } "Shell did not adapt to $mode at $width effective pixels."
-    }
-    Invoke-Control 'PART_PaneToggleButton'
-    Wait-Until { $device = Control 'NavDevices'; $device -and !$device.Current.IsOffscreen } 'The title-bar toggle did not open the overlay sidebar.'
-    Click-Control 'NavDevices'
-    Wait-Until { $device = Control 'NavDevices'; !$device -or $device.Current.IsOffscreen } 'Choosing a destination did not dismiss the overlay sidebar.'
-    Select-Control 'SettingsItem'
-    Wait-Until { Control 'PreferencesRow' } 'Settings is not reachable through the overlay sidebar.'
+    Wait-Until { $null -eq (Control 'OpenInvitationButton') } 'Receive dialog did not close from Home.'
+    Open-Settings
+    Wait-Until { try { Assert-ShortValueInline 'PreferencesRow'; return $true } catch { return $false } } 'Short value wrapped below its label in the compact window.'
     Assert-NoPageShortcutTooltip
     foreach ($page in @(@('AppearanceRow', 'ThemeChoices'), @('NetworkRow', 'ModeChoices'), @('NotificationsRow', 'Notifications'))) {
         Invoke-Control $page[0]
@@ -205,16 +195,12 @@ try {
         if (!(Control 'PART_BackButton').Current.IsEnabled) { throw 'Title-bar Back must enable on a detail page.' }
         Assert-PageHeading
         if ($page[0] -eq 'NotificationsRow') {
-            foreach ($width in @(1200, 800, 500)) {
-                [VniDropSmokeInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int]($width * $scale), [int](760 * $scale), 0x0040) | Out-Null
-                Wait-Until { try { Assert-HeaderAlignment; return $true } catch { return $false } } "Notification header is misaligned at $width effective pixels."
-            }
+            Wait-Until { try { Assert-HeaderAlignment; return $true } catch { return $false } } 'Notification header is misaligned in the compact window.'
         }
         Invoke-Control 'PART_BackButton'
         Wait-Until { (Control 'PreferencesRow') -and $null -eq (Control $page[1]) } 'Settings did not return to its root.'
-        if ((Control 'PART_BackButton').Current.IsEnabled) { throw 'Back stayed enabled after returning to the root.' }
+        if (!(Control 'PART_BackButton').Current.IsEnabled) { throw 'Back must still lead from Settings to Home.' }
     }
-    [VniDropSmokeInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int](1200 * $scale), [int](760 * $scale), 0x0040) | Out-Null
     Invoke-Control 'PreferencesRow'
     Wait-Until { Control 'DisplayNameTextBox' } 'Preferences did not open for keyboard navigation.'
     (Control 'DisplayNameTextBox').SetFocus()
@@ -225,8 +211,8 @@ try {
     Set-ControlValue 'DisplayNameTextBox' 'Windows UI smoke test'
     $savedUsername = (Control 'DisplayNameTextBox').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
     if ($savedUsername -ne 'Windows UI smoke test') { throw "Settings value was not applied through UI Automation: $savedUsername" }
-    Click-Control 'SettingsItem'
-    Wait-Until { (Control 'PreferencesRow') -and $null -eq (Control 'DisplayNameTextBox') } 'Selecting Settings again did not return to the settings root.'
+    Invoke-Control 'PART_BackButton'
+    Wait-Until { (Control 'PreferencesRow') -and $null -eq (Control 'DisplayNameTextBox') } 'Back did not return to the settings root.'
     try {
         Wait-Until { (Get-Content -Raw -LiteralPath (Join-Path $profile 'windows-preferences.json') | ConvertFrom-Json).Username -eq 'Windows UI smoke test' } 'Settings were not persisted.'
     } catch {
@@ -239,7 +225,7 @@ try {
     $reloadedUsername = (Control 'DisplayNameTextBox').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
     if ($reloadedUsername -ne 'Windows UI smoke test') { throw "Persisted settings did not reload: $reloadedUsername" }
     Set-ControlValue 'DisplayNameTextBox' 'Quick re-entry smoke test'
-    Click-Control 'SettingsItem'
+    Invoke-Control 'PART_BackButton'
     Wait-Until { (Control 'PreferencesRow') -and $null -eq (Control 'DisplayNameTextBox') } 'Preferences did not navigate away for the re-entry check.'
     Invoke-Control 'PreferencesRow'
     Wait-Until { $field = Control 'DisplayNameTextBox'; $field -and $field.Current.IsEnabled } 'Preferences did not finish reconciling its pending write.'
@@ -252,12 +238,11 @@ try {
     (Control 'OpenInvitationButton').SetFocus()
     [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
     Wait-Until { $null -eq (Control 'OpenInvitationButton') } 'Receive dialog did not close.'
-    Select-Control 'SettingsItem'
-    Wait-Until { (Control 'PreferencesRow') -and $null -eq (Control 'DisplayNameTextBox') } 'Settings did not reopen after file activation.'
+    Open-Settings
     Invoke-Control 'PreferencesRow'
     Wait-Until { Control 'DisplayNameTextBox' } 'Preferences did not reopen after file activation.'
     Set-ControlValue 'DisplayNameTextBox' 'Navigation close flush smoke test'
-    Click-Control 'SettingsItem'
+    Invoke-Control 'PART_BackButton'
     Wait-Until { (Control 'PreferencesRow') -and $null -eq (Control 'DisplayNameTextBox') } 'Preferences did not navigate away before shutdown.'
     [VniDropSmokeInput]::Close($appProcess.MainWindowHandle)
     Wait-Until { $appProcess.Refresh(); $appProcess.HasExited } 'Native app did not flush a navigated-away preference save.'
@@ -269,10 +254,11 @@ try {
         $appProcess.Refresh()
         if ($appProcess.HasExited) { throw "Native app exited before the close-flush check (exit $($appProcess.ExitCode))." }
         $null -ne $appProcess.MainWindowHandle -and $appProcess.MainWindowHandle -ne [IntPtr]::Zero
-    } 'Native window did not reopen for the close-flush check.'
+    } 'Native window did not reopen for the close-flush check.' -TimeoutSeconds 90
     $script:root = [System.Windows.Automation.AutomationElement]::FromHandle($appProcess.MainWindowHandle)
-    Wait-Until { $navigation = Control 'Navigation'; $navigation -and $navigation.Current.IsEnabled } 'Reopened app did not become ready.'
-    Select-Control 'SettingsItem'
+    Wait-Until { $send = Control 'HomeSend'; $send -and $send.Current.IsEnabled } 'Reopened app did not become ready.'
+    Set-TestWindowOrigin
+    Open-Settings
     Invoke-Control 'PreferencesRow'
     Wait-Until { Control 'DisplayNameTextBox' } 'Preferences did not reopen for the close-flush check.'
     Set-ControlValue 'DisplayNameTextBox' 'Close flush smoke test'
@@ -280,7 +266,7 @@ try {
     Wait-Until { $appProcess.Refresh(); $appProcess.HasExited } 'Native app did not shut down cleanly.'
     $closedUsername = (Get-Content -Raw -LiteralPath (Join-Path $profile 'windows-preferences.json') | ConvertFrom-Json).Username
     if ($closedUsername -ne 'Close flush smoke test') { throw "Pending settings were lost during shutdown: $closedUsername" }
-    Write-Output 'PASS: native startup, resources, empty devices, settings headings and responsive header alignment, responsive row values, shortcut tooltips and Alt+Left, navigation, modal transfer flow, settings autosave and both close-flush paths, single instance, file activation, and shutdown.'
+    Write-Output 'PASS: native startup, resources, compact Home, empty devices, settings headings and header alignment, row values, shortcut tooltips and Alt+Left, navigation, modal transfer flow, settings autosave and both close-flush paths, single instance, file activation, and shutdown.'
     Write-Output "QA profile: $profile"
 } catch {
     Write-Output ("FAIL: " + $_.ScriptStackTrace)

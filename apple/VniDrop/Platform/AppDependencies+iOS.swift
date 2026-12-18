@@ -24,7 +24,18 @@ func makeAppDependencies(externalInvitations: ExternalInvitationController) -> A
 
 private func applicationDataDirectory() -> String {
 	let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-	return base.appendingPathComponent("VniDrop").path
+	var profile = base.appendingPathComponent("VniDrop", isDirectory: true)
+	do {
+		try FileManager.default.createDirectory(at: profile, withIntermediateDirectories: true)
+		// A restored database would reference device-bound keys and could
+		// include cached transfer payloads. User exports live elsewhere.
+		var values = URLResourceValues()
+		values.isExcludedFromBackup = true
+		try profile.setResourceValues(values)
+	} catch {
+		AppLogger.error("profile", "Could not exclude local core data from backup", error)
+	}
+	return profile.path
 }
 
 private struct IosDeviceInfoProvider: DeviceInfoProvider {
@@ -40,11 +51,20 @@ private struct IosDeviceInfoProvider: DeviceInfoProvider {
 		}()
 		return DeviceInfo(
 			deviceName: device.name,
-			deviceModel: device.model,
+			// `UIDevice.model` is only "iPhone" or "iPad", which says nothing in a bug report.
+			deviceModel: hardwareModelIdentifier(machine: Self.machine(), environment: ProcessInfo.processInfo.environment),
 			operatingSystem: "\(device.systemName) \(device.systemVersion)",
 			network: nil,
 			batteryLevel: battery
 		)
+	}
+
+	private static func machine() -> String {
+		var info = utsname()
+		uname(&info)
+		return withUnsafeBytes(of: info.machine) { bytes in
+			String(decoding: bytes.prefix(while: { $0 != 0 }), as: UTF8.self)
+		}
 	}
 }
 #endif

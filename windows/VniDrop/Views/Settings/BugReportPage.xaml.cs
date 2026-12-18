@@ -47,7 +47,7 @@ public sealed partial class BugReportPage : Page
             BugExpected.Text,
             BugSteps.Text,
             BugContact.Text,
-            BugLogs.IsOn);
+            BugLogs.IsChecked == true);
         var validation = BugReportComposer.Validate(draft);
         SetValidationError(BugWhat, BugWhatError, validation.MissingWhat);
         SetValidationError(BugExpected, BugExpectedError, validation.MissingExpected);

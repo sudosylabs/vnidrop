@@ -54,6 +54,11 @@ final class FilePreviewRepository: ObservableObject {
 		}
 	}
 
+	/// Whether a preview is stored on disk, even before `restore` has loaded it.
+	func hasPreview(transferId: UInt64) -> Bool {
+		fm.fileExists(atPath: path(transferId))
+	}
+
 	func remove(transferId: UInt64) {
 		deleteFile(transferId)
 		previews.removeValue(forKey: transferId)

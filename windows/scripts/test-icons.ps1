@@ -7,10 +7,26 @@ $repo = [IO.Path]::GetFullPath($RepositoryRoot)
 
 function Assert-Mark([Drawing.Bitmap]$Image, [string]$Label) {
     if ($Image.Width -ne $Image.Height) { throw "${Label}: icon must be square" }
-    # The gap between the uprights must expose the shell, including inside a rounded backplate.
-    for ($y = [int]($Image.Height * 0.12); $y -lt $Image.Height * 0.3; $y++) {
-        for ($x = [int]($Image.Width * 0.4); $x -lt $Image.Width * 0.6; $x++) {
-            if ($Image.GetPixel($x, $y).A -ne 0) { throw "${Label}: the mark's negative space contains a background" }
+    $size = $Image.Width
+    $expected = switch -Wildcard ($Label) {
+        # Taskbar and Start variants follow the shell theme; every other image is
+        # drawn once and must read on light and dark surfaces alike.
+        '*_altform-unplated.png' { 'C5A8FF' }
+        '*_altform-lightunplated.png' { '6226D9' }
+        default { '8B5CF6' }
+    }
+    $center = [int][Math]::Floor($size * 0.5)
+    $file = $Image.GetPixel($center, [Math]::Floor($size * 0.23))
+    $cradle = $Image.GetPixel($center, [Math]::Floor($size * 0.81))
+    foreach ($pixel in @($file, $cradle)) {
+        if ($pixel.A -lt 250 -or ($pixel.ToArgb() -band 0xffffff).ToString('X6') -ne $expected) {
+            throw "${Label}: expected the arriving file and cradle in #$expected"
+        }
+    }
+    # The file occupies the upper opening. The shell must show through below it.
+    for ($y = [int]($size * 0.5); $y -lt $size * 0.6; $y++) {
+        for ($x = [int]($size * 0.4); $x -lt $size * 0.6; $x++) {
+            if ($Image.GetPixel($x, $y).A -ne 0) { throw "${Label}: the gap below the file is filled" }
         }
     }
     $top = $Image.Height
@@ -54,8 +70,10 @@ for ($index = 0; $index -lt [BitConverter]::ToUInt16($bytes, 4); $index++) {
         } finally { $bitmap.Dispose() }
     } finally { $stream.Dispose() }
 }
-foreach ($size in @(16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256)) {
+foreach ($size in @(16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 128, 256)) {
     if ($sizes -notcontains $size) { throw "ICO is missing the ${size}px frame" }
+}
+foreach ($size in @(16, 20, 24, 30, 32, 36, 40, 44, 48, 60, 64, 72, 80, 96, 256)) {
     foreach ($theme in @('', '_altform-unplated', '_altform-lightunplated')) {
         $file = Join-Path $assets "Square44x44Logo.targetsize-${size}${theme}.png"
         if (!(Test-Path -LiteralPath $file)) { throw "Missing shell theme asset: $file" }

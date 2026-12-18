@@ -11,7 +11,8 @@ func makeReceiveInvitationActions() -> ReceiveInvitationActions { IosReceiveInvi
 /// iOS invitation acquisition:
 /// document picker and camera QR scanner.
 final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UIDocumentPickerDelegate {
-	private var documentResult: ((Result<String, Error>) -> Void)?
+	// Internal, not private, so tests can stand in for a presented picker.
+	var documentResult: ((Result<String, Error>) -> Void)?
 	private var qrController: QrScannerViewController?
 
 	var fileAvailability: ReceiveMethodAvailability { .available }
@@ -22,10 +23,11 @@ final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UID
 	func pickInvitation(onResult: @escaping (Result<String, Error>) -> Void) {
 		cancel()
 		documentResult = onResult
-		let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data], asCopy: true)
+		let picker = UIDocumentPickerViewController(forOpeningContentTypes: [vniDropInvitationType], asCopy: true)
 		picker.delegate = self
 		picker.modalPresentationStyle = .formSheet
 		guard let presenter = topPresenter() else {
+			documentResult = nil
 			return onResult(.failure(InvitationError.viewControllerUnavailable))
 		}
 		presenter.present(picker, animated: true)
@@ -46,7 +48,7 @@ final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UID
 			guard granted else {
 				let denied = UIHostingController(rootView: CameraDeniedView(
 					onOpenFile: { presenter.dismiss(animated: true, completion: openFile) },
-					onCancel: { presenter.dismiss(animated: true) }
+					onCancel: { presenter.dismiss(animated: true) { onResult(.failure(InvitationError.cancelled)) } }
 				))
 				return presenter.present(denied, animated: true)
 			}
@@ -80,8 +82,12 @@ final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UID
 		}
 	}
 
+	// Report the cancel: the caller opened a receive flow for this pick, and
+	// silence left it open, which then blocked Send > Files and Folder.
 	func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+		let result = documentResult
 		documentResult = nil
+		result?(.failure(InvitationError.cancelled))
 	}
 
 	private func ensureCameraAccess(_ completion: @escaping (Bool) -> Void) {
@@ -104,12 +110,19 @@ final class IosReceiveInvitationActions: NSObject, ReceiveInvitationActions, UID
 final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
 	private let onResult: (Result<String, Error>) -> Void
 	private let onOpenFile: () -> Void
+	private let captureDevice: () -> AVCaptureDevice?
 	private let session = AVCaptureSession()
 	private var previewLayer: AVCaptureVideoPreviewLayer?
 	private var finished = false
+	private var sessionConfigured = false
 
-	init(onOpenFile: @escaping () -> Void, onResult: @escaping (Result<String, Error>) -> Void) {
+	init(
+		onOpenFile: @escaping () -> Void,
+		captureDevice: @escaping () -> AVCaptureDevice? = { AVCaptureDevice.default(for: .video) },
+		onResult: @escaping (Result<String, Error>) -> Void
+	) {
 		self.onOpenFile = onOpenFile
+		self.captureDevice = captureDevice
 		self.onResult = onResult
 		super.init(nibName: nil, bundle: nil)
 	}
@@ -131,7 +144,15 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 		addChild(overlay)
 		view.addSubview(overlay.view)
 		overlay.didMove(toParent: self)
+	}
 
+	// Not in viewDidLoad: a missing camera finishes at once, and a finish that
+	// runs before the presentation completes cannot dismiss, which left the
+	// scanner on screen with every button ignored.
+	override func viewDidAppear(_ animated: Bool) {
+		super.viewDidAppear(animated)
+		guard !sessionConfigured else { return }
+		sessionConfigured = true
 		configureSession()
 	}
 
@@ -157,7 +178,7 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 	}
 
 	private func configureSession() {
-		guard let device = AVCaptureDevice.default(for: .video),
+		guard let device = captureDevice(),
 			  let input = try? AVCaptureDeviceInput(device: device),
 			  session.canAddInput(input) else {
 			return finish(.failure(InvitationError.cameraUnavailable))
@@ -203,37 +224,70 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 	}
 }
 
-/// Instruction, viewfinder and actions over the live camera preview.
+/// Close, the viewfinder corners, the hint and the file route over the live
+/// camera preview.
 private struct ScannerOverlay: View {
 	let onCancel: () -> Void
 	let onOpenFile: () -> Void
 
 	var body: some View {
-		VStack(spacing: 16) {
+		VStack(spacing: 0) {
 			HStack {
-				Button(String(localized: L10n.Button.cancel), action: onCancel)
-					.buttonStyle(.glass)
+				Button(action: onCancel) {
+					Image(systemSymbol: .xmark)
+						.font(.system(size: 17, weight: .semibold))
+						.frame(width: 30, height: 30)
+				}
+				.buttonStyle(.glass)
+				.buttonBorderShape(.circle)
+				.controlSize(.large)
+				.accessibilityLabel(String(localized: L10n.Button.close))
 				Spacer()
 			}
 			Spacer()
-			RoundedRectangle(cornerRadius: 28)
-				.strokeBorder(.white.opacity(0.9), lineWidth: 3)
+			ViewfinderCorners()
+				.stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
 				.frame(width: 250, height: 250)
 				.accessibilityHidden(true)
-			Text(String(localized: L10n.Scanner.instruction))
+			Text(String(localized: L10n.Ios.scanPoint))
 				.font(.headline)
 				.multilineTextAlignment(.center)
+				.shadow(color: .black.opacity(0.4), radius: 6)
+				.padding(.top, 28)
 			Spacer()
-			Button(String(localized: L10n.Scanner.openFileInstead), action: onOpenFile)
-				.buttonStyle(.glass)
-				.controlSize(.large)
-			Text(String(localized: L10n.Scanner.privacyNote))
-				.font(.footnote)
-				.multilineTextAlignment(.center)
-				.opacity(0.8)
+			Button(action: onOpenFile) {
+				Label(String(localized: L10n.Ios.openInvitationFile), systemSymbol: .docText)
+					.font(.body.weight(.semibold))
+			}
+			.buttonStyle(.glass)
+			.buttonBorderShape(.capsule)
+			.controlSize(.extraLarge)
+			.padding(.bottom, 8)
 		}
 		.foregroundStyle(.white)
 		.padding(20)
+	}
+}
+
+/// The four corner brackets of the viewfinder.
+private struct ViewfinderCorners: Shape {
+	func path(in rect: CGRect) -> Path {
+		let arm: CGFloat = 44
+		let radius: CGFloat = 22
+		var path = Path()
+		for (corner, dx, dy) in [
+			(CGPoint(x: rect.minX, y: rect.minY), 1.0, 1.0), (CGPoint(x: rect.maxX, y: rect.minY), -1.0, 1.0),
+			(CGPoint(x: rect.minX, y: rect.maxY), 1.0, -1.0), (CGPoint(x: rect.maxX, y: rect.maxY), -1.0, -1.0),
+		] {
+			path.move(to: CGPoint(x: corner.x, y: corner.y + dy * arm))
+			path.addLine(to: CGPoint(x: corner.x, y: corner.y + dy * radius))
+			path.addQuadCurve(
+				to: CGPoint(x: corner.x + dx * radius, y: corner.y),
+				control: corner
+			)
+			path.addLine(to: CGPoint(x: corner.x + dx * arm, y: corner.y))
+		}
+		return path
 	}
 }
 

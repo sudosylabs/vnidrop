@@ -5,8 +5,9 @@ use std::{
 };
 
 use crate::{
-    secure_secret::FaultInjectingSecretStore, CoreEvent, CoreEventSink, DeviceRelationshipState,
-    ShareMetadataInput, ShareSource, SourceKind, TransferAccessMode, VnidropCore,
+    secure_secret::FaultInjectingSecretStore, CoreEvent, CoreEventSink, DeviceFormFactor,
+    DevicePlatform, DeviceRelationshipState, ShareMetadataInput, ShareSource, SourceKind,
+    TransferAccessMode, VnidropCore,
 };
 
 struct RecordingSink {
@@ -231,6 +232,63 @@ fn mutual_consent_reaches_saved_after_both_grants_and_acknowledgement() {
     assert_eq!(bob_saved.len(), 1);
     assert_eq!(bob_saved[0].endpoint_id, alice_id);
     assert_eq!(bob_saved[0].remote_display_name.as_deref(), Some("sender"));
+}
+
+#[test]
+fn saved_devices_and_requests_carry_each_sides_platform_and_form_factor() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    alice.core.set_device_platform(DevicePlatform::Macos);
+    alice.core.set_device_form_factor(DeviceFormFactor::Desktop);
+    bob.core.set_device_platform(DevicePlatform::Android);
+    bob.core.set_device_form_factor(DeviceFormFactor::Phone);
+    let alice_id = alice.core.status().endpoint_id.clone();
+    let bob_id = bob.core.status().endpoint_id.clone();
+
+    complete_transfer(&alice, &bob, 80_101);
+
+    let requests = alice.core.list_receiver_requests(80_101).unwrap();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].receiver_platform, DevicePlatform::Android);
+    assert_eq!(requests[0].receiver_form_factor, DeviceFormFactor::Phone);
+    let kind_of = |core: &VnidropCore, peer: &str| {
+        core.list_pairing_eligibilities()
+            .unwrap()
+            .into_iter()
+            .find(|entry| entry.peer_endpoint_id == peer)
+            .map(|entry| (entry.remote_platform, entry.remote_form_factor))
+    };
+    assert_eq!(
+        kind_of(&alice.core, &bob_id),
+        Some((DevicePlatform::Android, DeviceFormFactor::Phone))
+    );
+    assert_eq!(
+        kind_of(&bob.core, &alice_id),
+        Some((DevicePlatform::Macos, DeviceFormFactor::Desktop))
+    );
+
+    assert!(alice
+        .core
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    wait_for_relationship(
+        &bob.core,
+        &alice_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    assert!(bob
+        .core
+        .respond_to_device_pairing(alice_id.clone(), true)
+        .unwrap());
+    wait_for_relationship(&alice.core, &bob_id, DeviceRelationshipState::Saved);
+    wait_for_relationship(&bob.core, &alice_id, DeviceRelationshipState::Saved);
+
+    let alice_saved = alice.core.list_saved_devices().unwrap();
+    let bob_saved = bob.core.list_saved_devices().unwrap();
+    assert_eq!(alice_saved[0].remote_platform, DevicePlatform::Android);
+    assert_eq!(alice_saved[0].remote_form_factor, DeviceFormFactor::Phone);
+    assert_eq!(bob_saved[0].remote_platform, DevicePlatform::Macos);
+    assert_eq!(bob_saved[0].remote_form_factor, DeviceFormFactor::Desktop);
 }
 
 #[test]

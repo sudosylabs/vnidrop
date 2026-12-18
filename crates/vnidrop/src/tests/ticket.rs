@@ -6,7 +6,9 @@ use iroh_blobs::{ticket::BlobTicket, BlobFormat, Hash};
 use serde_json::json;
 
 use crate::{
-    api::{CoreLimits, CoreRelayMode, TransferMetadata},
+    api::{
+        CoreLimits, CoreRelayMode, DeviceFormFactor, DeviceKind, DevicePlatform, TransferMetadata,
+    },
     ticket::{
         encode_persisted_sender_address, parse_persisted_sender_address, parse_transfer_ticket,
         parse_transfer_ticket_with_limits, relay_profiles_compatible, ticket_matches_relay_profile,
@@ -27,6 +29,7 @@ fn metadata_ticket_round_trips() {
         42,
         "Summer photos",
         Some("hammed".to_string()),
+        DeviceKind::new(DevicePlatform::Macos, DeviceFormFactor::Laptop),
         blob_ticket.hash(),
         3,
         2048,
@@ -38,12 +41,69 @@ fn metadata_ticket_round_trips() {
 
     assert_eq!(parsed.blob_ticket.hash(), blob_ticket.hash());
     assert_eq!(parsed.metadata.transfer_name, metadata.transfer_name);
+    assert_eq!(parsed.metadata.sender_platform, DevicePlatform::Macos);
+    assert_eq!(parsed.metadata.sender_form_factor, DeviceFormFactor::Laptop);
+}
+
+fn raw_metadata_ticket(blob_ticket: &BlobTicket, sender_platform: Option<u8>) -> String {
+    let mut metadata = json!({
+        "version": 1,
+        "transfer_id": 7,
+        "transfer_name": "From an old build",
+        "sender_name": "Pixel",
+        "created_at": 1,
+        "content_hash": blob_ticket.hash().to_string(),
+        "file_count": 1,
+        "total_size": 10
+    });
+    if let Some(code) = sender_platform {
+        metadata["sender_platform"] = json!(code);
+    }
+    let payload = json!({
+        "version": 1,
+        "blob_ticket": blob_ticket.to_string(),
+        "metadata": metadata,
+    });
+    format!(
+        "vnd1:{}",
+        BASE64URL_NOPAD.encode(payload.to_string().as_bytes())
+    )
+}
+
+#[test]
+fn ticket_from_a_build_before_platforms_reads_as_unknown() {
+    let blob_ticket = blob_ticket(8);
+    let parsed = parse_transfer_ticket(&raw_metadata_ticket(&blob_ticket, None)).unwrap();
+    assert_eq!(parsed.metadata.sender_platform, DevicePlatform::Unknown);
+    assert_eq!(parsed.metadata.sender_name.as_deref(), Some("Pixel"));
+}
+
+#[test]
+fn ticket_with_a_platform_this_build_does_not_know_still_parses() {
+    let blob_ticket = blob_ticket(10);
+    let parsed = parse_transfer_ticket(&raw_metadata_ticket(&blob_ticket, Some(200))).unwrap();
+    assert_eq!(parsed.metadata.sender_platform, DevicePlatform::Unknown);
+    let parsed = parse_transfer_ticket(&raw_metadata_ticket(&blob_ticket, Some(27))).unwrap();
+    assert_eq!(parsed.metadata.sender_platform, DevicePlatform::Android);
+    // Builds from before form factors send a platform and nothing else.
+    assert_eq!(
+        parsed.metadata.sender_form_factor,
+        DeviceFormFactor::Unknown
+    );
 }
 
 #[test]
 fn metadata_ticket_tolerates_wrapped_whitespace() {
     let blob_ticket = blob_ticket(9);
-    let metadata = TransferMetadata::new(7, "Wrapped", None, blob_ticket.hash(), 1, 10);
+    let metadata = TransferMetadata::new(
+        7,
+        "Wrapped",
+        None,
+        DeviceKind::default(),
+        blob_ticket.hash(),
+        1,
+        10,
+    );
     let encoded = VnidropTicket::new_with_relay_urls(blob_ticket.clone(), metadata, &[])
         .encode()
         .unwrap();
@@ -68,7 +128,15 @@ fn metadata_ticket_restores_backup_relays_without_losing_direct_addresses() {
         .with_relay_url(primary.clone())
         .with_ip_addr(direct);
     let blob_ticket = BlobTicket::new(addr, Hash::new([11; 32]), BlobFormat::HashSeq);
-    let metadata = TransferMetadata::new(11, "Backed up", None, blob_ticket.hash(), 1, 10);
+    let metadata = TransferMetadata::new(
+        11,
+        "Backed up",
+        None,
+        DeviceKind::default(),
+        blob_ticket.hash(),
+        1,
+        10,
+    );
 
     let encoded = VnidropTicket::new_with_relay_urls(
         blob_ticket,
@@ -105,7 +173,15 @@ fn saved_ticket_relay_profile_matching_is_mode_aware_and_order_insensitive() {
     let relay_b: RelayUrl = "https://b.relay.example.com".parse().unwrap();
     let relay_c: RelayUrl = "https://c.relay.example.com".parse().unwrap();
     let blob_ticket = blob_ticket(13);
-    let metadata = TransferMetadata::new(13, "Relay profile", None, blob_ticket.hash(), 1, 10);
+    let metadata = TransferMetadata::new(
+        13,
+        "Relay profile",
+        None,
+        DeviceKind::default(),
+        blob_ticket.hash(),
+        1,
+        10,
+    );
     let custom_ticket = VnidropTicket::new_with_relay_urls(
         blob_ticket.clone(),
         metadata.clone(),

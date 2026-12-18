@@ -39,10 +39,15 @@ extension Error {
 				return .resource(L10n.Error.storageFull)
 			case .Network:
 				return .resource(L10n.Error.network)
-			case .DeviceUnavailable, .RelayPolicyIncompatible:
-				return .resource(L10n.Error.network)
-			case .OfferTimeout, .ProtocolIncompatible:
-				return .resource(L10n.Error.transfer)
+			// Raised between saved devices in either direction, so none of these says "sender".
+			case .DeviceUnavailable:
+				return .resource(L10n.Error.deviceUnavailable)
+			case .OfferTimeout:
+				return .resource(L10n.Error.offerTimeout)
+			case .RelayPolicyIncompatible:
+				return .resource(L10n.Error.relayPolicyIncompatible)
+			case .ProtocolIncompatible:
+				return .resource(L10n.Error.protocolIncompatible)
 			case .Transfer(let reason):
 				return transferUiText(reason)
 			case .Repository:
@@ -189,6 +194,14 @@ func receiverReasonUiText(_ reason: String) -> UiText {
 		return .resource(L10n.Error.storageFull)
 	case "network":
 		return .resource(L10n.Error.network)
+	case "device_unavailable":
+		return .resource(L10n.Error.deviceUnavailable)
+	case "offer_timeout":
+		return .resource(L10n.Error.offerTimeout)
+	case "relay_policy_incompatible":
+		return .resource(L10n.Error.relayPolicyIncompatible)
+	case "protocol_incompatible":
+		return .resource(L10n.Error.protocolIncompatible)
 	case "invalid_ticket":
 		return .resource(L10n.Error.invalidTicket)
 	case "transfer":

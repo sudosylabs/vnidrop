@@ -157,6 +157,33 @@ pub fn status_key(status: InvitationStatus) -> &'static str {
     }
 }
 
+/// The share page heading as a string key, with the receiver count when the key takes one.
+pub fn share_heading(
+    transfer: &InvitationTransfer,
+    requests: &[InvitationReceiver],
+) -> (&'static str, Option<usize>) {
+    if transfer.lifecycle != InvitationStatus::Sharing {
+        return (status_key(transfer.lifecycle), None);
+    }
+    let requests: Vec<_> = requests
+        .iter()
+        .filter(|request| request.transfer_id == transfer.transfer_id)
+        .collect();
+    let count = |status| requests.iter().filter(|r| r.delivery == status).count();
+    if requests.is_empty() {
+        ("linux_waiting_for_receivers", None)
+    } else if count(ReceiverStatus::Requested) > 0 {
+        ("linux_approval_needed", None)
+    } else if count(ReceiverStatus::Accepted) == 0 && count(ReceiverStatus::Completed) > 0 {
+        (
+            "linux_sent_to_devices",
+            Some(count(ReceiverStatus::Completed)),
+        )
+    } else {
+        (status_key(transfer.lifecycle), None)
+    }
+}
+
 pub fn is_active(transfer: &InvitationTransfer) -> bool {
     matches!(
         transfer.lifecycle,
@@ -173,6 +200,67 @@ pub fn invitation(transfer: &InvitationTransfer) -> Option<&str> {
 #[cfg(test)]
 mod status_tests {
     use super::*;
+
+    fn sharing() -> InvitationTransfer {
+        StoredTransfer {
+            local_id: "send:7".into(),
+            transfer_id: 7,
+            peer_id: None,
+            direction: "send".into(),
+            status: "sharing".into(),
+            transfer_name: None,
+            content_hash: None,
+            ticket: None,
+            file_count: 2,
+            total_size: 1,
+            access_mode: vnidrop::TransferAccessMode::ApprovalRequired,
+            created_at: 0,
+            updated_at: 0,
+        }
+        .into()
+    }
+
+    fn receiver(id: &str, status: &str) -> InvitationReceiver {
+        ReceiverRequest {
+            id: id.into(),
+            transfer_id: 7,
+            remote_endpoint_id: id.into(),
+            transfer_name: "Files".into(),
+            receiver_name: None,
+            receiver_device_name: None,
+            receiver_platform: vnidrop::DevicePlatform::Unknown,
+            receiver_form_factor: vnidrop::DeviceFormFactor::Unknown,
+            app_version: String::new(),
+            status: status.into(),
+            reason: None,
+            requested_at: 0,
+            responded_at: None,
+            completed_at: None,
+        }
+        .into()
+    }
+
+    #[test]
+    fn a_share_heading_says_who_it_waits_for_and_how_many_received() {
+        let share = sharing();
+        assert_eq!(
+            share_heading(&share, &[]),
+            ("linux_waiting_for_receivers", None)
+        );
+        let mut requests = vec![receiver("a", "requested")];
+        assert_eq!(
+            share_heading(&share, &requests),
+            ("linux_approval_needed", None)
+        );
+        requests[0] = receiver("a", "completed");
+        requests.push(receiver("b", "completed"));
+        assert_eq!(
+            share_heading(&share, &requests),
+            ("linux_sent_to_devices", Some(2))
+        );
+        requests.push(receiver("c", "accepted"));
+        assert_eq!(share_heading(&share, &requests), ("status_sharing", None));
+    }
 
     #[test]
     fn completed_invitations_and_legacy_receiver_cancellations_keep_distinct_states() {

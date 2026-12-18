@@ -11,30 +11,49 @@ struct TransferDetailsView: View {
 	let events: [CoreEventModel]
 	@State private var showStopConfirmation = false
 	@State private var actions: TransferShareActions = makePlatformShareActions()
+	@State private var showsAllReceivers = false
 
 	private var isActiveShare: Bool {
 		transfer.status == .sharing || transfer.status == .importing
 	}
 
 	private var receivers: [ReceiverRequestModel] { model.state.receiverHistory }
-	private var downloading: [ReceiverRequestModel] { receivers.filter { $0.status == .accepted } }
+	private var downloading: [ReceiverRequestModel] {
+		model.downloadingReceivers(of: transfer, among: receivers).map(\.receiver)
+	}
+	#if os(macOS)
+	private static let collapsedReceiverCount = 5
+
+	/// The first few receivers, pending requests first so none hides behind
+	/// Show All; a long share can collect dozens.
+	private var shownReceivers: [ReceiverRequestModel] {
+		let ordered = receivers.filter { $0.status == .requested } + receivers.filter { $0.status != .requested }
+		return showsAllReceivers ? ordered : Array(ordered.prefix(Self.collapsedReceiverCount))
+	}
+	#else
+	private var shownReceivers: [ReceiverRequestModel] { receivers }
+	#endif
+
 	private var completed: [ReceiverRequestModel] { receivers.filter { $0.status == .completed } }
 
-	/// Bytes move only while someone downloads; a finished share reads as whole.
+	private var sendProgress: SenderProgressDisplay {
+		SenderProgressDisplay(live: model.listProgress(for: transfer)?.progress, deliveredCount: completed.count)
+	}
+
 	private var fraction: Double? {
-		if let live = model.listProgress(for: transfer)?.progress { return live }
-		return completed.isEmpty ? nil : 1
+		if case .live(let fraction) = sendProgress { return fraction }
+		return nil
 	}
 
 	private var progressTitle: String {
 		switch transfer.status {
 		case .importing:
 			return statusLabel(.importing)
-		case .sharing:
-			return downloading.isEmpty
-				? String(localized: L10n.Progress.waitingReceivers)
-				: L10n.Progress.sendingToCount(count: downloading.count)
-		case .done, .stopped, .cancelled:
+		case .sharing where !downloading.isEmpty:
+			return L10n.Progress.sendingToCount(count: downloading.count)
+		case .sharing where completed.isEmpty:
+			return String(localized: L10n.Progress.waitingReceivers)
+		case .sharing, .done, .stopped, .cancelled:
 			switch completed.count {
 			case 0: return statusLabel(transfer.status)
 			case 1: return L10n.Transfer.sentTo(device: completed[0].displayName)
@@ -45,6 +64,12 @@ struct TransferDetailsView: View {
 		case .receiving:
 			return statusLabel(transfer.status)
 		}
+	}
+
+	/// "Each receiver asks you first" holds only while approval is required.
+	private var showsWaitingHint: Bool {
+		transfer.status == .sharing && downloading.isEmpty && completed.isEmpty
+			&& transfer.accessPolicy == .requireApproval
 	}
 
 	private var sizeSummary: String {
@@ -68,33 +93,34 @@ struct TransferDetailsView: View {
 
 	var body: some View {
 		page
-			.navigationTitle(Text(transfer.displayName))
 			#if os(iOS)
+			// macOS shows details in the inspector, which must leave the window title alone.
+			.navigationTitle(Text(transfer.displayName))
 			.navigationBarTitleDisplayMode(.inline)
 			#endif
+			#if os(iOS)
+			// The Mac removes a transfer from the inspector's actions and the Transfer menu.
 			.toolbar {
+				// Delete is the only page action, so it is a button rather than a
+				// one-item menu; it asks for confirmation before removing anything.
 				ToolbarItem(placement: .primaryAction) {
-					Menu {
-						Button(role: .destructive, action: model.requestDeleteTransfer) {
-							Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
-						}
-					} label: {
-						Label(String(localized: L10n.Button.moreActions), systemSymbol: .ellipsis)
+					Button(role: .destructive, action: model.requestDeleteTransfer) {
+						Label(String(localized: L10n.Button.deleteTransfer), systemSymbol: .trash)
 					}
 				}
 			}
-			.confirmationDialog(
-				Text(String(localized: L10n.Send.stopSharingTitle)),
-				isPresented: $showStopConfirmation,
-				titleVisibility: .visible
-			) {
-				Button(String(localized: L10n.Send.stopSharing), role: .destructive) {
-					model.stopSharing(transferId: transfer.transferId)
-				}
-				Button(String(localized: L10n.Button.cancel), role: .cancel) {}
-			} message: {
-				Text(String(localized: L10n.Send.stopSharingDescription))
-			}
+			#endif
+			#if os(macOS)
+			.modifier(stopConfirmation)
+			#endif
+	}
+
+	/// On iOS this sits on the Stop Sharing button itself, so the dialog
+	/// points at what was tapped instead of the middle of the page.
+	private var stopConfirmation: StopSharingConfirmation {
+		StopSharingConfirmation(isPresented: $showStopConfirmation) {
+			model.stopSharing(transferId: transfer.transferId)
+		}
 	}
 
 	// MARK: - iOS
@@ -103,9 +129,16 @@ struct TransferDetailsView: View {
 	private var page: some View {
 		List {
 			if case .ready(let ticket) = transfer.invitationPresentation {
-				Section { invitation(ticket: ticket) }
-					.listRowBackground(Color.clear)
-					.listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+				// A header, not a row: the list clips each row to its rounded card,
+				// which cut the buttons' glass shadow into a grey band.
+				Section {
+				} header: {
+					invitation(ticket: ticket)
+						.textCase(nil)
+						// Headers are inset to the text column; the buttons line up with the cards.
+						.padding(.horizontal, -16)
+						.padding(.bottom, 4)
+				}
 			}
 			Section {
 				progressCard
@@ -120,11 +153,17 @@ struct TransferDetailsView: View {
 			Section {
 				accessRows
 			} header: {
-				Text(String(localized: L10n.Access.sectionTitle))
+				Text(String(localized: L10n.Send.accessTitle))
 			} footer: {
-				Text(String(localized: transfer.accessPolicy == .requireApproval
-					? L10n.Send.accessApprovalDescription
-					: L10n.Send.accessAnyoneWarning))
+				// As in the composer: each row explains itself, and only open access
+				// gets the extra warning.
+				if transfer.accessPolicy == .anyoneWithTransfer && isActiveShare {
+					Label {
+						Text(String(localized: L10n.Send.accessAnyoneWarning)).foregroundStyle(.primary)
+					} icon: {
+						Image(systemSymbol: .exclamationmarkTriangleFill).foregroundStyle(.orange)
+					}
+				}
 			}
 			if isActiveShare {
 				Section {
@@ -132,6 +171,7 @@ struct TransferDetailsView: View {
 						showStopConfirmation = true
 					}
 					.frame(maxWidth: .infinity)
+					.modifier(stopConfirmation)
 				} footer: {
 					Text(String(localized: L10n.Apple.keepOpenIos))
 				}
@@ -148,42 +188,60 @@ struct TransferDetailsView: View {
 				.font(.subheadline)
 				.foregroundStyle(.secondary)
 				.multilineTextAlignment(.center)
-			HStack(spacing: 12) {
-				Button {
-					share(ticket: ticket)
-				} label: {
-					Label(String(localized: L10n.Button.nativeShare), systemSymbol: .squareAndArrowUp)
-						.font(.headline)
-						.frame(maxWidth: .infinity)
+			// One container so both buttons are drawn as the same glass and blend
+			// as a pair, instead of a solid fill beside a separate glass circle.
+			GlassEffectContainer(spacing: 12) {
+				HStack(spacing: 12) {
+					Button {
+						share(ticket: ticket)
+					} label: {
+						Label(String(localized: L10n.Button.nativeShare), systemSymbol: .squareAndArrowUp)
+							.font(.headline)
+							.frame(maxWidth: .infinity)
+					}
+					.glassProminentButtonStyle()
+					.disabled(!actions.canUseNativeShare)
+					Button {
+						save(ticket: ticket)
+					} label: {
+						Label(String(localized: L10n.Button.saveInvitationFile), systemSymbol: .arrowDownToLine)
+							.labelStyle(.iconOnly)
+							.font(.headline)
+							// The section header would otherwise grey it.
+							.foregroundStyle(.tint)
+					}
+					.buttonStyle(.glass)
+					.buttonBorderShape(.circle)
 				}
-				.prominentButtonStyle()
-				.disabled(!actions.canUseNativeShare)
-				Button {
-					save(ticket: ticket)
-				} label: {
-					Label(String(localized: L10n.Button.saveInvitationFile), systemSymbol: .arrowDownToLine)
-						.labelStyle(.iconOnly)
-						.font(.headline)
-				}
-				.buttonStyle(.glass)
-				.buttonBorderShape(.circle)
+				.buttonBorderShape(.capsule)
+				.controlSize(.extraLarge)
 			}
-			.buttonBorderShape(.capsule)
-			.controlSize(.extraLarge)
 		}
 		.frame(maxWidth: .infinity)
 	}
 
 	private var progressCard: some View {
 		VStack(alignment: .leading, spacing: 10) {
-			HStack(alignment: .firstTextBaseline) {
-				if let percentText {
+			if let percentText {
+				HStack(alignment: .firstTextBaseline) {
 					Text(percentText)
 						.font(.system(size: 34, weight: .bold).monospacedDigit())
 						.contentTransition(.numericText())
 						.animation(.smooth, value: fraction)
+					Spacer(minLength: 8)
+					Text(bytesText)
+						.font(.subheadline.monospacedDigit())
+						.foregroundStyle(.secondary)
 				}
-				Spacer(minLength: 8)
+			} else if sendProgress == .delivered {
+				Label {
+					Text(sizeSummary)
+				} icon: {
+					Image(systemSymbol: .checkmarkCircleFill).foregroundStyle(.green)
+				}
+				.font(.subheadline.monospacedDigit())
+				.foregroundStyle(.secondary)
+			} else {
 				Text(bytesText)
 					.font(.subheadline.monospacedDigit())
 					.foregroundStyle(.secondary)
@@ -191,8 +249,8 @@ struct TransferDetailsView: View {
 			if let fraction {
 				ProgressView(value: fraction).animation(.smooth, value: fraction)
 			}
-			if transfer.status == .sharing && downloading.isEmpty {
-				Text(String(localized: L10n.Progress.waitingReceiversHint))
+			if let waitingHint {
+				Text(String(localized: waitingHint))
 					.font(.subheadline)
 					.foregroundStyle(.secondary)
 			}
@@ -200,18 +258,42 @@ struct TransferDetailsView: View {
 		.padding(.vertical, 6)
 	}
 
+	/// What to do next while nobody has started, so the card never holds only
+	/// the file count. The access rows below already say who may receive.
+	private var waitingHint: String.LocalizationValue? {
+		guard transfer.status == .sharing, downloading.isEmpty, completed.isEmpty else { return nil }
+		return L10n.Progress.shareOrScanHint
+	}
+
 	@ViewBuilder
 	private var accessRows: some View {
 		ForEach([ShareAccessPolicy.requireApproval, .anyoneWithTransfer], id: \.self) { policy in
-			HStack {
-				Text(accessPolicyLabel(policy))
-				Spacer()
-				if transfer.accessPolicy == policy {
-					Image(systemSymbol: .checkmark)
-						.font(.body.weight(.semibold))
-						.foregroundStyle(.tint)
+			Button {
+				guard transfer.accessPolicy != policy else { return }
+				model.changeAccessPolicy(transferId: transfer.transferId, to: policy)
+			} label: {
+				HStack(spacing: 12) {
+					VStack(alignment: .leading, spacing: 2) {
+						Text(accessPolicyLabel(policy))
+							.foregroundStyle(isActiveShare ? Color.primary : Color.secondary)
+						Text(String(localized: policy == .requireApproval
+							? L10n.Send.accessApprovalDescription
+							: L10n.Send.accessAnyoneDescription))
+							.font(.subheadline)
+							.foregroundStyle(.secondary)
+					}
+					Spacer(minLength: 8)
+					if transfer.accessPolicy == policy {
+						// Dimmed with the row once the share has ended.
+						Image(systemSymbol: .checkmark)
+							.font(.body.weight(.semibold))
+							.foregroundStyle(isActiveShare ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+					}
 				}
+				.contentShape(Rectangle())
 			}
+			.buttonStyle(.plain)
+			.disabled(!isActiveShare)
 			.accessibilityAddTraits(transfer.accessPolicy == policy ? .isSelected : [])
 		}
 	}
@@ -220,112 +302,104 @@ struct TransferDetailsView: View {
 	// MARK: - macOS
 
 	#if os(macOS)
+	/// The inspector, as Finder's preview pane: artwork and name, the files,
+	/// size and date, who can receive, then the quick actions, the status and
+	/// the receivers.
 	private var page: some View {
-		ScrollView {
-			VStack(alignment: .leading, spacing: 0) {
-				header
-				progressBlock.padding(.top, 18)
-				if case .ready(let ticket) = transfer.invitationPresentation {
-					groupLabel(L10n.Linux.invitation)
-					GroupBox { invitation(ticket: ticket) }
-				}
-				groupLabel(L10n.Transfer.receiversTitle)
-				GroupBox { VStack(spacing: 0) { receiverRows } }
-				groupLabel(L10n.Transfer.accessHeader)
-				GroupBox {
-					LabeledContent(String(localized: L10n.Access.sectionTitle)) {
-						Text(accessPolicyLabel(transfer.accessPolicy))
-							.foregroundStyle(.secondary)
-					}
-					.padding(.vertical, 2)
-				}
-				if isActiveShare {
-					Button(String(localized: L10n.Send.stopSharing), role: .destructive) {
-						showStopConfirmation = true
-					}
-					.foregroundStyle(colors.danger)
-					.padding(.top, 16)
-				}
-			}
-			.padding(.horizontal, 24)
-			.padding(.vertical, 20)
-			.frame(maxWidth: 640, alignment: .leading)
-			.frame(maxWidth: .infinity, alignment: .leading)
-		}
-	}
-
-	private var header: some View {
-		HStack(spacing: 12) {
-			TransferArtwork(
-				thumbnail: model.state.transferThumbnails[transfer.transferId],
-				glyph: TransferGlyph(name: transfer.transferName, fileCount: transfer.fileCount),
-				size: 44,
-				cornerRadius: 8
+		MacInspectorPage(
+			thumbnail: model.state.transferThumbnails[transfer.transferId],
+			glyph: TransferGlyph(name: transfer.transferName, fileCount: transfer.fileCount),
+			title: transfer.displayName,
+			subtitle: L10n.Format.separatedPair(
+				first: sizeSummary,
+				second: MacTransferDate.label(Date(timeIntervalSince1970: TimeInterval(transfer.createdAt) / 1000))
+			),
+			actions: quickActions
+		) {
+			accessMenu
+		} content: {
+			MacInspectorStatus(
+				title: { Text(progressTitle) },
+				percent: macFraction.map { L10n.Format.percent(percent: Int(($0 * 100).rounded(.down))) },
+				fraction: macFraction,
+				detail: showsWaitingHint
+					? String(localized: L10n.Progress.waitingReceiversHint)
+					: (macFraction == nil ? nil : bytesText)
 			)
-			VStack(alignment: .leading, spacing: 2) {
-				Text(transfer.displayName)
-					.font(.system(size: 22, weight: .bold))
-					.lineLimit(2)
-				Text(transfer.detailsSummary)
-					.foregroundStyle(.secondary)
+			MacInspectorSection(
+				title: String(localized: L10n.Transfer.receiversTitle),
+				aside: pendingCount > 0 ? L10n.Saved.devicesWaitingApprovalCount(count: pendingCount) : nil
+			) {
+				receiverRows
 			}
 		}
 	}
 
-	private var progressBlock: some View {
-		VStack(alignment: .leading, spacing: 8) {
-			HStack(alignment: .firstTextBaseline) {
-				if let percentText {
-					Text(percentText)
-						.font(.system(size: 28, weight: .bold).monospacedDigit())
-						.contentTransition(.numericText())
-						.animation(.smooth, value: fraction)
-				}
-				Spacer()
-				Text(bytesText)
-					.monospacedDigit()
-					.foregroundStyle(.secondary)
-			}
-			if let fraction {
-				ProgressView(value: fraction).animation(.smooth, value: fraction)
-			}
-			Text(transfer.status == .sharing && downloading.isEmpty
-				? String(localized: L10n.Progress.waitingReceiversHint)
-				: progressTitle)
-				.font(.callout)
-				.foregroundStyle(.secondary)
-		}
-	}
-
-	private func groupLabel(_ key: String.LocalizationValue) -> some View {
-		Text(String(localized: key))
-			.font(.subheadline.weight(.semibold))
-			.foregroundStyle(.secondary)
-			.padding(.top, 20)
-			.padding(.bottom, 6)
-			.padding(.leading, 4)
-	}
-
-	private func invitation(ticket: String) -> some View {
-		HStack(alignment: .center, spacing: 16) {
-			qrCode(ticket: ticket, side: 108, corner: 10)
-			VStack(alignment: .leading, spacing: 10) {
-				Text(String(localized: L10n.Invitation.scanOrSend))
-					.foregroundStyle(.secondary)
-					.fixedSize(horizontal: false, vertical: true)
-				HStack(spacing: 8) {
-					Button {
-						share(ticket: ticket)
-					} label: {
-						Label(String(localized: L10n.Button.shareEllipsis), systemSymbol: .squareAndArrowUp)
+	/// Who can receive, changeable while the share is live: the core applies a
+	/// new mode to the next request. A menu sized to the current choice, since a
+	/// pop-up would take the width of its longest option.
+	@ViewBuilder
+	private var accessMenu: some View {
+		let label = Label(
+			accessPolicyLabel(transfer.accessPolicy),
+			systemSymbol: transfer.accessPolicy == .requireApproval ? .checkmarkShield : .person2
+		)
+		.font(.caption)
+		if isActiveShare {
+			Menu {
+				Picker(String(localized: L10n.Transfer.accessHeader), selection: Binding(
+					get: { transfer.accessPolicy },
+					set: { model.changeAccessPolicy(transferId: transfer.transferId, to: $0) }
+				)) {
+					ForEach([ShareAccessPolicy.requireApproval, .anyoneWithTransfer], id: \.self) {
+						Text(accessPolicyLabel($0)).tag($0)
 					}
-					.disabled(!actions.canUseNativeShare)
-					Button(String(localized: L10n.Button.saveInvitationEllipsis)) { save(ticket: ticket) }
 				}
+				.pickerStyle(.inline)
+				.labelsHidden()
+			} label: {
+				label
 			}
-			Spacer(minLength: 0)
+			.menuStyle(.button)
+			.buttonStyle(.borderless)
+			.fixedSize()
+			.help(String(localized: L10n.Transfer.accessHeader))
+			.accessibilityLabel(String(localized: L10n.Transfer.accessHeader))
+		} else {
+			label.foregroundStyle(.secondary)
 		}
-		.padding(6)
+	}
+
+
+	private var macFraction: Double? {
+		transfer.status == .sharing ? model.listProgress(for: transfer)?.progress : fraction
+	}
+
+	private var pendingCount: Int { receivers.filter { $0.status == .requested }.count }
+
+	/// QR Code, Share and Stop while the invitation is live, and Delete always:
+	/// deleting a live share stops it first, so it needs no Stop beforehand. The
+	/// QR code opens in the invitation sheet, which also keeps Save for the file.
+	private var quickActions: [MacQuickAction] {
+		let delete = MacQuickAction(
+			title: String(localized: L10n.Macos.actionDelete), symbol: .trash, isDestructive: true,
+			run: model.requestDeleteTransfer)
+		guard isActiveShare else { return [delete] }
+		let ticket: String? = if case .ready(let ticket) = transfer.invitationPresentation { ticket } else { nil }
+		return [
+			MacQuickAction(
+				title: String(localized: L10n.Macos.actionQrCode), symbol: .qrcode,
+				isEnabled: ticket != nil,
+				run: { model.openShareTarget(transfer.transferId) }),
+			MacQuickAction(
+				title: String(localized: L10n.Macos.actionShare), symbol: .squareAndArrowUp,
+				isEnabled: ticket != nil && actions.canUseNativeShare,
+				run: { if let ticket { share(ticket: ticket) } }),
+			MacQuickAction(
+				title: String(localized: L10n.Macos.actionStop), symbol: .xmarkCircle, isDestructive: true,
+				run: { showStopConfirmation = true }),
+			delete,
+		]
 	}
 	#endif
 
@@ -336,17 +410,13 @@ struct TransferDetailsView: View {
 		if model.state.isLoadingReceivers && receivers.isEmpty {
 			ProgressView().frame(maxWidth: .infinity)
 		} else if receivers.isEmpty {
-			Text(String(localized: L10n.Transfer.noRequestsYet))
+			Text(String(localized: isActiveShare ? L10n.Transfer.noRequestsYet : L10n.Transfer.noReceiversEnded))
 				.foregroundStyle(.secondary)
 				#if os(macOS)
-				.frame(maxWidth: .infinity, alignment: .leading)
-				.padding(.vertical, 6)
+				.frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
 				#endif
 		} else {
-			ForEach(Array(receivers.enumerated()), id: \.element.id) { index, receiver in
-				#if os(macOS)
-				if index > 0 { Divider() }
-				#endif
+			ForEach(shownReceivers) { receiver in
 				ReceiverRow(
 					receiver: receiver,
 					sendProgress: sendProgress(for: receiver),
@@ -354,6 +424,15 @@ struct TransferDetailsView: View {
 					onAccept: model.acceptReceiver
 				)
 			}
+			#if os(macOS)
+			if receivers.count > Self.collapsedReceiverCount {
+				Button(String(localized: showsAllReceivers ? L10n.Macos.showLess : L10n.Macos.showAll)) {
+					showsAllReceivers.toggle()
+				}
+				.buttonStyle(.link)
+				.frame(minHeight: 28)
+			}
+			#endif
 		}
 	}
 
@@ -391,19 +470,36 @@ struct TransferDetailsView: View {
 	}
 
 	private func sendProgress(for receiver: ReceiverRequestModel) -> TransferProgress? {
-		switch receiver.status {
-		case .accepted, .requested:
-			return progressForReceiver(events: events, transferId: receiver.transferId,
-									   remoteEndpointId: receiver.progressKey ?? receiver.remoteEndpointId,
-									   totalSizeHint: transfer.totalSize)
-		default: return nil
-		}
+		model.receiverProgress(for: receiver, of: transfer)
 	}
 }
 
 /// One receiver: who it is and how its download stands. A pending request can be
 /// answered here too (inline on the Mac, by swiping on iOS) when the request sheet
 /// was dismissed.
+/// Why a receiver's request ended, as the sender should read it, or nil when
+/// the status already says it all (the sender declined it themselves) or the
+/// core's reason means nothing to a person. Delivery failures come from the
+/// receiver and use the shared error wording.
+func senderSideReceiverReason(status: ReceiverDeliveryStatus, reason: String?) -> String? {
+	guard let reason, !reason.isEmpty else { return nil }
+	switch status {
+	case .refused:
+		return reason == "share-stopped" ? String(localized: L10n.Receiver.reasonShareStopped) : nil
+	case .expired:
+		switch reason {
+		case "approval timed out": return String(localized: L10n.Receiver.reasonTimedOut)
+		case "receiver withdrew the request": return String(localized: L10n.Receiver.reasonWithdrew)
+		case "application restarted before approval": return String(localized: L10n.Receiver.reasonRestarted)
+		default: return nil
+		}
+	case .failed:
+		return receiverReasonUiText(reason).resolved()
+	case .requested, .accepted, .completed, .unknown:
+		return nil
+	}
+}
+
 private struct ReceiverRow: View {
 	@Environment(\.vniColors) private var colors
 	let receiver: ReceiverRequestModel
@@ -416,18 +512,30 @@ private struct ReceiverRow: View {
 	/// in-flight receiver needs Stop sharing.
 	private var isPending: Bool { receiver.status == .requested }
 
+	/// Sending only while the provider serves this receiver; its activity carries
+	/// the bytes of the request in flight, never a percentage of the transfer.
+	private var activity: String? {
+		guard let sendProgress, let detail = sendProgress.detail else { return nil }
+		return L10n.Format.separatedPair(first: String(localized: sendProgress.labelKey), second: detail)
+	}
+
 	private var subtitle: String {
 		let status = String(localized: receiver.status.statusTextKey)
-		if receiver.status == .accepted, let fraction = sendProgress?.progress {
-			return L10n.Format.separatedPair(
-				first: String(localized: L10n.Progress.downloading),
-				second: L10n.Format.percent(percent: Int((fraction * 100).rounded(.down)))
-			)
-		}
-		if let reason = receiver.reason, !reason.isEmpty {
-			return L10n.Format.separatedPair(first: status, second: receiverReasonUiText(reason).resolved())
+		if let activity { return activity }
+		if let reason = senderSideReceiverReason(status: receiver.status, reason: receiver.reason) {
+			return L10n.Format.separatedPair(first: status, second: reason)
 		}
 		return status
+	}
+
+	/// The state alone, for the Mac row's trailing column; the reason goes on
+	/// its own line underneath so it is never cut off.
+	private var shortStatus: String {
+		activity ?? String(localized: receiver.status.statusTextKey)
+	}
+
+	private var reasonText: String? {
+		senderSideReceiverReason(status: receiver.status, reason: receiver.reason)
 	}
 
 	private var subtitleColor: Color {
@@ -438,13 +546,54 @@ private struct ReceiverRow: View {
 		}
 	}
 
+	#if os(iOS)
+	private let rowAlignment = VerticalAlignment.center
+	private let iconSize: CGFloat = 17, iconWidth: CGFloat = 28, iconSpacing: CGFloat = 12, textSpacing: CGFloat = 2
+	#endif
+
+	#if os(macOS)
+	/// A 28 pt line with the device, its name, then its state or the two
+	/// answers; why a request ended goes on a wrapped line beneath, in full.
 	var body: some View {
-		HStack(spacing: 12) {
+		VStack(alignment: .leading, spacing: 0) {
+			MacInspectorRow(label: receiver.displayName) {
+				Image(systemSymbol: receiver.receiverKind.symbol)
+					.foregroundStyle(.secondary)
+					.frame(width: 16)
+			} trailing: {
+				if isPending {
+					HStack(spacing: 6) {
+						Button(String(localized: L10n.Button.refuse)) { onCancel(receiver.id) }
+						Button(String(localized: L10n.Button.approve)) { onAccept(receiver.id) }
+							.keyboardShortcut(.defaultAction)
+					}
+					.controlSize(.small)
+				} else {
+					Text(shortStatus)
+						.foregroundStyle(subtitleColor)
+						.contentTransition(.numericText())
+				}
+			}
+			if let reasonText {
+				Text(reasonText)
+					.font(.caption)
+					.foregroundStyle(.secondary)
+					.fixedSize(horizontal: false, vertical: true)
+					.frame(maxWidth: .infinity, alignment: .leading)
+					.padding(.leading, 24)
+					.padding(.bottom, 6)
+			}
+		}
+		.accessibilityElement(children: .combine)
+	}
+	#else
+	var body: some View {
+		HStack(alignment: rowAlignment, spacing: iconSpacing) {
 			Image(systemSymbol: .macbookAndIphone)
-				.font(.system(size: 17))
+				.font(.system(size: iconSize))
 				.foregroundStyle(.secondary)
-				.frame(width: 28)
-			VStack(alignment: .leading, spacing: 2) {
+				.frame(width: iconWidth)
+			VStack(alignment: .leading, spacing: textSpacing) {
 				Text(receiver.displayName).lineLimit(1)
 				Text(subtitle)
 					.font(.subheadline)
@@ -453,16 +602,8 @@ private struct ReceiverRow: View {
 					.lineLimit(2)
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
-			#if os(macOS)
-			if isPending {
-				Button(String(localized: L10n.Button.refuse)) { onCancel(receiver.id) }
-				Button(String(localized: L10n.Button.approve)) { onAccept(receiver.id) }
-					.prominentButtonStyle()
-			}
-			#endif
 		}
 		.padding(.vertical, 4)
-		#if os(iOS)
 		.swipeActions(edge: .trailing) {
 			if isPending {
 				Button(String(localized: L10n.Button.approve)) { onAccept(receiver.id) }
@@ -470,8 +611,8 @@ private struct ReceiverRow: View {
 				Button(String(localized: L10n.Button.refuse), role: .destructive) { onCancel(receiver.id) }
 			}
 		}
-		#endif
 	}
+	#endif
 }
 
 enum TransferInvitationPresentation: Equatable {
@@ -514,6 +655,18 @@ enum QRCode {
 }
 
 extension ReceiverDeliveryStatus {
+	/// The short outcome under a finished receiver's name in the compact rows; nil while the
+	/// request is still open. An expired request says so: "Failed" would suggest something
+	/// broke when the request simply ran out of time.
+	var outcomeTextKey: String.LocalizationValue? {
+		switch self {
+		case .requested, .accepted, .completed: return nil
+		case .refused: return L10n.Status.declined
+		case .expired: return L10n.Transfer.receiverExpired
+		case .failed, .unknown: return L10n.Status.failed
+		}
+	}
+
 	var statusTextKey: String.LocalizationValue {
 		switch self {
 		case .requested: return L10n.Transfer.receiverRequested
@@ -532,3 +685,38 @@ import UIKit
 #else
 import AppKit
 #endif
+
+private struct StopSharingConfirmation: ViewModifier {
+	@Binding var isPresented: Bool
+	let onStop: () -> Void
+
+	func body(content: Content) -> some View {
+		content.confirmationDialog(
+			Text(String(localized: L10n.Send.stopSharingTitle)),
+			isPresented: $isPresented,
+			titleVisibility: .visible
+		) {
+			Button(String(localized: L10n.Send.stopSharing), role: .destructive, action: onStop)
+			Button(String(localized: L10n.Button.cancel), role: .cancel) {}
+		} message: {
+			Text(String(localized: L10n.Send.stopSharingDescription))
+		}
+	}
+}
+
+/// What the sender's progress card shows. A percentage and bar only while
+/// bytes are moving: a full bar left on a finished share read as a transfer
+/// still under way, though the heading and receivers already said it was sent.
+enum SenderProgressDisplay: Equatable {
+	case live(Double)
+	case delivered
+	case idle
+
+	init(live: Double?, deliveredCount: Int) {
+		if let live {
+			self = .live(live)
+		} else {
+			self = deliveredCount > 0 ? .delivered : .idle
+		}
+	}
+}

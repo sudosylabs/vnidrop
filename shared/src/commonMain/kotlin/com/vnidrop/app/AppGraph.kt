@@ -14,6 +14,7 @@ import com.vnidrop.app.platform.AppVisibility
 import com.vnidrop.app.preferences.AppPreferencesDefaults
 import com.vnidrop.app.preferences.AppPreferencesRepository
 import com.vnidrop.app.preferences.createAppPreferencesDataStore
+import com.vnidrop.app.notifications.OngoingTransferNotificationCoordinator
 import com.vnidrop.app.runtime.ProcessRetentionCoordinator
 import com.vnidrop.app.runtime.SavedDeviceListenIntent
 import com.vnidrop.app.ui.feedback.UiMessageController
@@ -81,6 +82,13 @@ class AppGraph(
 		listenIntent = savedDeviceListenIntent,
 		notifications = dependencies.localNotificationService,
 		visibility = visibility,
+		messages = messages,
+		scope = applicationScope,
+		topics = preferencesRepository.preferences.map { it.notificationTopics }.distinctUntilChanged(),
+	)
+	private val ongoingTransferNotificationCoordinator = OngoingTransferNotificationCoordinator(
+		repository = coreRepository,
+		notifications = dependencies.localNotificationService,
 		messages = messages,
 		scope = applicationScope,
 	)

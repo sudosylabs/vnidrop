@@ -14,7 +14,10 @@ mod store;
 pub(crate) use store::PairingEligibilityStore;
 
 use crate::{
-    api::{saved_device_capabilities, PairingEligibilitySummary},
+    api::{
+        saved_device_capabilities, DeviceFormFactor, DeviceKind, DevicePlatform,
+        PairingEligibilitySummary,
+    },
     device_relationship::DeviceRelationshipStore,
     error::VnidropError,
     event_hub::EventHub,
@@ -92,6 +95,7 @@ impl PairingEligibilityService {
         &self,
         peer_endpoint_id: &str,
         remote_display_name: Option<&str>,
+        remote: DeviceKind,
         session_id: &str,
         approval_token: &str,
     ) -> Result<(), VnidropError> {
@@ -107,7 +111,12 @@ impl PairingEligibilityService {
         let authenticated_at = now_ms();
         if self
             .relationships
-            .refresh_authenticated_peer(peer_endpoint_id, remote_display_name, authenticated_at)
+            .refresh_authenticated_peer(
+                peer_endpoint_id,
+                remote_display_name,
+                remote,
+                authenticated_at,
+            )
             .await?
         {
             self.remove_for_peer(peer_endpoint_id).await?;
@@ -138,6 +147,8 @@ impl PairingEligibilityService {
             .insert(PairingEligibilityInsert {
                 peer_endpoint_id,
                 remote_display_name,
+                remote_platform: remote.platform,
+                remote_form_factor: remote.form_factor,
                 session_id,
                 protocol_version,
                 secret_handle: handle.as_str(),
@@ -166,43 +177,48 @@ impl PairingEligibilityService {
         Ok(())
     }
 
-    /// Takes and consumes eligibility for a peer, returning the capability material.
-    pub(crate) async fn take_eligibility(
+    /// Only a new request can choose between invitations. A retry or
+    /// simultaneous handshake must prove the session already in progress.
+    pub(crate) async fn load_eligibility(
         &self,
         peer_endpoint_id: &str,
-    ) -> Result<Option<TakenEligibility>, VnidropError> {
+        pending_session: Option<&str>,
+    ) -> Result<Option<PairingCapability>, VnidropError> {
         self.expire_due(true).await?;
-        let entries = self.store.list_for_peer(peer_endpoint_id).await?;
-        let Some(entry) = entries.into_iter().next() else {
-            return Ok(None);
-        };
-        if entry.expires_at <= now_ms() {
-            self.delete_entry_silent(&entry).await?;
-            return Ok(None);
-        }
         let Some(custody) = &self.custody else {
-            self.delete_entry_silent(&entry).await?;
             return Ok(None);
         };
-        let capability = match custody
-            .load(&SecretHandle::from_stored(entry.secret_handle.clone()))
-            .await
-        {
-            Ok(material) => material,
-            Err(VnidropError::SecureStorageMissing { .. }) => {
-                self.delete_entry_silent(&entry).await?;
-                return Ok(None);
+        let entries = self.store.list_for_peer(peer_endpoint_id).await?;
+        for entry in entries {
+            if pending_session.is_some_and(|session| session != entry.session_id) {
+                continue;
             }
-            Err(error) => return Err(error),
-        };
-        self.delete_entry(&entry).await?;
-        Ok(Some(TakenEligibility {
-            session_id: entry.session_id,
-            protocol_version: entry.protocol_version,
-            remote_display_name: entry.remote_display_name,
-            authenticated_at: entry.created_at,
-            capability,
-        }))
+            if entry.expires_at <= now_ms() {
+                self.delete_entry_silent(&entry).await?;
+                continue;
+            }
+            let capability = match custody
+                .load(&SecretHandle::from_stored(entry.secret_handle.clone()))
+                .await
+            {
+                Ok(material) => material,
+                Err(VnidropError::SecureStorageMissing { .. }) => {
+                    self.delete_entry_silent(&entry).await?;
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
+            return Ok(Some(PairingCapability {
+                session_id: entry.session_id,
+                protocol_version: entry.protocol_version,
+                remote_display_name: entry.remote_display_name,
+                remote_platform: entry.remote_platform,
+                remote_form_factor: entry.remote_form_factor,
+                authenticated_at: entry.created_at,
+                capability,
+            }));
+        }
+        Ok(None)
     }
 
     /// Validates an inbound eligibility presentation without prompts or events on failure.
@@ -337,6 +353,8 @@ impl PairingEligibilityService {
 pub(crate) struct PairingEligibilityInsert<'a> {
     pub(crate) peer_endpoint_id: &'a str,
     pub(crate) remote_display_name: Option<&'a str>,
+    pub(crate) remote_platform: DevicePlatform,
+    pub(crate) remote_form_factor: DeviceFormFactor,
     pub(crate) session_id: &'a str,
     pub(crate) protocol_version: u16,
     pub(crate) secret_handle: &'a str,
@@ -345,10 +363,12 @@ pub(crate) struct PairingEligibilityInsert<'a> {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct TakenEligibility {
+pub(crate) struct PairingCapability {
     pub(crate) session_id: String,
     pub(crate) protocol_version: u16,
     pub(crate) remote_display_name: Option<String>,
+    pub(crate) remote_platform: DevicePlatform,
+    pub(crate) remote_form_factor: DeviceFormFactor,
     pub(crate) authenticated_at: i64,
     pub(crate) capability: SecretMaterial,
 }
@@ -357,6 +377,8 @@ pub(crate) struct TakenEligibility {
 pub(crate) struct PairingEligibilityRecord {
     pub(crate) peer_endpoint_id: String,
     pub(crate) remote_display_name: Option<String>,
+    pub(crate) remote_platform: DevicePlatform,
+    pub(crate) remote_form_factor: DeviceFormFactor,
     pub(crate) session_id: String,
     pub(crate) protocol_version: u16,
     pub(crate) secret_handle: String,

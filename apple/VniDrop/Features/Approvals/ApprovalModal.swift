@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 import SFSafeSymbols
 
 /// Non-dismissable receiver-approval modal, presented as a native sheet that can't
@@ -20,6 +23,7 @@ struct ApprovalModalHost: View {
 					ApprovalSheet(state: state, request: request, onAccept: onAccept, onRefuse: onRefuse)
 						.interactiveDismissDisabled(true)
 						.modifier(ApprovalDetents())
+						.messageHost()
 				}
 			}
 	}
@@ -30,7 +34,7 @@ private struct ApprovalDetents: ViewModifier {
 		#if os(iOS)
 		content.presentationDetents([.medium])
 		#else
-		content.frame(width: 420)
+		content
 		#endif
 	}
 }
@@ -44,6 +48,12 @@ private struct ApprovalSheet: View {
 	let onAccept: (String) -> Void
 	let onRefuse: (String) -> Void
 
+	#if os(macOS)
+	/// Keyboard focus starts on Approve, the default button, rather than on the
+	/// first control in the sheet.
+	@Namespace private var focusNamespace
+	#endif
+
 	private var receiver: String {
 		request.receiverName ?? request.receiverDeviceName ?? String(localized: L10n.Approval.nearbyDevice)
 	}
@@ -51,27 +61,29 @@ private struct ApprovalSheet: View {
 	var body: some View {
 		let busy = state.respondingIds.contains(request.id)
 		#if os(macOS)
-		VStack(spacing: 0) {
-			Image(systemSymbol: .iphone)
-				.font(.system(size: 30, weight: .light))
-				.foregroundStyle(.tint)
-				.padding(.bottom, 12)
-			Text(L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName))
-				.font(.headline)
-				.multilineTextAlignment(.center)
-				.fixedSize(horizontal: false, vertical: true)
-			warning
-				.multilineTextAlignment(.center)
-				.padding(.top, 8)
-			deviceId.padding(.top, 16)
-			pendingCount
-			Spacer(minLength: 16)
-			buttons.disabled(busy)
+		MacSheet(
+			title: L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName),
+			message: String(localized: L10n.Approval.sheetWarning),
+			width: 380
+		) {
+			// A macOS alert's icon: the app asking for the decision.
+			Image(nsImage: NSApp.applicationIconImage)
+				.resizable()
+				.frame(width: 48, height: 48)
+				.accessibilityHidden(true)
+		} content: {
+			VStack(spacing: 0) {
+				// The whole ID: the name is the peer's own claim, the ID is not.
+				MacCopyableId(label: String(localized: L10n.Device.idLabel), value: request.remoteEndpointId)
+				pendingCount
+			}
+			.padding(.horizontal, 20)
+		} actions: {
+			buttons
 		}
-		.padding(.horizontal, 20)
-		.padding(.top, 24)
-		.padding(.bottom, 16)
+		.disabled(busy)
 		.overlay { if busy { ProgressView() } }
+		.focusScope(focusNamespace)
 		#else
 		VStack(alignment: .leading, spacing: 0) {
 			Text(String(localized: L10n.Approval.connectionRequest))
@@ -115,52 +127,85 @@ private struct ApprovalSheet: View {
 	}
 
 	private var deviceId: some View {
-		HStack(alignment: .firstTextBaseline, spacing: 12) {
-			Text(String(localized: L10n.Device.idLabel))
-			Spacer(minLength: 8)
-			Text(verbatim: groupedEndpointId(request.remoteEndpointId))
-				.font(.subheadline.monospaced())
-				.foregroundStyle(.secondary)
-				.multilineTextAlignment(.trailing)
-				.textSelection(.enabled)
-		}
-		.padding(.horizontal, 16)
-		.frame(minHeight: 48)
-		.background(.fill.tertiary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-		.accessibilityElement(children: .combine)
+		TechnicalDetails(endpointId: request.remoteEndpointId)
+			.padding(.horizontal, 4)
 	}
 
 	private var buttons: some View {
+		#if os(macOS)
+		Group {
+			Button(String(localized: L10n.Button.refuse)) { onRefuse(request.id) }
+				.keyboardShortcut(.cancelAction)
+			Button(String(localized: L10n.Button.approve)) { onAccept(request.id) }
+				.prominentButtonStyle()
+				.keyboardShortcut(.defaultAction)
+				.prefersDefaultFocus(in: focusNamespace)
+		}
+		#else
 		HStack(spacing: 10) {
 			Button { onRefuse(request.id) } label: {
 				Text(String(localized: L10n.Button.refuse)).fontWeight(.semibold).frame(maxWidth: .infinity)
 			}
-			#if os(iOS)
 			.buttonStyle(.glass)
-			#endif
 			.keyboardShortcut(.cancelAction)
 			Button { onAccept(request.id) } label: {
 				Text(String(localized: L10n.Button.approve)).fontWeight(.semibold).frame(maxWidth: .infinity)
 			}
-			#if os(iOS)
 			.glassProminentButtonStyle()
-			#else
-			.prominentButtonStyle()
-			#endif
 			.keyboardShortcut(.defaultAction)
 		}
-		.controlSize(.large)
-		#if os(iOS)
 		.controlSize(.extraLarge)
 		#endif
 	}
 }
 
-/// The endpoint ID in groups of four, so two people can read it out to each other.
-func groupedEndpointId(_ endpointId: String) -> String {
-	stride(from: 0, to: endpointId.count, by: 4).map { start -> String in
-		let from = endpointId.index(endpointId.startIndex, offsetBy: start)
-		let to = endpointId.index(from, offsetBy: 4, limitedBy: endpointId.endIndex) ?? endpointId.endIndex
-		return String(endpointId[from..<to])
-	}.joined(separator: " · ")
+#if os(macOS)
+/// A long identifier shown whole, unbroken and selectable, with a button that
+/// copies it, so it can be pasted and compared instead of read out.
+struct MacCopyableId: View {
+	let label: String
+	let value: String
+	/// Off inside a Form row, which already draws its own background.
+	var boxed = true
+	@State private var copied = false
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 4) {
+			Text(label)
+				.font(.caption)
+				.foregroundStyle(.secondary)
+			HStack(alignment: .firstTextBaseline, spacing: 8) {
+				Text(verbatim: value)
+					.font(.system(size: 12).monospaced())
+					.textSelection(.enabled)
+					.fixedSize(horizontal: false, vertical: true)
+					.frame(maxWidth: .infinity, alignment: .leading)
+				Button(action: copy) {
+					Image(systemSymbol: copied ? .checkmark : .docOnDoc)
+						.contentTransition(.symbolEffect(.replace))
+						.foregroundStyle(copied ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
+				}
+				.buttonStyle(.borderless)
+				// A secondary control: Tab should not stop here before the answer.
+				.focusable(false)
+				.help(String(localized: L10n.Button.copy))
+				.accessibilityLabel(String(localized: L10n.Button.copy))
+			}
+		}
+		.padding(.horizontal, boxed ? 12 : 0)
+		.padding(.vertical, boxed ? 10 : 2)
+		.background(boxed ? AnyShapeStyle(.quaternary.opacity(0.5)) : AnyShapeStyle(.clear),
+					in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+	}
+
+	private func copy() {
+		NSPasteboard.general.clearContents()
+		NSPasteboard.general.setString(value, forType: .string)
+		copied = true
+		Task {
+			try? await Task.sleep(for: .seconds(1.5))
+			copied = false
+		}
+	}
 }
+#endif

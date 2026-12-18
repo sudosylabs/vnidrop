@@ -13,6 +13,7 @@ public enum PreferenceWriteScope
     RelayMode = 1 << 4,
     RelayUrls = 1 << 5,
     DiagnosticsInstallId = 1 << 6,
+    NotificationTopics = 1 << 7,
 }
 
 public sealed class PreferenceWriteTracker
@@ -23,10 +24,16 @@ public sealed class PreferenceWriteTracker
     private readonly Dictionary<PreferenceWriteScope, RetainedFailure> retainedFailures = [];
     private long nextVersion;
 
+    /// <param name="failureReportedByCaller">
+    /// The caller awaits the write and shows its failure itself. Such a failure is not kept
+    /// for <see cref="FlushAsync"/>: the person has already been told, and keeping it would
+    /// refuse every close until they found the page that clears it.
+    /// </param>
     public Task Track(
         Task operation,
         PreferenceWriteScope scope,
-        CancellationToken abandonmentToken = default)
+        CancellationToken abandonmentToken = default,
+        bool failureReportedByCaller = false)
     {
         ArgumentNullException.ThrowIfNull(operation);
         if (scope == PreferenceWriteScope.None)
@@ -37,10 +44,10 @@ public sealed class PreferenceWriteTracker
         lock (sync)
         {
             version = ++nextVersion;
-            pending.Add(operation, new(version, scope, abandonmentToken));
+            pending.Add(operation, new(version, scope, abandonmentToken, failureReportedByCaller));
         }
 
-        _ = ObserveAsync(operation, version, scope, abandonmentToken);
+        _ = ObserveAsync(operation, version, scope, abandonmentToken, failureReportedByCaller);
         return operation;
     }
 
@@ -113,7 +120,8 @@ public sealed class PreferenceWriteTracker
                     operation.Key,
                     operation.Value.Version,
                     operation.Value.Scope,
-                    operation.Value.AbandonmentToken);
+                    operation.Value.AbandonmentToken,
+                    operation.Value.FailureReportedByCaller);
             }
         }
     }
@@ -122,7 +130,8 @@ public sealed class PreferenceWriteTracker
         Task operation,
         long version,
         PreferenceWriteScope scope,
-        CancellationToken abandonmentToken)
+        CancellationToken abandonmentToken,
+        bool failureReportedByCaller)
     {
         try
         {
@@ -134,7 +143,7 @@ public sealed class PreferenceWriteTracker
         }
         finally
         {
-            Complete(operation, version, scope, abandonmentToken);
+            Complete(operation, version, scope, abandonmentToken, failureReportedByCaller);
         }
     }
 
@@ -142,7 +151,8 @@ public sealed class PreferenceWriteTracker
         Task operation,
         long version,
         PreferenceWriteScope scope,
-        CancellationToken abandonmentToken)
+        CancellationToken abandonmentToken,
+        bool failureReportedByCaller)
     {
         if (!operation.IsCompleted)
         {
@@ -171,6 +181,10 @@ public sealed class PreferenceWriteTracker
                         retainedFailures.Remove(field);
                     }
                 }
+                return;
+            }
+            if (failureReportedByCaller)
+            {
                 return;
             }
 
@@ -207,6 +221,7 @@ public sealed class PreferenceWriteTracker
     private readonly record struct PendingWrite(
         long Version,
         PreferenceWriteScope Scope,
-        CancellationToken AbandonmentToken);
+        CancellationToken AbandonmentToken,
+        bool FailureReportedByCaller);
     private readonly record struct RetainedFailure(long Version, Exception Error);
 }

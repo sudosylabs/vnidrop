@@ -1,7 +1,10 @@
 package com.vnidrop.app.core
 
+import android.app.DownloadManager
+import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -163,7 +166,58 @@ private class AndroidFileSystemService(
 			ReceiveFolderKind.AndroidTreeUri -> AndroidTreeReceiveOutputSink(context, folder.value.toUri())
 			ReceiveFolderKind.FileSystemPath -> null
 		}
+
+	override fun canRevealReceiveFolder(folder: ReceiveFolder): Boolean = when (folder.kind) {
+		ReceiveFolderKind.AndroidPublicDownloads, ReceiveFolderKind.AndroidTreeUri -> true
+		ReceiveFolderKind.FileSystemPath -> false
+	}
+
+	override suspend fun revealReceiveFolder(folder: ReceiveFolder): Result<Unit> = runCatching {
+		when (folder.kind) {
+			ReceiveFolderKind.AndroidPublicDownloads -> context.startViewer(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+			ReceiveFolderKind.AndroidTreeUri -> context.startViewer(directoryIntent(folder.value.toUri()))
+			ReceiveFolderKind.FileSystemPath -> error("Not an Android folder")
+		}
+	}
+
+	override val canOpenReceivedFiles: Boolean get() = true
+
+	override suspend fun openReceivedFiles(artifacts: List<ReceivedArtifactModel>): Result<Unit> = runCatching {
+		val single = artifacts.singleOrNull()
+		when {
+			single != null && single.locatorKind != ReceivedLocatorKind.FILESYSTEM_PATH -> {
+				val uri = single.locator.toUri()
+				val type = context.contentResolver.getType(uri) ?: "*/*"
+				val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+				// VniDrop opens invitation files, so it would offer itself for any file; it can't show one.
+				val ownViewers = context.packageManager.queryIntentActivities(view, 0)
+					.map { it.activityInfo }
+					.filter { it.packageName == context.packageName }
+					.map { ComponentName(it.packageName, it.name) }
+				context.startViewer(
+					Intent.createChooser(view, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, ownViewers.toTypedArray()),
+				)
+			}
+			artifacts.all { it.locatorKind == ReceivedLocatorKind.ANDROID_MEDIA_STORE } ->
+				context.startViewer(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+			else -> {
+				val document = artifacts.first { it.locatorKind == ReceivedLocatorKind.ANDROID_DOCUMENT }.locator.toUri()
+				context.startViewer(directoryIntent(document))
+			}
+		}
+	}
 }
+
+/** Opens the root of the granted tree a document or tree URI belongs to, in the system Files app. */
+private fun directoryIntent(treeOrDocument: Uri): Intent {
+	val root = DocumentsContract.buildDocumentUriUsingTree(treeOrDocument, DocumentsContract.getTreeDocumentId(treeOrDocument))
+	return Intent(Intent.ACTION_VIEW)
+		.setDataAndType(root, DocumentsContract.Document.MIME_TYPE_DIR)
+		.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+}
+
+// The service holds the application context, so a new task is required to start an activity.
+private fun Context.startViewer(intent: Intent) = startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
 /**
 	 * Probe a real create/write/delete instead of [File.canWrite].

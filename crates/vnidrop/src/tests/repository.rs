@@ -67,7 +67,7 @@ async fn received_artifacts_survive_history_deletion() {
 async fn persists_transfers_and_events_across_reopen() {
     let temp = tempfile::tempdir().unwrap();
     let repository = Repository::open(temp.path()).await.unwrap();
-    assert_eq!(repository.schema_version().await.unwrap(), 13);
+    assert_eq!(repository.schema_version().await.unwrap(), 14);
     repository
         .insert_transfer(transfer(
             7,
@@ -229,6 +229,8 @@ async fn receiver_request_can_only_be_resolved_once() {
             transfer_name: "demo",
             receiver_name: Some("receiver"),
             receiver_device_name: Some("phone"),
+            receiver_platform: crate::api::DevicePlatform::Unknown,
+            receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
             app_version: "0.1.0",
         })
         .await
@@ -283,6 +285,8 @@ async fn authenticated_delivery_failure_marks_accepted_receiver_failed() {
             transfer_name: "demo",
             receiver_name: Some("receiver"),
             receiver_device_name: None,
+            receiver_platform: crate::api::DevicePlatform::Unknown,
+            receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
             app_version: "0.1.0",
         })
         .await
@@ -345,6 +349,8 @@ async fn startup_expiration_is_idempotent_for_pending_requests() {
             transfer_name: "demo",
             receiver_name: None,
             receiver_device_name: None,
+            receiver_platform: crate::api::DevicePlatform::Unknown,
+            receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
             app_version: "0.1.0",
         })
         .await
@@ -381,6 +387,8 @@ async fn concurrent_approval_responses_have_single_winner() {
             transfer_name: "demo",
             receiver_name: None,
             receiver_device_name: None,
+            receiver_platform: crate::api::DevicePlatform::Unknown,
+            receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
             app_version: "0.1.0",
         })
         .await
@@ -575,19 +583,22 @@ async fn share_completion_is_conditional_and_atomic() {
         .unwrap();
 
     repository
-        .complete_share_import(TransferUpsert {
-            transfer_id: 86,
-            peer_id: None,
-            direction: TransferDirection::Send,
-            status: TransferStatus::Sharing,
-            transfer_name: Some("complete"),
-            sender_name: None,
-            content_hash: Some("final-hash"),
-            ticket: Some("final-ticket"),
-            file_count: 2,
-            total_size: 24,
-            access_mode: "approval_required",
-        })
+        .complete_share_import(
+            TransferUpsert {
+                transfer_id: 86,
+                peer_id: None,
+                direction: TransferDirection::Send,
+                status: TransferStatus::Sharing,
+                transfer_name: Some("complete"),
+                sender_name: None,
+                content_hash: Some("final-hash"),
+                ticket: Some("final-ticket"),
+                file_count: 2,
+                total_size: 24,
+                access_mode: "approval_required",
+            },
+            &[],
+        )
         .await
         .unwrap();
 
@@ -600,11 +611,10 @@ async fn share_completion_is_conditional_and_atomic() {
     assert_eq!(stored.total_size, 24);
 
     assert!(repository
-        .complete_share_import(transfer(
-            86,
-            TransferDirection::Send,
-            TransferStatus::Sharing,
-        ))
+        .complete_share_import(
+            transfer(86, TransferDirection::Send, TransferStatus::Sharing),
+            &[],
+        )
         .await
         .is_err());
 }
@@ -632,11 +642,10 @@ async fn injected_write_failure_preserves_previous_state() {
     repository.fail_next_write();
 
     assert!(repository
-        .complete_share_import(transfer(
-            87,
-            TransferDirection::Send,
-            TransferStatus::Sharing,
-        ))
+        .complete_share_import(
+            transfer(87, TransferDirection::Send, TransferStatus::Sharing),
+            &[],
+        )
         .await
         .is_err());
     let stored = repository.list_transfers().await.unwrap().remove(0);
@@ -697,7 +706,7 @@ async fn migrates_schema_v2_identity_without_losing_transfer() {
     pool.close().await;
 
     let repository = Repository::open(temp.path()).await.unwrap();
-    assert_eq!(repository.schema_version().await.unwrap(), 13);
+    assert_eq!(repository.schema_version().await.unwrap(), 14);
     let stored = repository.list_transfers().await.unwrap().remove(0);
     assert_eq!(stored.transfer_id, 7);
     assert_eq!(stored.local_id, "legacy-7-send");
@@ -776,6 +785,8 @@ async fn deleting_transfer_removes_related_history_transactionally() {
             transfer_name: "demo",
             receiver_name: None,
             receiver_device_name: None,
+            receiver_platform: crate::api::DevicePlatform::Unknown,
+            receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
             app_version: "1.0",
         })
         .await
@@ -841,6 +852,8 @@ async fn deleting_receive_history_only_removes_terminal_receives_and_dependants(
                 transfer_name: "demo",
                 receiver_name: None,
                 receiver_device_name: None,
+                receiver_platform: crate::api::DevicePlatform::Unknown,
+                receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
                 app_version: "1.0",
             })
             .await
@@ -929,6 +942,8 @@ async fn receive_history_mid_transaction_failure_preserves_all_related_rows() {
             transfer_name: "demo",
             receiver_name: None,
             receiver_device_name: None,
+            receiver_platform: crate::api::DevicePlatform::Unknown,
+            receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
             app_version: "1.0",
         })
         .await

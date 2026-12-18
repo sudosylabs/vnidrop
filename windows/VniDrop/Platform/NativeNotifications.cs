@@ -37,15 +37,15 @@ public sealed class NativeNotifications
         finally { activate = null; Available = registered = false; }
     }
 
-    public void Update(CoreSnapshot snapshot, bool enabled)
+    public void Update(CoreSnapshot snapshot, bool enabled, NotificationTopics topics)
     {
         var current = new Dictionary<string, string>();
-        void Notice(string id, string state, string? title, string body, bool pending = false)
+        void Notice(string id, string state, NotificationTopic topic, string? title, string body, bool pending = false)
         {
             var primed = previous is not null;
             var already = primed && previous!.GetValueOrDefault(id) == state;
             var shown = false;
-            if (enabled && Available && primed && !already && title is not null)
+            if (enabled && topics.Allows(topic) && Available && primed && !already && title is not null)
             {
                 try
                 {
@@ -60,7 +60,7 @@ public sealed class NativeNotifications
             }
         }
         foreach (var transfer in snapshot.Transfers.Where(t => t.Direction == InvitationDirection.Receive))
-            Notice("receive:" + transfer.Value.localId, transfer.Value.status, transfer.Status switch
+            Notice("receive:" + transfer.Value.localId, transfer.Value.status, NotificationTopic.Finished, transfer.Status switch
             {
                 InvitationStatus.Done => Strings.Get("notifications_receive_completed_title"),
                 InvitationStatus.Failed => Strings.Get("notifications_receive_failed_title"),
@@ -70,7 +70,7 @@ public sealed class NativeNotifications
             },
                 transfer.Value.transferName ?? Strings.Get("receive_unknown_transfer"));
         foreach (var request in snapshot.Requests)
-            Notice("request:" + request.Value.id, request.Value.status, request.Status switch
+            Notice("request:" + request.Value.id, request.Value.status, NotificationTopics.For(request.Status), request.Status switch
             {
                 ReceiverStatus.Requested => Strings.Get("approval_connection_request"),
                 ReceiverStatus.Completed => Strings.Get("notifications_receiver_completed_title"),
@@ -82,6 +82,7 @@ public sealed class NativeNotifications
             Notice(
                 notice.Id,
                 notice.State,
+                notice.Kind is { } topicKind ? NotificationTopics.For(topicKind) : NotificationTopic.Finished,
                 notice.Kind is { } kind ? Strings.Get(SavedDevicesReadModel.TitleKey(kind)) : null,
                 SavedDeviceNoticeBody(notice),
                 notice.Pending);

@@ -25,6 +25,7 @@ mod targeted_payload;
 mod targeted_preparation;
 mod targeted_receive;
 mod targeted_reconciliation;
+mod targeted_resources;
 #[cfg(test)]
 mod test_faults;
 
@@ -57,10 +58,7 @@ use iroh::{
 use iroh_blobs::{
     format::collection::Collection,
     provider::events::{EventMask, EventSender},
-    store::{
-        fs::{options::Options as FsStoreOptions, FsStore},
-        GcConfig,
-    },
+    store::fs::{options::Options as FsStoreOptions, FsStore},
     BlobsProtocol, Hash,
 };
 use serde_json::json;
@@ -73,7 +71,7 @@ use crate::{
     access_policy::{mode_from_storage, AccessPolicy},
     api::{CoreEvent, CoreEventSink, CoreLimits, CoreRelayMode},
     approval::ApprovalService,
-    device_relationship::{DeviceRelationshipService, RelationshipProtocol},
+    device_relationship::{DescriptionProtocol, DeviceRelationshipService, RelationshipProtocol},
     event_hub::EventHub,
     handshake::HandshakeService,
     invitation::Repository,
@@ -109,7 +107,7 @@ impl RelayStatus {
 pub(super) struct CoreInner {
     pub(super) app_data_dir: PathBuf,
     pub(super) endpoint: Endpoint,
-    pub(super) router: Router,
+    router: Option<Router>,
     pub(super) store: FsStore,
     pub(super) repository: Repository,
     pub(super) targeted_transfers: crate::targeted_transfer::TargetedTransferModule,
@@ -118,12 +116,15 @@ pub(super) struct CoreInner {
     pub(super) secret_custody: Option<Arc<crate::secure_secret::SecretCustody>>,
     pub(super) event_hub: Arc<EventHub>,
     pub(super) approval: ApprovalService,
+    /// What the app says this device is; told to peers with its name.
+    pub(super) local_platform: crate::api::LocalPlatform,
     pub(super) pairing_eligibility: PairingEligibilityService,
     pub(super) device_relationships: Arc<DeviceRelationshipService>,
     pub(super) targeted_offers: TargetedOfferInbox,
     pub(super) limits: CoreLimits,
     pub(super) relay_mode: CoreRelayMode,
     pub(super) custom_relay_urls: Vec<RelayUrl>,
+    pub(super) documents: std::sync::OnceLock<Arc<dyn crate::AndroidDocuments>>,
     pub(super) transfer_slots: Semaphore,
     pub(super) access_policy: Arc<AccessPolicy>,
     /// Sync mutex so cancel can remove + signal without awaiting (and without
@@ -133,14 +134,15 @@ pub(super) struct CoreInner {
     pub(super) active_targeted_transfers: Arc<std::sync::Mutex<HashMap<String, ActiveTransfer>>>,
     pub(super) active_targeted_preparations: AtomicU64,
     // Active shares are protected by persistent Iroh tags.
-    pub(super) active_shares: TokioMutex<HashMap<u64, ()>>,
+    pub(super) active_shares: TokioMutex<HashMap<u64, String>>,
     /// Content hash → active share transfer ids (root and collection members).
     /// Multiple transfers can share the same content-addressed hash.
-    pub(super) hash_to_transfer: Arc<TokioMutex<HashMap<String, HashSet<u64>>>>,
+    share_index: Arc<TokioMutex<provider::ShareIndex>>,
     pub(super) connection_endpoints: TokioMutex<HashMap<u64, String>>,
     provider_requests: TokioMutex<HashMap<(u64, u64), provider::ProviderAccess>>,
     pub(super) provider_task: TokioMutex<Option<JoinHandle<()>>>,
     pub(super) delivery_receipt_notify: Notify,
+    relay_probe: TokioMutex<Option<JoinHandle<()>>>,
     pub(super) delivery_receipt_task: TokioMutex<Option<JoinHandle<()>>>,
     pub(super) targeted_reconciliation_task: TokioMutex<Option<JoinHandle<()>>>,
     pub(super) shutdown_started: AtomicBool,
@@ -237,15 +239,10 @@ impl CoreInner {
         if let Err(error) = cleanup {
             tracing::warn!(%error, "failed to reclaim interrupted receive staging");
         }
-        let store_root = app_data_dir.join("blobs");
-        let mut store_options = FsStoreOptions::new(&store_root);
-        store_options.gc = Some(GcConfig {
-            interval: Duration::from_secs(30 * 60),
-            add_protected: None,
-        });
-        let store = FsStore::load_with_opts(store_root.join("blobs.db"), store_options).await?;
-        let endpoint_builder = match relay_mode {
-            CoreRelayMode::Automatic => Endpoint::builder(presets::N0).secret_key(secret_key),
+        let endpoint_builder = || match relay_mode {
+            CoreRelayMode::Automatic => {
+                Endpoint::builder(presets::N0).secret_key(secret_key.clone())
+            }
             CoreRelayMode::StrictCustom | CoreRelayMode::CustomWithDirectFallback => {
                 let relay_map = RelayMap::from_iter(relay_urls.iter().cloned().map(|url| {
                     // Loopback HTTP is a development escape hatch. Without TLS the
@@ -261,31 +258,61 @@ impl CoreInner {
                 Endpoint::builder(presets::Minimal)
                     .relay_mode(RelayMode::Custom(relay_map))
                     .ca_tls_config(CaTlsConfig::embedded())
-                    .secret_key(secret_key)
+                    .secret_key(secret_key.clone())
             }
             CoreRelayMode::LocalOnly => Endpoint::builder(presets::Minimal)
                 .relay_mode(RelayMode::Disabled)
-                .secret_key(secret_key),
+                .secret_key(secret_key.clone()),
         };
-        // Keep in-process macOS test peers reachable independently of host LAN routes.
-        let endpoint = if cfg!(target_os = "macos") && (cfg!(test) || test_loopback) {
-            endpoint_builder
-                .clear_ip_transports()
-                .bind_addr("127.0.0.1:0")?
-                .bind()
-                .await?
-        } else {
-            endpoint_builder.bind().await?
+        // A direct-only ticket can outlive the sender process. Prefer the
+        // previous IPv4 port, without making it a requirement for startup.
+        let port_file = app_data_dir.join("direct-port");
+        let preferred = tokio::fs::read_to_string(&port_file)
+            .await
+            .ok()
+            .and_then(|s| s.parse::<u16>().ok())
+            .filter(|port| *port >= 1024)
+            .unwrap_or(0);
+        let bind = |port| {
+            let builder = endpoint_builder();
+            if cfg!(target_os = "macos") && (cfg!(test) || test_loopback) {
+                builder
+                    .clear_ip_transports()
+                    .bind_addr((std::net::Ipv4Addr::LOCALHOST, port))
+            } else {
+                builder.bind_addr((std::net::Ipv4Addr::UNSPECIFIED, port))
+            }
         };
-        let relay_status =
-            match wait_for_relay(&endpoint, relay_mode, &relay_urls, RELAY_CONNECT_TIMEOUT).await {
-                Ok(status) => status,
-                Err(error) => {
-                    endpoint.close().await;
-                    return Err(error);
+        let endpoint = match bind(preferred)?.bind().await {
+            Err(_) if preferred != 0 => bind(0)?.bind().await?,
+            result => result?,
+        };
+        if let Some(addr) = endpoint
+            .bound_sockets()
+            .into_iter()
+            .find(|addr| addr.is_ipv4())
+        {
+            if addr.port() != preferred {
+                if let Err(error) = tokio::fs::write(port_file, addr.port().to_string()).await {
+                    tracing::warn!(%error, "could not remember direct transfer port");
                 }
-            };
-
+            }
+        }
+        // A strict start must succeed before opening the blob database. A
+        // failed start can then immediately reuse this profile for rollback.
+        if relay_mode == CoreRelayMode::StrictCustom {
+            if let Err(error) =
+                wait_for_relay(&endpoint, relay_mode, &relay_urls, RELAY_CONNECT_TIMEOUT).await
+            {
+                endpoint.close().await;
+                return Err(error);
+            }
+        }
+        let store_root = app_data_dir.join("blobs");
+        let mut store_options = FsStoreOptions::new(&store_root);
+        let restored = Arc::new(AtomicBool::new(false));
+        store_options.gc = Some(storage::cache_collection(restored.clone()));
+        let store = FsStore::load_with_opts(store_root.join("blobs.db"), store_options).await?;
         // Provider events are where the sender sees remote readers.  The core
         // uses them for send progress and for the current approval gate.
         let (events, event_rx) = EventSender::channel(128, EventMask::ALL_READONLY);
@@ -297,14 +324,37 @@ impl CoreInner {
             limits.event_queue_capacity as usize,
             limits.max_events,
         ));
-        event_hub.emit_endpoint(
-            "network",
-            "relay-status",
-            json!({
-                "mode": relay_mode_label(relay_mode),
-                "status": relay_status.as_str(),
-            }),
-        );
+        let report_relay = {
+            let hub = event_hub.clone();
+            move |status: RelayStatus| {
+                hub.emit_endpoint(
+                    "network",
+                    "relay-status",
+                    json!({"mode": relay_mode_label(relay_mode), "status": status.as_str()}),
+                )
+            }
+        };
+        let relay_probe = match relay_mode {
+            CoreRelayMode::StrictCustom => {
+                report_relay(RelayStatus::Connected);
+                None
+            }
+            CoreRelayMode::LocalOnly => {
+                report_relay(RelayStatus::Disabled);
+                None
+            }
+            CoreRelayMode::Automatic | CoreRelayMode::CustomWithDirectFallback => {
+                let endpoint = endpoint.clone();
+                let urls = relay_urls.clone();
+                Some(tokio::spawn(async move {
+                    if let Ok(status) =
+                        wait_for_relay(&endpoint, relay_mode, &urls, RELAY_CONNECT_TIMEOUT).await
+                    {
+                        report_relay(status);
+                    }
+                }))
+            }
+        };
         for recovered in recovered_transfers {
             event_hub.emit_transfer(
                 recovered.transfer_id,
@@ -328,11 +378,23 @@ impl CoreInner {
         // Restore share ownership and access mode before the router can serve
         // any request. Unknown persisted modes fail closed in mode_from_storage.
         // Register root + every collection member so child gets stay under ACL.
-        let mut restored_hashes: HashMap<String, HashSet<u64>> = HashMap::new();
+        let mut restored_hashes = provider::ShareIndex::default();
         let mut restored_active_shares = HashMap::new();
         let mut active_tag_names = HashSet::new();
         for share in repository.list_active_shares().await? {
             let transfer_id = share.transfer_id;
+            let marker = stop_marker(&app_data_dir, &share.local_id);
+            if tokio::fs::try_exists(&marker).await? {
+                repository
+                    .transition_transfer_status(
+                        transfer_id,
+                        TransferStatus::Sharing,
+                        TransferStatus::Stopped,
+                    )
+                    .await?;
+                let _ = tokio::fs::remove_file(marker).await;
+                continue;
+            }
             let Ok(root_hash) = Hash::from_str(&share.content_hash) else {
                 repository
                     .transition_transfer_status(
@@ -393,23 +455,39 @@ impl CoreInner {
                 );
                 continue;
             }
+            // Direct addresses belong to this endpoint instance. A local
+            // ticket restored verbatim would still advertise the previous port.
+            if relay_mode == CoreRelayMode::LocalOnly {
+                if let Some(old) = &share.ticket {
+                    let parsed = crate::ticket::parse_transfer_ticket_with_limits(old, &limits)?;
+                    let ticket = crate::ticket::VnidropTicket::new_with_relay_urls(
+                        iroh_blobs::ticket::BlobTicket::new(
+                            endpoint.addr(),
+                            root_hash,
+                            iroh_blobs::BlobFormat::HashSeq,
+                        ),
+                        parsed.metadata,
+                        &[],
+                    )
+                    .encode()?;
+                    if &ticket != old {
+                        repository
+                            .refresh_share_ticket(transfer_id, &ticket)
+                            .await?;
+                    }
+                }
+            }
             let tag_name = share_tag_name(&share.local_id);
             store
                 .tags()
                 .set(&tag_name, (root_hash, iroh_blobs::BlobFormat::HashSeq))
                 .await?;
             active_tag_names.insert(tag_name);
-            restored_hashes
-                .entry(root_hash.to_string())
-                .or_default()
-                .insert(transfer_id);
-            for (_, member_hash) in collection.iter() {
-                restored_hashes
-                    .entry(member_hash.to_string())
-                    .or_default()
-                    .insert(transfer_id);
-            }
-            restored_active_shares.insert(transfer_id, ());
+            restored_hashes.register(
+                provider::ShareOwner::invitation(transfer_id),
+                std::iter::once(root_hash).chain(collection.iter().map(|(_, hash)| *hash)),
+            );
+            restored_active_shares.insert(transfer_id, share.local_id);
             access_policy
                 .set_mode(transfer_id, mode_from_storage(&share.access_mode))
                 .await;
@@ -429,16 +507,6 @@ impl CoreInner {
             event_hub.clone(),
             endpoint.id().to_string(),
         );
-        let approval = ApprovalService::new(
-            repository.clone(),
-            blocked_devices.clone(),
-            event_hub.clone(),
-            access_policy.clone(),
-            limits.max_pending_approvals as usize,
-            limits.max_metadata_bytes,
-            Some(pairing_eligibility.clone()),
-        );
-        let handshake = HandshakeService::new(approval.clone());
         let identity_cooldown = crate::control_plane::IdentityCooldown::new(
             limits.identity_cooldown_ms,
             limits.malformed_strike_limit,
@@ -462,6 +530,17 @@ impl CoreInner {
             limits.max_saved_devices,
             limits.pairing_timeout_ms,
         ));
+        let approval = ApprovalService::new(
+            repository.clone(),
+            blocked_devices.clone(),
+            event_hub.clone(),
+            access_policy.clone(),
+            limits.max_pending_approvals as usize,
+            limits.max_metadata_bytes,
+            Some(pairing_eligibility.clone()),
+        )
+        .with_relationships(device_relationships.clone());
+        let handshake = HandshakeService::new(approval.clone());
         if let Some(custody) = &secret_custody {
             let referenced = targeted_transfers.authorization_secret_handles().await?;
             let removed = custody
@@ -477,58 +556,13 @@ impl CoreInner {
             String,
             ActiveTransfer,
         >::new()));
-        let hash_to_transfer = Arc::new(TokioMutex::new(restored_hashes));
-        let cleanup_targeted = active_targeted_transfers.clone();
-        let cleanup_hashes = hash_to_transfer.clone();
-        let cleanup_store = store.clone();
-        let cleanup_custody = secret_custody.clone();
-        let cleanup_targeted_store = targeted_transfers.clone();
-        let cleanup_access_policy = access_policy.clone();
-        let targeted_cleanup =
-            Arc::new(move |row: crate::targeted_transfer::TargetedTransferRow| {
-                let targeted = cleanup_targeted.clone();
-                let hashes = cleanup_hashes.clone();
-                let blobs = cleanup_store.clone();
-                let custody = cleanup_custody.clone();
-                let transfers = cleanup_targeted_store.clone();
-                let access_policy = cleanup_access_policy.clone();
-                Box::pin(async move {
-                    let active_targeted = targeted
-                        .lock()
-                        .expect("active_targeted_transfers")
-                        .get_mut(&row.id)
-                        .and_then(|active| active.cancel.take());
-                    if let Some(cancel) = active_targeted {
-                        let _ = cancel.send(());
-                    }
-                    {
-                        let mut hashes = hashes.lock().await;
-                        hashes.retain(|_, owners| {
-                            owners.remove(&row.protocol_transfer_id);
-                            !owners.is_empty()
-                        });
-                    }
-                    access_policy
-                        .remove_transfer(row.protocol_transfer_id)
-                        .await;
-                    if row.role == crate::targeted_transfer::TargetedTransferRole::Sender {
-                        blobs
-                            .tags()
-                            .delete(targeted_tag_name(&row.id))
-                            .await
-                            .map_err(crate::error::VnidropError::transfer)?;
-                    }
-                    if let Some(handle) = row.authorization_secret_handle {
-                        if let Some(custody) = custody {
-                            custody
-                                .remove(&crate::secure_secret::SecretHandle::from_stored(handle))
-                                .await?;
-                        }
-                        transfers.clear_authorization(&row.id).await?;
-                    }
-                    Ok(())
-                }) as crate::targeted_transfer::TargetedCleanupFuture
-            });
+        let share_index = Arc::new(TokioMutex::new(restored_hashes));
+        let resources = Arc::new(targeted_resources::LiveTransfers {
+            active: active_targeted_transfers.clone(),
+            share_index: share_index.clone(),
+            policy: access_policy.clone(),
+            store: store.clone(),
+        });
         let targeted_events = event_hub.clone();
         let targeted_module = crate::targeted_transfer::TargetedTransferModule::new(
             crate::targeted_transfer::TargetedTransferModuleConfig {
@@ -541,7 +575,7 @@ impl CoreInner {
                 custom_relay_urls: relay_urls.clone(),
                 repository: repository.clone(),
                 custody: secret_custody.clone(),
-                cleanup: targeted_cleanup,
+                resources,
                 emit_lifecycle: Arc::new(move |kind| {
                     targeted_events.emit_endpoint("targeted_transfer", kind, serde_json::json!({}));
                 }),
@@ -549,21 +583,31 @@ impl CoreInner {
         );
         let router = Router::builder(endpoint.clone())
             .accept(iroh_blobs::ALPN, blobs)
-            .accept(HandshakeService::ALPN, handshake)
+            // The server picks the first of its ALPNs the client offers, so the
+            // current handshake must be registered before the legacy one.
+            .accept(HandshakeService::ALPN, handshake.clone())
+            .accept(HandshakeService::PLATFORM_ALPN, handshake.platform_only())
+            .accept(HandshakeService::LEGACY_ALPN, handshake.legacy())
             .accept(
                 RelationshipProtocol::ALPN,
-                RelationshipProtocol::new(device_relationships.clone()),
+                RelationshipProtocol::new(device_relationships.clone(), targeted_module.clone()),
             )
             .accept(
                 TargetedTransferProtocol::ALPN,
                 TargetedTransferProtocol::new(targeted_module.clone()),
             )
-            .spawn();
+            .accept(
+                DescriptionProtocol::ALPN,
+                DescriptionProtocol::new(
+                    device_relationships.clone(),
+                    approval.local_platform().clone(),
+                ),
+            );
 
-        let inner = Arc::new(Self {
+        let mut inner = Self {
             app_data_dir,
             endpoint,
-            router,
+            router: None,
             store,
             repository,
             targeted_transfers: targeted_module,
@@ -571,12 +615,14 @@ impl CoreInner {
             _profile_lock: profile_lock,
             secret_custody: secret_custody.clone(),
             event_hub,
+            local_platform: approval.local_platform().clone(),
             approval,
             pairing_eligibility,
             device_relationships,
             targeted_offers,
             relay_mode,
             custom_relay_urls: relay_urls,
+            documents: std::sync::OnceLock::new(),
             transfer_slots: Semaphore::new(limits.max_concurrent_transfers as usize),
             limits,
             access_policy,
@@ -585,11 +631,12 @@ impl CoreInner {
             active_targeted_transfers,
             active_targeted_preparations: AtomicU64::new(0),
             active_shares: TokioMutex::new(restored_active_shares),
-            hash_to_transfer,
+            share_index,
             connection_endpoints: TokioMutex::new(HashMap::new()),
             provider_requests: TokioMutex::new(HashMap::new()),
             provider_task: TokioMutex::new(None),
             delivery_receipt_notify: Notify::new(),
+            relay_probe: TokioMutex::new(relay_probe),
             delivery_receipt_task: TokioMutex::new(None),
             targeted_reconciliation_task: TokioMutex::new(None),
             shutdown_started: AtomicBool::new(false),
@@ -607,7 +654,7 @@ impl CoreInner {
             targeted_preparation_registration_gate: std::sync::Mutex::new(None),
             #[cfg(test)]
             targeted_preparation_import_gate: std::sync::Mutex::new(None),
-        });
+        };
 
         // In-flight connecting/transferring transfers become Interrupted across restart.
         match inner.targeted_transfers.recover_in_flight().await {
@@ -619,10 +666,19 @@ impl CoreInner {
             }
         }
         // Restore permanent receiver ACLs for approved targeted shares.
-        if let Err(error) = inner.restore_targeted_transfer_access().await {
-            tracing::warn!(%error, "failed to restore targeted transfer access");
+        match inner.restore_targeted_transfer_access().await {
+            Ok(()) => restored.store(true, std::sync::atomic::Ordering::Release),
+            Err(error) => {
+                tracing::warn!(%error, "targeted recovery incomplete, cache collection suspended")
+            }
         }
 
+        if let Err(error) = inner.pairing_eligibility.reconcile().await {
+            tracing::warn!(%error, "failed to reconcile pairing eligibility");
+        }
+        // Peer revocation and new pairing must not race the startup snapshot.
+        inner.router = Some(router.spawn());
+        let inner = Arc::new(inner);
         inner.emit_endpoint(
             "startup",
             "endpoint-online",
@@ -635,12 +691,6 @@ impl CoreInner {
         inner.spawn_provider_event_task(event_rx).await;
         inner.spawn_delivery_receipt_task().await;
         inner.spawn_targeted_reconciliation_task().await;
-        if let Err(error) = inner.pairing_eligibility.reconcile().await {
-            tracing::warn!(%error, "failed to reconcile pairing eligibility");
-        }
-        if let Err(error) = inner.device_relationships.reconcile().await {
-            tracing::warn!(%error, "failed to reconcile device relationships");
-        }
         Ok(inner)
     }
 
@@ -660,23 +710,8 @@ impl CoreInner {
             .emit_transfer(transfer_id, direction, phase, kind, data);
     }
 
-    pub(super) async fn register_share_hashes(
-        &self,
-        transfer_id: u64,
-        hashes: impl IntoIterator<Item = Hash>,
-    ) {
-        let mut map = self.hash_to_transfer.lock().await;
-        for hash in hashes {
-            map.entry(hash.to_string()).or_default().insert(transfer_id);
-        }
-    }
-
     pub(super) async fn unregister_transfer_hashes(&self, transfer_id: u64) {
-        let mut map = self.hash_to_transfer.lock().await;
-        map.retain(|_, transfers| {
-            transfers.remove(&transfer_id);
-            !transfers.is_empty()
-        });
+        self.share_index.lock().await.unregister(transfer_id);
     }
 
     pub(super) async fn list_events(&self, transfer_id: Option<u64>) -> Result<Vec<CoreEvent>> {
@@ -736,6 +771,10 @@ fn relay_mode_label(relay_mode: CoreRelayMode) -> &'static str {
         CoreRelayMode::CustomWithDirectFallback => "custom-with-direct-fallback",
         CoreRelayMode::LocalOnly => "local-only",
     }
+}
+
+pub(crate) fn stop_marker(profile: &std::path::Path, local_id: &str) -> PathBuf {
+    profile.join(format!(".stopped-{}", Hash::new(local_id.as_bytes())))
 }
 
 pub(super) fn share_tag_name(local_id: &str) -> String {

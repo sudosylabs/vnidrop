@@ -17,12 +17,18 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     oldest.id = "oldest-pending".into();
     oldest.status = "requested".into();
     oldest.requested_at = 1;
+    oldest.receiver_name = Some("A & <b>B".into());
     let mut newer = oldest.clone();
     newer.id = "newer-pending".into();
     newer.requested_at = 2;
     snapshot.requests = vec![newer.into(), oldest.clone().into()];
     app.snapshot.replace(Some(snapshot));
-    app.show_devices();
+    app.render();
+    let banner = app.object::<adw::Banner>("requests");
+    assert!(
+        !banner.uses_markup() && banner.title().contains("A & <b>B"),
+        "peer names are shown as text, not parsed as markup"
+    );
     app.window.set_default_size(390, 700);
     until("narrow review route", || app.window.width() < 500);
     app.review_transfer_request();
@@ -74,12 +80,13 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
             minimum_protocol_version: 2,
             created_at: 1,
             updated_at: 1,
+            remote_display_name: None,
+            remote_platform: vnidrop::DevicePlatform::Unknown,
+            remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
         });
     }
     app.review_device_request();
     let view = app.devices.borrow().clone().unwrap();
-    assert!(app.split.is_collapsed());
-    assert!(app.split.shows_content());
     assert_eq!(view.selected.borrow().as_deref(), Some(peer));
     let allow = view
         .editor
@@ -93,24 +100,16 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     assert_review_visible(app, &allow);
     assert!(app.window.visible_dialog().is_none());
     capture(&app.window, "review-device-narrow");
-    app.split.set_show_content(false);
-    render_window(&app.window);
-    assert_eq!(view.selected.borrow().as_deref(), Some(peer));
-    capture(&app.window, "devices-list-narrow");
-    app.review_device_request();
-    assert_review_visible(app, &allow);
-    app.window.set_default_size(1080, 700);
-    until("wide review route", || app.window.width() > 900);
-    assert!(!app.split.is_collapsed());
+    app.window.set_default_size(460, 620);
+    until("default review route", || app.window.width() > 420);
     app.review_device_request();
     assert_review_visible(app, &allow);
     capture(&app.window, "devices-page-wide");
-    assert!(
-        action_row(
-            &view.device_details,
-            &vnidrop_gnome::devices::grouped_id(peer)
-        )
-        .is_some(),
+    assert_eq!(
+        action_row(&view.device_details, &text("device_id_label"))
+            .and_then(|row| row.subtitle())
+            .as_deref(),
+        Some(peer),
         "the device page shows its grouped identity"
     );
     assert!(button(&view.device_details, &|b| b.label().as_deref()
@@ -126,36 +125,48 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     );
     assert_eq!(
         app.object::<adw::WindowTitle>("detail_title").title(),
-        text("saved_devices_unnamed")
+        text("saved_devices_unknown"),
+        "a device that is not saved is never called a saved device"
     );
-    view.show_overview(app, false);
+    app.content_nav.pop();
     render_window(&app.window);
     assert!(view.selected.borrow().is_none());
-    assert_eq!(app.sidebar.selected(), super::super::sidebar::DEVICES);
+    assert!(!app.showing_devices.get());
     assert_eq!(
         app.content_nav
             .visible_page()
             .and_then(|page| page.tag())
             .as_deref(),
         Some("home"),
-        "the overview pops the device page"
+        "Back from a device returns to Home"
     );
-    assert_eq!(
-        app.object::<gtk::Stack>("home_stack")
-            .visible_child_name()
-            .as_deref(),
-        Some("devices")
-    );
-    let allow = button(&view.details, &|b| {
+    // Home is the only list of devices, so a pending decision must be answerable there.
+    let allow = button(&app.transfer_list, &|b| {
         b.label().as_deref() == Some(&text("pairing_accept"))
     })
-    .expect("overview offers inline decisions");
+    .expect("Home offers the pairing decision inline");
     assert!(allow.has_css_class("suggested-action"));
-    assert!(button(&view.details, &|b| {
+    assert!(button(&app.transfer_list, &|b| {
         b.label().as_deref() == Some(&text("saved_devices_decline_action"))
     })
     .is_some());
-    capture(&app.window, "devices-overview-wide");
+    capture(&app.window, "home-needs-attention-wide");
+    // In a compact window the intro shrinks so the decision is in view without scrolling.
+    let hero = app.transfer_list.first_child().unwrap();
+    assert!(hero.widget_name() == "home_hero" && hero.has_css_class("compact"));
+    let size = (app.window.default_width(), app.window.default_height());
+    app.window.set_default_size(390, 700);
+    until("compact window", || app.window.width() < 420);
+    render_window(&app.window);
+    let scroll = allow.ancestor(gtk::ScrolledWindow::static_type()).unwrap();
+    let bounds = allow.compute_bounds(&scroll).unwrap();
+    assert!(
+        bounds.y() >= 0.0 && bounds.y() + bounds.height() <= scroll.height() as f32,
+        "the pairing decision is above the fold on a compact Home"
+    );
+    capture(&app.window, "home-needs-attention-narrow");
+    app.window.set_default_size(size.0, size.1);
+    until("restored window", || app.window.width() >= size.0.min(420));
     app.show_transfers();
     assert_eq!(
         app.object::<gtk::Stack>("content_stack")
@@ -164,34 +175,6 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
         Some("transfer")
     );
     assert!(!app.object::<gtk::Button>("manage_device").is_visible());
-    app.show_devices();
-    let snapshot = app.snapshot.borrow().clone().unwrap();
-    app.snapshot.borrow_mut().as_mut().unwrap().devices = Default::default();
-    app.show_devices();
-    render_window(&app.window);
-    let empty = view
-        .details
-        .first_child()
-        .and_downcast::<adw::StatusPage>()
-        .expect("empty Devices page");
-    assert_eq!(empty.title(), text("saved_devices_empty_title"));
-    assert_eq!(
-        empty.width(),
-        view.details.width(),
-        "Empty state spans the Devices page"
-    );
-    capture(&app.window, "devices-empty-wide");
-    app.application
-        .style_manager()
-        .set_color_scheme(adw::ColorScheme::ForceDark);
-    capture(&app.window, "devices-empty-wide-dark");
-    app.application
-        .style_manager()
-        .set_color_scheme(adw::ColorScheme::ForceLight);
-    app.window.set_default_size(390, 700);
-    until("narrow empty devices", || app.window.width() < 500);
-    capture(&app.window, "devices-empty-narrow");
-    app.snapshot.replace(Some(snapshot));
 }
 
 pub(super) fn notification_routes_after_modal_closes(app: &Rc<App>) {
@@ -202,9 +185,8 @@ pub(super) fn notification_routes_after_modal_closes(app: &Rc<App>) {
     request.status = "requested".into();
     fixture.requests[0] = request.clone().into();
     app.snapshot.replace(Some(fixture));
-    app.show_devices();
     let (dialog, _, _) = super::super::dialogs::content("linux_about");
-    dialog.present(Some(&app.window));
+    super::dialogs::present(&dialog, &app.window);
     render_window(&app.window);
     let target = serde_json::to_string(&Target::Transfer(
         request.transfer_id,
@@ -243,23 +225,55 @@ pub(super) fn empty_shell_and_shortcuts(app: &Rc<App>) {
             .as_deref(),
         Some("main")
     );
-    assert_eq!(app.sidebar.items().n_items(), 2);
-    assert_eq!(app.sidebar.selected(), super::super::sidebar::TRANSFERS);
     let home = app.object::<gtk::Stack>("home_stack");
-    assert_eq!(home.visible_child_name().as_deref(), Some("empty"));
-    assert!(app.object::<adw::StatusPage>("empty").is_mapped());
+    assert_eq!(home.visible_child_name().as_deref(), Some("list"));
+    assert!(button(&app.transfer_list, &|b| b.label().as_deref()
+        == Some(&text("linux_send_files_ellipsis")))
+    .is_some_and(|b| b.is_mapped() && b.has_css_class("suggested-action")));
     assert!(!app.object::<adw::Banner>("requests").is_revealed());
-    capture(&app.window, "transfers-empty");
+    let style = app.application.style_manager();
+    let original = style.color_scheme();
+    for (scheme, name, expected) in [
+        (
+            adw::ColorScheme::ForceLight,
+            "transfers-empty",
+            0xFF6226D9_u32,
+        ),
+        (
+            adw::ColorScheme::ForceDark,
+            "transfers-empty-dark",
+            0xFFC5A8FF_u32,
+        ),
+    ] {
+        style.set_color_scheme(scheme);
+        let texture = render_window(&app.window);
+        let stride = texture.width() as usize * 4;
+        let mut pixels = vec![0; stride * texture.height() as usize];
+        texture.download(&mut pixels, stride);
+        // GDK downloads opaque pixels as native-endian ARGB32.
+        assert!(
+            pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|pixel| **pixel == expected.to_ne_bytes())
+                .count()
+                > 200,
+            "Landing mark missing or wrong colour in {name}"
+        );
+        capture(&app.window, name);
+    }
+    style.set_color_scheme(original);
     // The drop page replaces the list; it is never drawn over it.
     app.set_dropping(true);
     render_window(&app.window);
     assert_eq!(home.visible_child_name().as_deref(), Some("drop"));
     assert!(app.object::<adw::StatusPage>("drop_zone").is_mapped());
-    assert!(!app.object::<adw::StatusPage>("empty").is_mapped());
+    assert!(!app.transfer_list.is_mapped());
     capture(&app.window, "transfers-drop");
     app.set_dropping(false);
     render_window(&app.window);
-    assert_eq!(home.visible_child_name().as_deref(), Some("empty"));
+    assert_eq!(home.visible_child_name().as_deref(), Some("list"));
     assert!(!app.object::<adw::StatusPage>("drop_zone").is_mapped());
     let menu = app.object::<gtk::MenuButton>("menu").menu_model().unwrap();
     let actions: Vec<_> = (0..menu.n_items())
@@ -297,9 +311,10 @@ pub(super) fn sidebar_lists_active_transfer(app: &Rc<App>, transfer_id: u64) {
     let heading = app
         .transfer_list
         .first_child()
+        .and_then(|hero| hero.next_sibling())
         .and_downcast::<gtk::Label>()
         .unwrap();
-    assert_eq!(heading.label(), text("linux_section_in_progress"));
+    assert_eq!(heading.label(), text("transfers_section_active"));
     let row = app
         .rows
         .borrow()
@@ -307,13 +322,12 @@ pub(super) fn sidebar_lists_active_transfer(app: &Rc<App>, transfer_id: u64) {
         .find(|row| row.key == key)
         .map(|row| (row.row.clone(), row.title.label()))
         .unwrap();
-    assert_eq!(row.1, "Research notes");
+    assert_eq!(row.1, "résumé.txt");
     assert!(row
         .0
         .parent()
         .is_some_and(|list| list.has_css_class("boxed-list")));
     app.render();
-    assert_eq!(app.sidebar.selected(), super::super::sidebar::TRANSFERS);
     let page = || {
         app.content_nav
             .visible_page()

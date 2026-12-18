@@ -46,7 +46,14 @@ impl App {
         };
         let (send, withdraw) = self.notifications.borrow_mut().update(
             snapshot,
-            self.preferences.borrow().notifications,
+            {
+                let prefs = self.preferences.borrow();
+                if prefs.notifications {
+                    prefs.notification_topics
+                } else {
+                    vnidrop_gnome::preferences::NotificationTopics::NONE
+                }
+            },
             self.window.is_active(),
             glib::real_time() / 1000,
         );
@@ -80,7 +87,6 @@ impl App {
             Target::Transfer(id, direction, request) => {
                 self.selected.replace(Some((id, direction)));
                 self.show_transfers();
-                self.split.set_show_content(true);
                 if let Some(request) = request {
                     let button = self.review_actions.borrow().get(&request).cloned();
                     if let Some(button) = button {
@@ -96,9 +102,10 @@ impl App {
                         .into_iter()
                         .find(|d| d.peer == peer)
                 });
-                self.show_devices();
-                if let (Some(view), Some(device)) = (self.devices.borrow().clone(), device) {
-                    view.show_device(self, device);
+                if let Some(device) = &device {
+                    self.open_device(device);
+                }
+                if let (Some(view), Some(_)) = (self.devices.borrow().clone(), device) {
                     let button = offer
                         .as_ref()
                         .and_then(|id| {

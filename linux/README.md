@@ -46,17 +46,15 @@ target/debug/vnidrop-gnome --profile /tmp/vnidrop-gnome-trial invitation.vnd
 
 ## Included
 
-- An `AdwSidebar` with Active, Earlier and Devices sections beside the transfer
-  details. Transfer requests appear in a card above it. The split view becomes
-  back/forward navigation on narrow windows, where the sidebar switches to page mode.
-  The primary menu lists Send Files, Send Folder, Open Invitation, Preferences,
-  Report a Bug, Keyboard Shortcuts (`AdwShortcutsDialog`), About and Quit.
-- An editable invitation draft with native file/folder pickers and drag and drop;
-  add, replace, remove or clear sources; automatic transfer names, editable sender
-  name and approval/public access mode. Cancelled pickers and failed preparation
-  preserve the draft for retry.
-- Asynchronous preparation, cancellation that retains the draft, QR/save
-  invitation actions, and bounded UTF-8 invitation-file opening.
+- A compact, non-resizable main window with Home, transfers and device details.
+- Send Files opens a review where you can choose files or one folder.
+  Ctrl+Shift+N opens the folder picker directly. Dropping content opens the
+  same review. Dropping a single invitation opens Receive instead.
+- Add or remove files, edit the transfer name and choose whether each receiver
+  needs approval. Direct sends show the selected device. Only Create Invitation
+  or Send starts preparation. Cancelling the review leaves no transfer.
+- Asynchronous preparation, QR/save invitation actions and bounded UTF-8
+  invitation-file opening.
 - Receive review with metadata and destination selection, sender approval/refusal,
   global pending-request notices, received-file opening and Show in Files, stop, and history removal.
 - Native progress bars for known byte totals, waiting indicators for unknown totals,

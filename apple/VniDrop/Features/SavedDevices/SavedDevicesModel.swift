@@ -11,7 +11,10 @@ struct SavedDevicesState: Equatable {
 	/// Relationships still awaiting consent on one side or the other. Rendered on
 	/// the main screen alongside saved devices; never usable for a transfer.
 	var pendingRelationships: [DeviceRelationshipModel] = []
+	var retryPeerIds: Set<String> = []
 	var savedDevices: [SavedDeviceModel] = []
+	/// Endpoint IDs this device refuses; the core keeps no names for them.
+	var blockedPeerIds: [String] = []
 	var targetedTransfers: [SavedDeviceTransferItem] = []
 	var pairingPrompt = PairingPromptState()
 	var targetedOffers = TargetedOfferState()
@@ -62,17 +65,58 @@ struct SavedDevicesState: Equatable {
 		savedDevices.isEmpty && pendingRelationships.isEmpty && eligibilities.isEmpty
 	}
 
-	/// Eligibilities whose peer already has a pending relationship are represented
-	/// by that relationship instead, so the same device never appears twice.
-	var pendingEligibilities: [PairingEligibilityModel] {
-		let pendingIds = Set(pendingRelationships.map(\.remoteEndpointId))
-		return eligibilities.filter { !pendingIds.contains($0.peerEndpointId) }
+	var attentionCount: Int {
+		attentionItems.count
 	}
 
-	/// Decisions waiting on this device: incoming pairing requests and devices
-	/// ready to remember. An outgoing request waits on the other device instead.
-	var attentionCount: Int {
-		pendingRelationships.filter { $0.state == .pendingIncoming }.count + pendingEligibilities.count
+	/// Decisions this device can make now, for Home's Needs Attention group: incoming
+	/// requests, then devices ready to remember. Listed whether or not their prompt was
+	/// dismissed, so "Not now" defers the question instead of losing it until relaunch.
+	/// A timeout can leave an outgoing request with eligibility still available.
+	var attentionItems: [AttentionItem] {
+		let incoming = pendingRelationships
+			.filter { $0.state == .pendingIncoming }
+			.map { AttentionItem(peerEndpointId: $0.remoteEndpointId, name: $0.remoteDisplayName, kind: .incomingRequest) }
+		let eligible = eligibilities
+			.map { AttentionItem(peerEndpointId: $0.peerEndpointId, name: $0.remoteDisplayName, kind: .readyToRemember) }
+		let retries = pendingRelationships
+			.filter { $0.state == .pendingOutgoing && retryPeerIds.contains($0.remoteEndpointId) }
+			.map { AttentionItem(peerEndpointId: $0.remoteEndpointId, name: $0.remoteDisplayName, kind: .retryOutgoing) }
+		return incoming + retries + eligible
+	}
+
+	/// True while the peer has a request in the Needs Attention section.
+	func hasAttentionRequest(_ peerEndpointId: String) -> Bool {
+		pendingRelationships.contains { $0.remoteEndpointId == peerEndpointId }
+			|| eligibilities.contains { $0.peerEndpointId == peerEndpointId }
+	}
+
+	/// The name hint for an unsaved peer. The read model already put the best known
+	/// name on a pending request, so either list holds at most one entry per peer.
+	func pendingName(for peerEndpointId: String) -> String? {
+		pendingRelationships.first { $0.remoteEndpointId == peerEndpointId }?.remoteDisplayName
+			?? eligibilities.first { $0.peerEndpointId == peerEndpointId }?.remoteDisplayName
+	}
+
+	func pendingKind(for peerEndpointId: String) -> DeviceKindModel {
+		let eligible = eligibilities.first { $0.peerEndpointId == peerEndpointId }?.remoteKind ?? DeviceKindModel()
+		if eligible.platform != .unknown { return eligible }
+		return pendingRelationships.first { $0.remoteEndpointId == peerEndpointId }?.remoteKind ?? DeviceKindModel()
+	}
+
+	/// Whether an action the transfer offers can be used now. A running receive or
+	/// resume blocks only what would conflict with it (starting another pull, deleting
+	/// the record): Cancel stays available because that is when it is needed. Any
+	/// action already sent for this transfer blocks the rest until it settles, so a
+	/// second Cancel cannot race the first. Same rule as Windows'
+	/// `TargetedTransferActionPolicy`.
+	func canUse(_ action: SavedDeviceTransferAction, on transfer: SavedDeviceTransferItem) -> Bool {
+		guard transfer.availableActions.contains(action), !busyTransferIds.contains(transfer.id) else { return false }
+		let pulling = pullingTransferIds.contains(transfer.id)
+		switch action {
+		case .receive, .resume, .delete: return !pulling
+		case .cancel: return true
+		}
 	}
 
 	func transfers(for peerEndpointId: String) -> [SavedDeviceTransferItem] {
@@ -84,12 +128,31 @@ struct SavedDevicesState: Equatable {
 	}
 }
 
+/// One decision in Home's Needs Attention group.
+struct AttentionItem: Identifiable, Equatable {
+	enum Kind: Equatable {
+		/// The other device asked to remember this one: Accept or Decline.
+		case incomingRequest
+		/// A transfer completed with a device that is not saved: Remember or Decline.
+		case readyToRemember
+		case retryOutgoing
+	}
+
+	let peerEndpointId: String
+	/// The peer's own, unverified name hint; nil shows as an unnamed device.
+	let name: String?
+	let kind: Kind
+	var id: String { peerEndpointId }
+}
+
 /// Product-level Saved-device experience, ported from `SavedDevicesViewModel.kt`.
 /// Views observe one snapshot and issue named commands; pairing, targeted offers,
 /// transfer history, and receive destinations stay internal.
 @MainActor
 final class SavedDevicesModel: ObservableObject {
 	@Published private(set) var state = SavedDevicesState()
+	/// The provider's live requests, for Sending on outgoing direct transfers.
+	@Published private(set) var senderProgress: [SenderProgressModel] = []
 
 	/// Requests a file/folder pick, consumed by the view layer (mirrors SendModel).
 	@Published var pendingFilePick = false
@@ -145,6 +208,12 @@ final class SavedDevicesModel: ObservableObject {
 			}
 			.store(in: &cancellables)
 
+		repository.statePublisher
+			.map(\.senderProgress)
+			.removeDuplicates()
+			.sink { [weak self] in self?.senderProgress = $0 }
+			.store(in: &cancellables)
+
 		repository.signals
 			.sink { [weak self] signal in
 				guard let self else { return }
@@ -170,12 +239,16 @@ final class SavedDevicesModel: ObservableObject {
 
 	// MARK: - Pairing prompt
 
-	func acceptPairingPrompt() {
-		respondToPrompt(accepted: true)
+	/// `answered` is the prompt the button belonged to. The prompt can change
+	/// under the user's finger (the peer's own request replaces our eligibility
+	/// question), and an answer to anything but the current prompt is dropped:
+	/// otherwise Remember would accept a request nobody saw.
+	func acceptPairingPrompt(_ answered: PairingPrompt) {
+		respondToPrompt(answered, accepted: true)
 	}
 
-	func declinePairingPrompt() {
-		respondToPrompt(accepted: false)
+	func declinePairingPrompt(_ answered: PairingPrompt) {
+		respondToPrompt(answered, accepted: false)
 	}
 
 	/// Hides the prompt without answering it. Only meaningful for an eligibility —
@@ -186,8 +259,8 @@ final class SavedDevicesModel: ObservableObject {
 		state.pairingPrompt.prompt = nil
 	}
 
-	private func respondToPrompt(accepted: Bool) {
-		guard let prompt = state.pairingPrompt.prompt, !state.pairingPrompt.busy else { return }
+	private func respondToPrompt(_ answered: PairingPrompt, accepted: Bool) {
+		guard let prompt = state.pairingPrompt.prompt, prompt == answered, !state.pairingPrompt.busy else { return }
 		state.pairingPrompt.busy = true
 		// Retire the prompt as soon as it is answered. It is still pending in the
 		// core until the response round-trips, and an answered-but-present prompt
@@ -195,19 +268,21 @@ final class SavedDevicesModel: ObservableObject {
 		// keeps a concurrent refresh from putting it back before then.
 		state.pairingPrompt.prompt = nil
 		Task {
-			let result: Result<Void, Error>
+			let result: Result<Bool, Error>
+			let unsuccessful: String.LocalizationValue?
 			switch (prompt, accepted) {
 			case (.eligibility(let peerId, _), true):
-				result = await repository.requestSavedDevicePairing(peerEndpointId: peerId).map { _ in () }
+				result = await repository.requestSavedDevicePairing(peerEndpointId: peerId)
+				unsuccessful = L10n.Pairing.requestUnsuccessful
 			case (.eligibility(let peerId, _), false):
-				result = await repository.declinePairingEligibility(peerEndpointId: peerId)
+				result = await repository.declinePairingEligibility(peerEndpointId: peerId).map { true }
+				unsuccessful = nil
 			case (.incomingRequest(let peerId, _), _):
-				result = await repository
-					.respondToDevicePairing(peerEndpointId: peerId, accepted: accepted)
-					.map { _ in () }
+				result = await repository.respondToDevicePairing(peerEndpointId: peerId, accepted: accepted)
+				unsuccessful = L10n.Pairing.responseUnsuccessful
 			}
 			state.pairingPrompt.busy = false
-			if case .failure(let error) = result { messages.error(error) }
+			reportPairingOutcome(result, unsuccessful: unsuccessful)
 			// Refresh on failure too: the prompt was cleared optimistically, so the
 			// snapshot is what puts an unanswered request back in front of the user.
 			await refresh()
@@ -217,30 +292,26 @@ final class SavedDevicesModel: ObservableObject {
 	// MARK: - Per-device consent actions
 
 	func rememberEligible(_ peerEndpointId: String) {
-		mutatePeer(peerEndpointId) {
-			await self.repository.requestSavedDevicePairing(peerEndpointId: peerEndpointId).map { _ in () }
+		mutatePeer(peerEndpointId, unsuccessful: L10n.Pairing.requestUnsuccessful) {
+			await self.repository.requestSavedDevicePairing(peerEndpointId: peerEndpointId)
 		}
 	}
 
 	func declineEligible(_ peerEndpointId: String) {
 		mutatePeer(peerEndpointId) {
-			await self.repository.declinePairingEligibility(peerEndpointId: peerEndpointId)
+			await self.repository.declinePairingEligibility(peerEndpointId: peerEndpointId).map { true }
 		}
 	}
 
 	func acceptIncoming(_ peerEndpointId: String) {
-		mutatePeer(peerEndpointId) {
-			await self.repository
-				.respondToDevicePairing(peerEndpointId: peerEndpointId, accepted: true)
-				.map { _ in () }
+		mutatePeer(peerEndpointId, unsuccessful: L10n.Pairing.responseUnsuccessful) {
+			await self.repository.respondToDevicePairing(peerEndpointId: peerEndpointId, accepted: true)
 		}
 	}
 
 	func declineIncoming(_ peerEndpointId: String) {
-		mutatePeer(peerEndpointId) {
-			await self.repository
-				.respondToDevicePairing(peerEndpointId: peerEndpointId, accepted: false)
-				.map { _ in () }
+		mutatePeer(peerEndpointId, unsuccessful: L10n.Pairing.responseUnsuccessful) {
+			await self.repository.respondToDevicePairing(peerEndpointId: peerEndpointId, accepted: false)
 		}
 	}
 
@@ -284,6 +355,16 @@ final class SavedDevicesModel: ObservableObject {
 
 	// MARK: - Targeted transfer lifecycle
 
+	/// The row's status line. An outgoing transfer reads Sending, with the bytes of the
+	/// requests in flight, only while the provider serves one; otherwise the durable
+	/// state. Never a fraction on this side: only the receiver verifies bytes.
+	func statusLine(for transfer: SavedDeviceTransferItem) -> String {
+		guard transfer.direction == .outgoing, transfer.state == .approved,
+			let bytes = targetedSenderActivityBytes(samples: senderProgress, transferId: transfer.id)
+		else { return transfer.state.label }
+		return L10n.Format.separatedPair(first: String(localized: L10n.Progress.sending), second: formatBytes(bytes))
+	}
+
 	func receiveTargetedTransfer(_ transferId: String) {
 		startPull(transferId, resume: false)
 	}
@@ -294,6 +375,24 @@ final class SavedDevicesModel: ObservableObject {
 
 	func cancelTargetedTransfer(_ transferId: String) {
 		mutateTransfer(transferId) { await self.repository.cancelTargetedTransfer(id: transferId) }
+	}
+
+	/// Shows a received direct transfer in the receive folder it landed in. The
+	/// core does not record published paths for direct transfers, so this
+	/// selects the item named like the transfer; when a name clash renamed it,
+	/// or it was moved since, the folder opens instead.
+	func showReceivedTransfer(_ transferId: String) {
+		guard let folder = receiveFolder,
+			let transfer = state.targetedTransfers.first(where: { $0.id == transferId }),
+			transfer.direction == .incoming, transfer.state == .completed
+		else { return }
+		let path = URL(fileURLWithPath: folder.value, isDirectory: true)
+			.appendingPathComponent(transfer.transferName).path
+		Task {
+			if case .failure(let error) = await fileSystemService.revealReceivedItems([path], in: folder) {
+				messages.error(error)
+			}
+		}
 	}
 
 	func deleteTargetedTransfer(_ transferId: String) {
@@ -344,7 +443,14 @@ final class SavedDevicesModel: ObservableObject {
 		discardPickedFiles(discarded)
 	}
 
-	func cancelSend() {
+	/// Leaves the send composer, whatever it is doing: before Send it discards the
+	/// selection; while a send is being prepared it abandons that preparation. Every
+	/// close control and dismissal goes through here so none of them can be a no-op.
+	func closeSend() {
+		if state.isCreatingSend { abandonSend() } else { cancelSend() }
+	}
+
+	private func cancelSend() {
 		guard !state.isCreatingSend else { return }
 		let discarded = state.sendFiles
 		state.sendTargetPeerId = nil
@@ -354,7 +460,7 @@ final class SavedDevicesModel: ObservableObject {
 	}
 
 	/// Stops import or the transfer registered by this preparation and closes the composer.
-	func abandonSend() {
+	private func abandonSend() {
 		guard state.isCreatingSend else { return }
 		abandonedSendGenerations.insert(sendGeneration)
 		state.isCreatingSend = false
@@ -383,8 +489,24 @@ final class SavedDevicesModel: ObservableObject {
 		discardPickedFiles(discarded)
 	}
 
+	/// Adds files to the ones already chosen, as the phone's Add Files does. A
+	/// file picked twice is kept once, and a name the person has not edited
+	/// follows the new selection.
+	func addSendFiles(_ files: [PickedShareFile]) {
+		let known = Set(state.sendFiles.map(\.value))
+		let added = files.filter { !known.contains($0.value) }
+		if added.isEmpty { return }
+		let wasDefault = state.sendTransferName == defaultTransferName(state.sendFiles)
+		state.sendFiles += added
+		if wasDefault { state.sendTransferName = defaultTransferName(state.sendFiles) }
+	}
+
 	func onSendFilePickFailed(_ reason: String) {
 		messages.error(reason.isEmpty ? InvitationError.selectionFailed : InvitationError.raw(reason))
+	}
+
+	func onPicksSkipped(_ count: Int) {
+		if count > 0 { messages.show(.picksSkipped(count)) }
 	}
 
 	func removeSendFile(_ value: String) {
@@ -455,9 +577,8 @@ final class SavedDevicesModel: ObservableObject {
 			preparation.close()
 			switch result {
 			case .success:
-				messages.tryShow(
-					UiMessage(text: .resource(L10n.Saved.devicesSendStarted), tone: .success)
-				)
+				// No toast: the transfer's row on the device page already says it
+				// is waiting for approval, and a toast there covered Forget Device.
 				state.sendTargetPeerId = nil
 				state.sendFiles = []
 				state.sendTransferName = ""
@@ -485,13 +606,6 @@ final class SavedDevicesModel: ObservableObject {
 		preparation.close()
 		discardPickedFiles(files)
 		await refresh()
-	}
-
-	private func defaultTransferName(_ files: [PickedShareFile]) -> String {
-		guard let first = files.first else { return "" }
-		return files.count == 1
-			? first.displayName
-			: L10n.Send.selectedFilesCount(count: files.count)
 	}
 
 	private func discardPickedFiles(_ files: [PickedShareFile]) {
@@ -568,7 +682,7 @@ final class SavedDevicesModel: ObservableObject {
 					UiMessage(text: .resource(L10n.Saved.devicesForgotten), tone: .success)
 				)
 			}
-			return result
+			return result.map { true }
 		}
 	}
 
@@ -580,24 +694,40 @@ final class SavedDevicesModel: ObservableObject {
 					UiMessage(text: .resource(L10n.Saved.devicesBlocked), tone: .success)
 				)
 			}
-			return result
+			return result.map { true }
 		}
+	}
+
+	func unblock(_ peerEndpointId: String) {
+		mutatePeer(peerEndpointId) { await self.repository.unblockDevice(peerEndpointId: peerEndpointId).map { true } }
 	}
 
 	// MARK: - Mutation helpers
 
+	/// Runs one change to a peer (a pairing decision, forget, block). `false` from the core means the call
+	/// worked but nothing happened (declined, expired, already answered), which is
+	/// reported as `unsuccessful` rather than passing as success. Every outcome
+	/// re-reads state: a refusal usually means the peer changed under the screen.
 	private func mutatePeer(
 		_ peerEndpointId: String,
-		_ block: @escaping () async -> Result<Void, Error>
+		unsuccessful: String.LocalizationValue? = nil,
+		_ block: @escaping () async -> Result<Bool, Error>
 	) {
 		guard !state.busyPeerIds.contains(peerEndpointId) else { return }
 		state.busyPeerIds.insert(peerEndpointId)
 		Task {
-			switch await block() {
-			case .success: await refresh()
-			case .failure(let error): messages.error(error)
-			}
+			let outcome = await block()
+			reportPairingOutcome(outcome, unsuccessful: unsuccessful)
+			await refresh()
 			state.busyPeerIds.remove(peerEndpointId)
+		}
+	}
+
+	private func reportPairingOutcome(_ outcome: Result<Bool, Error>, unsuccessful: String.LocalizationValue?) {
+		switch outcome {
+		case .success(true): break
+		case .success(false): if let unsuccessful { messages.error(.resource(unsuccessful)) }
+		case .failure(let error): messages.error(error)
 		}
 	}
 
@@ -642,6 +772,9 @@ final class SavedDevicesModel: ObservableObject {
 			let savedDevices = try await repository.listSavedDevices().get()
 			let pendingOffers = try await repository.listPendingTargetedOffers().get()
 			let transfers = try await repository.listTargetedTransfers().get()
+			// Settings-only, so failing to read it keeps the last list rather than
+			// hiding the saved devices.
+			let blocked = (try? await repository.listBlockedDevices().get()) ?? state.blockedPeerIds
 
 			let snapshot = readModel.derive(
 				SavedDevicesReadInputs(
@@ -649,26 +782,33 @@ final class SavedDevicesModel: ObservableObject {
 					relationships: relationships,
 					savedDevices: savedDevices,
 					pendingOffers: pendingOffers,
-					targetedTransfers: transfers
+					targetedTransfers: transfers,
+					blockedPeerIds: blocked
 				),
 				dismissedEligibilityIds: dismissedEligibility
 			)
 
-			state.isLoading = false
-			state.loadFailed = false
-			state.eligibilities = snapshot.eligibilities
-			state.pendingRelationships = snapshot.pendingRelationships
-			state.savedDevices = snapshot.savedDevices
-			state.targetedTransfers = snapshot.targetedTransfers
+			// One assignment, so observers never see the load finished with the
+			// previous lists still in place.
+			var next = state
+			next.isLoading = false
+			next.loadFailed = false
+			next.eligibilities = snapshot.eligibilities
+			next.pendingRelationships = snapshot.pendingRelationships
+			next.retryPeerIds = Set(eligibilities.map(\.peerEndpointId)).subtracting(blocked)
+			next.savedDevices = snapshot.savedDevices
+			next.blockedPeerIds = blocked
+			next.targetedTransfers = snapshot.targetedTransfers
 			// Leave a prompt mid-answer alone; replacing it would strand the
 			// in-flight request behind a prompt the user never saw.
-			if !state.pairingPrompt.busy {
-				state.pairingPrompt = PairingPromptState(
+			if !next.pairingPrompt.busy {
+				next.pairingPrompt = PairingPromptState(
 					prompt: snapshot.nextPairingPrompt
 				)
 			}
-			state.targetedOffers.pending = snapshot.pendingOffers
-			state.targetedOffers.senderDisplayNames = snapshot.senderDisplayNames
+			next.targetedOffers.pending = snapshot.pendingOffers
+			next.targetedOffers.senderDisplayNames = snapshot.senderDisplayNames
+			state = next
 		} catch {
 			state.isLoading = false
 			state.loadFailed = true

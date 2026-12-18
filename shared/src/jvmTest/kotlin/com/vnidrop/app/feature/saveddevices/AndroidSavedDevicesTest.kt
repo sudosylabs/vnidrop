@@ -1,5 +1,11 @@
 package com.vnidrop.app.feature.saveddevices
 
+import kotlin.test.assertTrue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -217,6 +223,21 @@ class AndroidSavedDevicesTest {
 		onNodeWithText(Res.string.pairing_decline.value).performSemanticsAction(SemanticsActions.OnClick)
 		onNodeWithText(Res.string.pairing_accept.value).performSemanticsAction(SemanticsActions.OnClick)
 		runOnIdle { assertEquals(listOf("decline:offer", "receive:offer", "not-now", "remember"), calls) }
+	}
+
+	@Test
+	fun aDecisionKeepsItsButtonsUnderTheNameSoNarrowPhonesDoNotBreakIt() = runComposeUiTest {
+		setContent {
+			Android {
+				Box(Modifier.width(360.dp)) {
+					Screen(SavedDevicesState(isLoading = false, eligibilities = listOf(eligibility("ipad", "Kitchen iPad"))))
+				}
+			}
+		}
+		val name = onNodeWithText("Kitchen iPad").getUnclippedBoundsInRoot()
+		val remember = onNodeWithText(Res.string.saved_devices_remember_action.value).getUnclippedBoundsInRoot()
+		assertTrue(name.bottom - name.top < 30.dp, "the name keeps one line: $name")
+		assertTrue(remember.top >= name.bottom && remember.left >= name.left, "Remember sits under the name: $name $remember")
 	}
 
 	@Test

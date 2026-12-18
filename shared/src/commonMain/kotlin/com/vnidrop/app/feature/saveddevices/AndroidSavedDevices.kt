@@ -182,10 +182,11 @@ internal fun LazyListScope.savedDeviceItems(
 				subtitle = stringResource(Res.string.saved_devices_transfer_direction_incoming, deviceName(state.targetedOffers.senderDisplayNames[offer.senderEndpointId])),
 				busy = busy,
 				modifier = Modifier.animateItem().segmentItem(index, attention),
-			) {
-				TextButton(onClick = { onDeclineOffer(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_decline)) }
-				FilledTonalButton(onClick = { onAcceptOffer(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_accept)) }
-			}
+				actions = {
+					TextButton(onClick = { onDeclineOffer(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_decline)) }
+					FilledTonalButton(onClick = { onAcceptOffer(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_accept)) }
+				},
+			)
 		}
 		itemsIndexed(incoming, key = { _, it -> "incoming-${it.remoteEndpointId}" }) { index, relationship ->
 			val busy = relationship.remoteEndpointId in state.busyPeerIds
@@ -195,10 +196,11 @@ internal fun LazyListScope.savedDeviceItems(
 				subtitle = stringResource(Res.string.saved_devices_pending_incoming),
 				busy = busy,
 				modifier = Modifier.animateItem().segmentItem(state.targetedOffers.pending.size + index, attention),
-			) {
-				TextButton(onClick = { onDeclineIncoming(relationship.remoteEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_decline_action)) }
-				FilledTonalButton(onClick = { onAcceptIncoming(relationship.remoteEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_accept_pairing_action)) }
-			}
+				actions = {
+					TextButton(onClick = { onDeclineIncoming(relationship.remoteEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_decline_action)) }
+					FilledTonalButton(onClick = { onAcceptIncoming(relationship.remoteEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_accept_pairing_action)) }
+				},
+			)
 		}
 		itemsIndexed(state.eligibilities, key = { _, it -> "eligible-${it.peerEndpointId}" }) { index, eligibility ->
 			val busy = eligibility.peerEndpointId in state.busyPeerIds
@@ -209,10 +211,11 @@ internal fun LazyListScope.savedDeviceItems(
 				busy = busy,
 				modifier = Modifier.animateItem().segmentItem(state.targetedOffers.pending.size + incoming.size + index, attention),
 				avatar = PillTone.Secondary,
-			) {
-				TextButton(onClick = { onDeclineEligible(eligibility.peerEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_decline_action)) }
-				FilledTonalButton(onClick = { onRememberEligible(eligibility.peerEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_remember_action)) }
-			}
+				actions = {
+					TextButton(onClick = { onDeclineEligible(eligibility.peerEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_decline_action)) }
+					FilledTonalButton(onClick = { onRememberEligible(eligibility.peerEndpointId) }, enabled = !busy) { Text(stringResource(Res.string.saved_devices_remember_action)) }
+				},
+			)
 		}
 	}
 	if (hasDevices) {
@@ -288,19 +291,25 @@ private fun DeviceRow(
 	modifier: Modifier = Modifier,
 	avatar: PillTone = PillTone.Brand,
 	onClick: (() -> Unit)? = null,
-	trailing: @Composable RowScope.() -> Unit,
+	// A decision's two buttons go under the text: beside it they squeeze names and
+	// status into broken lines on a phone.
+	actions: (@Composable RowScope.() -> Unit)? = null,
+	trailing: @Composable RowScope.() -> Unit = {},
 ) {
 	Row(
 		modifier.fillMaxWidth()
 			.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
 			.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-		verticalAlignment = Alignment.CenterVertically,
+		verticalAlignment = if (actions == null) Alignment.CenterVertically else Alignment.Top,
 		horizontalArrangement = Arrangement.spacedBy(16.dp),
 	) {
 		AndroidAvatar(icon, tone = avatar)
 		Column(Modifier.weight(1f)) {
 			Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
 			subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+			if (actions != null) {
+				Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, content = actions)
+			}
 		}
 		if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
 		trailing()

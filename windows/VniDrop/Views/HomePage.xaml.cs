@@ -12,6 +12,9 @@ namespace VniDrop.Views;
 public sealed partial class HomePage : Page
 {
     private string layout = "";
+    // What each row opens, by row key. Rows outlive a refresh, so their click handler looks
+    // the action up rather than capturing the item it was first built for.
+    private readonly Dictionary<string, Action> opens = new(StringComparer.Ordinal);
 
     public AppViewModel Model => App.Window.Model;
 
@@ -38,26 +41,48 @@ public sealed partial class HomePage : Page
         if (next == layout) return;
         layout = next;
 
-        ActiveRows.Children.Clear();
-        foreach (var item in active)
-            ActiveRows.Children.Add(Row(item.Direction == InvitationDirection.Send ? "" : "", item.Name,
-                item.ShowProgress && item.ProgressText.Length > 0 ? item.ProgressText : item.Status,
-                () => App.Window.ShowTransferDetails(item)));
+        // Rows are kept and refilled, not rebuilt, so a focused row survives each progress tick.
+        opens.Clear();
+        KeyedViews.Synchronize(ActiveRows.Children, active,
+            item => $"transfer:{item.Direction}:{item.Transfer.transferId}", RowKey, item => Row($"transfer:{item.Direction}:{item.Transfer.transferId}"),
+            (row, item) =>
+            {
+                opens[RowKey(row)!] = () => App.Window.ShowTransferDetails(item);
+                Fill((Button)row, item.Direction == InvitationDirection.Send ? "" : "", item.Name,
+                    item.ShowProgress && item.ProgressText.Length > 0 ? item.ProgressText : item.Status);
+            });
         ActiveSection.Visibility = active.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
-        DeviceRows.Children.Clear();
-        foreach (var device in devices)
-        {
-            var id = device.endpointId;
-            DeviceRows.Children.Add(Row(DeviceLabels.Glyph(device.remotePlatform),
-                SavedDevicesReadModel.DisplayName(device) ?? Strings.Get("saved_devices_unnamed"),
-                DeviceLabels.LastSeen(device.lastAuthenticatedAt),
-                () => App.Window.NavigateTo(typeof(DeviceDetailsPage), id)));
-        }
+        KeyedViews.Synchronize(DeviceRows.Children, devices,
+            device => "device:" + device.endpointId, RowKey, device => Row("device:" + device.endpointId),
+            (row, device) =>
+            {
+                var id = device.endpointId;
+                opens[RowKey(row)!] = () => App.Window.NavigateTo(typeof(DeviceDetailsPage), id);
+                Fill((Button)row, DeviceLabels.Glyph(device.remotePlatform),
+                    SavedDevicesReadModel.DisplayName(device) ?? Strings.Get("saved_devices_unnamed"),
+                    DeviceLabels.LastSeen(device.lastAuthenticatedAt));
+            });
         DevicesEmpty.Visibility = devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private static Button Row(string glyph, string title, string? detail, Action open)
+    private static string? RowKey(UIElement row) => (row as FrameworkElement)?.Tag as string;
+
+    private Button Row(string key)
+    {
+        var row = new Button
+        {
+            Tag = key,
+            MinHeight = 56,
+            Padding = new Thickness(14, 8, 14, 8),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
+        row.Click += (_, _) => { if (opens.TryGetValue(key, out var open)) open(); };
+        return row;
+    }
+
+    private static void Fill(Button row, string glyph, string title, string? detail)
     {
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock { Text = title, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -73,17 +98,8 @@ public sealed partial class HomePage : Page
         var chevron = new FontIcon { Glyph = "", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] };
         Grid.SetColumn(chevron, 2);
         content.Children.Add(chevron);
-        var row = new Button
-        {
-            Content = content,
-            MinHeight = 56,
-            Padding = new Thickness(14, 8, 14, 8),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-        };
+        row.Content = content;
         AutomationProperties.SetName(row, detail is null ? title : $"{title}, {detail}");
-        row.Click += (_, _) => open();
-        return row;
     }
 
     private async void SendClicked(object sender, RoutedEventArgs e) => await App.Window.ShowDraftAsync();

@@ -21,6 +21,7 @@ public sealed partial class TransferDetailsPage : Page
     private string? qrTicket;
     private byte[]? qrPng;
     private string receiversLayout = "";
+    private readonly Dictionary<string, TextBlock> receiverCaptions = new(StringComparer.Ordinal);
     private bool actionRunning;
 
     public TransferDetailsPage()
@@ -108,10 +109,52 @@ public sealed partial class TransferDetailsPage : Page
         var layout = string.Join("|", rows.Select(r => $"{r.Entry.Value.id}:{r.Entry.Status}:{r.Progress?.FileName}:{deciding.Contains(r.Entry.Value.id)}"));
         if (layout == receiversLayout) return;
         receiversLayout = layout;
-        ReceiverRows.Children.Clear();
-        foreach (var (entry, progress) in rows) ReceiverRows.Children.Add(ReceiverRow(entry, progress));
+        // A row is rebuilt only when its controls change (status, a decision under way);
+        // sending bytes only rewrite its caption, so focus on Allow or Refuse is kept.
+        KeyedViews.Synchronize(ReceiverRows.Children, rows,
+            row => row.Entry.Value.id,
+            view => (view as FrameworkElement)?.Tag as string,
+            row => new ContentControl
+            {
+                Tag = row.Entry.Value.id,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                IsTabStop = false,
+            },
+            (view, row) =>
+            {
+                var host = (ContentControl)view;
+                var shape = $"{row.Entry.Status}:{deciding.Contains(row.Entry.Value.id)}:{row.Progress is null}";
+                if (host.Content is Grid { Tag: string current } grid && current == shape
+                    && receiverCaptions.TryGetValue(row.Entry.Value.id, out var caption))
+                {
+                    var text = ReceiverCaption(row.Entry, row.Progress);
+                    caption.Text = text;
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(grid, $"{ReceiverName(row.Entry.Value)}, {text}");
+                    return;
+                }
+                var rebuilt = ReceiverRow(row.Entry, row.Progress);
+                rebuilt.Tag = shape;
+                host.Content = rebuilt;
+            });
         NoReceivers.Visibility = rows.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    private static string ReceiverName(ReceiverRequest receiver) =>
+        receiver.receiverName ?? receiver.receiverDeviceName ?? Strings.Get("transfer_nearby_device");
+
+    private static string ReceiverCaption(InvitationReceiver entry, TransferProgress? progress) => entry.Status switch
+    {
+        ReceiverStatus.Requested => Strings.Get("mac_wants_to_receive"),
+        ReceiverStatus.Accepted => progress is { FileName: { } bytes }
+            ? Strings.Format("format_separated_pair", ("first", Strings.Get(progress.LabelKey)), ("second", bytes))
+            : Strings.Get(progress?.LabelKey ?? "transfer_receiver_accepted"),
+        ReceiverStatus.Completed => Strings.Get("status_received"),
+        ReceiverStatus.Refused => Strings.Get("transfer_receiver_refused"),
+        ReceiverStatus.Expired => Strings.Get("transfer_receiver_expired"),
+        ReceiverStatus.Failed => Strings.Get("transfer_receiver_failed"),
+        ReceiverStatus.Unknown => Strings.Get("transfer_receiver_unknown"),
+        _ => throw new ArgumentOutOfRangeException(nameof(entry)),
+    };
 
     /// <summary>
     /// Activity for an accepted receiver: Sending, with the bytes of the request in flight when there
@@ -125,7 +168,7 @@ public sealed partial class TransferDetailsPage : Page
     private Grid ReceiverRow(InvitationReceiver entry, TransferProgress? progress)
     {
         var receiver = entry.Value;
-        var name = receiver.receiverName ?? receiver.receiverDeviceName ?? Strings.Get("transfer_nearby_device");
+        var name = ReceiverName(receiver);
         var row = new Grid { Style = (Style)Application.Current.Resources["VniDropListRowStyle"] };
         row.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
@@ -133,20 +176,10 @@ public sealed partial class TransferDetailsPage : Page
         row.Children.Add(new FontIcon { Glyph = "", FontSize = 20, VerticalAlignment = VerticalAlignment.Center });
         var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         text.Children.Add(new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis });
-        var caption = entry.Status switch
-        {
-            ReceiverStatus.Requested => Strings.Get("mac_wants_to_receive"),
-            ReceiverStatus.Accepted => progress is { FileName: { } bytes }
-                ? Strings.Format("format_separated_pair", ("first", Strings.Get(progress.LabelKey)), ("second", bytes))
-                : Strings.Get(progress?.LabelKey ?? "transfer_receiver_accepted"),
-            ReceiverStatus.Completed => Strings.Get("status_received"),
-            ReceiverStatus.Refused => Strings.Get("transfer_receiver_refused"),
-            ReceiverStatus.Expired => Strings.Get("transfer_receiver_expired"),
-            ReceiverStatus.Failed => Strings.Get("transfer_receiver_failed"),
-            ReceiverStatus.Unknown => Strings.Get("transfer_receiver_unknown"),
-            _ => throw new ArgumentOutOfRangeException(nameof(entry)),
-        };
-        text.Children.Add(new TextBlock { Text = caption, Style = (Style)Application.Current.Resources["VniDropCaptionTextStyle"] });
+        var caption = ReceiverCaption(entry, progress);
+        var captionBlock = new TextBlock { Text = caption, Style = (Style)Application.Current.Resources["VniDropCaptionTextStyle"] };
+        receiverCaptions[receiver.id] = captionBlock;
+        text.Children.Add(captionBlock);
         if (progress is not null)
             text.Children.Add(new ProgressBar { IsIndeterminate = progress.Fraction is null, Value = (progress.Fraction ?? 0) * 100, Margin = new(0, 4, 0, 0) });
         Grid.SetColumn(text, 1);

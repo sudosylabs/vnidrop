@@ -22,3 +22,5 @@ internal actual fun localDevicePlatform(): DevicePlatform {
 }
 
 internal actual fun localDeviceFormFactor(): DeviceFormFactor = DeviceFormFactor.UNKNOWN
+
+internal actual fun localAndroidDocuments(): uniffi.vnidrop.AndroidDocuments? = null

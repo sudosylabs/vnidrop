@@ -86,18 +86,8 @@ impl CoreInner {
         let sender_endpoint_id = self.endpoint.id().to_string();
         let now = now_ms();
 
-        if sources.is_empty() {
-            return Err(VnidropError::invalid_input(anyhow::anyhow!(
-                "at least one source is required"
-            )));
-        }
-        if sources.len() as u64 > self.limits.max_sources {
-            return Err(VnidropError::invalid_input(anyhow::anyhow!(
-                "source count {} exceeds limit {}",
-                sources.len(),
-                self.limits.max_sources
-            )));
-        }
+        crate::filesystem::validate_selection(&sources, &self.limits)
+            .map_err(VnidropError::invalid_input)?;
         self.limits
             .validate_metadata_text("transfer name", transfer_name.as_deref())
             .map_err(VnidropError::invalid_input)?;

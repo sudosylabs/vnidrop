@@ -126,6 +126,7 @@ pub(super) struct CoreInner {
     pub(super) limits: CoreLimits,
     pub(super) relay_mode: CoreRelayMode,
     pub(super) custom_relay_urls: Vec<RelayUrl>,
+    pub(super) documents: std::sync::OnceLock<Arc<dyn crate::AndroidDocuments>>,
     pub(super) transfer_slots: Semaphore,
     pub(super) access_policy: Arc<AccessPolicy>,
     /// Sync mutex so cancel can remove + signal without awaiting (and without
@@ -674,6 +675,7 @@ impl CoreInner {
             targeted_offers,
             relay_mode,
             custom_relay_urls: relay_urls,
+            documents: std::sync::OnceLock::new(),
             transfer_slots: Semaphore::new(limits.max_concurrent_transfers as usize),
             limits,
             access_policy,

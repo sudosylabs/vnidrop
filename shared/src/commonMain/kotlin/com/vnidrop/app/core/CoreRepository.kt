@@ -431,10 +431,14 @@ class CoreRepository internal constructor(
 		index: Int = 0,
 		block: suspend () -> T,
 	): T {
-		if (index >= sources.size) return block()
-		val source = sources[index]
+		// SAF documents are opened lazily by the core. Avoid a recursive
+		// access lease for each child of a large tree.
+		var next = index
+		while (next < sources.size && sources[next].kind == SourceKind.ANDROID_CONTENT_URI) next++
+		if (next >= sources.size) return block()
+		val source = sources[next]
 		return withPlatformPathAccess(source.kind, source.value) {
-			withPlatformPathAccess(sources, index + 1, block)
+			withPlatformPathAccess(sources, next + 1, block)
 		}
 	}
 
@@ -521,6 +525,7 @@ private object ProtectedCoreFactory : CoreFactory {
 		defaultCoreLimits(),
 		relaySettings.toNative(),
 	).also {
+		localAndroidDocuments()?.let(it::setAndroidDocuments)
 		it.setDevicePlatform(localDevicePlatform())
 		it.setDeviceFormFactor(localDeviceFormFactor())
 	}
@@ -528,6 +533,8 @@ private object ProtectedCoreFactory : CoreFactory {
 
 /** What peers are told this device is; the app knows it at build time. */
 internal expect fun localDevicePlatform(): DevicePlatform
+
+internal expect fun localAndroidDocuments(): uniffi.vnidrop.AndroidDocuments?
 
 /** This device's shape, so peers can show a tablet as a tablet. */
 internal expect fun localDeviceFormFactor(): DeviceFormFactor

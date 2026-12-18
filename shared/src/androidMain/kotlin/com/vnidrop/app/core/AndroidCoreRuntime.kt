@@ -13,9 +13,25 @@ internal object AndroidCoreRuntime {
 	external fun initialize(context: Context): Boolean
 }
 
+@Volatile
+private var documents: uniffi.vnidrop.AndroidDocuments? = null
+
+internal actual fun localAndroidDocuments(): uniffi.vnidrop.AndroidDocuments? = documents
+
 fun initializeAndroidCoreRuntime(context: Context) {
 	check(AndroidCoreRuntime.initialize(context.applicationContext)) {
 		"The protected VniDrop runtime could not initialize"
+	}
+	val resolver = context.applicationContext.contentResolver
+	documents = object : uniffi.vnidrop.AndroidDocuments {
+		override fun openFile(uri: String): Int = try {
+			resolver.openFileDescriptor(android.net.Uri.parse(uri), "r")?.use { it.detachFd() }
+				?: throw uniffi.vnidrop.VnidropException.Filesystem("Cannot open the selected document")
+		} catch (_: SecurityException) {
+			throw uniffi.vnidrop.VnidropException.FilesystemPermission("Cannot read the selected document")
+		} catch (_: Exception) {
+			throw uniffi.vnidrop.VnidropException.Filesystem("Cannot open the selected document")
+		}
 	}
 }
 

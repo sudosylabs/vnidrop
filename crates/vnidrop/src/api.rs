@@ -743,6 +743,14 @@ pub enum TargetedPreparationStopOutcome {
     AlreadyTerminal,
 }
 
+/// Android enumerates SAF metadata and opens individual documents on demand.
+/// No directory descriptors or payload buffers cross this interface.
+#[uniffi::export(with_foreign)]
+pub trait AndroidDocuments: Send + Sync {
+    /// Transfer ownership of a fresh, readable descriptor (ParcelFileDescriptor.detachFd).
+    fn open_file(&self, uri: String) -> Result<i32, VnidropError>;
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, uniffi::Enum)]
 pub enum SourceKind {
     Path,

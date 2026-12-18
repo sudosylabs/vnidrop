@@ -59,7 +59,7 @@ fn file_descriptor_source_duplicates_and_streams() {
     }])
     .unwrap();
 
-    let mut imported = files.into_iter().next().unwrap().source.open().unwrap();
+    let mut imported = files.into_iter().next().unwrap().source.open(None).unwrap();
     let mut content = String::new();
     imported.read_to_string(&mut content).unwrap();
     assert_eq!(content, "fd-backed import");
@@ -445,4 +445,48 @@ fn generated_relative_paths_never_accept_traversal_components() {
     }
     assert!(validated_relative_string(".").is_err());
     assert!(validated_relative_string("/absolute").is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn one_tree_can_exceed_the_picker_limit_without_opening_all_documents() {
+    use std::{
+        os::fd::IntoRawFd,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    struct Documents(AtomicUsize);
+    impl crate::AndroidDocuments for Documents {
+        fn open_file(&self, _: String) -> Result<i32, crate::VnidropError> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(tempfile::tempfile().unwrap().into_raw_fd())
+        }
+    }
+    let documents = Documents(AtomicUsize::new(0));
+    let collect = |limit| {
+        crate::filesystem::collect_import_files_with_cancellation(
+            (0..129)
+                .map(|i| ShareSource {
+                    kind: SourceKind::AndroidContentUri,
+                    value: format!("content://doc/{i}"),
+                    display_name: Some(format!("Folder/item{i}")),
+                    is_directory: false,
+                })
+                .collect(),
+            &CoreLimits {
+                max_sources: 1,
+                max_collection_files: limit,
+                ..Default::default()
+            },
+            Some(&documents),
+            &|| Ok(()),
+        )
+    };
+    assert!(collect(128).is_err());
+    let mut files = collect(129).unwrap();
+    assert_eq!(files.len(), 129);
+    assert_eq!(documents.0.load(Ordering::SeqCst), 0);
+    let last = files.pop().unwrap();
+    assert_eq!(last.collection_name, "Folder/item128");
+    last.source.open(Some(&documents)).unwrap();
+    assert_eq!(documents.0.load(Ordering::SeqCst), 1);
 }

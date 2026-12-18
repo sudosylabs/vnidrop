@@ -28,8 +28,8 @@ mod util;
 
 pub use api::{
     clear_inactive_transfer_cache, default_core_limits, default_core_network_config,
-    receive_staging_bytes, receiver_progress_key, saved_device_capabilities, CoreEvent,
-    CoreEventSink, CoreLimits, CoreNetworkConfig, CoreRelayMode, CoreStorageUsage,
+    receive_staging_bytes, receiver_progress_key, saved_device_capabilities, AndroidDocuments,
+    CoreEvent, CoreEventSink, CoreLimits, CoreNetworkConfig, CoreRelayMode, CoreStorageUsage,
     DeviceFormFactor, DevicePlatform, DeviceRelationship, DeviceRelationshipState,
     PairingEligibilitySummary, PendingTargetedOffer, PublishedOutput, ReceiveOutputSink,
     ReceiveOutputSinkV2, ReceivedArtifact, ReceivedLocatorKind, ReceiverRequest,

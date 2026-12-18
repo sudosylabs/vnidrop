@@ -40,20 +40,8 @@ impl CoreInner {
             .context("transfer limiter is closed")
             .map_err(VnidropError::internal)?;
         let transfer_id = metadata.transfer_id;
-        if sources.is_empty() {
-            return Err(VnidropError::invalid_input(anyhow::anyhow!(
-                "at least one source is required"
-            ))
-            .into());
-        }
-        if sources.len() as u64 > self.limits.max_sources {
-            return Err(VnidropError::invalid_input(anyhow::anyhow!(
-                "source count {} exceeds limit {}",
-                sources.len(),
-                self.limits.max_sources
-            ))
-            .into());
-        }
+        crate::filesystem::validate_selection(&sources, &self.limits)
+            .map_err(VnidropError::invalid_input)?;
         self.limits
             .validate_metadata_text("transfer name", metadata.transfer_name.as_deref())
             .map_err(VnidropError::invalid_input)?;
@@ -269,7 +257,12 @@ impl CoreInner {
         sources: Vec<ShareSource>,
         check_cancel: impl Fn() -> Result<()> + Send + Sync,
     ) -> Result<TransferImport> {
-        let files = collect_import_files_with_cancellation(sources, &self.limits, &check_cancel)?;
+        let files = collect_import_files_with_cancellation(
+            sources,
+            &self.limits,
+            self.documents.get().map(AsRef::as_ref),
+            &check_cancel,
+        )?;
         let default_name = default_collection_name(&files);
         let parallelism = num_cpus::get().min(8);
         let mut names_and_tags = n0_future::stream::iter(files)
@@ -278,7 +271,10 @@ impl CoreInner {
                 let check_cancel = &check_cancel;
                 async move {
                     check_cancel()?;
-                    let reader = file.source.open()?;
+                    let documents = core.documents.get().cloned();
+                    let reader =
+                        tokio::task::spawn_blocking(move || file.source.open(documents.as_deref()))
+                            .await??;
                     let stream = read_stream_from_blocking_reader(reader);
                     let import = core.store.add_stream(stream).await;
                     let (tag, size) = core

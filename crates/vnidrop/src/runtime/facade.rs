@@ -551,6 +551,16 @@ impl VnidropCore {
         )
     }
 
+    /// Install the app-scoped resolver once, before the first SAF import.
+    pub fn set_android_documents(
+        &self,
+        documents: Arc<dyn crate::AndroidDocuments>,
+    ) -> Result<(), VnidropError> {
+        self.inner.documents.set(documents).map_err(|_| {
+            VnidropError::invalid_input(anyhow::anyhow!("document resolver already installed"))
+        })
+    }
+
     /// Tells the core what kind of device it runs on, as the app knows it at
     /// build time. Call once, right after initializing; peers learn it with
     /// this device's name, and until then it reads as `Unknown`.

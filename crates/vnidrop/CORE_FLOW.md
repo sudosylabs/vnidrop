@@ -112,8 +112,10 @@ Domain contract v2 does not transport transfer identity in these event payloads.
 ## Platform File Rules
 
 - Desktop uses normal filesystem paths.
-- Android opens SAF/content URIs in Kotlin and passes a borrowed file
-  descriptor; Rust duplicates the descriptor before streaming.
+- Android expands SAF folders to relative document names before import. Rust
+  asks Kotlin for each file when a streaming slot opens and owns its detached
+  descriptor. Direct file selections can also lend descriptors for duplication.
+  The source limit counts picker selections and the collection limit counts files.
 - iOS starts the security-scoped URL lease in Swift and keeps it alive while
   Rust streams from the accessible file URL/path.
 

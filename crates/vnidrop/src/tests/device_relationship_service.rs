@@ -170,3 +170,37 @@ async fn replaying_the_same_pairing_request_does_not_reissue_consent() {
     service.endpoint.close().await;
     service.event_hub.shutdown().await;
 }
+
+#[tokio::test]
+async fn stale_pairing_rejection_cannot_remove_a_different_session_or_grant() {
+    let (service, _temp) = test_service().await;
+    let peer = iroh::SecretKey::generate().public().to_string();
+    let row = relationship(&peer, DeviceRelationshipState::PendingOutgoing);
+    let version = row.minimum_protocol_version;
+    service.store.upsert(row).await.unwrap();
+    assert!(!service
+        .store
+        .drop_rejected_request(&peer, "old-session", 1)
+        .await
+        .unwrap());
+    assert!(!service
+        .store
+        .drop_rejected_request(&peer, "original-session", 2)
+        .await
+        .unwrap());
+    service.pairing_grant(&peer, 1, version).await.unwrap();
+    assert!(!service
+        .store
+        .drop_rejected_request(&peer, "original-session", 1)
+        .await
+        .unwrap());
+    assert!(service
+        .find_row(&peer)
+        .await
+        .unwrap()
+        .unwrap()
+        .issued_grant_handle
+        .is_some());
+    service.endpoint.close().await;
+    service.event_hub.shutdown().await;
+}

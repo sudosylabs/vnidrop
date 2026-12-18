@@ -798,8 +798,9 @@ impl VnidropCore {
 
     /// Initiates saved-device pairing when local eligibility exists.
     ///
-    /// Returns `false` when eligibility is missing or already consumed. Invalid
-    /// attempts produce no pairing prompt.
+    /// A retry uses its pending session. A new request uses the newest
+    /// valid invitation. Returns false if no request can proceed or the
+    /// peer rejects it. A timeout can leave an outgoing request pending.
     pub fn request_saved_device_pairing(
         &self,
         peer_endpoint_id: String,

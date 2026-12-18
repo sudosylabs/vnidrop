@@ -62,26 +62,35 @@ impl DeviceRelationshipService {
         let peer_lock = self.lock_peer(&peer_endpoint_id).await;
         let _guard = peer_lock.lock().await;
 
-        if let Some(existing) = self.find_row(&peer_endpoint_id).await? {
-            if existing.state == DeviceRelationshipState::Saved {
-                return Ok(true);
+        let existing = self.find_row(&peer_endpoint_id).await?;
+        let session = match &existing {
+            Some(row) if row.state == DeviceRelationshipState::Saved => return Ok(true),
+            Some(row) => {
+                let Some(session) = row.session_id.as_deref() else {
+                    return Ok(false);
+                };
+                Some(session)
             }
-        }
-
-        if !self.can_create_new_relationship(&peer_endpoint_id).await? {
-            return Ok(false);
-        }
-
-        let Some(taken) = self.eligibility.load_eligibility(&peer_endpoint_id).await? else {
+            None => {
+                if !self.can_create_new_relationship(&peer_endpoint_id).await? {
+                    return Ok(false);
+                }
+                None
+            }
+        };
+        let Some(taken) = self
+            .eligibility
+            .load_eligibility(&peer_endpoint_id, session)
+            .await?
+        else {
             return Ok(false);
         };
-        let existing = self.find_row(&peer_endpoint_id).await?;
-        let same = existing
+        let merging = existing
             .as_ref()
-            .filter(|row| row.session_id.as_deref() == Some(taken.session_id.as_str()));
-        let merging = same.is_some_and(|row| row.state == DeviceRelationshipState::PendingIncoming);
-        let generation = if let Some(row) =
-            same.filter(|row| row.state == DeviceRelationshipState::PendingOutgoing)
+            .is_some_and(|row| row.state == DeviceRelationshipState::PendingIncoming);
+        let generation = if let Some(row) = existing
+            .as_ref()
+            .filter(|row| row.state == DeviceRelationshipState::PendingOutgoing)
         {
             // A resend must preserve grants that may already be in flight.
             row.generation
@@ -105,7 +114,7 @@ impl DeviceRelationshipService {
                     held_grant_id: None,
                     peer_ack: false,
                     local_ack: false,
-                    created_at: same.map_or(now, |row| row.created_at),
+                    created_at: existing.as_ref().map_or(now, |row| row.created_at),
                     updated_at: now,
                 })
                 .await?;
@@ -188,9 +197,18 @@ impl DeviceRelationshipService {
                 Ok(true)
             }
             PairingRequestResponse::Rejected => {
-                // Keep pending: a transient reject must not erase recoverable state.
-                // Explicit decline is handled on the peer via consent=false.
-                Ok(true)
+                // Rejection can be temporary. Release this unacknowledged
+                // request, keeping the eligibility until expiry. A delayed
+                // rejection must not tear down a newer or consenting session.
+                if self
+                    .store
+                    .drop_rejected_request(&peer_endpoint_id, &taken.session_id, generation)
+                    .await?
+                {
+                    self.emit_changed(&peer_endpoint_id, DeviceRelationshipState::Revoked);
+                    return Ok(false);
+                }
+                Ok(self.find_row(&peer_endpoint_id).await?.is_some())
             }
         }
     }

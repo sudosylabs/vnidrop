@@ -112,7 +112,7 @@ impl PairingEligibilityStore {
             SELECT peer_endpoint_id, remote_display_name, remote_platform, remote_form_factor, session_id,
                    protocol_version, created_at, expires_at
             FROM pairing_eligibilities
-            ORDER BY created_at DESC
+            ORDER BY created_at DESC, rowid DESC
             "#,
         )
         .fetch_all(&self.pool)
@@ -157,6 +157,7 @@ impl PairingEligibilityStore {
                    protocol_version, secret_handle, created_at, expires_at
             FROM pairing_eligibilities
             WHERE peer_endpoint_id = ?1
+            ORDER BY created_at DESC, rowid DESC
             "#,
         )
         .bind(peer_endpoint_id)

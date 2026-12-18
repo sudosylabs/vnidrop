@@ -539,6 +539,27 @@ impl DeviceRelationshipStore {
         Ok(row.get::<Option<i64>, _>("generation").unwrap_or(0) as u64)
     }
 
+    pub(super) async fn drop_rejected_request(
+        &self,
+        peer: &str,
+        session: &str,
+        generation: u64,
+    ) -> Result<bool, VnidropError> {
+        let deleted = sqlx::query(
+            "DELETE FROM device_relationships
+             WHERE remote_endpoint_id = ?1 AND session_id = ?2 AND generation = ?3
+               AND state = 'pending_outgoing'
+               AND issued_grant_handle IS NULL AND held_grant_handle IS NULL",
+        )
+        .bind(peer)
+        .bind(session)
+        .bind(generation as i64)
+        .execute(&self.pool)
+        .await
+        .map_err(VnidropError::repository)?;
+        Ok(deleted.rows_affected() == 1)
+    }
+
     pub(super) async fn set_pending_generation(
         &self,
         peer_endpoint_id: &str,

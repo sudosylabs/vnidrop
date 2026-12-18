@@ -551,6 +551,10 @@ impl DeviceRelationshipService {
                 "both pairing grants are required before saving a device"
             )));
         }
+        // Other invitations for the same peer are superseded by mutual consent.
+        if let Err(error) = self.eligibility.remove_for_peer(peer_endpoint_id).await {
+            tracing::warn!(%error, "could not retire superseded pairing eligibility");
+        }
         self.emit_changed(peer_endpoint_id, DeviceRelationshipState::Saved);
         Ok(())
     }

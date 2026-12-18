@@ -4262,3 +4262,70 @@ fn locked_issued_grant_defers_access_until_a_verified_restart() {
         b"preserve"
     );
 }
+
+#[test]
+fn fresh_pairing_uses_the_newest_mutual_invitation_after_asymmetric_dismissal() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    let alice_id = alice.core().status().endpoint_id;
+    let bob_id = bob.core().status().endpoint_id;
+    complete_transfer(&alice, &bob, 110_333);
+    bob.core()
+        .decline_pairing_eligibility(alice_id.clone())
+        .unwrap();
+    complete_transfer(&bob, &alice, 110_334);
+    assert_eq!(alice.core().list_pairing_eligibilities().unwrap().len(), 2);
+    assert!(alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    assert_eq!(bob.core().list_device_relationships().unwrap().len(), 1);
+    assert!(bob
+        .core()
+        .respond_to_device_pairing(alice_id, true)
+        .unwrap());
+    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+    assert!(alice
+        .core()
+        .list_pairing_eligibilities()
+        .unwrap()
+        .is_empty());
+    verify_both_directions(&alice, &bob);
+}
+
+#[test]
+fn a_retry_stays_on_its_session_but_rejection_frees_the_newer_invitation() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    let alice_id = alice.core().status().endpoint_id;
+    let bob_id = bob.core().status().endpoint_id;
+    complete_transfer(&alice, &bob, 110_335);
+    bob.core()
+        .decline_pairing_eligibility(alice_id.clone())
+        .unwrap();
+    bob.core().shutdown();
+    assert!(alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    let bob = bob.restart();
+    complete_transfer(&bob, &alice, 110_336);
+    // The pending request belongs to the first, now dismissed invitation.
+    // It must not silently switch to the new one on retry.
+    assert!(!alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    assert!(alice.core().list_device_relationships().unwrap().is_empty());
+    assert!(bob.core().list_device_relationships().unwrap().is_empty());
+    assert!(alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    assert!(bob
+        .core()
+        .respond_to_device_pairing(alice_id, true)
+        .unwrap());
+    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+    verify_both_directions(&alice, &bob);
+}

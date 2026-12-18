@@ -177,44 +177,48 @@ impl PairingEligibilityService {
         Ok(())
     }
 
-    /// Keep the protected capability until the peer answers or it expires.
+    /// Only a new request can choose between invitations. A retry or
+    /// simultaneous handshake must prove the session already in progress.
     pub(crate) async fn load_eligibility(
         &self,
         peer_endpoint_id: &str,
+        pending_session: Option<&str>,
     ) -> Result<Option<PairingCapability>, VnidropError> {
         self.expire_due(true).await?;
-        let entries = self.store.list_for_peer(peer_endpoint_id).await?;
-        let Some(entry) = entries.into_iter().next() else {
-            return Ok(None);
-        };
-        if entry.expires_at <= now_ms() {
-            self.delete_entry_silent(&entry).await?;
-            return Ok(None);
-        }
         let Some(custody) = &self.custody else {
-            self.delete_entry_silent(&entry).await?;
             return Ok(None);
         };
-        let capability = match custody
-            .load(&SecretHandle::from_stored(entry.secret_handle.clone()))
-            .await
-        {
-            Ok(material) => material,
-            Err(VnidropError::SecureStorageMissing { .. }) => {
-                self.delete_entry_silent(&entry).await?;
-                return Ok(None);
+        let entries = self.store.list_for_peer(peer_endpoint_id).await?;
+        for entry in entries {
+            if pending_session.is_some_and(|session| session != entry.session_id) {
+                continue;
             }
-            Err(error) => return Err(error),
-        };
-        Ok(Some(PairingCapability {
-            session_id: entry.session_id,
-            protocol_version: entry.protocol_version,
-            remote_display_name: entry.remote_display_name,
-            remote_platform: entry.remote_platform,
-            remote_form_factor: entry.remote_form_factor,
-            authenticated_at: entry.created_at,
-            capability,
-        }))
+            if entry.expires_at <= now_ms() {
+                self.delete_entry_silent(&entry).await?;
+                continue;
+            }
+            let capability = match custody
+                .load(&SecretHandle::from_stored(entry.secret_handle.clone()))
+                .await
+            {
+                Ok(material) => material,
+                Err(VnidropError::SecureStorageMissing { .. }) => {
+                    self.delete_entry_silent(&entry).await?;
+                    continue;
+                }
+                Err(error) => return Err(error),
+            };
+            return Ok(Some(PairingCapability {
+                session_id: entry.session_id,
+                protocol_version: entry.protocol_version,
+                remote_display_name: entry.remote_display_name,
+                remote_platform: entry.remote_platform,
+                remote_form_factor: entry.remote_form_factor,
+                authenticated_at: entry.created_at,
+                capability,
+            }));
+        }
+        Ok(None)
     }
 
     /// Validates an inbound eligibility presentation without prompts or events on failure.

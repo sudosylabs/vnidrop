@@ -10,7 +10,7 @@ use std::path::Path;
 #[cfg(test)]
 use std::sync::{
     atomic::{AtomicBool, Ordering},
-    Arc,
+    Arc, Mutex,
 };
 
 use anyhow::{Context, Result};
@@ -41,7 +41,7 @@ use transfer_files::replace_transfer_files;
 pub(crate) struct Repository {
     pool: SqlitePool,
     #[cfg(test)]
-    fail_next_write: Arc<std::sync::atomic::AtomicUsize>,
+    pending_write_failures: Arc<Mutex<usize>>,
     #[cfg(test)]
     fail_receive_history_after_dependants: Arc<AtomicBool>,
 }
@@ -130,7 +130,7 @@ impl Repository {
         Self {
             pool,
             #[cfg(test)]
-            fail_next_write: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+            pending_write_failures: Arc::default(),
             #[cfg(test)]
             fail_receive_history_after_dependants: Arc::new(AtomicBool::new(false)),
         }
@@ -513,7 +513,7 @@ impl Repository {
 
     #[cfg(test)]
     pub(crate) fn fail_next_write(&self) {
-        self.fail_next_write.fetch_add(1, Ordering::SeqCst);
+        *self.pending_write_failures.lock().unwrap() += 1;
     }
 
     #[cfg(test)]
@@ -524,11 +524,9 @@ impl Repository {
 
     #[cfg(test)]
     fn maybe_fail_write(&self) -> Result<()> {
-        if self
-            .fail_next_write
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
-            .is_ok()
-        {
+        let mut pending = self.pending_write_failures.lock().unwrap();
+        if *pending > 0 {
+            *pending -= 1;
             anyhow::bail!("injected repository write failure");
         }
         Ok(())

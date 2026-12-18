@@ -146,7 +146,7 @@ async fn a_moved_profile_keeps_its_identity_and_grants() {
             .await
             .unwrap();
         drop(custody);
-        drop(stores);
+        stores.close().await;
         if !keep_scope_file {
             std::fs::remove_file(before.join("protected-secrets.scope")).unwrap();
         }
@@ -177,7 +177,7 @@ async fn a_moved_profile_keeps_its_identity_and_grants() {
             SecretMaterial::new(vec![0x31; 32]).unwrap()
         );
         drop(custody);
-        drop(stores);
+        stores.close().await;
 
         // The recovered scope is saved, so later starts need no search.
         let stores = persistence::open_all(&after).await.unwrap();

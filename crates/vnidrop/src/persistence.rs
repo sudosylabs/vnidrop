@@ -24,6 +24,8 @@ use crate::{
 /// Concrete domain stores for one app-data profile.
 #[derive(Clone)]
 pub(crate) struct AppDataStores {
+    #[cfg(test)]
+    pool: SqlitePool,
     /// Invitation-transfer history and related invitation tables.
     pub(crate) invitation: Repository,
     /// Targeted-transfer durable rows.
@@ -38,6 +40,15 @@ pub(crate) struct AppDataStores {
     pub(crate) blocked: BlockStore,
     /// Explicit endpoint-identity reset transaction.
     pub(crate) identity_recovery: IdentityRecoveryStore,
+}
+
+#[cfg(test)]
+impl AppDataStores {
+    // Dropping the last handle does not wait for SQLite workers to release
+    // their files. Windows needs that barrier before a test moves a profile.
+    pub(crate) async fn close(self) {
+        self.pool.close().await;
+    }
 }
 
 /// Create the profile pool, apply all domain schemas, return [`AppDataStores`].
@@ -60,6 +71,8 @@ pub(crate) async fn open_all(app_data_dir: &Path) -> Result<AppDataStores> {
     PairingEligibilityStore::ensure_schema(&pool).await?;
 
     Ok(AppDataStores {
+        #[cfg(test)]
+        pool: pool.clone(),
         targeted: TargetedTransferStore::new(pool.clone()),
         relationships: DeviceRelationshipStore::new(pool.clone()),
         eligibility: PairingEligibilityStore::new(pool.clone()),

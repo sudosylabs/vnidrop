@@ -37,12 +37,12 @@ Install the tools needed for the area you plan to change:
 
 - GNU Make and Bash for the root command interface
 - JDK 17 or newer for Android and shared KMP Gradle builds (release CI uses 21)
-- Rust stable with `rustfmt` and Clippy for the transfer core
+- Rust 1.94 or newer with `rustfmt` and Clippy for the transfer core
 - Bun for localization generation
 - Android SDK and NDK for Android builds
 - Xcode, XcodeGen, and SwiftLint on macOS for native Apple builds and simulator tests
 - .NET 10 SDK, Visual Studio C++ Build Tools, and the Windows SDK for WinUI
-- GTK 4.10+, libadwaita 1.5+, and a session Secret Service for native Linux
+- GTK 4.22+, libadwaita 1.9+, and a session Secret Service for native Linux
 - Node.js 22.12 or newer for the website and optional diagnostics service
 
 The first Rust and Gradle builds may take several minutes while dependencies are

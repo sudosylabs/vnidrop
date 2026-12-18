@@ -197,10 +197,10 @@ apple-app-config: ## Generate AppConfig.swift from the shared app.properties.
 	cd $(ROOT) && apple/scripts/generate-appconfig.sh
 
 apple-project: apple-core localization apple-version-config apple-app-config ## Generate the native Apple Xcode project.
-	cd $(ROOT)/apple && $(XCODEGEN) generate
+	cd $(ROOT)/apple && XCODEGEN="$(XCODEGEN)" bash scripts/generate-project.sh
 
 apple-project-prebuilt: localization apple-version-config apple-app-config ## Generate the Xcode project reusing an already-installed core (skips apple-core).
-	cd $(ROOT)/apple && $(XCODEGEN) generate
+	cd $(ROOT)/apple && XCODEGEN="$(XCODEGEN)" bash scripts/generate-project.sh
 
 apple-package-resolved: ## Refresh apple/Package.resolved from the generated project (run after changing a package version).
 	cd $(ROOT) && cp \
@@ -211,14 +211,14 @@ open-apple-project: apple-project ## Generate and open the native Apple Xcode pr
 	cd $(ROOT)/apple && $(OPEN) VniDrop.xcodeproj
 
 build-apple-macos: apple-project ## Build the native macOS app (unsigned by default).
-	cd $(ROOT)/apple && $(XCODEBUILD) -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination 'platform=macOS' CODE_SIGNING_ALLOWED=$(APPLE_CODE_SIGNING) CODE_SIGNING_REQUIRED=$(APPLE_CODE_SIGNING) build
+	cd $(ROOT)/apple && $(XCODEBUILD) -onlyUsePackageVersionsFromResolvedFile -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination 'platform=macOS' CODE_SIGNING_ALLOWED=$(APPLE_CODE_SIGNING) CODE_SIGNING_REQUIRED=$(APPLE_CODE_SIGNING) build
 
 build-apple-macos-direct: apple-project ## Build the direct-download macOS target (Sparkle, unsigned) â€” CI compile check.
-	cd $(ROOT)/apple && $(XCODEBUILD) -project VniDrop.xcodeproj -scheme VniDropDirect -configuration Release-Direct -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+	cd $(ROOT)/apple && $(XCODEBUILD) -onlyUsePackageVersionsFromResolvedFile -project VniDrop.xcodeproj -scheme VniDropDirect -configuration Release-Direct -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 
 build-apple-macos-direct-intel: ## Unsigned Intel direct target, linked against the x86_64 core slice.
 	APPLE_PROFILE=release VNIDROP_APPLE_INTEL=1 VNIDROP_APPLE_IOS=0 VNIDROP_APPLE_SIMULATOR=0 $(MAKE) apple-project
-	cd $(ROOT)/apple && $(XCODEBUILD) -project VniDrop.xcodeproj -scheme VniDropDirect -configuration Release-Direct -derivedDataPath "$(ROOT)/apple/DerivedData/intel" -destination 'platform=macOS' ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO SU_FEED_URL='https://github.com/sudosylabs/vnidrop/releases/latest/download/appcast-x86_64.xml' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+	cd $(ROOT)/apple && $(XCODEBUILD) -onlyUsePackageVersionsFromResolvedFile -project VniDrop.xcodeproj -scheme VniDropDirect -configuration Release-Direct -derivedDataPath "$(ROOT)/apple/DerivedData/intel" -destination 'platform=macOS' ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO SU_FEED_URL='https://github.com/sudosylabs/vnidrop/releases/latest/download/appcast-x86_64.xml' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 	app="$(ROOT)/apple/DerivedData/intel/Build/Products/Release-Direct/VniDrop.app"; \
 	arches="$$(lipo -archs "$$app/Contents/MacOS/VniDrop")"; \
 	test "$$arches" = "x86_64" || { printf 'Intel direct build produced architectures: %s\n' "$$arches" >&2; exit 1; }; \
@@ -244,7 +244,7 @@ build-apple-ios: apple-project ## Build the native iOS simulator app (unsigned b
 		[[ -n "$$device_id" ]] || { printf 'No available iPhone simulator on iOS $(APPLE_MIN_IOS) or newer found. Set APPLE_DESTINATION explicitly.\n' >&2; exit 1; }; \
 		destination="platform=iOS Simulator,id=$$device_id"; \
 	fi; \
-	cd $(ROOT)/apple && $(XCODEBUILD) -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination "$$destination" CODE_SIGNING_ALLOWED=$(APPLE_CODE_SIGNING) CODE_SIGNING_REQUIRED=$(APPLE_CODE_SIGNING) build
+	cd $(ROOT)/apple && $(XCODEBUILD) -onlyUsePackageVersionsFromResolvedFile -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination "$$destination" CODE_SIGNING_ALLOWED=$(APPLE_CODE_SIGNING) CODE_SIGNING_REQUIRED=$(APPLE_CODE_SIGNING) build
 
 check-apple: apple-project ## Build the Apple core and run iOS simulator tests.
 	@destination="$(APPLE_DESTINATION)"; \
@@ -254,7 +254,7 @@ check-apple: apple-project ## Build the Apple core and run iOS simulator tests.
 		destination="platform=iOS Simulator,id=$$device_id"; \
 	fi; \
 	printf 'Testing on: %s\n' "$$destination"; \
-	cd $(ROOT)/apple && $(XCODEBUILD) test -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination "$$destination" CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=$(APPLE_TEST_CODE_SIGN_IDENTITY) PROVISIONING_PROFILE_SPECIFIER=
+	cd $(ROOT)/apple && $(XCODEBUILD) test -onlyUsePackageVersionsFromResolvedFile -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination "$$destination" CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=$(APPLE_TEST_CODE_SIGN_IDENTITY) PROVISIONING_PROFILE_SPECIFIER=
 
 check-localization: setup-localization ## Validate the localization source catalog.
 	cd $(ROOT)/localization && $(BUN) run validate

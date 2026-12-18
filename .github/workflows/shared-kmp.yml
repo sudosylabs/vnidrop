@@ -118,5 +118,8 @@ jobs:
       - name: Run shared JVM tests
         run: make/with-secret-service.sh make check-shared
 
+      - name: Run Android host tests
+        run: make test-android-host
+
       - name: Check Android app and native libraries
         run: ./gradlew :androidApp:check --no-daemon --stacktrace

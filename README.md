@@ -44,13 +44,17 @@ uploading them to a file-hosting service. Choose what to send, decide who may
 receive it, and share a small invitation. The receiving device uses that
 invitation to find the sender and request the files.
 
+The current mobile builds require Android 10 (API 29) or iOS/iPadOS 26.
+The Mac build requires macOS 26. Windows requires Windows 11 build 22000
+or newer on x64.
+
 The native C# / WinUI 3 Windows app lives in [`windows/`](windows/README.md).
 The Windows release workflow packages this host for the Store and direct download;
 see its build instructions and remaining release acceptance work before publishing.
 
 The Linux release workflow packages the Rust / GTK 4 / libadwaita app in
 [`linux/`](linux/README.md). Run it with `make run-linux`. DEB builds target
-Ubuntu 24.04 or newer; RPM builds target Fedora 43. See the
+Ubuntu 26.04 or newer; RPM builds target Fedora 44. See the
 [Linux packaging guide](packaging/linux/README.md) for installation and upgrades.
 
 There is no account to create and no cloud copy of the transfer waiting after
@@ -179,7 +183,16 @@ remembered device is called a **saved device**, and sending to one is a
   platform-backed credential storage.
 
 A saved device identifies a VniDrop *installation*, not a person or a piece of
-hardware. Reinstalling the app creates a new identity that must be saved again.
+hardware. A fresh profile creates a new identity that must be saved again.
+Uninstalling the app can leave local state behind, including on Windows.
+A Homebrew uninstall and a Homebrew zap also remove different sets of files.
+Neither is a guarantee that every local record or credential was erased.
+
+Peers can learn your device platform and form factor during a transfer.
+Forgetting a device revokes access locally. The notice to the remote device
+is best effort and an offline peer can retain its own saved entry.
+After a receive completes, removing its history can leave a protected receipt
+pending until the sender acknowledges delivery or the relationship ends.
 
 The security and lifecycle rules are documented in
 [`crates/vnidrop/CORE_FLOW.md`](crates/vnidrop/CORE_FLOW.md).

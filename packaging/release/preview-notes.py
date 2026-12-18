@@ -9,7 +9,7 @@ def render(manifest):
     guidance = {
         "macos": "The macOS DMG is Developer ID signed and notarized. It uses the existing app identity and stable update feed.",
         "windows": "The x64 Windows installer uses the existing direct-install app identity. It is unsigned and SmartScreen may warn.",
-        "linux": "The x64 DEB (Ubuntu 24.04+) and RPM (Fedora 43) replace the installed VniDrop package.",
+        "linux": "The x64 DEB (Ubuntu 26.04+) and RPM (Fedora 44) replace the installed VniDrop package.",
         "android": "The preview APK supports arm64-v8a and x86_64. Its dedicated signing key and package name let it coexist with the Play Store app, with separate data.",
     }
     lines = ["Preview for early testing, built in Release configuration with bug reporting enabled.", ""]

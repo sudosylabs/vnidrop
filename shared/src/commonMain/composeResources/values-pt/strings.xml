@@ -97,7 +97,7 @@
     <string name="error_destination_exists">Já existe um ficheiro com esse nome. Escolha outra pasta ou mova o ficheiro existente.</string>
     <string name="error_filesystem">O VniDrop não consegue abrir os ficheiros ou a pasta selecionados. Escolha-os novamente ou verifique se o VniDrop tem acesso.</string>
     <string name="error_generic">Não funcionou. Tente novamente.</string>
-    <string name="error_initialization">O VniDrop não conseguiu terminar o arranque. Feche o VniDrop e abra-o novamente.</string>
+    <string name="error_initialization">O VniDrop não conseguiu terminar o arranque.</string>
     <string name="error_invalid_input">Alguns detalhes desta transferência não são válidos. Verifique a seleção ou peça ao remetente para partilhar novamente.</string>
     <string name="error_invalid_ticket">Não é possível abrir este convite. Peça um novo ao remetente.</string>
     <string name="error_invitation_empty">Esse convite está vazio. Tente abri-lo novamente.</string>
@@ -552,7 +552,7 @@
     <string name="android_keep_sharing">Continuar a partilhar</string>
     <string name="android_notify_from_progress">De %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s pretende receber %2$s</string>
-    <string name="startup_strict_relay_body">O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão, por isso não pode iniciar se nenhum estiver acessível. Tente novamente ou verifique as definições de rede.</string>
+    <string name="startup_strict_relay_body">O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão, por isso não pode iniciar se nenhum estiver acessível.</string>
     <string name="startup_network_settings">Definições de rede</string>
     <string name="saved_devices_unblocked">Dispositivo desbloqueado.</string>
     <string name="android_background_paused_title">Em pausa em segundo plano</string>

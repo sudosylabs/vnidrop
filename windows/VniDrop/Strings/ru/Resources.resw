@@ -131,7 +131,7 @@
   <data name="error_device_unavailable" xml:space="preserve"><value>Не удаётся связаться с другим устройством. Убедитесь, что оба устройства в сети и VniDrop открыт, затем повторите попытку.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>VniDrop не может открыть выбранные файлы или папку. Выберите их снова или проверьте, есть ли у VniDrop доступ.</value></data>
   <data name="error_generic" xml:space="preserve"><value>Не получилось. Повторите попытку.</value></data>
-  <data name="error_initialization" xml:space="preserve"><value>VniDrop не удалось запуститься до конца. Закройте VniDrop и откройте его снова.</value></data>
+  <data name="error_initialization" xml:space="preserve"><value>VniDrop не удалось запуститься до конца.</value></data>
   <data name="error_invalid_input" xml:space="preserve"><value>Некоторые данные этой передачи недействительны. Проверьте выбор или попросите отправителя поделиться снова.</value></data>
   <data name="error_invalid_ticket" xml:space="preserve"><value>Не удаётся открыть это приглашение. Попросите у отправителя новое.</value></data>
   <data name="error_invitation_empty" xml:space="preserve"><value>Это приглашение пустое. Попробуйте открыть его снова.</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>Не удалось запустить VniDrop</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Настройки сети</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Закройте другие приложения, использующие сеть, и попробуйте снова.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop подключается только через ваши серверы-ретрансляторы, поэтому не может запуститься, если ни один из них недоступен. Повторите попытку или проверьте настройки сети.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop подключается только через ваши серверы-ретрансляторы, поэтому не может запуститься, если ни один из них недоступен.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Подтверждено</value></data>
   <data name="status_available" xml:space="preserve"><value>Доступно</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Ожидание одобрения</value></data>

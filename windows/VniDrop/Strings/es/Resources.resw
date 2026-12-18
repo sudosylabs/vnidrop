@@ -131,7 +131,7 @@
   <data name="error_device_unavailable" xml:space="preserve"><value>No se ha podido contactar con el otro dispositivo. Asegúrese de que ambos dispositivos están conectados y con VniDrop abierto, y vuelva a intentarlo.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>VniDrop no puede abrir los archivos o la carpeta seleccionados. Vuelva a elegirlos o compruebe que VniDrop tiene acceso.</value></data>
   <data name="error_generic" xml:space="preserve"><value>No ha funcionado. Inténtelo de nuevo.</value></data>
-  <data name="error_initialization" xml:space="preserve"><value>VniDrop no ha podido terminar de iniciarse. Cierre VniDrop y vuelva a abrirlo.</value></data>
+  <data name="error_initialization" xml:space="preserve"><value>VniDrop no ha podido terminar de iniciarse.</value></data>
   <data name="error_invalid_input" xml:space="preserve"><value>Algunos datos de esta transferencia no son válidos. Revise su selección o pida al remitente que vuelva a compartir.</value></data>
   <data name="error_invalid_ticket" xml:space="preserve"><value>No se puede abrir esta invitación. Pida una nueva al remitente.</value></data>
   <data name="error_invitation_empty" xml:space="preserve"><value>Esa invitación está vacía. Intente abrirla de nuevo.</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>VniDrop no pudo iniciarse</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Ajustes de red</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Cierra otras aplicaciones que usen la red e inténtalo de nuevo.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop está configurado para conectarse solo a través de tus servidores de retransmisión, así que no puede iniciarse si ninguno está disponible. Vuelve a intentarlo o revisa los ajustes de red.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop está configurado para conectarse solo a través de tus servidores de retransmisión, así que no puede iniciarse si ninguno está disponible.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Aprobado</value></data>
   <data name="status_available" xml:space="preserve"><value>Disponible</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Esperando aprobación</value></data>

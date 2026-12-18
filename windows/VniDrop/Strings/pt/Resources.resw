@@ -131,7 +131,7 @@
   <data name="error_device_unavailable" xml:space="preserve"><value>Não foi possível contactar o outro dispositivo. Confirme que ambos os dispositivos estão online com o VniDrop aberto e tente novamente.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>O VniDrop não consegue abrir os ficheiros ou a pasta selecionados. Escolha-os novamente ou verifique se o VniDrop tem acesso.</value></data>
   <data name="error_generic" xml:space="preserve"><value>Não funcionou. Tente novamente.</value></data>
-  <data name="error_initialization" xml:space="preserve"><value>O VniDrop não conseguiu terminar o arranque. Feche o VniDrop e abra-o novamente.</value></data>
+  <data name="error_initialization" xml:space="preserve"><value>O VniDrop não conseguiu terminar o arranque.</value></data>
   <data name="error_invalid_input" xml:space="preserve"><value>Alguns detalhes desta transferência não são válidos. Verifique a seleção ou peça ao remetente para partilhar novamente.</value></data>
   <data name="error_invalid_ticket" xml:space="preserve"><value>Não é possível abrir este convite. Peça um novo ao remetente.</value></data>
   <data name="error_invitation_empty" xml:space="preserve"><value>Esse convite está vazio. Tente abri-lo novamente.</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>Não foi possível iniciar o VniDrop</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Definições de rede</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Feche outras aplicações que estejam a usar a rede e tente novamente.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão, por isso não pode iniciar se nenhum estiver acessível. Tente novamente ou verifique as definições de rede.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão, por isso não pode iniciar se nenhum estiver acessível.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Aprovado</value></data>
   <data name="status_available" xml:space="preserve"><value>Disponível</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>A aguardar aprovação</value></data>

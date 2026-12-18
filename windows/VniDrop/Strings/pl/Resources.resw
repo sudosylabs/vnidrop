@@ -131,7 +131,7 @@
   <data name="error_device_unavailable" xml:space="preserve"><value>Nie można połączyć się z drugim urządzeniem. Upewnij się, że oba urządzenia są online i mają otwarty VniDrop, a potem spróbuj ponownie.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>VniDrop nie może otworzyć wybranych plików lub folderu. Wybierz je ponownie lub sprawdź, czy VniDrop ma dostęp.</value></data>
   <data name="error_generic" xml:space="preserve"><value>To się nie udało. Spróbuj ponownie.</value></data>
-  <data name="error_initialization" xml:space="preserve"><value>VniDrop nie zdołał się uruchomić. Zamknij VniDrop i otwórz go ponownie.</value></data>
+  <data name="error_initialization" xml:space="preserve"><value>VniDrop nie zdołał się uruchomić.</value></data>
   <data name="error_invalid_input" xml:space="preserve"><value>Niektóre dane tego transferu są nieprawidłowe. Sprawdź wybór lub poproś nadawcę o ponowne udostępnienie.</value></data>
   <data name="error_invalid_ticket" xml:space="preserve"><value>Nie można otworzyć tego zaproszenia. Poproś nadawcę o nowe.</value></data>
   <data name="error_invitation_empty" xml:space="preserve"><value>To zaproszenie jest puste. Spróbuj otworzyć je ponownie.</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>Nie udało się uruchomić VniDrop</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Ustawienia sieci</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Zamknij inne aplikacje korzystające z sieci i spróbuj ponownie.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, więc nie uruchomi się, jeśli żaden nie jest osiągalny. Spróbuj ponownie lub sprawdź ustawienia sieci.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, więc nie uruchomi się, jeśli żaden nie jest osiągalny.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Zatwierdzony</value></data>
   <data name="status_available" xml:space="preserve"><value>Dostępny</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Oczekiwanie na zatwierdzenie</value></data>

@@ -131,7 +131,7 @@
   <data name="error_device_unavailable" xml:space="preserve"><value>Couldn’t reach the other device. Make sure both devices are online with VniDrop open, then try again.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>VniDrop can’t open the selected files or folder. Choose them again, or check that VniDrop has access.</value></data>
   <data name="error_generic" xml:space="preserve"><value>That didn’t work. Try again.</value></data>
-  <data name="error_initialization" xml:space="preserve"><value>VniDrop couldn’t finish starting. Quit VniDrop and open it again.</value></data>
+  <data name="error_initialization" xml:space="preserve"><value>VniDrop couldn’t finish starting.</value></data>
   <data name="error_invalid_input" xml:space="preserve"><value>Some details of this transfer aren’t valid. Check your selection, or ask the sender to share again.</value></data>
   <data name="error_invalid_ticket" xml:space="preserve"><value>This invitation can’t be opened. Ask the sender for a new one.</value></data>
   <data name="error_invitation_empty" xml:space="preserve"><value>This invitation is empty. Try opening it again.</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>VniDrop couldn’t start</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Network settings</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Quit other apps that may be using the network, then try again.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop is set to connect only through your relay servers, so it can’t start if none of them can be reached. Try again, or check your network settings.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop is set to connect only through your relay servers, so it can’t start if none of them can be reached.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Approved</value></data>
   <data name="status_available" xml:space="preserve"><value>Available</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Waiting for approval</value></data>

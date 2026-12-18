@@ -131,7 +131,7 @@
   <data name="error_device_unavailable" xml:space="preserve"><value>Impossible de joindre l’autre appareil. Vérifiez que les deux appareils sont en ligne avec VniDrop ouvert, puis réessayez.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>VniDrop ne peut pas ouvrir les fichiers ou le dossier sélectionnés. Choisissez-les à nouveau ou vérifiez que VniDrop y a accès.</value></data>
   <data name="error_generic" xml:space="preserve"><value>Cela n’a pas fonctionné. Réessayez.</value></data>
-  <data name="error_initialization" xml:space="preserve"><value>VniDrop n’a pas pu terminer son démarrage. Quittez VniDrop et rouvrez-le.</value></data>
+  <data name="error_initialization" xml:space="preserve"><value>VniDrop n’a pas pu terminer son démarrage.</value></data>
   <data name="error_invalid_input" xml:space="preserve"><value>Certains détails de ce transfert ne sont pas valides. Vérifiez votre sélection ou demandez à l’expéditeur de partager à nouveau.</value></data>
   <data name="error_invalid_ticket" xml:space="preserve"><value>Impossible d’ouvrir cette invitation. Demandez-en une nouvelle à l’expéditeur.</value></data>
   <data name="error_invitation_empty" xml:space="preserve"><value>Cette invitation est vide. Essayez de l’ouvrir à nouveau.</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>Impossible de démarrer VniDrop</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Réglages réseau</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Fermez les autres applications qui utilisent le réseau, puis réessayez.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop est configuré pour se connecter uniquement via vos serveurs relais : il ne peut pas démarrer si aucun n’est joignable. Réessayez ou vérifiez vos réglages réseau.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop est configuré pour se connecter uniquement via vos serveurs relais : il ne peut pas démarrer si aucun n’est joignable.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Approuvé</value></data>
   <data name="status_available" xml:space="preserve"><value>Disponible</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>En attente d’approbation</value></data>

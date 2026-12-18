@@ -97,7 +97,7 @@
     <string name="error_destination_exists">Plik o tej nazwie już tam jest. Wybierz inny folder lub przenieś istniejący plik.</string>
     <string name="error_filesystem">VniDrop nie może otworzyć wybranych plików lub folderu. Wybierz je ponownie lub sprawdź, czy VniDrop ma dostęp.</string>
     <string name="error_generic">To się nie udało. Spróbuj ponownie.</string>
-    <string name="error_initialization">VniDrop nie zdołał się uruchomić. Zamknij VniDrop i otwórz go ponownie.</string>
+    <string name="error_initialization">VniDrop nie zdołał się uruchomić.</string>
     <string name="error_invalid_input">Niektóre dane tego transferu są nieprawidłowe. Sprawdź wybór lub poproś nadawcę o ponowne udostępnienie.</string>
     <string name="error_invalid_ticket">Nie można otworzyć tego zaproszenia. Poproś nadawcę o nowe.</string>
     <string name="error_invitation_empty">To zaproszenie jest puste. Spróbuj otworzyć je ponownie.</string>
@@ -552,7 +552,7 @@
     <string name="android_keep_sharing">Udostępniaj dalej</string>
     <string name="android_notify_from_progress">Od %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s chce odebrać %2$s</string>
-    <string name="startup_strict_relay_body">VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, więc nie uruchomi się, jeśli żaden nie jest osiągalny. Spróbuj ponownie lub sprawdź ustawienia sieci.</string>
+    <string name="startup_strict_relay_body">VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, więc nie uruchomi się, jeśli żaden nie jest osiągalny.</string>
     <string name="startup_network_settings">Ustawienia sieci</string>
     <string name="saved_devices_unblocked">Urządzenie odblokowane.</string>
     <string name="android_background_paused_title">Wstrzymano w tle</string>

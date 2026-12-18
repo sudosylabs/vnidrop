@@ -97,7 +97,7 @@
     <string name="error_destination_exists">A file with that name is already there. Choose another folder or move the existing file.</string>
     <string name="error_filesystem">VniDrop can’t open the selected files or folder. Choose them again, or check that VniDrop has access.</string>
     <string name="error_generic">That didn’t work. Try again.</string>
-    <string name="error_initialization">VniDrop couldn’t finish starting. Quit VniDrop and open it again.</string>
+    <string name="error_initialization">VniDrop couldn’t finish starting.</string>
     <string name="error_invalid_input">Some details of this transfer aren’t valid. Check your selection, or ask the sender to share again.</string>
     <string name="error_invalid_ticket">This invitation can’t be opened. Ask the sender for a new one.</string>
     <string name="error_invitation_empty">This invitation is empty. Try opening it again.</string>
@@ -552,7 +552,7 @@
     <string name="android_keep_sharing">Keep sharing</string>
     <string name="android_notify_from_progress">From %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s wants to receive %2$s</string>
-    <string name="startup_strict_relay_body">VniDrop is set to connect only through your relay servers, so it can’t start if none of them can be reached. Try again, or check your network settings.</string>
+    <string name="startup_strict_relay_body">VniDrop is set to connect only through your relay servers, so it can’t start if none of them can be reached.</string>
     <string name="startup_network_settings">Network settings</string>
     <string name="saved_devices_unblocked">Device unblocked.</string>
     <string name="android_background_paused_title">Paused in the background</string>

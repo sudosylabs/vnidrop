@@ -97,7 +97,7 @@
     <string name="error_destination_exists">Un fichier portant ce nom existe déjà. Choisissez un autre dossier ou déplacez le fichier existant.</string>
     <string name="error_filesystem">VniDrop ne peut pas ouvrir les fichiers ou le dossier sélectionnés. Choisissez-les à nouveau ou vérifiez que VniDrop y a accès.</string>
     <string name="error_generic">Cela n’a pas fonctionné. Réessayez.</string>
-    <string name="error_initialization">VniDrop n’a pas pu terminer son démarrage. Quittez VniDrop et rouvrez-le.</string>
+    <string name="error_initialization">VniDrop n’a pas pu terminer son démarrage.</string>
     <string name="error_invalid_input">Certains détails de ce transfert ne sont pas valides. Vérifiez votre sélection ou demandez à l’expéditeur de partager à nouveau.</string>
     <string name="error_invalid_ticket">Impossible d’ouvrir cette invitation. Demandez-en une nouvelle à l’expéditeur.</string>
     <string name="error_invitation_empty">Cette invitation est vide. Essayez de l’ouvrir à nouveau.</string>
@@ -552,7 +552,7 @@
     <string name="android_keep_sharing">Continuer le partage</string>
     <string name="android_notify_from_progress">De %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s veut recevoir %2$s</string>
-    <string name="startup_strict_relay_body">VniDrop est configuré pour se connecter uniquement via vos serveurs relais : il ne peut pas démarrer si aucun n’est joignable. Réessayez ou vérifiez vos réglages réseau.</string>
+    <string name="startup_strict_relay_body">VniDrop est configuré pour se connecter uniquement via vos serveurs relais : il ne peut pas démarrer si aucun n’est joignable.</string>
     <string name="startup_network_settings">Réglages réseau</string>
     <string name="saved_devices_unblocked">Appareil débloqué.</string>
     <string name="android_background_paused_title">En pause en arrière-plan</string>

@@ -97,7 +97,7 @@
     <string name="error_destination_exists">Er staat al een bestand met die naam. Kies een andere map of verplaats het bestaande bestand.</string>
     <string name="error_filesystem">VniDrop kan de geselecteerde bestanden of map niet openen. Kies ze opnieuw of controleer of VniDrop toegang heeft.</string>
     <string name="error_generic">Dat is niet gelukt. Probeer het opnieuw.</string>
-    <string name="error_initialization">VniDrop kon niet volledig opstarten. Sluit VniDrop af en open het opnieuw.</string>
+    <string name="error_initialization">VniDrop kon niet volledig opstarten.</string>
     <string name="error_invalid_input">Sommige gegevens van deze overdracht zijn ongeldig. Controleer uw selectie of vraag de afzender opnieuw te delen.</string>
     <string name="error_invalid_ticket">Deze uitnodiging kan niet worden geopend. Vraag de afzender om een nieuwe.</string>
     <string name="error_invitation_empty">Die uitnodiging is leeg. Probeer deze opnieuw te openen.</string>
@@ -552,7 +552,7 @@
     <string name="android_keep_sharing">Blijven delen</string>
     <string name="android_notify_from_progress">Van %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s wil %2$s ontvangen</string>
-    <string name="startup_strict_relay_body">VniDrop maakt alleen verbinding via je relayservers en kan dus niet starten als geen ervan bereikbaar is. Probeer het opnieuw of controleer je netwerkinstellingen.</string>
+    <string name="startup_strict_relay_body">VniDrop maakt alleen verbinding via je relayservers en kan dus niet starten als geen ervan bereikbaar is.</string>
     <string name="startup_network_settings">Netwerkinstellingen</string>
     <string name="saved_devices_unblocked">Apparaat gedeblokkeerd.</string>
     <string name="android_background_paused_title">Gepauzeerd op de achtergrond</string>

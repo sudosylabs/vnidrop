@@ -97,7 +97,7 @@
     <string name="error_destination_exists">Файл с таким именем уже существует. Выберите другую папку или переместите существующий файл.</string>
     <string name="error_filesystem">VniDrop не может открыть выбранные файлы или папку. Выберите их снова или проверьте, есть ли у VniDrop доступ.</string>
     <string name="error_generic">Не получилось. Повторите попытку.</string>
-    <string name="error_initialization">VniDrop не удалось запуститься до конца. Закройте VniDrop и откройте его снова.</string>
+    <string name="error_initialization">VniDrop не удалось запуститься до конца.</string>
     <string name="error_invalid_input">Некоторые данные этой передачи недействительны. Проверьте выбор или попросите отправителя поделиться снова.</string>
     <string name="error_invalid_ticket">Не удаётся открыть это приглашение. Попросите у отправителя новое.</string>
     <string name="error_invitation_empty">Это приглашение пустое. Попробуйте открыть его снова.</string>
@@ -552,7 +552,7 @@
     <string name="android_keep_sharing">Продолжить</string>
     <string name="android_notify_from_progress">От %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s хочет получить %2$s</string>
-    <string name="startup_strict_relay_body">VniDrop подключается только через ваши серверы-ретрансляторы, поэтому не может запуститься, если ни один из них недоступен. Повторите попытку или проверьте настройки сети.</string>
+    <string name="startup_strict_relay_body">VniDrop подключается только через ваши серверы-ретрансляторы, поэтому не может запуститься, если ни один из них недоступен.</string>
     <string name="startup_network_settings">Настройки сети</string>
     <string name="saved_devices_unblocked">Устройство разблокировано.</string>
     <string name="android_background_paused_title">Приостановлено в фоне</string>

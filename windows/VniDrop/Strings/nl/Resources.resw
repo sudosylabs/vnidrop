@@ -131,7 +131,7 @@
   <data name="error_device_unavailable" xml:space="preserve"><value>Kan het andere apparaat niet bereiken. Zorg dat beide apparaten online zijn en VniDrop open hebben, en probeer het opnieuw.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>VniDrop kan de geselecteerde bestanden of map niet openen. Kies ze opnieuw of controleer of VniDrop toegang heeft.</value></data>
   <data name="error_generic" xml:space="preserve"><value>Dat is niet gelukt. Probeer het opnieuw.</value></data>
-  <data name="error_initialization" xml:space="preserve"><value>VniDrop kon niet volledig opstarten. Sluit VniDrop af en open het opnieuw.</value></data>
+  <data name="error_initialization" xml:space="preserve"><value>VniDrop kon niet volledig opstarten.</value></data>
   <data name="error_invalid_input" xml:space="preserve"><value>Sommige gegevens van deze overdracht zijn ongeldig. Controleer uw selectie of vraag de afzender opnieuw te delen.</value></data>
   <data name="error_invalid_ticket" xml:space="preserve"><value>Deze uitnodiging kan niet worden geopend. Vraag de afzender om een nieuwe.</value></data>
   <data name="error_invitation_empty" xml:space="preserve"><value>Die uitnodiging is leeg. Probeer deze opnieuw te openen.</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>VniDrop kon niet starten</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Netwerkinstellingen</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Sluit andere apps die het netwerk gebruiken en probeer het opnieuw.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop maakt alleen verbinding via je relayservers en kan dus niet starten als geen ervan bereikbaar is. Probeer het opnieuw of controleer je netwerkinstellingen.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop maakt alleen verbinding via je relayservers en kan dus niet starten als geen ervan bereikbaar is.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Goedgekeurd</value></data>
   <data name="status_available" xml:space="preserve"><value>Beschikbaar</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Wachten op goedkeuring</value></data>

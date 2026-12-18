@@ -131,7 +131,7 @@
   <data name="error_device_unavailable" xml:space="preserve"><value>Impossibile raggiungere l’altro dispositivo. Verifichi che entrambi i dispositivi siano online con VniDrop aperto, poi riprovi.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>VniDrop non riesce ad aprire i file o la cartella selezionati. Li scelga di nuovo o verifichi che VniDrop abbia accesso.</value></data>
   <data name="error_generic" xml:space="preserve"><value>Non ha funzionato. Riprovi.</value></data>
-  <data name="error_initialization" xml:space="preserve"><value>VniDrop non è riuscito a completare l’avvio. Chiuda VniDrop e lo riapra.</value></data>
+  <data name="error_initialization" xml:space="preserve"><value>VniDrop non è riuscito a completare l’avvio.</value></data>
   <data name="error_invalid_input" xml:space="preserve"><value>Alcuni dettagli di questo trasferimento non sono validi. Controlli la selezione o chieda al mittente di condividere di nuovo.</value></data>
   <data name="error_invalid_ticket" xml:space="preserve"><value>Impossibile aprire questo invito. Ne chieda uno nuovo al mittente.</value></data>
   <data name="error_invitation_empty" xml:space="preserve"><value>Questo invito è vuoto. Provi ad aprirlo di nuovo.</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>Impossibile avviare VniDrop</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Impostazioni di rete</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Chiudi le altre app che usano la rete, poi riprova.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop è impostato per connettersi solo tramite i tuoi server relay, quindi non può avviarsi se nessuno è raggiungibile. Riprova o controlla le impostazioni di rete.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop è impostato per connettersi solo tramite i tuoi server relay, quindi non può avviarsi se nessuno è raggiungibile.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Approvato</value></data>
   <data name="status_available" xml:space="preserve"><value>Disponibile</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>In attesa di approvazione</value></data>

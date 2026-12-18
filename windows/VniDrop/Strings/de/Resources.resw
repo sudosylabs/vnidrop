@@ -131,7 +131,7 @@
   <data name="error_device_unavailable" xml:space="preserve"><value>Das andere Gerät ist nicht erreichbar. Achten Sie darauf, dass beide Geräte online sind und VniDrop geöffnet ist, und versuchen Sie es dann erneut.</value></data>
   <data name="error_filesystem" xml:space="preserve"><value>VniDrop kann die ausgewählten Dateien oder den Ordner nicht öffnen. Wählen Sie sie erneut aus oder prüfen Sie, ob VniDrop Zugriff hat.</value></data>
   <data name="error_generic" xml:space="preserve"><value>Das hat nicht funktioniert. Versuchen Sie es erneut.</value></data>
-  <data name="error_initialization" xml:space="preserve"><value>VniDrop konnte nicht vollständig starten. Beenden Sie VniDrop und öffnen Sie es erneut.</value></data>
+  <data name="error_initialization" xml:space="preserve"><value>VniDrop konnte nicht vollständig starten.</value></data>
   <data name="error_invalid_input" xml:space="preserve"><value>Einige Angaben dieser Übertragung sind ungültig. Prüfen Sie Ihre Auswahl oder bitten Sie den Absender, erneut zu teilen.</value></data>
   <data name="error_invalid_ticket" xml:space="preserve"><value>Diese Einladung kann nicht geöffnet werden. Bitten Sie den Absender um eine neue.</value></data>
   <data name="error_invitation_empty" xml:space="preserve"><value>Diese Einladung ist leer. Versuchen Sie, sie erneut zu öffnen.</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>VniDrop konnte nicht starten</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Netzwerkeinstellungen</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Schließen Sie andere Apps, die das Netzwerk nutzen, und versuchen Sie es erneut.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop verbindet sich nur über Ihre Relay-Server und kann daher nicht starten, wenn keiner erreichbar ist. Versuchen Sie es erneut oder prüfen Sie die Netzwerkeinstellungen.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop verbindet sich nur über Ihre Relay-Server und kann daher nicht starten, wenn keiner erreichbar ist.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Genehmigt</value></data>
   <data name="status_available" xml:space="preserve"><value>Verfügbar</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Warten auf Genehmigung</value></data>

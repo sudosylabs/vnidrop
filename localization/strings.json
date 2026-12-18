@@ -1634,17 +1634,17 @@
       }
     },
     "error_initialization": {
-      "context": "Error: the app failed to finish starting up.",
+      "context": "Error: the app failed to finish starting up. Shown on the startup screen, which offers Try Again.",
       "translations": {
-        "en": "VniDrop couldn’t finish starting. Quit VniDrop and open it again.",
-        "fr": "VniDrop n’a pas pu terminer son démarrage. Quittez VniDrop et rouvrez-le.",
-        "es": "VniDrop no ha podido terminar de iniciarse. Cierre VniDrop y vuelva a abrirlo.",
-        "it": "VniDrop non è riuscito a completare l’avvio. Chiuda VniDrop e lo riapra.",
-        "de": "VniDrop konnte nicht vollständig starten. Beenden Sie VniDrop und öffnen Sie es erneut.",
-        "pt": "O VniDrop não conseguiu terminar o arranque. Feche o VniDrop e abra-o novamente.",
-        "pl": "VniDrop nie zdołał się uruchomić. Zamknij VniDrop i otwórz go ponownie.",
-        "nl": "VniDrop kon niet volledig opstarten. Sluit VniDrop af en open het opnieuw.",
-        "ru": "VniDrop не удалось запуститься до конца. Закройте VniDrop и откройте его снова."
+        "en": "VniDrop couldn’t finish starting.",
+        "fr": "VniDrop n’a pas pu terminer son démarrage.",
+        "es": "VniDrop no ha podido terminar de iniciarse.",
+        "it": "VniDrop non è riuscito a completare l’avvio.",
+        "de": "VniDrop konnte nicht vollständig starten.",
+        "pt": "O VniDrop não conseguiu terminar o arranque.",
+        "pl": "VniDrop nie zdołał się uruchomić.",
+        "nl": "VniDrop kon niet volledig opstarten.",
+        "ru": "VniDrop не удалось запуститься до конца."
       }
     },
     "error_invalid_input": {
@@ -20927,15 +20927,15 @@
         "windows"
       ],
       "translations": {
-        "en": "VniDrop is set to connect only through your relay servers, so it can’t start if none of them can be reached. Try again, or check your network settings.",
-        "fr": "VniDrop est configuré pour se connecter uniquement via vos serveurs relais : il ne peut pas démarrer si aucun n’est joignable. Réessayez ou vérifiez vos réglages réseau.",
-        "es": "VniDrop está configurado para conectarse solo a través de tus servidores de retransmisión, así que no puede iniciarse si ninguno está disponible. Vuelve a intentarlo o revisa los ajustes de red.",
-        "it": "VniDrop è impostato per connettersi solo tramite i tuoi server relay, quindi non può avviarsi se nessuno è raggiungibile. Riprova o controlla le impostazioni di rete.",
-        "de": "VniDrop verbindet sich nur über Ihre Relay-Server und kann daher nicht starten, wenn keiner erreichbar ist. Versuchen Sie es erneut oder prüfen Sie die Netzwerkeinstellungen.",
-        "pt": "O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão, por isso não pode iniciar se nenhum estiver acessível. Tente novamente ou verifique as definições de rede.",
-        "pl": "VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, więc nie uruchomi się, jeśli żaden nie jest osiągalny. Spróbuj ponownie lub sprawdź ustawienia sieci.",
-        "nl": "VniDrop maakt alleen verbinding via je relayservers en kan dus niet starten als geen ervan bereikbaar is. Probeer het opnieuw of controleer je netwerkinstellingen.",
-        "ru": "VniDrop подключается только через ваши серверы-ретрансляторы, поэтому не может запуститься, если ни один из них недоступен. Повторите попытку или проверьте настройки сети."
+        "en": "VniDrop is set to connect only through your relay servers, so it can’t start if none of them can be reached.",
+        "fr": "VniDrop est configuré pour se connecter uniquement via vos serveurs relais : il ne peut pas démarrer si aucun n’est joignable.",
+        "es": "VniDrop está configurado para conectarse solo a través de tus servidores de retransmisión, así que no puede iniciarse si ninguno está disponible.",
+        "it": "VniDrop è impostato per connettersi solo tramite i tuoi server relay, quindi non può avviarsi se nessuno è raggiungibile.",
+        "de": "VniDrop verbindet sich nur über Ihre Relay-Server und kann daher nicht starten, wenn keiner erreichbar ist.",
+        "pt": "O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão, por isso não pode iniciar se nenhum estiver acessível.",
+        "pl": "VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, więc nie uruchomi się, jeśli żaden nie jest osiągalny.",
+        "nl": "VniDrop maakt alleen verbinding via je relayservers en kan dus niet starten als geen ervan bereikbaar is.",
+        "ru": "VniDrop подключается только через ваши серверы-ретрансляторы, поэтому не может запуститься, если ни один из них недоступен."
       }
     },
     "linux_network_settings_ellipsis": {

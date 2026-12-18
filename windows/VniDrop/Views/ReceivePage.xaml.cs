@@ -55,7 +55,8 @@ public sealed partial class ReceivePage : Page
     /// Whether an invitation opened from outside may replace this page: not while the
     /// person is deciding on one, or while it is being received.
     /// </summary>
-    public bool CanTakeInvitation => !inspecting && step is Step.Open or Step.Done or Step.Failed;
+    public bool CanTakeInvitation => ExternalInvitationQueue.CanReplacePage(
+        step is Step.Open or Step.Done, picking, inspecting, Error.IsOpen);
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -354,14 +355,15 @@ public sealed partial class ReceivePage : Page
 
     private void DragOverInvitation(object sender, DragEventArgs e)
     {
-        if (step == Step.Open && !inspecting && e.DataView.Contains(StandardDataFormats.StorageItems))
+        if (step == Step.Open && !picking && !inspecting && e.DataView.Contains(StandardDataFormats.StorageItems))
             e.AcceptedOperation = DataPackageOperation.Copy;
     }
 
     private async void DropInvitation(object sender, DragEventArgs e)
     {
-        if (step != Step.Open || inspecting) return;
+        if (step != Step.Open || inspecting || picking) return;
         var deferral = e.GetDeferral();
+        picking = true; Render();
         try
         {
             var items = await e.DataView.GetStorageItemsAsync();
@@ -369,7 +371,7 @@ public sealed partial class ReceivePage : Page
             if (items.Count == 1) { ticket = await InvitationDocument.ReadAsync(items[0].Path); await InspectAsync(); }
         }
         catch (Exception ex) { ShowError(ex); }
-        finally { deferral?.Complete(); }
+        finally { deferral?.Complete(); picking = false; Render(); }
     }
 
     /// Waiting and Receiving alternate as bytes start and pause; they are one phase for the banner.

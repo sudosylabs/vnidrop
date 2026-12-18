@@ -13,6 +13,10 @@ public sealed class ExternalInvitationQueue
 
     public ExternalInvitationQueue(IEnumerable<string> initial) => pending = new(initial);
 
+    // Keep an invalid invitation visible until its error is dismissed or the page is left.
+    public static bool CanReplacePage(bool available, bool picking, bool inspecting, bool errorVisible) =>
+        available && !picking && !inspecting && !errorVisible;
+
     public int Count => pending.Count;
 
     public void Enqueue(string path) => pending.Enqueue(path);

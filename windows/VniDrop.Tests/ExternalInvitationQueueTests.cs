@@ -6,6 +6,28 @@ namespace VniDrop.Tests;
 public sealed class ExternalInvitationQueueTests
 {
     [Fact]
+    public async Task PickerAndUndismissedInspectionErrorKeepTheNextFileQueued()
+    {
+        var queue = new ExternalInvitationQueue(["Next.vnd"]);
+        var picking = true;
+        var error = false;
+        var shown = new List<string>();
+        Task Drain() => queue.DrainAsync(
+            () => ExternalInvitationQueue.CanReplacePage(true, picking, false, error),
+            Task.FromResult, text => { shown.Add(text); return Task.FromResult(true); }, _ => { });
+
+        await Drain();
+        Assert.Empty(shown);
+        picking = false;
+        error = true;
+        await Drain();
+        Assert.Empty(shown);
+        error = false;
+        await Drain();
+        Assert.Equal(["Next.vnd"], shown);
+    }
+
+    [Fact]
     public async Task AnInvitationWaitsWhileTheWindowIsBusyAndOpensLater()
     {
         var queue = new ExternalInvitationQueue(["Market day.vnd"]);

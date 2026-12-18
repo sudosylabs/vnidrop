@@ -406,6 +406,22 @@ public class PresentationTests
     }
 
     [Fact]
+    public async Task AFailureTheCallerReportedDoesNotRefuseClosing()
+    {
+        var tracker = new PreferenceWriteTracker();
+        var relay = PreferenceWriteScope.RelayMode | PreferenceWriteScope.RelayUrls;
+
+        await Assert.ThrowsAsync<IOException>(() => tracker.Track(
+            Task.FromException(new IOException("relay restart failed")),
+            relay,
+            failureReportedByCaller: true));
+
+        // Closing waits for writes but no longer rethrows one the person already saw.
+        await tracker.FlushAsync();
+        await tracker.FlushAsync();
+    }
+
+    [Fact]
     public async Task OlderPreferenceFailureCannotOverrideANewerSuccessfulWrite()
     {
         var tracker = new PreferenceWriteTracker();

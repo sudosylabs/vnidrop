@@ -118,7 +118,7 @@ public sealed partial class NetworkPage : Page
             {
                 RelayMode = mode,
                 RelayUrls = urls,
-            }, PreferenceWriteScope.RelayMode | PreferenceWriteScope.RelayUrls);
+            }, PreferenceWriteScope.RelayMode | PreferenceWriteScope.RelayUrls, failureReportedByCaller: true);
             saving = false;
             App.Window.GoBack();
             return;

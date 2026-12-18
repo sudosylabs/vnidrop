@@ -271,16 +271,19 @@ public sealed class AppViewModel : ObservableModel
     public Task SavePreferencesAsync(
         AppPreferences preferences,
         PreferenceWriteScope explicitScope = PreferenceWriteScope.None,
-        CancellationToken abandonmentToken = default) =>
+        CancellationToken abandonmentToken = default,
+        bool failureReportedByCaller = false) =>
         preferenceWriteAdmission.Start(() => SavePreferencesAdmitted(
             preferences,
             explicitScope,
-            abandonmentToken));
+            abandonmentToken,
+            failureReportedByCaller));
 
     private Task SavePreferencesAdmitted(
         AppPreferences preferences,
         PreferenceWriteScope explicitScope,
-        CancellationToken abandonmentToken)
+        CancellationToken abandonmentToken,
+        bool failureReportedByCaller)
     {
         if (abandonmentToken.IsCancellationRequested)
             return Task.CompletedTask;
@@ -296,7 +299,7 @@ public sealed class AppViewModel : ObservableModel
         }
         var scope = explicitScope | changedScope;
         var operation = SavePreferencesCoreAsync(preferences, scope);
-        return preferenceWrites.Track(operation, scope, abandonmentToken);
+        return preferenceWrites.Track(operation, scope, abandonmentToken, failureReportedByCaller);
     }
 
     public Task FlushPreferenceWritesAsync() => preferenceWrites.FlushAsync();

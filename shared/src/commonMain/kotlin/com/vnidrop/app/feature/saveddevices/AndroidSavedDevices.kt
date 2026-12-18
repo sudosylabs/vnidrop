@@ -134,7 +134,8 @@ private fun LazyListScope.blockedDeviceItems(state: SavedDevicesState, onUnblock
 	item(key = "blocked-note") {
 		Text(
 			stringResource(if (blocked.isEmpty()) Res.string.windows_no_blocked_devices else Res.string.linux_unblock_description),
-			Modifier.animateItem().fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+			// Aligned with the section header, as a note belonging to it.
+			Modifier.animateItem().fillMaxWidth().padding(horizontal = 32.dp, vertical = 8.dp),
 			style = MaterialTheme.typography.bodySmall,
 			color = MaterialTheme.colorScheme.onSurfaceVariant,
 		)

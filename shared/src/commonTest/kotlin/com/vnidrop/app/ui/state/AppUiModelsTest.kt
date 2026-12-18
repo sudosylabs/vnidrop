@@ -6,7 +6,9 @@ import com.vnidrop.app.feature.send.TransferDraftSource
 import com.vnidrop.app.feature.send.TransferDraftState
 import com.vnidrop.app.feature.send.DraftSourceId
 import com.vnidrop.app.core.CoreEventModel
+import com.vnidrop.app.core.SenderProgressModel
 import com.vnidrop.app.core.Transfer
+import com.vnidrop.app.core.TransferIdentityModel
 import com.vnidrop.app.core.ShareAccessPolicy
 import com.vnidrop.app.core.TransferDirection
 import com.vnidrop.app.core.TransferStatus
@@ -137,121 +139,21 @@ class AppUiModelsTest {
 	}
 
 	@Test
-	fun sendFractionCountsFinishedReceiversAsWhole() {
-		val events = listOf(
-			event(id = "b-p", phase = "transfer", kind = "progress", data = """{"connection_id":2,"request_id":1,"endpoint_id":"peer-b","end_offset":50}""", direction = "send"),
-			event(id = "b-s", phase = "transfer", kind = "started", data = """{"connection_id":2,"request_id":1,"endpoint_id":"peer-b","size":100}""", direction = "send"),
-			event(id = "a-c", phase = "transfer", kind = "completed", data = """{"connection_id":1,"request_id":1,"endpoint_id":"peer-a"}""", direction = "send"),
-			event(id = "a-s", phase = "transfer", kind = "started", data = """{"connection_id":1,"request_id":1,"endpoint_id":"peer-a","size":100}""", direction = "send"),
+	fun senderActivityIsOnlyThatReceiversLiveRequestsOnThatShare() {
+		fun sample(transfer: TransferIdentityModel, key: String, request: ULong, bytes: ULong) =
+			SenderProgressModel(transfer, key, request, bytes)
+		val share = TransferIdentityModel.Invitation(7UL)
+		val samples = listOf(
+			sample(share, "key-a", 1UL, 40UL),
+			sample(share, "key-a", 2UL, 5UL),
+			sample(share, "key-b", 1UL, 90UL),
+			sample(TransferIdentityModel.Invitation(8UL), "key-a", 1UL, 70UL),
+			// A targeted transfer is a different identity even with a similar-looking ID.
+			sample(TransferIdentityModel.Targeted("7"), "key-a", 1UL, 60UL),
 		)
-		assertEquals(1f, sendFractionAcrossReceivers(events, 7UL, listOf("peer-a"), totalSizeHint = 100UL))
-		assertEquals(0.75f, sendFractionAcrossReceivers(events, 7UL, listOf("peer-a", "peer-b"), totalSizeHint = 100UL))
-		assertEquals(null, sendFractionAcrossReceivers(events, 7UL, emptyList()))
-	}
-
-	@Test
-	fun progressForReceiverAggregatesMultiBlobSendByEndpoint() {
-		val events = listOf(
-			// newest first
-			event(
-				id = "p2",
-				phase = "transfer",
-				kind = "progress",
-				data = """{"connection_id":9,"request_id":2,"endpoint_id":"peer-a","end_offset":40}""",
-				direction = "send",
-			),
-			event(
-				id = "s2",
-				phase = "transfer",
-				kind = "started",
-				data = """{"connection_id":9,"request_id":2,"endpoint_id":"peer-a","size":50}""",
-				direction = "send",
-			),
-			event(
-				id = "c1",
-				phase = "transfer",
-				kind = "completed",
-				data = """{"connection_id":9,"request_id":1,"endpoint_id":"peer-a"}""",
-				direction = "send",
-			),
-			event(
-				id = "s1",
-				phase = "transfer",
-				kind = "started",
-				data = """{"connection_id":9,"request_id":1,"endpoint_id":"peer-a","size":50}""",
-				direction = "send",
-			),
-			// different receiver should not mix in
-			event(
-				id = "other",
-				phase = "transfer",
-				kind = "progress",
-				data = """{"connection_id":3,"request_id":7,"endpoint_id":"peer-b","end_offset":99}""",
-				direction = "send",
-			),
-		)
-		// blob1 complete 50 + blob2 40 = 90 / total hint 100
-		val progress = progressForReceiver(events, 7UL, "peer-a", totalSizeHint = 100UL)
-		assertEquals(0.9f, progress?.progress)
-		assertEquals(Res.string.progress_sending, progress?.label)
-		assertEquals(null, progressForReceiver(events, 7UL, "missing"))
-	}
-
-	@Test
-	fun progressForReceiverFallsBackToConnectionMap() {
-		val events = listOf(
-			event(
-				id = "prog",
-				phase = "transfer",
-				kind = "progress",
-				data = """{"connection_id":4,"request_id":1,"end_offset":25}""",
-				direction = "send",
-			),
-			event(
-				id = "start",
-				phase = "transfer",
-				kind = "started",
-				data = """{"connection_id":4,"request_id":1,"size":100}""",
-				direction = "send",
-			),
-			CoreEventModel(
-				id = "conn",
-				revision = 1UL,
-				timestamp = 1L,
-				scope = "endpoint",
-				transferId = null,
-				direction = null,
-				phase = "provider",
-				kind = "client-connected",
-				dataJson = """{"connection_id":4,"endpoint_id":"peer-z"}""",
-			),
-		)
-		val progress = progressForReceiver(events, 7UL, "peer-z")
-		assertEquals(0.25f, progress?.progress)
-	}
-
-	@Test
-	fun activeSendProgressPicksLiveReceiverSend() {
-		val events = listOf(
-			event(
-				id = "p",
-				phase = "transfer",
-				kind = "progress",
-				data = """{"connection_id":1,"request_id":1,"endpoint_id":"peer-a","end_offset":30}""",
-				direction = "send",
-			),
-			event(
-				id = "s",
-				phase = "transfer",
-				kind = "started",
-				data = """{"connection_id":1,"request_id":1,"endpoint_id":"peer-a","size":100}""",
-				direction = "send",
-			),
-		)
-		val progress = activeSendProgress(events, 7UL, setOf("peer-a"), totalSizeHint = 100UL)
-		assertEquals(0.3f, progress?.progress)
-		assertEquals(Res.string.progress_sending, progress?.label)
-		assertEquals(null, activeSendProgress(events, 7UL, emptySet(), totalSizeHint = 100UL))
+		assertEquals(45UL, senderActivityBytes(samples, 7UL, "key-a"))
+		assertEquals(null, senderActivityBytes(samples, 7UL, "key-c"))
+		assertEquals(null, senderActivityBytes(emptyList(), 7UL, "key-a"))
 	}
 
 	@Test
@@ -274,71 +176,6 @@ class AppUiModelsTest {
 	@Test
 	fun transferFileCountUsesPluralResource() {
 		assertEquals(Res.plurals.transfer_file_count, transferFileCountResource())
-	}
-
-	@Test
-	fun progressForReceiverInterruptedUsesInterruptedLabel() {
-		val events = listOf(
-			event(
-				id = "aborted",
-				phase = "transfer",
-				kind = "aborted",
-				data = """{"connection_id":1,"request_id":1,"endpoint_id":"peer-a"}""",
-				direction = "send",
-			),
-		)
-		val progress = progressForReceiver(events, 7UL, "peer-a")
-		assertEquals(Res.string.progress_interrupted, progress?.label)
-		assertEquals(null, progress?.progress)
-	}
-
-	@Test
-	fun progressForReceiverCompletedWithoutProgressUsesCompletedLabel() {
-		val events = listOf(
-			event(
-				id = "done",
-				phase = "transfer",
-				kind = "completed",
-				data = """{"connection_id":1,"request_id":1,"endpoint_id":"peer-a"}""",
-				direction = "send",
-			),
-		)
-		val progress = progressForReceiver(events, 7UL, "peer-a")
-		assertEquals(Res.string.progress_completed, progress?.label)
-		assertEquals(1f, progress?.progress)
-	}
-
-	@Test
-	fun progressForReceiverCompletedAfterProgressUsesCompletedLabel() {
-		val events = listOf(
-			event(
-				id = "done",
-				phase = "transfer",
-				kind = "completed",
-				data = """{"connection_id":1,"request_id":1,"endpoint_id":"peer-a"}""",
-				direction = "send",
-			),
-			event(
-				id = "progress",
-				phase = "transfer",
-				kind = "progress",
-				data = """{"connection_id":1,"request_id":1,"endpoint_id":"peer-a","end_offset":100}""",
-				direction = "send",
-			),
-			event(
-				id = "started",
-				phase = "transfer",
-				kind = "started",
-				data = """{"connection_id":1,"request_id":1,"endpoint_id":"peer-a","size":100}""",
-				direction = "send",
-			),
-		)
-
-		val progress = progressForReceiver(events, 7UL, "peer-a", totalSizeHint = 100UL)
-		assertEquals("completed", progress?.kind)
-		assertEquals(Res.string.progress_completed, progress?.label)
-		assertEquals(1f, progress?.progress)
-		assertEquals(null, activeSendProgress(events, 7UL, setOf("peer-a"), totalSizeHint = 100UL))
 	}
 
 	private fun storedTransfer(status: TransferStatus): Transfer =

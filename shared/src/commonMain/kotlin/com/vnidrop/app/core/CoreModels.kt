@@ -140,10 +140,28 @@ enum class ReceiverDeliveryStatus {
 	Unknown,
 }
 
+/** Which transfer a live sample belongs to; invitation and targeted IDs never share a space. */
+sealed interface TransferIdentityModel {
+	data class Invitation(val id: ULong) : TransferIdentityModel
+	data class Targeted(val id: String) : TransferIdentityModel
+}
+
+/**
+ * One request the provider is serving now. [requestPayloadBytes] restarts on the next request, so
+ * it is neither overall progress nor delivery, and a missing sample does not mean completion.
+ */
+data class SenderProgressModel(
+	val transfer: TransferIdentityModel,
+	val receiverKey: String,
+	val requestId: ULong,
+	val requestPayloadBytes: ULong,
+)
+
 data class CoreState(
 	val isInitialized: Boolean = false,
 	val status: CoreStatus? = null,
 	val events: List<CoreEventModel> = emptyList(),
+	val senderProgress: List<SenderProgressModel> = emptyList(),
 	val transfers: List<Transfer> = emptyList(),
 	val lastShare: Share? = null,
 	val lastInspection: TicketInspectionModel? = null,
@@ -205,6 +223,8 @@ interface CoreGateway {
 		relaySettings: RelaySettings = RelaySettings(),
 	): Result<Unit>
 	fun shutdown()
+	/** Re-reads the provider's live requests into [CoreState.senderProgress]. */
+	suspend fun refreshSenderProgress(): Result<Unit>
 	suspend fun sharePath(path: String, transferName: String, senderName: String, accessPolicy: ShareAccessPolicy): Result<Share>
 	suspend fun shareFileDescriptor(
 		fd: Int,

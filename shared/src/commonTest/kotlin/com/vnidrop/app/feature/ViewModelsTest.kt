@@ -3,6 +3,10 @@ package com.vnidrop.app.feature
 import com.vnidrop.app.DeviceInfo
 import com.vnidrop.app.PlatformEnvironment
 import com.vnidrop.app.core.CoreState
+import kotlinx.coroutines.flow.update
+import com.vnidrop.app.core.CoreEventModel
+import com.vnidrop.app.core.TransferIdentityModel
+import com.vnidrop.app.core.SenderProgressModel
 import com.vnidrop.app.core.CoreStatus
 import com.vnidrop.app.core.CoreSignal
 import com.vnidrop.app.core.CoreStorageUsageModel
@@ -630,6 +634,34 @@ class ViewModelsTest {
 		advanceUntilIdle()
 
 		assertEquals(ReceiverDeliveryStatus.Completed, viewModel.state.value.receiversByTransfer.getValue(7UL).single().status)
+	}
+
+	@Test
+	fun sendViewModelReadsSenderSamplesWhenAProviderRequestMovesOrEnds() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val sample = SenderProgressModel(TransferIdentityModel.Invitation(7UL), "key-a", 1UL, 40UL)
+		val core = FakeCoreGateway().apply {
+			mutableState.value = CoreState(isInitialized = true, transfers = listOf(sentTransfer(7UL)))
+			senderProgress = listOf(sample)
+		}
+		val viewModel = SendViewModel(core, FakeFilePreviewRepository(), UiMessageController())
+		advanceUntilIdle()
+		assertEquals(0, core.senderProgressReads, "no provider activity, no read")
+
+		fun providerEvent(id: String, phase: String, direction: String?) = CoreEventModel(
+			id = id, revision = 1UL, timestamp = 1L, scope = "transfer", transferId = 7UL,
+			direction = direction, phase = phase, kind = "progress", dataJson = "{}",
+		)
+		core.mutableState.update { it.copy(events = listOf(providerEvent("e1", "transfer", "send")) + it.events) }
+		advanceUntilIdle()
+		assertEquals(listOf(sample), viewModel.coreState.value.senderProgress)
+
+		// The request leaves the core's list after its last transfer event; the obligation event clears it.
+		core.senderProgress = emptyList()
+		core.mutableState.update { it.copy(events = listOf(providerEvent("e2", "runtime_obligation", null)) + it.events) }
+		advanceUntilIdle()
+		assertEquals(emptyList(), viewModel.coreState.value.senderProgress)
+		assertEquals(2, core.senderProgressReads)
 	}
 
 	@Test

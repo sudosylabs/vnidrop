@@ -70,7 +70,6 @@ import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.platform.PlatformBackHandler
 import com.vnidrop.app.ui.state.TransferProgress
-import com.vnidrop.app.ui.state.activeSendProgress
 import com.vnidrop.app.ui.state.displayNameForStatus
 import com.vnidrop.app.ui.state.formatBytes
 import com.vnidrop.app.ui.state.transferSizeSummary
@@ -228,9 +227,10 @@ private fun SentTransferRow(
 	val downloading = receivers.filter { it.status == ReceiverDeliveryStatus.Accepted }
 	val progress: TransferProgress? = when (transfer.status) {
 		TransferStatus.Importing -> progressForTransfer(events, transfer.transferId)
-		TransferStatus.Sharing -> activeSendProgress(events, transfer.transferId, downloading.mapTo(mutableSetOf()) { it.progressKey }, transfer.totalSize)
 		else -> null
 	}
+	// A share's amount is unknown to the sender, so receivers downloading show an indeterminate bar.
+	val sending = transfer.status == TransferStatus.Sharing && downloading.isNotEmpty()
 	val completed = receivers.filter { it.status == ReceiverDeliveryStatus.Completed }
 	val status = when (transfer.status) {
 		TransferStatus.Importing -> progress?.let { stringResource(it.label) } ?: displayNameForStatus(transfer.status)
@@ -261,7 +261,7 @@ private fun SentTransferRow(
 		shape = shape,
 		onClick = onClick,
 		modifier = modifier,
-		showProgress = progress != null,
+		showProgress = progress != null || sending,
 		progress = fraction,
 		percent = fraction?.let { percentLabel(it) },
 		actions = actions,

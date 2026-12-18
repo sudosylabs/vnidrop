@@ -84,12 +84,14 @@ import com.vnidrop.app.ui.components.segmentShape
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.state.TransferProgress
-import com.vnidrop.app.ui.state.activeSendProgress
 import com.vnidrop.app.ui.state.displayNameForStatus
 import com.vnidrop.app.ui.state.percentLabel
-import com.vnidrop.app.ui.state.progressForReceiver
 import com.vnidrop.app.ui.state.progressForTransfer
-import com.vnidrop.app.ui.state.sendFractionAcrossReceivers
+import com.vnidrop.app.ui.state.senderActivityBytes
+import com.vnidrop.app.ui.state.formatBytes
+import com.vnidrop.app.core.SenderProgressModel
+import vnidrop.shared.generated.resources.format_separated_pair
+import vnidrop.shared.generated.resources.progress_sending
 import com.vnidrop.app.ui.state.transferSizeSummary
 import com.vnidrop.app.ui.theme.LocalVniDropColors
 import com.vnidrop.app.ui.theme.VniDropThemeTokens
@@ -125,6 +127,7 @@ import vnidrop.shared.generated.resources.transfer_sent_to_count
 internal fun AndroidTransferDetails(
 	transfer: Transfer,
 	events: List<CoreEventModel>,
+	senderProgress: List<SenderProgressModel>,
 	receivers: List<ReceiverRequestModel>,
 	loadingReceivers: Boolean,
 	shareActions: TransferShareActions,
@@ -179,7 +182,7 @@ internal fun AndroidTransferDetails(
 			// While sharing, each receiver row carries its own progress; the summary card is for after.
 			if (!sharing || ticket == null) progressSection(transfer, events, receivers)
 			else item(key = "delivered") { HapticOnIncrease(receivers.count { it.status == ReceiverDeliveryStatus.Completed }) }
-			receiverSection(transfer, receivers, loadingReceivers, events)
+			receiverSection(transfer, receivers, loadingReceivers, senderProgress)
 			if (sharing && transfer.accessPolicy == ShareAccessPolicy.AnyoneWithTransfer) item(key = "access-warning") {
 				Text(
 					stringResource(Res.string.send_access_anyone_warning),
@@ -253,11 +256,8 @@ private fun Invitation(
 private fun LazyListScope.progressSection(transfer: Transfer, events: List<CoreEventModel>, receivers: List<ReceiverRequestModel>) {
 	item(key = "progress") {
 		val downloading = receivers.filter { it.status == ReceiverDeliveryStatus.Accepted }
-		val progress: TransferProgress? = when (transfer.status) {
-			TransferStatus.Importing -> progressForTransfer(events, transfer.transferId)
-			TransferStatus.Sharing -> activeSendProgress(events, transfer.transferId, downloading.mapTo(mutableSetOf()) { it.progressKey }, transfer.totalSize)
-			else -> null
-		}
+		val progress: TransferProgress? =
+			if (transfer.status == TransferStatus.Importing) progressForTransfer(events, transfer.transferId) else null
 		val delivered = receivers.filter { it.status == ReceiverDeliveryStatus.Completed }
 		HapticOnIncrease(delivered.size)
 		val title = when {
@@ -271,16 +271,12 @@ private fun LazyListScope.progressSection(transfer: Transfer, events: List<CoreE
 		}
 		val display = senderProgressDisplay(
 			status = transfer.status,
-			liveFraction = when (transfer.status) {
-				TransferStatus.Importing -> progress?.progress ?: 0f
-				TransferStatus.Sharing ->
-					sendFractionAcrossReceivers(events, transfer.transferId, downloading.map { it.progressKey }, transfer.totalSize)
-						?: if (downloading.isNotEmpty()) 0f else null
-				else -> null
-			},
+			importFraction = progress?.progress,
+			receiving = downloading.size,
 			deliveredCount = delivered.size,
 		)
-		val fraction = (display as? SenderProgressDisplay.Live)?.fraction
+		val live = display as? SenderProgressDisplay.Live
+		val fraction = live?.fraction
 		val summary = transferSizeSummary(transfer.fileCount, transfer.totalSize)
 		val detail = when {
 			progress?.detail != null -> progress.detail
@@ -318,6 +314,12 @@ private fun LazyListScope.progressSection(transfer: Transfer, events: List<CoreE
 							color = MaterialTheme.colorScheme.primary,
 							trackColor = progressTrackColor,
 						)
+					} else if (live != null) {
+						LinearWavyProgressIndicator(
+							modifier = Modifier.fillMaxWidth().padding(top = 10.dp).testTag("transfer-page-progress"),
+							color = MaterialTheme.colorScheme.primary,
+							trackColor = progressTrackColor,
+						)
 					}
 					if (detail != null) {
 						Text(detail, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -333,7 +335,7 @@ private fun LazyListScope.receiverSection(
 	transfer: Transfer,
 	receivers: List<ReceiverRequestModel>,
 	loading: Boolean,
-	events: List<CoreEventModel>,
+	senderProgress: List<SenderProgressModel>,
 ) {
 	item(key = "receivers-header") { SegmentHeader(stringResource(Res.string.transfer_receivers_title)) }
 	if (receivers.isEmpty()) {
@@ -344,15 +346,15 @@ private fun LazyListScope.receiverSection(
 		return
 	}
 	itemsIndexed(receivers, key = { _, receiver -> "receiver-${receiver.id}" }) { index, receiver ->
-		val progress = if (receiver.status == ReceiverDeliveryStatus.Accepted) {
-			progressForReceiver(events, receiver.transferId, receiver.progressKey, transfer.totalSize)
-		} else {
-			null
-		}
+		// Accepted means the receiver is downloading; a sample adds the bytes of its current request.
+		val sending = receiver.status == ReceiverDeliveryStatus.Accepted
+		val requestBytes = if (sending) senderActivityBytes(senderProgress, receiver.transferId, receiver.progressKey) else null
 		val failed = receiver.status in setOf(ReceiverDeliveryStatus.Failed, ReceiverDeliveryStatus.Refused, ReceiverDeliveryStatus.Expired)
 		val subtitle = when (receiver.status) {
 			ReceiverDeliveryStatus.Requested -> stringResource(Res.string.mac_wants_to_receive)
-			ReceiverDeliveryStatus.Accepted -> progress?.detail ?: receiverStatusText(receiver.status)
+			ReceiverDeliveryStatus.Accepted -> requestBytes
+				?.let { stringResource(Res.string.format_separated_pair, stringResource(Res.string.progress_sending), formatBytes(it)) }
+				?: stringResource(Res.string.progress_sending)
 			else -> receiverStatusText(receiver.status)
 		}
 		AndroidListRow(
@@ -370,16 +372,11 @@ private fun LazyListScope.receiverSection(
 						tint = LocalVniDropColors.current.successDefault,
 						modifier = Modifier.size(24.dp).finishPop(),
 					)
-					progress != null -> {
-						val target = progress.progress ?: 0f
-						val animated by animateFloatAsState(target, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "receiver-progress")
-						LinearWavyProgressIndicator(
-							progress = { animated },
-							modifier = Modifier.width(96.dp),
-							color = MaterialTheme.colorScheme.primary,
-							trackColor = progressTrackColor,
-						)
-					}
+					sending -> LinearWavyProgressIndicator(
+						modifier = Modifier.width(96.dp),
+						color = MaterialTheme.colorScheme.primary,
+						trackColor = progressTrackColor,
+					)
 					failed -> PlatformIcon(AppIcon.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error)
 				}
 			},
@@ -426,13 +423,20 @@ private fun DetailsOverflow(policy: ShareAccessPolicy?, onAccessPolicyChange: (S
  * read as a transfer still under way.
  */
 internal sealed interface SenderProgressDisplay {
-	data class Live(val fraction: Float) : SenderProgressDisplay
+	/** Bytes are moving. [fraction] is known while importing; a sender never knows a receiver's share. */
+	data class Live(val fraction: Float?) : SenderProgressDisplay
 	data object Delivered : SenderProgressDisplay
 	data object Idle : SenderProgressDisplay
 }
 
-internal fun senderProgressDisplay(status: TransferStatus, liveFraction: Float?, deliveredCount: Int): SenderProgressDisplay = when {
-	liveFraction != null && (status == TransferStatus.Importing || status == TransferStatus.Sharing) -> SenderProgressDisplay.Live(liveFraction)
+internal fun senderProgressDisplay(
+	status: TransferStatus,
+	importFraction: Float?,
+	receiving: Int,
+	deliveredCount: Int,
+): SenderProgressDisplay = when {
+	status == TransferStatus.Importing -> SenderProgressDisplay.Live(importFraction ?: 0f)
+	status == TransferStatus.Sharing && receiving > 0 -> SenderProgressDisplay.Live(null)
 	deliveredCount > 0 -> SenderProgressDisplay.Delivered
 	else -> SenderProgressDisplay.Idle
 }

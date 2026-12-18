@@ -30,6 +30,8 @@ import uniffi.vnidrop.TargetedOutputVerifier
 import uniffi.vnidrop.ReceiverRequest
 import uniffi.vnidrop.RuntimeObligationFacts
 import uniffi.vnidrop.SavedDevice
+import uniffi.vnidrop.SenderProgress
+import uniffi.vnidrop.TransferIdentity
 import uniffi.vnidrop.ShareMetadataInput
 import uniffi.vnidrop.ShareResult
 import uniffi.vnidrop.ShareSource
@@ -283,6 +285,11 @@ class CoreRepository internal constructor(
 		}
 
 	override suspend fun refresh(): Result<Unit> = runCore(::refreshSnapshot)
+
+	override suspend fun refreshSenderProgress(): Result<Unit> = runCore { activeCore ->
+		val samples = activeCore.listSenderProgress().map(SenderProgress::toModel)
+		_state.update { it.copy(senderProgress = samples) }
+	}
 
 	override suspend fun listPairingEligibilities(): Result<List<PairingEligibilityModel>> = runCore { activeCore ->
 		activeCore.listPairingEligibilities().map { it.toModel() }
@@ -781,3 +788,13 @@ private fun TargetedOfferResponse.toModel(): TargetedOfferResponseModel = when (
 	TargetedOfferResponse.Declined -> TargetedOfferResponseModel.Declined
 	is TargetedOfferResponse.AlreadySettled -> TargetedOfferResponseModel.AlreadySettled(transferId)
 }
+
+private fun SenderProgress.toModel() = SenderProgressModel(
+	transfer = when (val identity = transfer) {
+		is TransferIdentity.Invitation -> TransferIdentityModel.Invitation(identity.id)
+		is TransferIdentity.Targeted -> TransferIdentityModel.Targeted(identity.id)
+	},
+	receiverKey = receiverKey,
+	requestId = requestId,
+	requestPayloadBytes = requestPayloadBytes,
+)

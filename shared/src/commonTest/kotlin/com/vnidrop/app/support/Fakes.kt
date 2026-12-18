@@ -21,6 +21,7 @@ import com.vnidrop.app.core.ReceiverRequestModel
 import com.vnidrop.app.core.RelaySettings
 import com.vnidrop.app.core.RuntimeObligationFactsModel
 import com.vnidrop.app.core.SavedDeviceModel
+import com.vnidrop.app.core.SenderProgressModel
 import com.vnidrop.app.core.Share
 import com.vnidrop.app.core.ShareAccessPolicy
 import com.vnidrop.app.core.TargetedOfferResponseModel
@@ -41,6 +42,7 @@ import com.vnidrop.app.ui.theme.ThemeMode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.vnidrop.ReceiveOutputSink
@@ -211,6 +213,13 @@ class FakeCoreGateway : CoreGateway {
 			)
 		}
 		return clearReceiveHistoryResult
+	}
+	var senderProgress: List<SenderProgressModel> = emptyList()
+	var senderProgressReads = 0
+	override suspend fun refreshSenderProgress(): Result<Unit> {
+		senderProgressReads++
+		mutableState.update { it.copy(senderProgress = senderProgress) }
+		return Result.success(Unit)
 	}
 	override suspend fun receiverRequests(transferId: ULong) =
 		receiverRequestsHandler?.invoke(transferId) ?: Result.success(requests[transferId].orEmpty())

@@ -6,27 +6,28 @@ import kotlin.test.assertEquals
 
 class SenderProgressDisplayTest {
 	@Test
-	fun sharingBeforeAnyoneAsksShowsNoPercentage() {
-		assertEquals(SenderProgressDisplay.Idle, senderProgressDisplay(TransferStatus.Sharing, liveFraction = null, deliveredCount = 0))
+	fun sharingBeforeAnyoneAsksShowsNoProgress() {
+		assertEquals(SenderProgressDisplay.Idle, senderProgressDisplay(TransferStatus.Sharing, importFraction = null, receiving = 0, deliveredCount = 0))
 	}
 
 	@Test
 	fun sharingAfterADeviceReceivedShowsDelivered() {
-		assertEquals(SenderProgressDisplay.Delivered, senderProgressDisplay(TransferStatus.Sharing, liveFraction = null, deliveredCount = 1))
+		assertEquals(SenderProgressDisplay.Delivered, senderProgressDisplay(TransferStatus.Sharing, importFraction = null, receiving = 0, deliveredCount = 1))
 	}
 
 	@Test
-	fun bytesMovingShowLiveProgressEvenAfterAnEarlierDelivery() {
-		assertEquals(SenderProgressDisplay.Live(0.4f), senderProgressDisplay(TransferStatus.Sharing, liveFraction = 0.4f, deliveredCount = 1))
+	fun receiversDownloadingShowActivityWithoutAPercentage() {
+		assertEquals(SenderProgressDisplay.Live(null), senderProgressDisplay(TransferStatus.Sharing, importFraction = null, receiving = 2, deliveredCount = 1))
 	}
 
 	@Test
 	fun stoppedShareThatReachedADeviceStaysDelivered() {
-		assertEquals(SenderProgressDisplay.Delivered, senderProgressDisplay(TransferStatus.Stopped, liveFraction = null, deliveredCount = 2))
+		assertEquals(SenderProgressDisplay.Delivered, senderProgressDisplay(TransferStatus.Stopped, importFraction = null, receiving = 0, deliveredCount = 2))
 	}
 
 	@Test
 	fun importingShowsItsProgress() {
-		assertEquals(SenderProgressDisplay.Live(0f), senderProgressDisplay(TransferStatus.Importing, liveFraction = 0f, deliveredCount = 0))
+		assertEquals(SenderProgressDisplay.Live(0.4f), senderProgressDisplay(TransferStatus.Importing, importFraction = 0.4f, receiving = 0, deliveredCount = 0))
+		assertEquals(SenderProgressDisplay.Live(0f), senderProgressDisplay(TransferStatus.Importing, importFraction = null, receiving = 0, deliveredCount = 0))
 	}
 }

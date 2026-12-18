@@ -102,6 +102,7 @@ fun SendScreen(
 						AndroidTransferDetails(
 							transfer = transfer,
 							events = coreState.events,
+							senderProgress = coreState.senderProgress,
 							receivers = state.receiverHistory,
 							loadingReceivers = state.isLoadingReceivers,
 							shareActions = shareActions,
@@ -156,8 +157,7 @@ fun SendScreen(
 				TransferDetailPanel.Receivers -> ReceiverHistoryPanel(
 					receivers = state.receiverHistory,
 					loading = state.isLoadingReceivers,
-					events = coreState.events,
-					transferTotalSize = selectedTransfer.totalSize,
+					senderProgress = coreState.senderProgress,
 				)
 				TransferDetailPanel.Share -> TransferSharePanel(
 					selectedTransfer,

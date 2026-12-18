@@ -54,7 +54,9 @@ import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.state.TransferProgress
 import com.vnidrop.app.ui.state.displayNameForStatus
 import com.vnidrop.app.ui.state.formatBytes
-import com.vnidrop.app.ui.state.progressForReceiver
+import com.vnidrop.app.ui.state.senderActivityBytes
+import vnidrop.shared.generated.resources.progress_sending
+import com.vnidrop.app.core.SenderProgressModel
 import com.vnidrop.app.ui.theme.LocalVniDropColors
 import com.vnidrop.app.ui.theme.VniDropThemeTokens
 import kotlinx.coroutines.CancellationException
@@ -201,8 +203,7 @@ private fun DetailDestination(title: String, description: String, count: Int? = 
 internal fun ReceiverHistoryPanel(
 	receivers: List<ReceiverRequestModel>,
 	loading: Boolean,
-	events: List<CoreEventModel> = emptyList(),
-	transferTotalSize: ULong? = null,
+	senderProgress: List<SenderProgressModel> = emptyList(),
 ) {
 	PanelContainer(stringResource(Res.string.transfer_receivers_title)) {
 		when {
@@ -210,10 +211,18 @@ internal fun ReceiverHistoryPanel(
 			receivers.isEmpty() -> Text(stringResource(Res.string.transfer_no_receivers), color = LocalVniDropColors.current.foregroundLighter)
 			else -> receivers.forEachIndexed { index, receiver ->
 				if (index > 0) HorizontalDivider(color = LocalVniDropColors.current.borderDefault)
-				val sendProgress = when (receiver.status) {
-					ReceiverDeliveryStatus.Accepted, ReceiverDeliveryStatus.Requested ->
-						progressForReceiver(events, receiver.transferId, receiver.progressKey, transferTotalSize)
-					else -> null
+				// Activity only: a request's bytes are not the receiver's share of the transfer.
+				val sendProgress = if (receiver.status == ReceiverDeliveryStatus.Accepted) {
+					TransferProgress(
+						transferId = receiver.transferId,
+						phase = "transfer",
+						kind = "progress",
+						label = Res.string.progress_sending,
+						progress = null,
+						detail = senderActivityBytes(senderProgress, receiver.transferId, receiver.progressKey)?.let(::formatBytes),
+					)
+				} else {
+					null
 				}
 				ReceiverRow(receiver, sendProgress)
 			}

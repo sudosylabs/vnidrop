@@ -361,7 +361,10 @@ fn sender_counts_all_three_files_in_one_payload_request() {
         .list_events(Some(7002))
         .unwrap()
         .iter()
-        .all(|e| e.phase != "transfer" || e.kind != "progress"));
+        .any(|e| e.phase == "transfer"
+            && e.kind == "progress"
+            && serde_json::from_str::<serde_json::Value>(&e.data_json).unwrap()["payload_bytes"]
+                == 12 << 20));
 }
 
 #[cfg(unix)]

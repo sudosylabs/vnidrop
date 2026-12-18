@@ -595,6 +595,23 @@ impl Repository {
         .bind(&event.data_json)
         .execute(&mut *transaction)
         .await?;
+        // Preserve replay for ordinary small transfers. Bulk samples may
+        // use at most a quarter of the history, leaving room for decisions.
+        if matches!(
+            event.kind.as_str(),
+            "progress" | "copy-progress" | "outboard-progress"
+        ) {
+            sqlx::query(
+                "DELETE FROM transfer_events WHERE id IN (
+                    SELECT id FROM transfer_events
+                    WHERE kind IN ('progress','copy-progress','outboard-progress')
+                    ORDER BY timestamp DESC, revision DESC LIMIT -1 OFFSET ?1
+                )",
+            )
+            .bind(to_db_id(max_history / 4)?)
+            .execute(&mut *transaction)
+            .await?;
+        }
         sqlx::query(
             r#"
             DELETE FROM transfer_events

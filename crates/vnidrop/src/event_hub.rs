@@ -288,23 +288,16 @@ impl EventHub {
             kind: kind.0,
             data_json: redact_json(data).to_string(),
         };
-        // Chunk samples are live observations. Persisting them displaces
-        // approvals and makes history reads queue behind every data write.
-        if (matches!(phase, EventPhase::Transfer | EventPhase::Download)
-            && event.kind == "progress")
-            || (matches!(phase, EventPhase::Import) && event.kind.ends_with("-progress"))
-        {
-            self.sink.on_event(event);
-            return;
-        }
         // Terminal events and flush barriers share the same FIFO as routine
         // events, but only routine events consume queue capacity.
-        let essential = matches!(phase, EventPhase::Lifecycle | EventPhase::Error)
-            || (matches!(phase, EventPhase::TargetedTransfer)
-                && matches!(
-                    event.kind.as_str(),
-                    "completed" | "failed" | "cancelled" | "interrupted" | "abandoned"
-                ));
+        let essential = matches!(
+            phase,
+            EventPhase::Lifecycle | EventPhase::Error | EventPhase::Approval | EventPhase::Delivery
+        ) || (matches!(phase, EventPhase::TargetedTransfer)
+            && matches!(
+                event.kind.as_str(),
+                "completed" | "failed" | "cancelled" | "interrupted" | "abandoned"
+            ));
         let permit = if essential {
             Ok(None)
         } else {

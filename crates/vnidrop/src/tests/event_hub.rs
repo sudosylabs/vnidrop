@@ -58,7 +58,7 @@ async fn bulk_progress_cannot_evict_approval_history() {
     }
     hub.flush().await;
     let events = repository.list_events(None, 8).await.unwrap();
-    assert_eq!(events.len(), 1);
-    assert_eq!(events[0].kind, "receiver-requested");
+    assert!(events.iter().any(|e| e.kind == "receiver-requested"));
+    assert_eq!(events.iter().filter(|e| e.kind == "progress").count(), 2);
     hub.shutdown().await;
 }

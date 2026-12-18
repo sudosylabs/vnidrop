@@ -620,10 +620,46 @@ pub(crate) fn default_collection_name(files: &[ImportSourceFile]) -> String {
         .to_string()
 }
 
+/// Check the actual Windows destination only. Other platforms may legally
+/// exchange these names. See Microsoft's "Naming Files, Paths, and Namespaces".
+#[cfg(any(windows, test))]
+pub(crate) fn validate_windows_destination(relative: &str) -> Result<()> {
+    for component in relative.split('/') {
+        let stem = component
+            .split('.')
+            .next()
+            .unwrap_or_default()
+            .trim_end_matches(' ')
+            .to_ascii_uppercase();
+        let device = matches!(
+            stem.as_str(),
+            "CON" | "NUL" | "PRN" | "AUX" | "CONIN$" | "CONOUT$"
+        ) || stem
+            .strip_prefix("COM")
+            .or_else(|| stem.strip_prefix("LPT"))
+            .is_some_and(|number| {
+                matches!(
+                    number,
+                    "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+                )
+            });
+        anyhow::ensure!(
+            !device
+                && !component.ends_with([' ', '.'])
+                && !component
+                    .chars()
+                    .any(|c| c < ' ' || r#"<>:"\|?*"#.contains(c)),
+            "collection contains a filename Windows cannot publish: {component:?}"
+        );
+    }
+    Ok(())
+}
+
 pub(crate) fn safe_output_path(output_dir: &Path, relative_path: &str) -> Result<PathBuf> {
-    let relative = Path::new(relative_path);
-    path_to_string(relative, true)?;
-    Ok(output_dir.join(relative))
+    let normalized = validated_relative_string(relative_path)?;
+    #[cfg(windows)]
+    validate_windows_destination(&normalized)?;
+    Ok(output_dir.join(normalized))
 }
 
 #[cfg(unix)]

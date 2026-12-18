@@ -362,6 +362,11 @@ impl CoreInner {
             .context("failed to get collection names")
             .map_err(VnidropError::network)?;
         let names = Collection::load(hash_and_format.hash, self.store.as_ref()).await?;
+        if let ReceiveTarget::Directory(directory) = &target {
+            for (name, _) in names.iter() {
+                safe_output_path(directory, name).map_err(VnidropError::filesystem)?;
+            }
+        }
         let files = names
             .iter()
             .zip(&sizes[1..])

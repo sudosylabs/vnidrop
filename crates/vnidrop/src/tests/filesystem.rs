@@ -543,3 +543,30 @@ async fn failed_writer_reports_storage_error_after_channel_closes() {
     let result = wait_for_writer(writer).await.unwrap();
     assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::StorageFull));
 }
+
+#[test]
+fn windows_destination_validation_catches_reserved_components() {
+    use crate::filesystem::validate_windows_destination;
+    for name in [
+        "aux.dat",
+        "ok/cOn.txt",
+        "NUL .pdf",
+        "x:stream",
+        "COM1",
+        "LPT².log",
+        "x?",
+        "a./b",
+        "foo ",
+    ] {
+        assert!(validate_windows_destination(name).is_err(), "{name}");
+    }
+    for name in [
+        "AUXILIARY",
+        "COM10",
+        "report 2026.pdf",
+        "ok/name.txt",
+        "LPT",
+    ] {
+        validate_windows_destination(name).unwrap();
+    }
+}

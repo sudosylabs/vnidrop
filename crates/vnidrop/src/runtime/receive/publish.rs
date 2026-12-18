@@ -219,6 +219,14 @@ impl CoreInner {
             collection.len() == file_sizes.len(),
             "collection file count differs from its size list"
         );
+        // Invitation names were checked before the payload fetch.
+        if let (Some(_), ReceiveTarget::Directory(directory)) =
+            (received_transfer.targeted_id, &target)
+        {
+            for (name, _) in collection.iter() {
+                safe_output_path(directory, name).map_err(VnidropError::filesystem)?;
+            }
+        }
         let total_files = file_sizes.len() as u64;
         for (i, ((name, hash), &expected_size)) in collection.iter().zip(file_sizes).enumerate() {
             let file = ExportFile {

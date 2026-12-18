@@ -248,13 +248,9 @@ impl CoreInner {
                     .await?;
                 }
                 ReceiveTarget::OutputSinkV2(output_sink, verifier) => {
-                    if let (Some(id), Some(destination), Some(verifier)) = (
-                        received_transfer.targeted_id,
-                        received_transfer.sink_destination,
-                        verifier,
-                    ) {
+                    if let Some(verifier) = verifier {
                         if self
-                            .verify_targeted_sink_output(id, destination, file, verifier.clone())
+                            .verify_sink_output(received_transfer, file, verifier.clone())
                             .await?
                         {
                             continue;
@@ -274,19 +270,30 @@ impl CoreInner {
         Ok(())
     }
 
-    async fn verify_targeted_sink_output(
+    async fn verify_sink_output(
         &self,
-        id: &str,
-        destination: &str,
+        transfer: ReceivedTransfer<'_>,
         file: ExportFile<'_>,
         verifier: Arc<dyn TargetedOutputVerifier>,
     ) -> Result<bool> {
         let relative_path = validated_relative_string(file.relative_path)?;
-        let Some((locator, published)) = self
-            .targeted_transfers
-            .sink_output_checkpoint(id, &relative_path, destination)
-            .await?
-        else {
+        // An invitation can only reuse a recorded publication. Never adopt an
+        // unrelated same-name file, even if it happens to contain identical data.
+        let checkpoint = if let Some(local_id) = transfer.local_id {
+            self.repository
+                .published_document(local_id, &relative_path)
+                .await
+                .map_err(VnidropError::repository)?
+                .map(|locator| (locator, true))
+        } else if let Some((id, destination)) = transfer.targeted_id.zip(transfer.sink_destination)
+        {
+            self.targeted_transfers
+                .sink_output_checkpoint(id, &relative_path, destination)
+                .await?
+        } else {
+            None
+        };
+        let Some((locator, published)) = checkpoint else {
             return Ok(false);
         };
         let timeout = self.connection_timeout();

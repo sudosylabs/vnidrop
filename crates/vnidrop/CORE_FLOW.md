@@ -82,6 +82,11 @@ bytes through Kotlin memory.
    action availability from durable core reads; see the
    [UI contract](../../shared/docs/saved-devices-ui-contract.md).
 
+A completed receiver can remove its history while the sender is unreachable.
+The completion outbox keeps the protected authorization needed to deliver
+the receipt. History deletion does not send cancellation in that case.
+Reconciliation spaces out retries up to five minutes for an unreachable peer.
+
 ## Core States And Events
 
 - Invitation transfer statuses include `importing`, `sharing`, `receiving`,
@@ -142,8 +147,9 @@ Domain contract v2 does not transport transfer identity in these event payloads.
   user's Downloads UI like a browser download. Custom folders still use a SAF
   tree URI from the folder picker. Both Android sinks open a writable file
   descriptor for each staged file and lend it to Rust through
-  `ReceiveOutputSinkV2`. Pre-Android 10 falls back to the public Downloads
-  path with legacy storage permission.
+  `ReceiveOutputSinkV2`. On invitation retry the sink reopens only a recorded
+  publication at the requested destination. Rust verifies its content hash
+  and size before skipping it. An unrecorded file remains a conflict.
 - Foreign output sinks receive exactly one terminal callback after a successful
   `start_file`: `finish_file` or `abort_file`.
 
@@ -155,8 +161,9 @@ chunks are not force-deleted at stop time because content-addressed chunks may b
 shared by another active collection. Every active outgoing share has a persistent
 `vnidrop/share/<local-id>` tag; stopping or deleting it removes that tag, and the
 configured garbage collector later reclaims content with no remaining persistent
-or temporary tag. Receive downloads keep a temporary tag through export and become
-reclaimable after publication. Restart reconciliation repairs active-share tags,
+or temporary tag. Invitation downloads keep a temporary tag through export.
+Targeted downloads retain a persistent tag while interrupted and release it
+on completion or termination. Restart reconciliation repairs active-share tags,
 removes orphan share tags, and never restores a stopped share.
 
 The explicit transfer-cache action is available only when no transfer or share is

@@ -175,7 +175,11 @@ class CoreRepository internal constructor(
 		outputSink: ReceiveOutputSinkV2,
 		receiverName: String,
 	): Result<Unit> = runCore { activeCore ->
-		activeCore.receiveWithOutputSinkV2(ticket, outputSink, receiverName.ifBlank { null })
+		if (outputSink is TargetedOutputVerifier) {
+			activeCore.receiveWithResumableSink(ticket, outputSink, outputSink, receiverName.ifBlank { null })
+		} else {
+			activeCore.receiveWithOutputSinkV2(ticket, outputSink, receiverName.ifBlank { null })
+		}
 		refreshSnapshot(activeCore)
 	}
 

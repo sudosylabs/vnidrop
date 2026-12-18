@@ -264,6 +264,12 @@ impl Repository {
         Ok(())
     }
 
+    pub(crate) async fn published_document(&self, id: &str, path: &str) -> Result<Option<String>> {
+        Ok(sqlx::query_scalar("SELECT locator FROM received_artifacts
+            WHERE transfer_local_id = ?1 AND relative_path = ?2 AND locator_kind IN ('android_media_store', 'android_document')")
+            .bind(id).bind(path).fetch_optional(&self.pool).await?)
+    }
+
     pub(crate) async fn record_received_artifact(
         &self,
         artifact: ReceivedArtifactInsert<'_>,

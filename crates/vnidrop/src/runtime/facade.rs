@@ -649,6 +649,23 @@ impl VnidropCore {
         .map_err(VnidropError::transfer)
     }
 
+    /// Retry an invitation with a sink that can reopen previously recorded artifacts.
+    pub fn receive_with_resumable_sink(
+        &self,
+        ticket: String,
+        output_sink: Arc<dyn ReceiveOutputSinkV2>,
+        verifier: Arc<dyn crate::TargetedOutputVerifier>,
+        receiver_name: Option<String>,
+    ) -> Result<(), VnidropError> {
+        self.validate_receive_ticket(&ticket)?;
+        self.block_on(self.inner.receive_to_target(
+            ticket,
+            super::receive::ReceiveTarget::OutputSinkV2(output_sink, Some(verifier)),
+            receiver_name,
+        ))
+        .map_err(VnidropError::transfer)
+    }
+
     pub fn cancel_transfer(&self, transfer_id: u64) -> Result<(), VnidropError> {
         // Fire the oneshot on this thread before entering the runtime so a
         // blocked export write cannot prevent the cancel signal from being

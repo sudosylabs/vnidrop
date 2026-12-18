@@ -2333,8 +2333,8 @@ fn targeted_path_receive_recovers_after_partial_publication_and_restart() {
 }
 
 #[cfg(unix)]
-#[test]
-fn targeted_sink_resumes_verified_published_output_after_restart() {
+mod verified_documents {
+    use super::*;
     use crate::TargetedOutputVerifier;
     use std::{fs::File, io::Write, os::fd::IntoRawFd, path::PathBuf};
 
@@ -2423,55 +2423,119 @@ fn targeted_sink_resumes_verified_published_output_after_restart() {
         }
     }
 
-    let alice = ProtectedNode::new();
-    let bob = ProtectedNode::new();
-    establish_saved(&alice, &bob, 11_036);
-    let source = tempfile::tempdir().unwrap();
-    let first = source.path().join("a.txt");
-    let second = source.path().join("b.txt");
-    std::fs::write(&first, b"first").unwrap();
-    std::fs::write(&second, b"second").unwrap();
-    let transfer = approve_targeted_files(&alice, &bob, &[&first, &second]);
+    #[test]
+    fn invitation_retries_reuse_only_verified_documents() {
+        let sender = ProtectedNode::new();
+        let receiver = ProtectedNode::new();
+        let source = tempfile::tempdir().unwrap();
+        let output = tempfile::tempdir().unwrap();
+        let sources = ["a.txt", "b.txt"]
+            .into_iter()
+            .map(|name| {
+                let path = source.path().join(name);
+                std::fs::write(&path, name).unwrap();
+                ShareSource {
+                    kind: SourceKind::Path,
+                    value: path.to_string_lossy().into_owned(),
+                    display_name: Some(name.into()),
+                    is_directory: false,
+                }
+            })
+            .collect();
+        let share = sender
+            .core()
+            .share_files(
+                sources,
+                ShareMetadataInput {
+                    transfer_id: 110_309,
+                    transfer_name: None,
+                    sender_name: None,
+                    access_mode: TransferAccessMode::Public,
+                },
+            )
+            .unwrap();
+        let receive = |node: &ProtectedNode| {
+            let sink = Arc::new(FileSink {
+                directory: output.path().into(),
+                pending: Mutex::new(None),
+                lose_receipt: false,
+            });
+            node.core()
+                .receive_with_resumable_sink(share.ticket.clone(), sink.clone(), sink, None)
+        };
+        let first = output.path().join("a.txt");
+        let second = output.path().join("b.txt");
+        std::fs::write(&second, b"b.txt").unwrap();
+        assert!(
+            receive(&receiver).is_err(),
+            "an unrelated equal file must not be adopted"
+        );
+        assert_eq!(std::fs::read(&first).unwrap(), b"a.txt");
+        std::fs::remove_file(&second).unwrap();
+        let receiver = receiver.restart();
+        std::fs::write(&first, b"edits").unwrap();
+        assert!(
+            receive(&receiver).is_err(),
+            "edited output must not count as verified"
+        );
+        assert_eq!(std::fs::read(&first).unwrap(), b"edits");
+        std::fs::write(&first, b"a.txt").unwrap();
+        receive(&receiver).unwrap();
+        assert_eq!(std::fs::read(&second).unwrap(), b"b.txt");
+    }
 
-    let output = tempfile::tempdir().unwrap();
-    let make_sink = |lose_receipt| {
-        Arc::new(FileSink {
-            directory: output.path().to_path_buf(),
-            pending: Mutex::new(None),
-            lose_receipt,
-        })
-    };
-    let sink = make_sink(true);
-    assert!(bob
-        .core()
-        .receive_targeted_transfer_with_resumable_sink(transfer.id.clone(), sink.clone(), sink)
-        .is_err());
-    assert_eq!(
-        std::fs::read(output.path().join("a.txt")).unwrap(),
-        b"first"
-    );
-    assert!(!output.path().join("b.txt").exists());
-    let bob = bob.restart();
-    let sink = make_sink(false);
-    bob.core()
-        .receive_targeted_transfer_with_resumable_sink(transfer.id.clone(), sink.clone(), sink)
-        .unwrap();
-    assert_eq!(
-        std::fs::read(output.path().join("a.txt")).unwrap(),
-        b"first"
-    );
-    assert_eq!(
-        std::fs::read(output.path().join("b.txt")).unwrap(),
-        b"second"
-    );
-    assert_eq!(
+    #[test]
+    fn targeted_sink_resumes_verified_published_output_after_restart() {
+        let alice = ProtectedNode::new();
+        let bob = ProtectedNode::new();
+        establish_saved(&alice, &bob, 11_036);
+        let source = tempfile::tempdir().unwrap();
+        let first = source.path().join("a.txt");
+        let second = source.path().join("b.txt");
+        std::fs::write(&first, b"first").unwrap();
+        std::fs::write(&second, b"second").unwrap();
+        let transfer = approve_targeted_files(&alice, &bob, &[&first, &second]);
+
+        let output = tempfile::tempdir().unwrap();
+        let make_sink = |lose_receipt| {
+            Arc::new(FileSink {
+                directory: output.path().to_path_buf(),
+                pending: Mutex::new(None),
+                lose_receipt,
+            })
+        };
+        let sink = make_sink(true);
+        assert!(bob
+            .core()
+            .receive_targeted_transfer_with_resumable_sink(transfer.id.clone(), sink.clone(), sink)
+            .is_err());
+        assert_eq!(
+            std::fs::read(output.path().join("a.txt")).unwrap(),
+            b"first"
+        );
+        assert!(!output.path().join("b.txt").exists());
+        let bob = bob.restart();
+        let sink = make_sink(false);
         bob.core()
-            .get_targeted_transfer(transfer.id)
-            .unwrap()
-            .unwrap()
-            .state,
-        TargetedTransferState::Completed
-    );
+            .receive_targeted_transfer_with_resumable_sink(transfer.id.clone(), sink.clone(), sink)
+            .unwrap();
+        assert_eq!(
+            std::fs::read(output.path().join("a.txt")).unwrap(),
+            b"first"
+        );
+        assert_eq!(
+            std::fs::read(output.path().join("b.txt")).unwrap(),
+            b"second"
+        );
+        assert_eq!(
+            bob.core()
+                .get_targeted_transfer(transfer.id)
+                .unwrap()
+                .unwrap()
+                .state,
+            TargetedTransferState::Completed
+        );
+    }
 }
 
 #[test]

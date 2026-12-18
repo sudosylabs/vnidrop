@@ -201,7 +201,7 @@ private struct PhoneDirectTransferRow: View {
 				.font(.system(size: 20))
 				.foregroundStyle(.secondary)
 				.frame(width: 30)
-			PhoneRowText(title: transfer.transferName, subtitle: transfer.state.label)
+			PhoneRowText(title: transfer.transferName, subtitle: model.statusLine(for: transfer))
 			// Shown while connecting or transferring, and kept on an interrupted transfer.
 			if let fraction = transfer.progressFraction {
 				PhoneBar(fraction: fraction).frame(width: 70)

@@ -148,6 +148,8 @@ struct AttentionItem: Identifiable, Equatable {
 @MainActor
 final class SavedDevicesModel: ObservableObject {
 	@Published private(set) var state = SavedDevicesState()
+	/// The provider's live requests, for Sending on outgoing direct transfers.
+	@Published private(set) var senderProgress: [SenderProgressModel] = []
 
 	/// Requests a file/folder pick, consumed by the view layer (mirrors SendModel).
 	@Published var pendingFilePick = false
@@ -201,6 +203,12 @@ final class SavedDevicesModel: ObservableObject {
 				self.receiveFolder = self.fileSystemService.effectiveReceiveFolder(folder)
 				if isInitialized { self.scheduleRefresh() }
 			}
+			.store(in: &cancellables)
+
+		repository.statePublisher
+			.map(\.senderProgress)
+			.removeDuplicates()
+			.sink { [weak self] in self?.senderProgress = $0 }
 			.store(in: &cancellables)
 
 		repository.signals
@@ -343,6 +351,16 @@ final class SavedDevicesModel: ObservableObject {
 	}
 
 	// MARK: - Targeted transfer lifecycle
+
+	/// The row's status line. An outgoing transfer reads Sending, with the bytes of the
+	/// requests in flight, only while the provider serves one; otherwise the durable
+	/// state. Never a fraction on this side: only the receiver verifies bytes.
+	func statusLine(for transfer: SavedDeviceTransferItem) -> String {
+		guard transfer.direction == .outgoing, transfer.state.isActive,
+			let bytes = targetedSenderActivityBytes(samples: senderProgress, transferId: transfer.id)
+		else { return transfer.state.label }
+		return L10n.Format.separatedPair(first: String(localized: L10n.Progress.sending), second: formatBytes(bytes))
+	}
 
 	func receiveTargetedTransfer(_ transferId: String) {
 		startPull(transferId, resume: false)

@@ -211,7 +211,7 @@ public sealed class AppViewModel : ObservableModel
             var row = destination.FirstOrDefault(t => t.Transfer.localId == rows[i].Value.localId);
             if (row is null) { row = new(rows[i]); destination.Insert(i, row); }
             else if (destination.IndexOf(row) != i) destination.Move(destination.IndexOf(row), i);
-            row.Update(rows[i], EventsForTransfer(rows[i].Value.transferId, includeEndpointEvents: rows[i].Direction == InvitationDirection.Send), Snapshot?.Requests ?? []);
+            row.Update(rows[i], EventsForTransfer(rows[i].Value.transferId, includeEndpointEvents: rows[i].Direction == InvitationDirection.Send), Snapshot?.Requests ?? [], SenderProgress);
         }
     }
 

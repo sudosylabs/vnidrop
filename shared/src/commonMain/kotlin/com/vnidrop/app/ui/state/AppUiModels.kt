@@ -2,6 +2,8 @@ package com.vnidrop.app.ui.state
 
 import androidx.compose.runtime.Composable
 import com.vnidrop.app.core.CoreEventModel
+import com.vnidrop.app.core.ReceiverDeliveryStatus
+import com.vnidrop.app.core.ReceiverRequestModel
 import com.vnidrop.app.core.SenderProgressModel
 import com.vnidrop.app.core.TransferIdentityModel
 import com.vnidrop.app.core.Transfer
@@ -121,6 +123,24 @@ fun senderActivityBytes(samples: List<SenderProgressModel>, transferId: ULong, r
 	val transfer = TransferIdentityModel.Invitation(transferId)
 	return samples
 		.filter { it.transfer == transfer && it.receiverKey == receiverKey }
+		.takeIf { it.isNotEmpty() }
+		?.fold(0UL) { sum, sample -> sum + sample.requestPayloadBytes }
+}
+
+/**
+ * The receivers the provider is sending to now. Approval alone is not sending: an accepted
+ * receiver with no current sample (connecting, between requests, or dropped) reads Approved.
+ */
+fun sendingReceivers(receivers: List<ReceiverRequestModel>, samples: List<SenderProgressModel>): List<ReceiverRequestModel> =
+	receivers.filter {
+		it.status == ReceiverDeliveryStatus.Accepted && senderActivityBytes(samples, it.transferId, it.progressKey) != null
+	}
+
+/** Bytes the provider is sending for one direct transfer now, or null. Activity only, like [senderActivityBytes]. */
+fun targetedSenderActivityBytes(samples: List<SenderProgressModel>, transferId: String): ULong? {
+	val transfer = TransferIdentityModel.Targeted(transferId)
+	return samples
+		.filter { it.transfer == transfer }
 		.takeIf { it.isNotEmpty() }
 		?.fold(0UL) { sum, sample -> sum + sample.requestPayloadBytes }
 }

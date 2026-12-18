@@ -73,6 +73,13 @@ func senderActivityBytes(samples: [SenderProgressModel], transferId: UInt64, rec
 	return live.isEmpty ? nil : live.reduce(0) { $0 + $1.requestPayloadBytes }
 }
 
+/// Bytes the provider is sending for one direct transfer right now, or nil when it
+/// serves no request for it. Activity only, like `senderActivityBytes`.
+func targetedSenderActivityBytes(samples: [SenderProgressModel], transferId: String) -> UInt64? {
+	let live = samples.filter { $0.transfer == .targeted(id: transferId) }
+	return live.isEmpty ? nil : live.reduce(0) { $0 + $1.requestPayloadBytes }
+}
+
 /// The one size format, as Finder shows it: decimal units in the reader's
 /// locale, so a list, an inspector and Settings never disagree on a file.
 func formatBytes(_ size: UInt64, locale: Locale = .autoupdatingCurrent) -> String {

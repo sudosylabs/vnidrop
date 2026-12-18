@@ -77,6 +77,23 @@ public static class TransferPresentation
         return live.Length == 0 ? null : live.Aggregate(0UL, (sum, sample) => sum + sample.requestPayloadBytes);
     }
 
+    /// <summary>
+    /// Whether the provider is sending to this receiver now. Approval alone is not sending: an
+    /// accepted receiver with no current sample (connecting, between requests, dropped) reads Approved.
+    /// </summary>
+    public static bool IsSending(ReceiverStatus status, IReadOnlyList<SenderProgress> samples, ulong transferId, string receiverKey) =>
+        status == ReceiverStatus.Accepted && SenderActivityBytes(samples, transferId, receiverKey) is not null;
+
+    /// <summary>
+    /// Bytes the provider is sending for one direct transfer now, or null. Activity only: the sender
+    /// never shows a fraction of a direct transfer, and a vanished sample is not completion.
+    /// </summary>
+    public static ulong? TargetedSenderActivityBytes(IReadOnlyList<SenderProgress> samples, string transferId)
+    {
+        var live = samples.Where(sample => sample.transfer is TransferIdentity.Targeted targeted && targeted.id == transferId).ToArray();
+        return live.Length == 0 ? null : live.Aggregate(0UL, (sum, sample) => sum + sample.requestPayloadBytes);
+    }
+
     public static string? ActivityKey(CoreEvent e) => (e.phase, e.kind) switch
     {
         ("import", "started") => "transfer_event_preparing", ("ticket", "created") => "transfer_event_ready",

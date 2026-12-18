@@ -85,6 +85,14 @@ receiver-only because they pull bytes into a local destination.
 | `Failed` | Delete | Delete | Hidden |
 | `Deleted` | Not rendered | Not rendered | Hidden |
 
+The sender never shows a fraction: only the receiver verifies bytes. While the
+transfer is `Connecting` or `Transferring`, the sender's row reads Sending with
+the bytes of the requests in flight when `list_sender_progress` has a
+`TransferIdentity::Targeted` sample for it, and its durable state otherwise. A
+sample that disappears is not completion; the durable state decides. Invitation
+receivers follow the same rule: an accepted receiver reads Sending only with a
+current sample for its receiver key, and Approved otherwise.
+
 Transfer direction comes from the durable sender/receiver role recorded by the
 core, not by comparing endpoints with the installation's current identity. This
 keeps history correct after identity reset.

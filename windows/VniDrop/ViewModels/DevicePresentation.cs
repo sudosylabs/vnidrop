@@ -184,7 +184,8 @@ public sealed class DeviceTransferItem
         TargetedTransfer transfer,
         string peerName,
         bool mutationBusy,
-        bool receiveRunning)
+        bool receiveRunning,
+        ulong? sendingBytes = null)
     {
         Transfer = transfer;
         PeerName = peerName;
@@ -203,7 +204,11 @@ public sealed class DeviceTransferItem
             incoming ? "saved_devices_transfer_direction_incoming" : "saved_devices_transfer_direction_outgoing",
             ("device", peerName));
         Summary = $"{Strings.Format("saved_devices_transfer_files", ("count", transfer.fileCount), ("size", Strings.Size(transfer.totalSize)))} · {Direction}";
-        Status = Strings.Get(StatusKey(transfer.state));
+        // Outgoing and connecting or transferring: Sending while the provider serves a request.
+        Status = !incoming && sendingBytes is { } bytes
+            && transfer.state is TargetedTransferState.Connecting or TargetedTransferState.Transferring
+            ? Strings.Format("format_separated_pair", ("first", Strings.Get("progress_sending")), ("second", Strings.Size(bytes)))
+            : Strings.Get(StatusKey(transfer.state));
         StatusTone = Tone(transfer.state);
         StatusGlyph = Glyph(transfer.state, incoming);
         Progress = fact.ProgressFraction is { } fraction

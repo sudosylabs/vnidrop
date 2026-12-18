@@ -79,6 +79,7 @@ internal fun TransfersRoute(
 				transferThumbnails = sendState.transferThumbnails,
 				receiversByTransfer = sendState.receiversByTransfer,
 				listState = listState,
+				senderProgress = coreState.senderProgress,
 				onSendFiles = {
 					draftViewModel.openInvitation(defaultSenderName)
 					draftViewModel.chooseFiles()

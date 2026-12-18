@@ -157,13 +157,15 @@ public sealed partial class TransferDetailsPage : Page
     };
 
     /// <summary>
-    /// Activity for an accepted receiver: Sending, with the bytes of the request in flight when there
-    /// is one. Never a fraction; only the durable status says the receiver has the files.
+    /// Activity for an accepted receiver while the provider serves it: Sending, with the bytes of the
+    /// requests in flight. Null otherwise, so the row reads Approved. Never a fraction; only the
+    /// durable status says the receiver has the files.
     /// </summary>
     internal static TransferProgress? ReceiverActivity(InvitationReceiver entry, IReadOnlyList<SenderProgress> samples) =>
-        entry.Status != ReceiverStatus.Accepted ? null : new(null, "progress_sending",
-            TransferPresentation.SenderActivityBytes(samples, entry.Value.transferId, VnidropMethods.ReceiverProgressKey(entry.Value.remoteEndpointId)) is { } bytes
-                ? Strings.Size(bytes) : null);
+        entry.Status == ReceiverStatus.Accepted
+            && TransferPresentation.SenderActivityBytes(samples, entry.Value.transferId, VnidropMethods.ReceiverProgressKey(entry.Value.remoteEndpointId)) is { } bytes
+            ? new(null, "progress_sending", Strings.Size(bytes))
+            : null;
 
     private Grid ReceiverRow(InvitationReceiver entry, TransferProgress? progress)
     {

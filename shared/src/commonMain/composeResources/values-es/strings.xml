@@ -302,7 +302,7 @@
     <string name="transfer_nearby_device">Dispositivo cercano</string>
     <string name="transfer_no_activity">Aún no hay actividad.</string>
     <string name="transfer_no_receivers">Nadie ha pedido recibirlo todavía.</string>
-    <string name="transfer_receiver_accepted">Aprobado, recibiendo…</string>
+    <string name="transfer_receiver_accepted">Aprobado</string>
     <string name="transfer_receiver_completed">Recibido</string>
     <string name="transfer_receiver_expired">Solicitud caducada</string>
     <string name="transfer_receiver_failed">No se ha podido recibir</string>

@@ -302,7 +302,7 @@
     <string name="transfer_nearby_device">Устройство поблизости</string>
     <string name="transfer_no_activity">Пока нет событий.</string>
     <string name="transfer_no_receivers">Пока никто не запросил получение.</string>
-    <string name="transfer_receiver_accepted">Одобрено, получение…</string>
+    <string name="transfer_receiver_accepted">Одобрено</string>
     <string name="transfer_receiver_completed">Получено</string>
     <string name="transfer_receiver_expired">Запрос истёк</string>
     <string name="transfer_receiver_failed">Не удалось получить</string>

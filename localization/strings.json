@@ -5042,17 +5042,17 @@
       }
     },
     "transfer_receiver_accepted": {
-      "context": "Receiver status: approved, waiting for the download to complete.",
+      "context": "Receiver status: the sender approved this receiver. Says nothing about whether files are moving; Sending is shown separately while they are.",
       "translations": {
-        "en": "Approved, receiving…",
-        "fr": "Approuvé, réception…",
-        "es": "Aprobado, recibiendo…",
-        "it": "Approvato, ricezione…",
-        "de": "Genehmigt, wird empfangen…",
-        "pt": "Aprovado, a receber…",
-        "pl": "Zatwierdzono, odbieranie…",
-        "nl": "Goedgekeurd, ontvangen…",
-        "ru": "Одобрено, получение…"
+        "en": "Approved",
+        "fr": "Approuvé",
+        "es": "Aprobado",
+        "it": "Approvato",
+        "de": "Genehmigt",
+        "pt": "Aprovado",
+        "pl": "Zatwierdzono",
+        "nl": "Goedgekeurd",
+        "ru": "Одобрено"
       }
     },
     "transfer_receiver_completed": {

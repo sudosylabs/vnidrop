@@ -479,7 +479,7 @@
   <data name="transfer_qr_accessibility" xml:space="preserve"><value>Kod QR tego transferu</value></data>
   <data name="transfer_qr_unavailable" xml:space="preserve"><value>To zaproszenie nie ma kodu QR. Użyj opcji Udostępnij lub Zapisz zaproszenie.</value></data>
   <data name="transfer_rate_per_second" xml:space="preserve"><value>{size}/s</value></data>
-  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Zatwierdzono, odbieranie…</value></data>
+  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Zatwierdzono</value></data>
   <data name="transfer_receiver_completed" xml:space="preserve"><value>Odebrano</value></data>
   <data name="transfer_receiver_expired" xml:space="preserve"><value>Prośba wygasła</value></data>
   <data name="transfer_receiver_failed" xml:space="preserve"><value>Nie udało się odebrać</value></data>

@@ -300,3 +300,42 @@ fn targeted_notice_copy_follows_role() {
     transfer.state = State::Cancelled;
     assert!(targeted::notice_copy(&transfer, "Studio").is_none());
 }
+
+#[test]
+fn outgoing_activity_needs_a_live_sample_for_this_transfer_and_never_infers_completion() {
+    let mut transfer = vnidrop::TargetedTransfer {
+        id: "out".into(),
+        role: Role::Sender,
+        sender_endpoint_id: "sender".into(),
+        receiver_endpoint_id: "receiver".into(),
+        manifest_id: "manifest".into(),
+        transfer_name: "files".into(),
+        file_count: 1,
+        total_size: 100,
+        verified_bytes: 90,
+        state: State::Transferring,
+        created_at: 0,
+        updated_at: 0,
+    };
+    let sample = |id: vnidrop::TransferIdentity, bytes| vnidrop::SenderProgress {
+        transfer: id,
+        receiver_key: "key".into(),
+        connection_id: 1,
+        request_id: 1,
+        request_payload_bytes: bytes,
+    };
+    let samples = [
+        sample(
+            vnidrop::TransferIdentity::Targeted { id: "out".into() },
+            1_500,
+        ),
+        sample(vnidrop::TransferIdentity::Invitation { id: 7 }, 9),
+    ];
+    assert_eq!(targeted::sending_bytes(&transfer, &samples), Some(1_500));
+    assert_eq!(targeted::sending_bytes(&transfer, &[]), None);
+    transfer.role = Role::Receiver;
+    assert_eq!(targeted::sending_bytes(&transfer, &samples), None);
+    transfer.role = Role::Sender;
+    transfer.state = State::Approved;
+    assert_eq!(targeted::sending_bytes(&transfer, &samples), None);
+}

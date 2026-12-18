@@ -512,13 +512,11 @@ private struct ReceiverRow: View {
 	/// in-flight receiver needs Stop sharing.
 	private var isPending: Bool { receiver.status == .requested }
 
-	/// Accepted means the receiver is downloading. Its activity carries the bytes
-	/// of the request in flight, never a percentage of the transfer.
+	/// Sending only while the provider serves this receiver; its activity carries
+	/// the bytes of the request in flight, never a percentage of the transfer.
 	private var activity: String? {
-		guard receiver.status == .accepted else { return nil }
-		let sending = String(localized: L10n.Progress.sending)
-		guard let detail = sendProgress?.detail else { return sending }
-		return L10n.Format.separatedPair(first: sending, second: detail)
+		guard let sendProgress, let detail = sendProgress.detail else { return nil }
+		return L10n.Format.separatedPair(first: String(localized: sendProgress.labelKey), second: detail)
 	}
 
 	private var subtitle: String {

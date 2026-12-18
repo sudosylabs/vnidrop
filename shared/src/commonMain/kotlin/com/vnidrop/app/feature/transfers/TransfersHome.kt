@@ -106,6 +106,8 @@ import vnidrop.shared.generated.resources.transfers_empty_title
 import vnidrop.shared.generated.resources.transfers_section_active
 import vnidrop.shared.generated.resources.transfers_section_in_progress
 import vnidrop.shared.generated.resources.transfers_section_recent
+import com.vnidrop.app.ui.state.sendingReceivers
+import com.vnidrop.app.core.SenderProgressModel
 
 /** One list for both directions: running transfers under "In progress", the rest under "Recent". */
 @Composable
@@ -115,6 +117,7 @@ internal fun TransfersHome(
 	transferThumbnails: Map<ULong, ByteArray>,
 	receiversByTransfer: Map<ULong, List<ReceiverRequestModel>>,
 	listState: LazyListState,
+	senderProgress: List<SenderProgressModel> = emptyList(),
 	onSendFiles: () -> Unit,
 	onSendFolder: () -> Unit,
 	onReceive: () -> Unit,
@@ -149,6 +152,7 @@ internal fun TransfersHome(
 					transfer = transfer,
 					thumbnailBytes = transferThumbnails[transfer.transferId],
 					receivers = receiversByTransfer[transfer.transferId].orEmpty(),
+					senderProgress = senderProgress,
 					events = events,
 					shape = shape,
 					modifier = rowModifier,
@@ -216,6 +220,7 @@ private fun SentTransferRow(
 	transfer: Transfer,
 	thumbnailBytes: ByteArray?,
 	receivers: List<ReceiverRequestModel>,
+	senderProgress: List<SenderProgressModel>,
 	events: List<CoreEventModel>,
 	shape: androidx.compose.ui.graphics.Shape,
 	modifier: Modifier,
@@ -224,7 +229,7 @@ private fun SentTransferRow(
 	onStopSharing: () -> Unit,
 	onDelete: () -> Unit,
 ) {
-	val downloading = receivers.filter { it.status == ReceiverDeliveryStatus.Accepted }
+	val downloading = sendingReceivers(receivers, senderProgress)
 	val progress: TransferProgress? = when (transfer.status) {
 		TransferStatus.Importing -> progressForTransfer(events, transfer.transferId)
 		else -> null

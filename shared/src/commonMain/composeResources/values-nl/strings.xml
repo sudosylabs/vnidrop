@@ -302,7 +302,7 @@
     <string name="transfer_nearby_device">Apparaat in de buurt</string>
     <string name="transfer_no_activity">Nog geen activiteit.</string>
     <string name="transfer_no_receivers">Nog niemand heeft gevraagd dit te ontvangen.</string>
-    <string name="transfer_receiver_accepted">Goedgekeurd, ontvangen…</string>
+    <string name="transfer_receiver_accepted">Goedgekeurd</string>
     <string name="transfer_receiver_completed">Ontvangen</string>
     <string name="transfer_receiver_expired">Verzoek verlopen</string>
     <string name="transfer_receiver_failed">Ontvangen mislukt</string>

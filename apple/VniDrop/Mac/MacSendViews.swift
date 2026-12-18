@@ -341,8 +341,10 @@ private struct MacReceiverRow: View {
 			}
 			.controlSize(.small)
 			.disabled(isResponding)
-		case .accepted:
+		case .accepted where progress != nil:
 			ProgressView().controlSize(.small)
+		case .accepted:
+			EmptyView()
 		case .completed:
 			Image(systemSymbol: .checkmarkCircle)
 				.foregroundStyle(colors.success)
@@ -358,16 +360,12 @@ private struct MacReceiverRow: View {
 		switch receiver.status {
 		case .requested: return String(localized: L10n.Mac.wantsToReceive)
 		case .accepted:
-			guard let detail = progress?.detail else { return progressText }
-			return L10n.Format.separatedPair(first: progressText, second: detail)
+			guard let progress, let detail = progress.detail else { return String(localized: L10n.Transfer.receiverAccepted) }
+			return L10n.Format.separatedPair(first: String(localized: progress.labelKey), second: detail)
 		case .completed: return String(localized: L10n.Transfer.receiverCompleted)
 		case .refused, .expired, .failed, .unknown:
 			return receiver.status.outcomeTextKey.map { String(localized: $0) } ?? ""
 		}
-	}
-
-	private var progressText: String {
-		String(localized: progress?.labelKey ?? L10n.Progress.sending)
 	}
 }
 

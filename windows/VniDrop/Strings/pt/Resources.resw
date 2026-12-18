@@ -479,7 +479,7 @@
   <data name="transfer_qr_accessibility" xml:space="preserve"><value>Código QR desta transferência</value></data>
   <data name="transfer_qr_unavailable" xml:space="preserve"><value>Não há código QR para este convite. Use Partilhar ou Guardar convite.</value></data>
   <data name="transfer_rate_per_second" xml:space="preserve"><value>{size}/s</value></data>
-  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Aprovado, a receber…</value></data>
+  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Aprovado</value></data>
   <data name="transfer_receiver_completed" xml:space="preserve"><value>Recebido</value></data>
   <data name="transfer_receiver_expired" xml:space="preserve"><value>Pedido expirado</value></data>
   <data name="transfer_receiver_failed" xml:space="preserve"><value>Não foi possível receber</value></data>

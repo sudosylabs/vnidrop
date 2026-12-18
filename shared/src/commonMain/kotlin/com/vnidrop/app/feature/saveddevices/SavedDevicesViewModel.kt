@@ -91,6 +91,11 @@ class SavedDevicesViewModel(
 				}
 		}
 		viewModelScope.launch {
+			repository.state.map { it.senderProgress }.distinctUntilChanged().collect { samples ->
+				_state.update { it.copy(targetedTransfers = it.targetedTransfers.withSendingActivity(samples)) }
+			}
+		}
+		viewModelScope.launch {
 			repository.signals
 				.filter { signal ->
 					signal == CoreSignal.PairingChanged || signal == CoreSignal.TargetedTransferChanged
@@ -387,7 +392,7 @@ class SavedDevicesViewModel(
 					pendingRelationships = snapshot.pendingRelationships,
 					savedDevices = snapshot.savedDevices,
 					blockedPeerIds = snapshot.blockedPeerIds,
-					targetedTransfers = snapshot.targetedTransfers,
+					targetedTransfers = snapshot.targetedTransfers.withSendingActivity(repository.state.value.senderProgress),
 					pairingPrompt = pairingPrompt,
 					targetedOffers = it.targetedOffers.copy(
 						pending = snapshot.pendingOffers,

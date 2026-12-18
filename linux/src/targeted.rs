@@ -19,6 +19,27 @@ pub fn peer(transfer: &TargetedTransfer) -> &str {
     }
 }
 
+/// Bytes the provider is sending for an outgoing direct transfer now: activity only, from live
+/// samples matched by the transfer's own identity. `None` proves neither sending nor completion.
+pub fn sending_bytes(
+    transfer: &TargetedTransfer,
+    samples: &[vnidrop::SenderProgress],
+) -> Option<u64> {
+    if transfer.role != Role::Sender
+        || !matches!(transfer.state, State::Connecting | State::Transferring)
+    {
+        return None;
+    }
+    let identity = vnidrop::TransferIdentity::Targeted {
+        id: transfer.id.clone(),
+    };
+    samples
+        .iter()
+        .filter(|sample| sample.transfer == identity)
+        .map(|sample| sample.request_payload_bytes)
+        .reduce(u64::saturating_add)
+}
+
 pub fn status_key(state: State) -> &'static str {
     match state {
         State::Preparing => "status_preparing",

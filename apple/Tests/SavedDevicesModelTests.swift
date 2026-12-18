@@ -575,6 +575,32 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertTrue(model.state.canUse(.resume, on: model.state.targetedTransfers[0]))
 	}
 
+	func testAnOutgoingDirectTransferSaysSendingOnlyWhileTheProviderServesIt() async {
+		gateway.targetedTransfers = [transfer(state: .transferring, verifiedBytes: 90)]
+		let model = await makeModel()
+		let outgoing = model.state.targetedTransfers[0]
+		XCTAssertEqual(outgoing.direction, .outgoing)
+		XCTAssertNil(outgoing.progressFraction, "the sender never shows a fraction")
+		XCTAssertEqual(model.statusLine(for: outgoing), outgoing.state.label)
+
+		var state = gateway.state
+		state.senderProgress = [
+			SenderProgressModel(transfer: .targeted(id: "t1"), receiverKey: "k", requestId: 1, requestPayloadBytes: 1_500),
+			SenderProgressModel(transfer: .invitation(id: 1), receiverKey: "k", requestId: 2, requestPayloadBytes: 7),
+		]
+		gateway.setState(state)
+		await waitUntil { model.senderProgress.count == 2 }
+		XCTAssertEqual(
+			model.statusLine(for: outgoing),
+			L10n.Format.separatedPair(first: String(localized: L10n.Progress.sending), second: formatBytes(1_500))
+		)
+
+		state.senderProgress = []
+		gateway.setState(state)
+		await waitUntil { model.senderProgress.isEmpty }
+		XCTAssertEqual(model.statusLine(for: outgoing), outgoing.state.label, "a vanished sample is not completion")
+	}
+
 	func testResumeUsesTheResumePath() async {
 		let model = await makeModel()
 

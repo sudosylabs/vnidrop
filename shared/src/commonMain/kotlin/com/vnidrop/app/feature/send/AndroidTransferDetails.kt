@@ -117,6 +117,7 @@ import vnidrop.shared.generated.resources.transfer_qr_unavailable
 import vnidrop.shared.generated.resources.transfer_receivers_title
 import vnidrop.shared.generated.resources.transfer_sent_to
 import vnidrop.shared.generated.resources.transfer_sent_to_count
+import com.vnidrop.app.ui.state.sendingReceivers
 
 /**
  * The page a sent transfer opens into: invitation, progress, receivers and access on one scroll,
@@ -180,7 +181,7 @@ internal fun AndroidTransferDetails(
 				}
 			}
 			// While sharing, each receiver row carries its own progress; the summary card is for after.
-			if (!sharing || ticket == null) progressSection(transfer, events, receivers)
+			if (!sharing || ticket == null) progressSection(transfer, events, receivers, senderProgress)
 			else item(key = "delivered") { HapticOnIncrease(receivers.count { it.status == ReceiverDeliveryStatus.Completed }) }
 			receiverSection(transfer, receivers, loadingReceivers, senderProgress)
 			if (sharing && transfer.accessPolicy == ShareAccessPolicy.AnyoneWithTransfer) item(key = "access-warning") {
@@ -253,9 +254,14 @@ private fun Invitation(
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private fun LazyListScope.progressSection(transfer: Transfer, events: List<CoreEventModel>, receivers: List<ReceiverRequestModel>) {
+private fun LazyListScope.progressSection(
+	transfer: Transfer,
+	events: List<CoreEventModel>,
+	receivers: List<ReceiverRequestModel>,
+	senderProgress: List<SenderProgressModel>,
+) {
 	item(key = "progress") {
-		val downloading = receivers.filter { it.status == ReceiverDeliveryStatus.Accepted }
+		val downloading = sendingReceivers(receivers, senderProgress)
 		val progress: TransferProgress? =
 			if (transfer.status == TransferStatus.Importing) progressForTransfer(events, transfer.transferId) else null
 		val delivered = receivers.filter { it.status == ReceiverDeliveryStatus.Completed }
@@ -346,15 +352,19 @@ private fun LazyListScope.receiverSection(
 		return
 	}
 	itemsIndexed(receivers, key = { _, receiver -> "receiver-${receiver.id}" }) { index, receiver ->
-		// Accepted means the receiver is downloading; a sample adds the bytes of its current request.
-		val sending = receiver.status == ReceiverDeliveryStatus.Accepted
-		val requestBytes = if (sending) senderActivityBytes(senderProgress, receiver.transferId, receiver.progressKey) else null
+		// Sending only while a current sample exists; approval alone reads Approved.
+		val requestBytes = if (receiver.status == ReceiverDeliveryStatus.Accepted) {
+			senderActivityBytes(senderProgress, receiver.transferId, receiver.progressKey)
+		} else {
+			null
+		}
+		val sending = requestBytes != null
 		val failed = receiver.status in setOf(ReceiverDeliveryStatus.Failed, ReceiverDeliveryStatus.Refused, ReceiverDeliveryStatus.Expired)
 		val subtitle = when (receiver.status) {
 			ReceiverDeliveryStatus.Requested -> stringResource(Res.string.mac_wants_to_receive)
 			ReceiverDeliveryStatus.Accepted -> requestBytes
 				?.let { stringResource(Res.string.format_separated_pair, stringResource(Res.string.progress_sending), formatBytes(it)) }
-				?: stringResource(Res.string.progress_sending)
+				?: receiverStatusText(receiver.status)
 			else -> receiverStatusText(receiver.status)
 		}
 		AndroidListRow(

@@ -479,7 +479,7 @@
   <data name="transfer_qr_accessibility" xml:space="preserve"><value>QR code for this transfer</value></data>
   <data name="transfer_qr_unavailable" xml:space="preserve"><value>There’s no QR code for this invitation. Use Share or Save Invitation instead.</value></data>
   <data name="transfer_rate_per_second" xml:space="preserve"><value>{size}/s</value></data>
-  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Approved, receiving…</value></data>
+  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Approved</value></data>
   <data name="transfer_receiver_completed" xml:space="preserve"><value>Received</value></data>
   <data name="transfer_receiver_expired" xml:space="preserve"><value>Request expired</value></data>
   <data name="transfer_receiver_failed" xml:space="preserve"><value>Couldn’t receive</value></data>

@@ -479,7 +479,7 @@
   <data name="transfer_qr_accessibility" xml:space="preserve"><value>QR-код этой передачи</value></data>
   <data name="transfer_qr_unavailable" xml:space="preserve"><value>Для этого приглашения нет QR-кода. Используйте «Поделиться» или «Сохранить приглашение».</value></data>
   <data name="transfer_rate_per_second" xml:space="preserve"><value>{size}/с</value></data>
-  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Одобрено, получение…</value></data>
+  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Одобрено</value></data>
   <data name="transfer_receiver_completed" xml:space="preserve"><value>Получено</value></data>
   <data name="transfer_receiver_expired" xml:space="preserve"><value>Запрос истёк</value></data>
   <data name="transfer_receiver_failed" xml:space="preserve"><value>Не удалось получить</value></data>

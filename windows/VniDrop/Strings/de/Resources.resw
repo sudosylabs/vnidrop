@@ -479,7 +479,7 @@
   <data name="transfer_qr_accessibility" xml:space="preserve"><value>QR-Code für diese Übertragung</value></data>
   <data name="transfer_qr_unavailable" xml:space="preserve"><value>Für diese Einladung gibt es keinen QR-Code. Verwenden Sie stattdessen „Teilen“ oder „Einladung sichern“.</value></data>
   <data name="transfer_rate_per_second" xml:space="preserve"><value>{size}/s</value></data>
-  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Genehmigt, wird empfangen…</value></data>
+  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Genehmigt</value></data>
   <data name="transfer_receiver_completed" xml:space="preserve"><value>Empfangen</value></data>
   <data name="transfer_receiver_expired" xml:space="preserve"><value>Anfrage abgelaufen</value></data>
   <data name="transfer_receiver_failed" xml:space="preserve"><value>Empfang fehlgeschlagen</value></data>

@@ -77,6 +77,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.*
+import vnidrop.shared.generated.resources.progress_sending
+import vnidrop.shared.generated.resources.format_separated_pair
 
 /** Android Devices page: requests that need a decision, saved and pending devices, then blocked devices. */
 @Composable
@@ -489,7 +491,10 @@ private fun DirectTransferCard(
 						deviceName(transfer.peerDisplayName),
 					)
 					val count = transfer.fileCount.coerceAtMost(Int.MAX_VALUE.toULong()).toInt()
-					val amount = if (transfer.progressFraction != null) {
+					val sending = transfer.sendingBytes
+					val amount = if (sending != null) {
+						stringResource(Res.string.format_separated_pair, stringResource(Res.string.progress_sending), formatBytes(sending))
+					} else if (transfer.progressFraction != null) {
 						stringResource(Res.string.saved_devices_transfer_progress, formatBytes(transfer.verifiedBytes), formatBytes(transfer.totalSize))
 					} else {
 						"${pluralStringResource(Res.plurals.transfer_file_count, count, count)} · ${formatBytes(transfer.totalSize)}"

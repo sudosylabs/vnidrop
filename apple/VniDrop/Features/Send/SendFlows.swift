@@ -134,30 +134,31 @@ extension SendModel {
 		}
 	}
 
-	/// The receivers of a share still downloading, each with its live progress. One
-	/// that dropped its connection mid-download stays accepted in the core, so it
-	/// leaves this list until it resumes.
+	/// The receivers the provider is sending to now, each with its live activity.
+	/// Approval alone is not sending: an accepted receiver with no current sample
+	/// (connecting, between requests, or dropped) is left out and reads Approved.
 	func downloadingReceivers(
 		of transfer: Transfer,
 		among receivers: [ReceiverRequestModel]? = nil
-	) -> [(receiver: ReceiverRequestModel, progress: TransferProgress?)] {
+	) -> [(receiver: ReceiverRequestModel, progress: TransferProgress)] {
 		(receivers ?? receiversByTransfer[transfer.transferId] ?? [])
-			.filter { $0.status == .accepted }
-			.map { ($0, receiverProgress(for: $0, of: transfer)) }
+			.compactMap { receiver in receiverProgress(for: receiver, of: transfer).map { (receiver, $0) } }
 	}
 
-	/// Activity for one accepted receiver: Sending, with the bytes of the requests
-	/// the provider serves it now when there are any. Never a fraction: a request's
-	/// bytes are not the receiver's share of the transfer, and only the durable
-	/// status says it received the files.
+	/// Activity for one accepted receiver while the provider serves it a request:
+	/// Sending, with the bytes of the requests in flight. Nil without a current
+	/// sample, which proves neither sending nor completion. Never a fraction: a
+	/// request's bytes are not the receiver's share of the transfer, and only the
+	/// durable status says it received the files.
 	func receiverProgress(for receiver: ReceiverRequestModel, of transfer: Transfer) -> TransferProgress? {
-		guard receiver.status == .accepted else { return nil }
-		let bytes = senderActivityBytes(
-			samples: coreState.senderProgress, transferId: transfer.transferId,
-			receiverKey: receiver.progressKey ?? receiver.remoteEndpointId
-		)
+		guard receiver.status == .accepted,
+			let bytes = senderActivityBytes(
+				samples: coreState.senderProgress, transferId: transfer.transferId,
+				receiverKey: receiver.progressKey ?? receiver.remoteEndpointId
+			)
+		else { return nil }
 		return TransferProgress(transferId: transfer.transferId, phase: .transfer, kind: .progress,
-								labelKey: L10n.Progress.sending, progress: nil, detail: bytes.map { formatBytes($0) })
+								labelKey: L10n.Progress.sending, progress: nil, detail: formatBytes(bytes))
 	}
 
 	/// An active share with receivers downloading: activity without a fraction.

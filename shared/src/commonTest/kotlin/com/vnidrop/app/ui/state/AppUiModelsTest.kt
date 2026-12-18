@@ -6,6 +6,8 @@ import com.vnidrop.app.feature.send.TransferDraftSource
 import com.vnidrop.app.feature.send.TransferDraftState
 import com.vnidrop.app.feature.send.DraftSourceId
 import com.vnidrop.app.core.CoreEventModel
+import com.vnidrop.app.core.ReceiverDeliveryStatus
+import com.vnidrop.app.core.ReceiverRequestModel
 import com.vnidrop.app.core.SenderProgressModel
 import com.vnidrop.app.core.Transfer
 import com.vnidrop.app.core.TransferIdentityModel
@@ -154,6 +156,29 @@ class AppUiModelsTest {
 		assertEquals(45UL, senderActivityBytes(samples, 7UL, "key-a"))
 		assertEquals(null, senderActivityBytes(samples, 7UL, "key-c"))
 		assertEquals(null, senderActivityBytes(emptyList(), 7UL, "key-a"))
+	}
+
+	@Test
+	fun approvalAloneIsNotSendingAndTargetedActivityUsesItsOwnIdentity() {
+		fun receiver(id: String, status: ReceiverDeliveryStatus) = ReceiverRequestModel(
+			id = id, transferId = 7UL, remoteEndpointId = id, transferName = "Market day",
+			receiverName = null, receiverDeviceName = null, appVersion = "1", status = status,
+			reason = null, requestedAt = 1L, respondedAt = null, completedAt = null, progressKey = "key-$id",
+		)
+		val approved = receiver("a", ReceiverDeliveryStatus.Accepted)
+		val streaming = receiver("b", ReceiverDeliveryStatus.Accepted)
+		val finished = receiver("c", ReceiverDeliveryStatus.Completed)
+		val samples = listOf(
+			SenderProgressModel(TransferIdentityModel.Invitation(7UL), "key-b", 1UL, 10UL),
+			// A finished receiver's last sample can linger; its durable status decides.
+			SenderProgressModel(TransferIdentityModel.Invitation(7UL), "key-c", 1UL, 10UL),
+			SenderProgressModel(TransferIdentityModel.Targeted("t1"), "key-a", 4UL, 300UL),
+		)
+
+		assertEquals(listOf(streaming), sendingReceivers(listOf(approved, streaming, finished), samples))
+		assertEquals(emptyList(), sendingReceivers(listOf(approved, streaming), emptyList()))
+		assertEquals(300UL, targetedSenderActivityBytes(samples, "t1"))
+		assertEquals(null, targetedSenderActivityBytes(samples, "7"))
 	}
 
 	@Test

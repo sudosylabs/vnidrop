@@ -71,7 +71,7 @@ public sealed class TransferItem : ObservableModel
     {
         current = transfer;
     }
-    public void Update(InvitationTransfer updated, IReadOnlyList<CoreEvent> events, IReadOnlyList<InvitationReceiver> requests)
+    public void Update(InvitationTransfer updated, IReadOnlyList<CoreEvent> events, IReadOnlyList<InvitationReceiver> requests, IReadOnlyList<SenderProgress> samples)
     {
         current = updated;
         var transfer = Transfer;
@@ -82,9 +82,10 @@ public sealed class TransferItem : ObservableModel
         ActivityCount = events.Count(e => e.transferId == transfer.transferId && TransferPresentation.ActivityKey(e) is not null);
         ReceiverSummary = pending + completed == 0 ? Strings.Get("transfer_receivers_description") :
             string.Join(" · ", new[] { pending > 0 ? Strings.Format("transfer_receivers_pending", ("count", pending)) : null, completed > 0 ? Strings.Format("transfer_receivers_completed_count", ("count", completed)) : null }.Where(s => s is not null));
-        // A share's amount is unknown to the sender: receivers downloading show indeterminate activity.
+        // A share's amount is unknown to the sender: receivers it is sending to show indeterminate activity.
         var progress = LifecycleStatus == InvitationStatus.Sharing
-            ? receivers.Any(r => r.Status == ReceiverStatus.Accepted) ? new TransferProgress(null, "progress_sending") : null
+            ? receivers.Any(r => TransferPresentation.IsSending(r.Status, samples, r.Value.transferId, VnidropMethods.ReceiverProgressKey(r.Value.remoteEndpointId)))
+                ? new TransferProgress(null, "progress_sending") : null
             : TransferPresentation.Progress(events, transfer.transferId, transfer.direction, transfer.totalSize);
         ShowProgress = CanStop && (progress is not null || LifecycleStatus is InvitationStatus.Receiving or InvitationStatus.Importing);
         IsIndeterminate = progress?.Fraction is null;

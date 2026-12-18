@@ -39,6 +39,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.vnidrop.app.core.TransferIdentityModel
+import com.vnidrop.app.core.SenderProgressModel
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedDevicesViewModelTest {
@@ -86,6 +88,31 @@ class SavedDevicesViewModelTest {
 		assertIs<PairingPrompt.IncomingRequest>(state.pairingPrompt.prompt)
 		assertEquals(false, state.isLoading)
 		assertEquals(false, state.loadFailed)
+	}
+
+	@Test
+	fun anOutgoingDirectTransferCarriesLiveSendingBytesOnlyWhileASampleExists() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = initializedCore().apply {
+			targetedTransfers = listOf(transfer("out", TargetedTransferRoleModel.Sender, "local", "peer", TargetedTransferStateModel.Transferring))
+		}
+		val viewModel = createViewModel(core)
+		advanceUntilIdle()
+		val outgoing = viewModel.state.value.targetedTransfers.single()
+		assertEquals(null, outgoing.sendingBytes)
+		assertEquals(null, outgoing.progressFraction, "the sender never shows a fraction")
+
+		core.mutableState.value = core.mutableState.value.copy(
+			senderProgress = listOf(SenderProgressModel(TransferIdentityModel.Targeted("out"), "k", 1UL, 1_500UL)),
+		)
+		advanceUntilIdle()
+		assertEquals(1_500UL, viewModel.state.value.targetedTransfers.single().sendingBytes)
+
+		core.mutableState.value = core.mutableState.value.copy(senderProgress = emptyList())
+		advanceUntilIdle()
+		val after = viewModel.state.value.targetedTransfers.single()
+		assertEquals(null, after.sendingBytes)
+		assertEquals(TargetedTransferStateModel.Transferring, after.state, "a vanished sample is not completion")
 	}
 
 	@Test

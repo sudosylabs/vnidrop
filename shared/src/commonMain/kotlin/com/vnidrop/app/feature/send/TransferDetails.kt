@@ -212,17 +212,17 @@ internal fun ReceiverHistoryPanel(
 			else -> receivers.forEachIndexed { index, receiver ->
 				if (index > 0) HorizontalDivider(color = LocalVniDropColors.current.borderDefault)
 				// Activity only: a request's bytes are not the receiver's share of the transfer.
-				val sendProgress = if (receiver.status == ReceiverDeliveryStatus.Accepted) {
+				val bytes = senderActivityBytes(senderProgress, receiver.transferId, receiver.progressKey)
+					.takeIf { receiver.status == ReceiverDeliveryStatus.Accepted }
+				val sendProgress = bytes?.let {
 					TransferProgress(
 						transferId = receiver.transferId,
 						phase = "transfer",
 						kind = "progress",
 						label = Res.string.progress_sending,
 						progress = null,
-						detail = senderActivityBytes(senderProgress, receiver.transferId, receiver.progressKey)?.let(::formatBytes),
+						detail = formatBytes(it),
 					)
-				} else {
-					null
 				}
 				ReceiverRow(receiver, sendProgress)
 			}

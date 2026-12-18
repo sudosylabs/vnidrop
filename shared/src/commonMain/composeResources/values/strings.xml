@@ -302,7 +302,7 @@
     <string name="transfer_nearby_device">Nearby device</string>
     <string name="transfer_no_activity">No activity yet.</string>
     <string name="transfer_no_receivers">No one has asked to receive this yet.</string>
-    <string name="transfer_receiver_accepted">Approved, receiving…</string>
+    <string name="transfer_receiver_accepted">Approved</string>
     <string name="transfer_receiver_completed">Received</string>
     <string name="transfer_receiver_expired">Request expired</string>
     <string name="transfer_receiver_failed">Couldn’t receive</string>

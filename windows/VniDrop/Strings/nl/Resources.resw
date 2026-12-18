@@ -479,7 +479,7 @@
   <data name="transfer_qr_accessibility" xml:space="preserve"><value>QR-code voor deze overdracht</value></data>
   <data name="transfer_qr_unavailable" xml:space="preserve"><value>Er is geen QR-code voor deze uitnodiging. Gebruik Delen of Uitnodiging bewaren.</value></data>
   <data name="transfer_rate_per_second" xml:space="preserve"><value>{size}/s</value></data>
-  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Goedgekeurd, ontvangen…</value></data>
+  <data name="transfer_receiver_accepted" xml:space="preserve"><value>Goedgekeurd</value></data>
   <data name="transfer_receiver_completed" xml:space="preserve"><value>Ontvangen</value></data>
   <data name="transfer_receiver_expired" xml:space="preserve"><value>Verzoek verlopen</value></data>
   <data name="transfer_receiver_failed" xml:space="preserve"><value>Ontvangen mislukt</value></data>

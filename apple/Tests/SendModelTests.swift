@@ -192,6 +192,41 @@ final class SendModelTests: XCTestCase {
 		}
 	}
 
+	func testApprovalAloneIsNotSendingAndAVanishedSampleIsNotDelivery() async {
+		let core = FakeCoreGateway()
+		let model = makeModel(core)
+		let share = Fixtures.transfer(id: 7, direction: .send, status: .sharing)
+		let approved = ReceiverRequestModel(
+			id: "r1", transferId: 7, remoteEndpointId: "peer", transferName: "Market day",
+			receiverName: "Site laptop", receiverDeviceName: nil, appVersion: "1", status: .accepted,
+			reason: nil, requestedAt: 1, respondedAt: 2, completedAt: nil, progressKey: "key-a"
+		)
+		let sample = SenderProgressModel(transfer: .invitation(id: 7), receiverKey: "key-a", requestId: 1, requestPayloadBytes: 2_000)
+		let elsewhere = SenderProgressModel(transfer: .targeted(id: "7"), receiverKey: "key-a", requestId: 2, requestPayloadBytes: 9)
+
+		var state = CoreState()
+		state.senderProgress = [elsewhere]
+		core.setState(state)
+		await waitUntil { model.coreState.senderProgress == [elsewhere] }
+		XCTAssertNil(model.receiverProgress(for: approved, of: share), "approved, nothing moving yet")
+		XCTAssertTrue(model.downloadingReceivers(of: share, among: [approved]).isEmpty)
+
+		state.senderProgress = [sample, elsewhere]
+		core.setState(state)
+		await waitUntil { model.coreState.senderProgress.count == 2 }
+		let sending = model.receiverProgress(for: approved, of: share)
+		XCTAssertEqual(sending?.labelKey, L10n.Progress.sending)
+		XCTAssertEqual(sending?.detail, formatBytes(2_000))
+		XCTAssertNil(sending?.progress, "a request's bytes are never a fraction of the transfer")
+		XCTAssertEqual(model.downloadingReceivers(of: share, among: [approved]).count, 1)
+
+		state.senderProgress = []
+		core.setState(state)
+		await waitUntil { model.coreState.senderProgress.isEmpty }
+		XCTAssertNil(model.receiverProgress(for: approved, of: share))
+		XCTAssertEqual(approved.status, .accepted, "only the durable status can say the files arrived")
+	}
+
 	func testOversizedInvitationReportsQRCodeUnavailable() {
 		XCTAssertNil(QRCode.generate(from: String(repeating: "x", count: 10_000)))
 	}

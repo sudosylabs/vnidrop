@@ -147,10 +147,13 @@ async fn terminal_notice_survives_restart_and_a_stale_cancel_ack() {
     let store = TargetedTransferStore::new(pool.clone());
     let row = transferring_receiver();
     store.insert(&row).await.unwrap();
-    assert!(store
-        .transition_terminal(&row.id, TargetedTransferState::Cancelled, true)
-        .await
-        .unwrap());
+    assert_eq!(
+        store
+            .transition_terminal(&row.id, TargetedTransferState::Cancelled, true)
+            .await
+            .unwrap(),
+        targeted_transfer::store_outbox::TerminalChange::Terminated
+    );
     store
         .settle_terminal_notice(&row.id, false, false)
         .await
@@ -161,10 +164,13 @@ async fn terminal_notice_survives_restart_and_a_stale_cancel_ack() {
     let pool = super::open_pool(temp.path()).await.unwrap();
     let store = TargetedTransferStore::new(pool.clone());
     assert!(store.next_reconciliation_attempt().await.unwrap().is_some());
-    assert!(store
-        .transition_terminal(&row.id, TargetedTransferState::Deleted, true)
-        .await
-        .unwrap());
+    assert_eq!(
+        store
+            .transition_terminal(&row.id, TargetedTransferState::Deleted, true)
+            .await
+            .unwrap(),
+        targeted_transfer::store_outbox::TerminalChange::Terminated
+    );
     store
         .settle_terminal_notice(&row.id, false, true)
         .await

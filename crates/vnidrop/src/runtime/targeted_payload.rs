@@ -116,7 +116,14 @@ impl CoreInner {
                 self.limits.max_total_bytes
             );
         }
-        let download_tag = self.store.tags().temp_tag(hash_and_format).await?;
+        // Verified ranges belong to the resumable transfer across attempts and restarts.
+        self.store
+            .tags()
+            .set(
+                super::targeted_tag_name(targeted_transfer_id),
+                hash_and_format,
+            )
+            .await?;
         let get = self.store.remote().fetch(connection, hash_and_format);
         let mut stream = get.stream();
         let mut next_sample = tokio::time::Instant::now();
@@ -178,7 +185,6 @@ impl CoreInner {
             collection,
         )
         .await?;
-        drop(download_tag);
         Ok(())
     }
 }

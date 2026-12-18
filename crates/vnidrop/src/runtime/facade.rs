@@ -202,6 +202,12 @@ impl VnidropCore {
         self.inner.repository.fail_next_write();
     }
 
+    pub(crate) fn targeted_pinned_for_test(&self, id: &str) -> bool {
+        self.block_on(self.inner.store.tags().get(super::targeted_tag_name(id)))
+            .unwrap()
+            .is_some()
+    }
+
     pub(crate) fn targeted_blob_ticket_for_test(
         &self,
         id: String,

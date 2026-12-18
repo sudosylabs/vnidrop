@@ -11,7 +11,7 @@ pub(crate) mod protocol;
 mod schema;
 mod state;
 mod store;
-mod store_outbox;
+pub(crate) mod store_outbox;
 
 pub(crate) use crate::api::TargetedTransferRole;
 pub(crate) use auth::{

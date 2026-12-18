@@ -240,8 +240,10 @@ impl CoreInner {
         if let Err(error) = cleanup {
             tracing::warn!(%error, "failed to reclaim interrupted receive staging");
         }
-        let endpoint_builder = match relay_mode {
-            CoreRelayMode::Automatic => Endpoint::builder(presets::N0).secret_key(secret_key),
+        let endpoint_builder = || match relay_mode {
+            CoreRelayMode::Automatic => {
+                Endpoint::builder(presets::N0).secret_key(secret_key.clone())
+            }
             CoreRelayMode::StrictCustom | CoreRelayMode::CustomWithDirectFallback => {
                 let relay_map = RelayMap::from_iter(relay_urls.iter().cloned().map(|url| {
                     // Loopback HTTP is a development escape hatch. Without TLS the
@@ -257,22 +259,46 @@ impl CoreInner {
                 Endpoint::builder(presets::Minimal)
                     .relay_mode(RelayMode::Custom(relay_map))
                     .ca_tls_config(CaTlsConfig::embedded())
-                    .secret_key(secret_key)
+                    .secret_key(secret_key.clone())
             }
             CoreRelayMode::LocalOnly => Endpoint::builder(presets::Minimal)
                 .relay_mode(RelayMode::Disabled)
-                .secret_key(secret_key),
+                .secret_key(secret_key.clone()),
         };
-        // Keep in-process macOS test peers reachable independently of host LAN routes.
-        let endpoint = if cfg!(target_os = "macos") && (cfg!(test) || test_loopback) {
-            endpoint_builder
-                .clear_ip_transports()
-                .bind_addr("127.0.0.1:0")?
-                .bind()
-                .await?
-        } else {
-            endpoint_builder.bind().await?
+        // A direct-only ticket can outlive the sender process. Prefer the
+        // previous IPv4 port, without making it a requirement for startup.
+        let port_file = app_data_dir.join("direct-port");
+        let preferred = tokio::fs::read_to_string(&port_file)
+            .await
+            .ok()
+            .and_then(|s| s.parse::<u16>().ok())
+            .filter(|port| *port >= 1024)
+            .unwrap_or(0);
+        let bind = |port| {
+            let builder = endpoint_builder();
+            if cfg!(target_os = "macos") && (cfg!(test) || test_loopback) {
+                builder
+                    .clear_ip_transports()
+                    .bind_addr((std::net::Ipv4Addr::LOCALHOST, port))
+            } else {
+                builder.bind_addr((std::net::Ipv4Addr::UNSPECIFIED, port))
+            }
         };
+        let endpoint = match bind(preferred)?.bind().await {
+            Err(_) if preferred != 0 => bind(0)?.bind().await?,
+            result => result?,
+        };
+        if let Some(addr) = endpoint
+            .bound_sockets()
+            .into_iter()
+            .find(|addr| addr.is_ipv4())
+        {
+            if addr.port() != preferred {
+                if let Err(error) = tokio::fs::write(port_file, addr.port().to_string()).await {
+                    tracing::warn!(%error, "could not remember direct transfer port");
+                }
+            }
+        }
         // A strict start must succeed before opening the blob database. A
         // failed start can then immediately reuse this profile for rollback.
         if relay_mode == CoreRelayMode::StrictCustom {
@@ -572,13 +598,11 @@ impl CoreInner {
                     access_policy
                         .remove_transfer(row.protocol_transfer_id)
                         .await;
-                    if row.role == crate::targeted_transfer::TargetedTransferRole::Sender {
-                        blobs
-                            .tags()
-                            .delete(targeted_tag_name(&row.id))
-                            .await
-                            .map_err(crate::error::VnidropError::transfer)?;
-                    }
+                    blobs
+                        .tags()
+                        .delete(targeted_tag_name(&row.id))
+                        .await
+                        .map_err(crate::error::VnidropError::transfer)?;
                     if let Some(handle) = row.authorization_secret_handle {
                         if let Some(custody) = custody {
                             custody

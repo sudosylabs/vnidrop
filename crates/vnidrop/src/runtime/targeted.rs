@@ -77,10 +77,12 @@ impl CoreInner {
                 .is_blocked(peer)
                 .await
                 .map_err(VnidropError::repository)?;
-            if (blocked || self.device_relationships.require_saved(peer).await.is_err())
-                && revoked_peers.insert(peer.clone())
-            {
-                self.cancel_targeted_transfers_for_peer(peer).await?;
+            if blocked || self.device_relationships.require_saved(peer).await.is_err() {
+                if revoked_peers.insert(peer.clone()) {
+                    self.cancel_targeted_transfers_for_peer(peer).await?;
+                }
+            } else if row.role == TargetedTransferRole::Receiver {
+                active_tags.insert(targeted_tag_name(&row.id));
             }
         }
         for row in self.targeted_transfers.authorization_rows().await? {
@@ -105,10 +107,20 @@ impl CoreInner {
                         .require_saved(&row.sender_endpoint_id)
                         .await
                         .is_err());
+            if !revoked_receiver
+                && row.state == TargetedTransferState::Deleted
+                && self.targeted_transfers.completion_pending(&row.id).await?
+            {
+                continue;
+            }
             if terminal || revoked_receiver {
                 if let Some(handle) = row.authorization_secret_handle {
                     if let Some(custody) = &self.secret_custody {
-                        custody.remove(&SecretHandle::from_stored(handle)).await?;
+                        if let Err(error) = custody.remove(&SecretHandle::from_stored(handle)).await
+                        {
+                            tracing::warn!(%error, "terminal secret cleanup deferred until next startup");
+                            continue;
+                        }
                     }
                     self.targeted_transfers.clear_authorization(&row.id).await?;
                 }

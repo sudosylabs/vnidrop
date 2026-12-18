@@ -20,6 +20,7 @@ use crate::{
     util::now_ms,
 };
 
+use super::store_outbox::TerminalChange;
 use super::{
     authorization_custody::AuthorizationCustody,
     inbox::{TargetedOfferDecision, TargetedOfferInbox},
@@ -288,10 +289,10 @@ impl TargetedTransferModule {
             .store
             .transition_terminal(id, state, clear_authorization)
             .await?;
-        if changed {
+        if changed != TerminalChange::Unchanged {
             (self.emit_lifecycle)(state_as_str(state));
         }
-        Ok(changed)
+        Ok(changed == TerminalChange::Terminated)
     }
 
     pub(crate) async fn terminate_local(
@@ -318,7 +319,11 @@ impl TargetedTransferModule {
             self.transition_terminal(id, state, true).await?
         };
         self.protocol().inbox.discard(id).await;
-        (self.cleanup)(row.clone()).await?;
+        if (changed || already_terminal || state == TargetedTransferState::Deleted)
+            && !self.store.completion_pending(id).await?
+        {
+            (self.cleanup)(row.clone()).await?;
+        }
         Ok(Some((row, changed)))
     }
 
@@ -447,7 +452,7 @@ impl TargetedTransferModule {
             .store
             .transition_terminal(transfer_id, TargetedTransferState::Cancelled, false)
             .await?;
-        if changed {
+        if changed == TerminalChange::Terminated {
             (self.emit_lifecycle)("cancelled");
             (self.cleanup)(row).await?;
         }
@@ -640,7 +645,19 @@ impl TargetedTransferModule {
     }
 
     pub(crate) async fn clear_pending_completion(&self, id: &str) -> Result<(), VnidropError> {
-        self.store.clear_pending_completion(id).await
+        self.store.clear_pending_completion(id).await?;
+        if let Some(row) = self.store.get_row(id).await? {
+            if row.state == TargetedTransferState::Deleted
+                && row.authorization_secret_handle.is_some()
+            {
+                (self.cleanup)(row).await?;
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) async fn completion_pending(&self, id: &str) -> Result<bool, VnidropError> {
+        self.store.completion_pending(id).await
     }
 
     pub(crate) async fn defer_pending_completion(

@@ -2018,6 +2018,15 @@ fn approved_transfer_resumes_after_restart_without_reapproval() {
 
 #[test]
 fn completion_retries_after_receiver_restart_without_failing_published_receive() {
+    lost_receipt(false);
+}
+
+#[test]
+fn deleting_published_history_preserves_the_receipt_across_restart() {
+    lost_receipt(true);
+}
+
+fn lost_receipt(delete: bool) {
     let alice = ProtectedNode::new();
     let bob = ProtectedNode::new();
     establish_saved(&alice, &bob, 11_025);
@@ -2056,6 +2065,13 @@ fn completion_retries_after_receiver_restart_without_failing_published_receive()
         TargetedTransferState::Approved
     );
 
+    if delete {
+        for _ in 0..2 {
+            bob.core()
+                .delete_targeted_transfer(transfer.id.clone())
+                .unwrap();
+        }
+    }
     let bob = bob.restart();
     let started = Instant::now();
     loop {
@@ -2079,7 +2095,11 @@ fn completion_retries_after_receiver_restart_without_failing_published_receive()
             .unwrap()
             .unwrap()
             .state,
-        TargetedTransferState::Completed
+        if delete {
+            TargetedTransferState::Deleted
+        } else {
+            TargetedTransferState::Completed
+        }
     );
 }
 
@@ -2210,8 +2230,9 @@ fn targeted_path_receive_preserves_no_overwrite_and_resumes_elsewhere() {
         .unwrap()
         .unwrap();
     assert_eq!(interrupted.verified_bytes, interrupted.total_size);
-
+    assert!(bob.core().targeted_pinned_for_test(&transfer.id));
     let bob = bob.restart();
+    assert!(bob.core().targeted_pinned_for_test(&transfer.id));
     let restored = bob
         .core()
         .get_targeted_transfer(transfer.id.clone())
@@ -2220,8 +2241,12 @@ fn targeted_path_receive_preserves_no_overwrite_and_resumes_elsewhere() {
     assert_eq!(restored.verified_bytes, interrupted.verified_bytes);
     let clean = tempfile::tempdir().unwrap();
     bob.core()
-        .resume_targeted_transfer(transfer.id, clean.path().to_string_lossy().into_owned())
+        .resume_targeted_transfer(
+            transfer.id.clone(),
+            clean.path().to_string_lossy().into_owned(),
+        )
         .unwrap();
+    assert!(!bob.core().targeted_pinned_for_test(&transfer.id));
     assert_eq!(
         std::fs::read(clean.path().join("payload.txt")).unwrap(),
         b"new payload"

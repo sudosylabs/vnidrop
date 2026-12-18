@@ -150,6 +150,9 @@ async fn protected_runtime_restart_preserves_identity_without_plaintext_fallback
     first.shutdown().await;
     drop(first);
 
+    let occupied = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
+    let port = occupied.local_addr().unwrap().port();
+    std::fs::write(temp.path().join("direct-port"), port.to_string()).unwrap();
     let restarted = CoreInner::start(
         temp.path().to_path_buf(),
         Arc::new(TestSink),
@@ -166,6 +169,11 @@ async fn protected_runtime_restart_preserves_identity_without_plaintext_fallback
     .unwrap();
 
     assert_eq!(restarted.endpoint.id(), endpoint_id);
+    assert!(!restarted
+        .endpoint
+        .bound_sockets()
+        .iter()
+        .any(|addr| addr.is_ipv4() && addr.port() == port));
     assert!(!temp.path().join("iroh.secret").exists());
     restarted.shutdown().await;
 }

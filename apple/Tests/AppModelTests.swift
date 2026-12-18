@@ -52,6 +52,34 @@ final class AppModelTests: XCTestCase {
 		XCTAssertEqual(model.themeMode, .dark)
 	}
 
+	func testACoreStoppedByAFailedRestartShowsWhyAndRetryBringsItBack() async {
+		let core = FakeCoreGateway()
+		let model = makeModel(core, preferences: Fixtures.preferences())
+		await waitUntil { core.state.isInitialized }
+
+		// A relay change whose rollback also failed leaves no running core.
+		core.stopAfterFailedRestart(VnidropError.Internal(reason: "relay unreachable"))
+		await waitUntil { model.startupError != nil }
+		XCTAssertNotNil(model.startupError, "the app must not wait on Starting with no Retry")
+
+		model.retryStartup()
+		await waitUntil { core.state.isInitialized && model.startupError == nil }
+		XCTAssertTrue(core.state.isInitialized)
+		XCTAssertNil(model.startupError)
+	}
+
+	func testAFailureFollowedByARollbackInProgressIsNotShown() async {
+		let core = FakeCoreGateway()
+		let model = makeModel(core, preferences: Fixtures.preferences())
+		await waitUntil { core.state.isInitialized }
+
+		core.isStarting = true // the rollback has already begun
+		core.stopAfterFailedRestart(VnidropError.Internal(reason: "relay unreachable"))
+		await Task.yield()
+		try? await Task.sleep(nanoseconds: 50_000_000)
+		XCTAssertNil(model.startupError)
+	}
+
 	func testMissingEndpointIdentityOffersExplicitResetAndRecoversStartup() async {
 		let core = FakeCoreGateway()
 		core.initializeResult = .failure(

@@ -105,6 +105,9 @@ struct NativeCoreBindingFactory: CoreBindingFactory {
 @MainActor
 final class CoreRepository: ObservableObject, CoreGateway {
 	@Published private(set) var state = CoreState()
+	private let startFailureSubject = PassthroughSubject<Error, Never>()
+	var startFailures: AnyPublisher<Error, Never> { startFailureSubject.eraseToAnyPublisher() }
+	var isStarting: Bool { isRestarting }
 	var statePublisher: AnyPublisher<CoreState, Never> { $state.eraseToAnyPublisher() }
 
 	private let signalsSubject = PassthroughSubject<CoreSignal, Never>()
@@ -183,6 +186,7 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		case .failure(let error):
 			if error as? CoreNetworkLifecycleError != .activeNetworkWork {
 				self.state = CoreState()
+				startFailureSubject.send(error)
 			}
 			return .failure(error)
 		}
@@ -219,6 +223,7 @@ final class CoreRepository: ObservableObject, CoreGateway {
 			return .success(())
 		case .failure(let error):
 			state = CoreState()
+			startFailureSubject.send(error)
 			return .failure(error)
 		}
 	}

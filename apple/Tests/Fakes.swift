@@ -45,6 +45,16 @@ final class FakeCoreGateway: CoreGateway {
 
 	func setState(_ state: CoreState) { stateSubject.send(state) }
 
+	private let startFailureSubject = PassthroughSubject<Error, Never>()
+	var startFailures: AnyPublisher<Error, Never> { startFailureSubject.eraseToAnyPublisher() }
+	var isStarting = false
+	/// What the repository does when a restart it was asked for elsewhere (a relay
+	/// change, a cache clear) fails: the core is gone, and the failure is published.
+	func stopAfterFailedRestart(_ error: Error) {
+		stateSubject.send(CoreState())
+		startFailureSubject.send(error)
+	}
+
 	func emit(_ signal: CoreSignal) { signalsSubject.send(signal) }
 
 	func initialize(

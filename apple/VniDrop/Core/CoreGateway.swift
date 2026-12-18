@@ -48,6 +48,13 @@ protocol CoreGateway: AnyObject {
 	/// Coalesced change hints emitted by the event sink.
 	var signals: AnyPublisher<CoreSignal, Never> { get }
 
+	/// Each failed core start, whoever asked: launch, a relay change or its rollback, a
+	/// cache clear. The core is stopped after one, so the app must say why rather than
+	/// wait on "Starting" for a start nobody will retry.
+	var startFailures: AnyPublisher<Error, Never> { get }
+	/// A start or restart is running; a failure seen now may be followed by a rollback.
+	var isStarting: Bool { get }
+
 	func initialize(appDataDir: String, networkConfiguration: RelayConfiguration) async -> Result<Void, Error>
 	func resetUnrecoverableIdentity(appDataDir: String, networkConfiguration: RelayConfiguration) async -> Result<Void, Error>
 	func shutdown() async

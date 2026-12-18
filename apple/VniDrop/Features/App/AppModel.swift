@@ -37,8 +37,12 @@ final class AppModel: ObservableObject {
 	private let repository: CoreGateway
 	private let messages: UiMessageController
 	private let appDataDir: String
-	private let networkConfiguration: RelayConfiguration
+	private let preferences: AppPreferencesRepository
+	private var isStartingCore = false
 	private var cancellables = Set<AnyCancellable>()
+
+	/// Read at each start: a relay change saved since launch must be what Retry uses.
+	private var networkConfiguration: RelayConfiguration { preferences.preferences.relayConfiguration }
 
 	init(
 		environment: PlatformEnvironment,
@@ -50,7 +54,7 @@ final class AppModel: ObservableObject {
 		self.repository = repository
 		self.messages = messages
 		self.appDataDir = environment.defaultCoreDataDir
-		self.networkConfiguration = preferences.preferences.relayConfiguration
+		self.preferences = preferences
 
 		AppLogger.info("lifecycle", "app started", ["platform": environment.name])
 
@@ -61,6 +65,35 @@ final class AppModel: ObservableObject {
 			.removeDuplicates()
 			.sink { [weak self] mode in self?.themeMode = mode }
 			.store(in: &cancellables)
+
+		// A relay change whose rollback failed, or a failed cache clear, stops the core
+		// after launch. Show why, with the same recovery as a failed launch. Decided on the
+		// next turn: a failed relay change is followed at once by its rollback, which may
+		// still bring the core back.
+		repository.startFailures
+			.receive(on: DispatchQueue.main)
+			.sink { [weak self] error in self?.coreStopped(error) }
+			.store(in: &cancellables)
+		repository.statePublisher
+			.map(\.isInitialized)
+			.removeDuplicates()
+			.filter { $0 }
+			.sink { [weak self] _ in self?.clearStartFailure() }
+			.store(in: &cancellables)
+	}
+
+	private func coreStopped(_ error: Error) {
+		guard !repository.state.isInitialized, !repository.isStarting,
+			  !isStartingCore, !isResettingIdentity,
+			  startupError == nil, startupRecovery == nil else { return }
+		AppLogger.error("lifecycle", "core stopped after a failed restart", error)
+		presentStartFailure(error)
+	}
+
+	private func clearStartFailure() {
+		startupError = nil
+		startupErrorDetail = nil
+		startupRecovery = nil
 	}
 
 	/// Runs core startup, keeping the failure reason for the overlay to show.
@@ -69,32 +102,38 @@ final class AppModel: ObservableObject {
 		startupError = nil
 		startupErrorDetail = nil
 		startupRecovery = nil
+		isStartingCore = true
 		let result = await repository.initialize(
 			appDataDir: appDataDir,
 			networkConfiguration: networkConfiguration
 		)
+		isStartingCore = false
 		if case .failure(let error) = result {
 			AppLogger.error("lifecycle", "core initialization failed", error)
-			// A repairable identity gets the reset flow instead of a generic
-			// failure, which would offer only a retry that cannot succeed.
-			if error.hasUnrecoverableEndpointIdentity {
-				startupRecovery = .identityUnrecoverable
-				return
-			}
-			// An unreachable secret store is terminal: retrying re-runs the call
-			// that just failed, and the identity reset writes to the same store.
-			// Offering either would be a loop the user cannot get out of, so show
-			// the one thing that does help instead.
-			if error.hasUnreachableSecureStorage {
-				startupRecovery = .secureStorageUnavailable
-				return
-			}
-			startupError = error.toUiText()
-			#if DEBUG
-			startupErrorDetail = error.technicalDetail
-			#endif
-			messages.error(error)
+			presentStartFailure(error)
 		}
+	}
+
+	private func presentStartFailure(_ error: Error) {
+		// A repairable identity gets the reset flow instead of a generic
+		// failure, which would offer only a retry that cannot succeed.
+		if error.hasUnrecoverableEndpointIdentity {
+			startupRecovery = .identityUnrecoverable
+			return
+		}
+		// An unreachable secret store is terminal: retrying re-runs the call
+		// that just failed, and the identity reset writes to the same store.
+		// Offering either would be a loop the user cannot get out of, so show
+		// the one thing that does help instead.
+		if error.hasUnreachableSecureStorage {
+			startupRecovery = .secureStorageUnavailable
+			return
+		}
+		startupError = error.toUiText()
+		#if DEBUG
+		startupErrorDetail = error.technicalDetail
+		#endif
+		messages.error(error)
 	}
 
 	func retryStartup() {

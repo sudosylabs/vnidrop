@@ -395,8 +395,10 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		}
 	}
 
+	// Approval deadlines keep running during a local import. Both the
+	// pending read and the response must be able to pass the serial queue.
 	func receiverRequests(transferId: UInt64) async -> Result<[ReceiverRequestModel], Error> {
-		await runCore {
+		await runInterrupt {
 			try self.requireCore().listReceiverRequests(transferId: transferId).map { $0.toModel() }
 		}
 	}
@@ -406,7 +408,7 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		accepted: Bool,
 		reason: String? = nil
 	) async -> Result<Void, Error> {
-		await runCore {
+		await runInterrupt {
 			try self.requireCore().respondReceiverRequest(requestId: requestId, accepted: accepted, reason: reason)
 		}
 	}
@@ -437,13 +439,13 @@ final class CoreRepository: ObservableObject, CoreGateway {
 	}
 
 	func respondToDevicePairing(peerEndpointId: String, accepted: Bool) async -> Result<Bool, Error> {
-		await runCore {
+		await runInterrupt {
 			try self.requireCore().respondToDevicePairing(peerEndpointId: peerEndpointId, accepted: accepted)
 		}
 	}
 
 	func listDeviceRelationships() async -> Result<[DeviceRelationshipModel], Error> {
-		await runCore { try self.requireCore().listDeviceRelationships().map { $0.toModel() } }
+		await runInterrupt { try self.requireCore().listDeviceRelationships().map { $0.toModel() } }
 	}
 
 	func listSavedDevices() async -> Result<[SavedDeviceModel], Error> {
@@ -477,14 +479,14 @@ final class CoreRepository: ObservableObject, CoreGateway {
 
 	func listPendingTargetedOffers() async -> Result<[PendingTargetedOfferModel], Error> {
 		// `listPendingTargetedOffers` is itself non-throwing, but `requireCore` is.
-		await runCore { try self.requireCore().listPendingTargetedOffers().map { $0.toModel() } }
+		await runInterrupt { try self.requireCore().listPendingTargetedOffers().map { $0.toModel() } }
 	}
 
 	func respondToTargetedOffer(
 		transferId: String,
 		accepted: Bool
 	) async -> Result<TargetedOfferResponseModel, Error> {
-		await runCore {
+		await runInterrupt {
 			try self.requireCore()
 				.respondToTargetedOffer(transferId: transferId, accepted: accepted)
 				.toModel()

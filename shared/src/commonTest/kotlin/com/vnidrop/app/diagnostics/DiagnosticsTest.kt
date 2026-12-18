@@ -186,6 +186,16 @@ class DiagnosticsTest {
 	}
 
 	@Test
+	fun diagnosticsOmitLogsByDefaultAndRedactWholeNames() {
+		assertFalse(BugReportDraft("what", "expected").includeLogs)
+		for (value in listOf("/Users/test/Personal Tax 2026.pdf", "C:\\My Files\\Tax 2026.pdf", "content://tree/My Tax 2026.pdf")) {
+			val result = LogRedactor.redact("path=$value\nok=value")
+			assertFalse(result.contains("Tax"))
+			assertTrue(result.endsWith("ok=value"))
+		}
+	}
+
+	@Test
 	fun logRedactorScrubsTicketsPathsAndEndpointIds() {
 		val input = """
 			ticket=abcdefghijklmnopqrstuvwxyz012345
@@ -296,7 +306,7 @@ class DiagnosticsTest {
 			logReader = { rawLogs },
 		)
 
-		val logs = service.assemble(BugReportDraft("what", "expected"), device(), "install").logs
+		val logs = service.assemble(BugReportDraft("what", "expected", includeLogs = true), device(), "install").logs
 
 		assertFalse(logs.contains(secret))
 		assertTrue(logs.endsWith("tail-marker"))
@@ -313,7 +323,7 @@ class DiagnosticsTest {
 			logReader = { "🙂".repeat(60_000) },
 		)
 
-		val logs = service.assemble(BugReportDraft("what", "expected"), device(), "install").logs
+		val logs = service.assemble(BugReportDraft("what", "expected", includeLogs = true), device(), "install").logs
 
 		assertEquals(BugReportService.MaxLogBytes, logs.encodeToByteArray().size)
 		assertEquals(BugReportService.MaxLogBytes, service.previewLogBytes())

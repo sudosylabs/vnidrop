@@ -80,6 +80,8 @@ pub(super) struct App {
     preview_loading: Cell<bool>,
     notification_target: RefCell<Option<vnidrop_gnome::notifications::Target>>,
     reviewing: Cell<bool>,
+    /// An invitation review is on the Receive page; queued invitations wait for it to close.
+    review_on_screen: Cell<bool>,
     pending: RefCell<VecDeque<gio::File>>,
     receive_drafts: RefCell<HashMap<u64, dialogs::ReceiveDraft>>,
     rows: RefCell<Vec<sidebar::TransferRow>>,
@@ -106,6 +108,7 @@ pub(super) struct App {
     review_actions: RefCell<HashMap<String, gtk::Button>>,
     status_progress: RefCell<Option<widgets::StatusProgress>>,
     prefs_devices: RefCell<Option<glib::WeakRef<gtk::Box>>>,
+    relay_checks: RefCell<Vec<(vnidrop::CoreRelayMode, glib::WeakRef<gtk::CheckButton>)>>,
     prefs_devices_rendered: RefCell<String>,
     #[allow(clippy::type_complexity)]
     storage_controls: RefCell<
@@ -250,6 +253,7 @@ impl App {
             preview_loading: Cell::new(false),
             notification_target: RefCell::new(None),
             reviewing: Cell::new(false),
+            review_on_screen: Cell::new(false),
             pending: RefCell::new(VecDeque::new()),
             receive_drafts: RefCell::new(HashMap::new()),
             rows: RefCell::new(Vec::new()),
@@ -278,6 +282,7 @@ impl App {
             banner_ticket: RefCell::new(None),
             status_progress: RefCell::new(None),
             prefs_devices: RefCell::new(None),
+            relay_checks: RefCell::new(Vec::new()),
             prefs_devices_rendered: RefCell::new(String::new()),
             storage_controls: RefCell::new(None),
             completions: RefCell::new(Default::default()),

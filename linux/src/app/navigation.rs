@@ -26,6 +26,11 @@ impl App {
             let Some(app) = weak.upgrade() else {
                 return;
             };
+            if page.tag().as_deref() == Some("receive") {
+                app.review_on_screen.set(false);
+                app.pump_invitations();
+                return;
+            }
             if page.tag().as_deref() != Some("detail") {
                 return;
             }

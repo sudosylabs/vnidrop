@@ -46,6 +46,7 @@ impl App {
     }
 
     fn show_receive_start(self: &Rc<Self>) {
+        self.review_on_screen.set(false);
         let select = pill("linux_select_file", true);
         let weak = Rc::downgrade(self);
         select.connect_clicked(move |_| {
@@ -76,6 +77,7 @@ impl App {
         inspection: vnidrop::TicketInspection,
     ) {
         self.ensure_receive_page();
+        self.review_on_screen.set(true);
         let metadata = inspection.metadata;
         let sender = metadata
             .sender_name
@@ -128,6 +130,7 @@ impl App {
 
     pub(super) fn present_unreadable_invitation(self: &Rc<Self>, key: &str) {
         self.ensure_receive_page();
+        self.review_on_screen.set(true);
         let select = pill("linux_select_file", true);
         let weak = Rc::downgrade(self);
         select.connect_clicked(move |_| {

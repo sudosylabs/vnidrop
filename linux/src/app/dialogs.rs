@@ -132,6 +132,7 @@ impl App {
 
     pub(super) fn pump_invitations(self: &Rc<Self>) {
         if self.reviewing.get()
+            || self.review_on_screen.get()
             || self.reconfiguring.get()
             || self.session.borrow().is_none()
             || self.closing.get()

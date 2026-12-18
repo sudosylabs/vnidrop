@@ -39,6 +39,17 @@ impl App {
         });
     }
 
+    /// Shows the mode that is actually saved. A change that was refused or rolled back must
+    /// not leave its radio button selected.
+    pub(super) fn sync_relay_checks(&self) {
+        let saved = self.preferences.borrow().network.mode;
+        for (mode, check) in self.relay_checks.borrow().iter() {
+            if let Some(check) = check.upgrade().filter(|_| *mode == saved) {
+                check.set_active(true);
+            }
+        }
+    }
+
     pub(super) fn reconfigure(
         self: &Rc<Self>,
         next: Preferences,
@@ -46,6 +57,7 @@ impl App {
         relay_dialog: Option<adw::PreferencesDialog>,
     ) {
         let notify_failure = |key| {
+            self.sync_relay_checks();
             if let Some(dialog) = &relay_dialog {
                 dialog.add_toast(adw::Toast::new(&text(key)));
             } else {
@@ -129,6 +141,7 @@ impl App {
                 dialog.set_sensitive(true);
                 dialog.set_can_close(true);
                 if let Some(key) = failure {
+                    app.sync_relay_checks();
                     dialog.add_toast(adw::Toast::new(&text(key)));
                 } else {
                     dialog.close();

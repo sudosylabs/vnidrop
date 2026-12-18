@@ -97,10 +97,9 @@ impl App {
                         }
                         app.error(key);
                     }
-                    Ok(_) if accepted => app.toasts.add_toast(adw::Toast::new(&format(
-                        "linux_receiver_approved",
-                        &[("device", &receiver)],
-                    ))),
+                    Ok(_) if accepted => app.toasts.add_toast(super::widgets::plain_toast(
+                        &format("linux_receiver_approved", &[("device", &receiver)]),
+                    )),
                     Ok(_) => {}
                 }
                 app.refresh();

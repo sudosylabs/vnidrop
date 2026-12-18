@@ -17,11 +17,18 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     oldest.id = "oldest-pending".into();
     oldest.status = "requested".into();
     oldest.requested_at = 1;
+    oldest.receiver_name = Some("A & <b>B".into());
     let mut newer = oldest.clone();
     newer.id = "newer-pending".into();
     newer.requested_at = 2;
     snapshot.requests = vec![newer.into(), oldest.clone().into()];
     app.snapshot.replace(Some(snapshot));
+    app.render();
+    let banner = app.object::<adw::Banner>("requests");
+    assert!(
+        !banner.uses_markup() && banner.title().contains("A & <b>B"),
+        "peer names are shown as text, not parsed as markup"
+    );
     app.window.set_default_size(390, 700);
     until("narrow review route", || app.window.width() < 500);
     app.review_transfer_request();

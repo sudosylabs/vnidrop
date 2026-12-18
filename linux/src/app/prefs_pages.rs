@@ -311,6 +311,12 @@ impl App {
             checks.push((mode, check));
         }
         page.add(&modes);
+        self.relay_checks.replace(
+            checks
+                .iter()
+                .map(|(mode, check)| (*mode, check.downgrade()))
+                .collect(),
+        );
         for (mode, check) in &checks {
             let (weak, dialog, mode) = (Rc::downgrade(self), dialog.clone(), *mode);
             check.connect_toggled(move |check| {
@@ -328,7 +334,10 @@ impl App {
                         next.network = config;
                         app.reconfigure(next, Maintenance::None, Some(dialog.clone()));
                     }
-                    Err(key) => dialog.add_toast(adw::Toast::new(&text(key))),
+                    Err(key) => {
+                        app.sync_relay_checks();
+                        dialog.add_toast(adw::Toast::new(&text(key)));
+                    }
                 }
             });
         }

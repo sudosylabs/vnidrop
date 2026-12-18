@@ -73,8 +73,10 @@ impl App {
                 .transfer_name
                 .clone()
                 .unwrap_or_else(|| text("receive_unknown_transfer"));
-            let toast =
-                adw::Toast::new(&format("linux_received_toast", &[("transferName", &name)]));
+            let toast = super::widgets::plain_toast(&format(
+                "linux_received_toast",
+                &[("transferName", &name)],
+            ));
             if let Some(folder) = self.receive_folder(transfer, snapshot) {
                 toast.set_button_label(Some(&text("linux_open_folder")));
                 let weak = Rc::downgrade(self);

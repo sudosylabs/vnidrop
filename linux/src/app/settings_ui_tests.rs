@@ -157,6 +157,11 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
         vnidrop::CoreRelayMode::LocalOnly,
         "a mode that needs your servers waits until one is added"
     );
+    assert!(
+        relay(&dialog, "linux_mode_local").is_active()
+            && !relay(&dialog, "linux_mode_only").is_active(),
+        "the refused choice returns to the saved mode"
+    );
     assert!(!app.reconfiguring.get());
     let old_session = app.session.borrow().as_ref().unwrap().clone();
     relay(&dialog, "linux_network_automatic").set_active(true);

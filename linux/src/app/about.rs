@@ -111,7 +111,7 @@ impl App {
                     .version(version)
                     .developer_name("Sudosy Labs")
                     .license_type(gtk::License::Apache20)
-                    .website("https://github.com/vnidrop/vnidrop")
+                    .website("https://github.com/sudosylabs/vnidrop")
                     .build()
                     .present(Some(&app.window));
             }

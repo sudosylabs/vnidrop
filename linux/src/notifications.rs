@@ -177,7 +177,8 @@ impl Tracker {
             if let Some(copy) = targeted::notice_copy(transfer, &device_name(&devices, peer)) {
                 candidates.push(Notice {
                     id,
-                    topic: Topic::Devices,
+                    // The Saved Devices switch covers incoming offers; outcomes are finished transfers.
+                    topic: Topic::Finished,
                     title: copy.title,
                     body: copy.body,
                     target: Target::Device(peer.into(), None),
@@ -378,7 +379,7 @@ mod tests {
     }
 
     #[test]
-    fn switched_off_topic_is_withheld_and_withdrawn() {
+    fn saved_device_outcomes_follow_the_finished_switch() {
         let mut snapshot = empty_snapshot();
         snapshot.devices = devices("sender", DeviceRelationshipState::Saved);
         snapshot.targeted.push(transfer(
@@ -388,12 +389,12 @@ mod tests {
         let mut tracker = Tracker::default();
         tracker.update(&snapshot, NotificationTopics::ALL, false, 0);
         snapshot.targeted[0].state = TargetedTransferState::Completed;
-        let finished_only = NotificationTopics {
-            devices: false,
+        let without_finished = NotificationTopics {
+            finished: false,
             ..NotificationTopics::ALL
         };
         assert!(tracker
-            .update(&snapshot, finished_only, false, 0)
+            .update(&snapshot, without_finished, false, 0)
             .0
             .is_empty());
 
@@ -402,9 +403,9 @@ mod tests {
         tracker.update(&snapshot, NotificationTopics::ALL, false, 0);
         snapshot.targeted[0].state = TargetedTransferState::Completed;
         let (sent, _) = tracker.update(&snapshot, NotificationTopics::ALL, false, 0);
-        assert_eq!(sent[0].topic, Topic::Devices);
+        assert_eq!(sent[0].topic, Topic::Finished);
         assert_eq!(
-            tracker.update(&snapshot, finished_only, false, 0).1,
+            tracker.update(&snapshot, without_finished, false, 0).1,
             vec![sent[0].id.clone()]
         );
     }

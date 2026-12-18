@@ -296,7 +296,11 @@ fn blocked_relay_apply_keeps_the_preferences_draft_open() {
     let mode = settings_ui_tests::relay(&dialog, "linux_mode_local");
     mode.set_active(true);
     assert_eq!(app.window.visible_dialog(), Some(dialog.clone()));
-    assert!(mode.is_active());
+    assert!(
+        !mode.is_active()
+            && settings_ui_tests::relay(&dialog, "linux_network_automatic").is_active(),
+        "a blocked change leaves the saved mode selected"
+    );
     assert!(!app.reconfiguring.get());
     assert_eq!(
         app.preferences.borrow().network.mode,
@@ -481,7 +485,10 @@ fn native_draft_approval_receive_and_shutdown() {
     let shared = app.selected.borrow().clone();
     let invalid = root.path().join("invalid.vnd");
     std::fs::write(&invalid, b"not an invitation").unwrap();
+    let second = root.path().join("second.vnd");
+    std::fs::write(&second, b"also not an invitation").unwrap();
     app.enqueue_invitation(gio::File::for_path(&invalid));
+    app.enqueue_invitation(gio::File::for_path(&second));
     until("unreadable invitation explained", || {
         app.content_nav
             .visible_page()
@@ -491,7 +498,11 @@ fn native_draft_approval_receive_and_shutdown() {
             })
             .is_some()
     });
-    assert!(app.pending.borrow().is_empty());
+    assert_eq!(
+        app.pending.borrow().len(),
+        1,
+        "a second invitation waits while the first is on screen"
+    );
     assert!(!app.reviewing.get());
     assert!(
         descendant::<gtk::Label>(&app.object::<gtk::Box>("invitation_content"), &|l| {
@@ -500,6 +511,15 @@ fn native_draft_approval_receive_and_shutdown() {
         .is_some()
     );
     capture(&app.window, "invitation-unreadable");
+    app.content_nav.pop_to_tag("home");
+    until("the waiting invitation opens next", || {
+        app.pending.borrow().is_empty()
+            && app.review_on_screen.get()
+            && app
+                .content_nav
+                .visible_page()
+                .is_some_and(|page| page.tag().as_deref() == Some("receive"))
+    });
     app.content_nav.pop_to_tag("home");
     app.selected.replace(shared);
     app.show_transfers();

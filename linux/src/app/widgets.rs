@@ -176,6 +176,11 @@ impl ProgressView {
     }
 }
 
+/// Toasts parse markup by default; names and file names come from other devices.
+pub(super) fn plain_toast(title: &str) -> adw::Toast {
+    adw::Toast::builder().title(title).use_markup(false).build()
+}
+
 pub(super) fn icon_button(key: &str, icon: &str) -> gtk::Button {
     let label = text(key);
     let content = adw::ButtonContent::builder()

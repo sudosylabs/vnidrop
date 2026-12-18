@@ -23,8 +23,7 @@ public sealed partial class MainWindow : Window
     private bool checkingRequests;
     private bool closing;
     private bool canClose;
-    private readonly Queue<string> invitations;
-    private bool openingInvitations;
+    private readonly ExternalInvitationQueue invitations;
     private readonly NativeNotifications notifications = new();
     private bool active;
     public NativeShare NativeShare { get; }
@@ -185,21 +184,18 @@ public sealed partial class MainWindow : Window
         invitations.Enqueue(path);
         await DrainInvitationsAsync();
     }
-    private async Task DrainInvitationsAsync()
-    {
-        if (openingInvitations || !Model.Ready) return;
-        openingInvitations = true;
-        try
-        {
-            while (Model.Ready && invitations.TryDequeue(out var path))
-                await Model.PerformAsync(async () =>
-                {
-                    var text = await InvitationDocument.ReadAsync(path);
-                    await ShowReceiveAsync(text);
-                });
-        }
-        finally { openingInvitations = false; }
-    }
+    // An opened invitation waits for a dialog to close, a share being prepared to finish
+    // (leaving would cancel it) and an undecided or running receive (it would be replaced).
+    // The model update that follows each of those drains it again.
+    private bool CanShowExternalInvitation() =>
+        Model.Ready && !closing && !Dialogs.HasActiveDialog &&
+        ContentFrame.Content is not DraftPage { IsBusy: true } and not ReceivePage { CanTakeInvitation: false };
+
+    private Task DrainInvitationsAsync() => invitations.DrainAsync(
+        CanShowExternalInvitation,
+        InvitationDocument.ReadAsync,
+        text => ShowReceiveAsync(text),
+        Model.Report);
     public Task<ContentDialogResult> DialogAsync(
         string title,
         object content,

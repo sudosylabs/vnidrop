@@ -42,6 +42,11 @@ public sealed partial class ReceivePage : Page
 
     /// True while bytes may be moving; the window keeps Back off so Stop is the only way out.
     public bool IsReceiving => step is Step.Waiting or Step.Receiving;
+    /// <summary>
+    /// Whether an invitation opened from outside may replace this page: not while the
+    /// person is deciding on one, or while it is being received.
+    /// </summary>
+    public bool CanTakeInvitation => step is Step.Open or Step.Done or Step.Failed;
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {

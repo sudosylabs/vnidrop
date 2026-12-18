@@ -4021,3 +4021,74 @@ fn remote_forget_revokes_every_share_before_vault_cleanup() {
         "only the endpoint identity remains"
     );
 }
+
+#[test]
+fn pairing_can_resume_after_both_devices_restart_following_a_timeout() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    complete_transfer(&alice, &bob, 110_324);
+    let bob_id = bob.core().status().endpoint_id;
+    let alice_id = alice.core().status().endpoint_id;
+    bob.core().shutdown();
+    alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap();
+    let pending = wait_for_relationship(
+        &alice.core(),
+        &bob_id,
+        DeviceRelationshipState::PendingOutgoing,
+    );
+    let alice = alice.restart();
+    let bob = bob.restart();
+    assert!(alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    let incoming = wait_for_relationship(
+        &bob.core(),
+        &alice_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    assert_eq!(incoming.generation, pending.generation);
+    bob.core()
+        .respond_to_device_pairing(alice_id.clone(), true)
+        .unwrap();
+    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+    wait_for_relationship(&bob.core(), &alice_id, DeviceRelationshipState::Saved);
+    assert!(alice
+        .core()
+        .list_pairing_eligibilities()
+        .unwrap()
+        .is_empty());
+    verify_both_directions(&alice, &bob);
+}
+
+fn verify_both_directions(alice: &ProtectedNode, bob: &ProtectedNode) {
+    for (from, to) in [(alice, bob), (bob, alice)] {
+        let transfer = approve_one(from, to, b"both ways", "both.txt");
+        let out = tempfile::tempdir().unwrap();
+        to.core()
+            .receive_targeted_transfer(transfer.id, out.path().to_string_lossy().into_owned())
+            .unwrap();
+        assert_eq!(
+            std::fs::read(out.path().join("both.txt")).unwrap(),
+            b"both ways"
+        );
+    }
+}
+
+#[test]
+fn offline_forget_reconciles_before_the_next_invitation() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    establish_saved(&alice, &bob, 110_325);
+    let bob_id = bob.core().status().endpoint_id;
+    bob.core().shutdown();
+    alice.core().forget_saved_device(bob_id).unwrap();
+    let bob = bob.restart();
+    let alice = alice.restart();
+    assert_eq!(bob.core().list_saved_devices().unwrap().len(), 1);
+    establish_saved(&alice, &bob, 110_326);
+    verify_both_directions(&alice, &bob);
+}

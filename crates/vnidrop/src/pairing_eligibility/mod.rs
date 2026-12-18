@@ -177,11 +177,11 @@ impl PairingEligibilityService {
         Ok(())
     }
 
-    /// Takes and consumes eligibility for a peer, returning the capability material.
-    pub(crate) async fn take_eligibility(
+    /// Keep the protected capability until the peer answers or it expires.
+    pub(crate) async fn load_eligibility(
         &self,
         peer_endpoint_id: &str,
-    ) -> Result<Option<TakenEligibility>, VnidropError> {
+    ) -> Result<Option<PairingCapability>, VnidropError> {
         self.expire_due(true).await?;
         let entries = self.store.list_for_peer(peer_endpoint_id).await?;
         let Some(entry) = entries.into_iter().next() else {
@@ -206,8 +206,7 @@ impl PairingEligibilityService {
             }
             Err(error) => return Err(error),
         };
-        self.delete_entry(&entry).await?;
-        Ok(Some(TakenEligibility {
+        Ok(Some(PairingCapability {
             session_id: entry.session_id,
             protocol_version: entry.protocol_version,
             remote_display_name: entry.remote_display_name,
@@ -360,7 +359,7 @@ pub(crate) struct PairingEligibilityInsert<'a> {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct TakenEligibility {
+pub(crate) struct PairingCapability {
     pub(crate) session_id: String,
     pub(crate) protocol_version: u16,
     pub(crate) remote_display_name: Option<String>,

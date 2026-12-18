@@ -610,24 +610,62 @@ impl DeviceRelationshipService {
         );
     }
 
-    /// Best-effort signed/bound revocation notice; correctness never depends on delivery.
+    /// Replay only on renewed contact. The previous generation must be
+    /// retired before the invitation creates fresh pairing eligibility.
+    pub(crate) async fn retry_revoke_on_contact(&self, peer: &str, addr: Option<EndpointAddr>) {
+        match self.store.pending_revoke(peer).await {
+            Ok(Some((generation, issued_grant_id))) => {
+                let _ = tokio::time::timeout(
+                    Duration::from_secs(2),
+                    self.send_revoke(peer, generation, issued_grant_id, addr),
+                )
+                .await;
+            }
+            Err(error) => tracing::warn!(%error, "could not read pending revocation"),
+            Ok(None) => {}
+        }
+    }
+
     pub(crate) async fn notify_remote_revoke(
         &self,
-        peer_endpoint_id: &str,
+        peer: &str,
         generation: u64,
         issued_grant_id: Option<String>,
     ) {
-        let Ok(addr) = self.peer_addr(peer_endpoint_id).await else {
-            return;
-        };
-        let client = RelationshipClient::connect(self.endpoint.clone(), addr);
         let _ = tokio::time::timeout(
             self.pairing_timeout,
-            client.revoke_notice(RevokeNotice {
-                generation,
-                issued_grant_id,
-            }),
+            self.send_revoke(peer, generation, issued_grant_id, None),
         )
         .await;
+    }
+
+    async fn send_revoke(
+        &self,
+        peer: &str,
+        generation: u64,
+        issued_grant_id: Option<String>,
+        addr: Option<EndpointAddr>,
+    ) {
+        let addr = match addr {
+            Some(addr) => addr,
+            None => match self.peer_addr(peer).await {
+                Ok(addr) => addr,
+                Err(_) => return,
+            },
+        };
+        let client = RelationshipClient::connect(self.endpoint.clone(), addr);
+        if matches!(
+            client
+                .revoke_notice(RevokeNotice {
+                    generation,
+                    issued_grant_id
+                })
+                .await,
+            Ok(super::protocol::RevokeNoticeResponse::Acknowledged)
+        ) {
+            if let Err(error) = self.store.acknowledge_revoke(peer, generation).await {
+                tracing::warn!(%error, "could not settle revocation notice");
+            }
+        }
     }
 }

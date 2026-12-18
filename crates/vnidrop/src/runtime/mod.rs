@@ -518,16 +518,6 @@ impl CoreInner {
             event_hub.clone(),
             endpoint.id().to_string(),
         );
-        let approval = ApprovalService::new(
-            repository.clone(),
-            blocked_devices.clone(),
-            event_hub.clone(),
-            access_policy.clone(),
-            limits.max_pending_approvals as usize,
-            limits.max_metadata_bytes,
-            Some(pairing_eligibility.clone()),
-        );
-        let handshake = HandshakeService::new(approval.clone());
         let identity_cooldown = crate::control_plane::IdentityCooldown::new(
             limits.identity_cooldown_ms,
             limits.malformed_strike_limit,
@@ -551,6 +541,17 @@ impl CoreInner {
             limits.max_saved_devices,
             limits.pairing_timeout_ms,
         ));
+        let approval = ApprovalService::new(
+            repository.clone(),
+            blocked_devices.clone(),
+            event_hub.clone(),
+            access_policy.clone(),
+            limits.max_pending_approvals as usize,
+            limits.max_metadata_bytes,
+            Some(pairing_eligibility.clone()),
+        )
+        .with_relationships(device_relationships.clone());
+        let handshake = HandshakeService::new(approval.clone());
         if let Some(custody) = &secret_custody {
             let referenced = targeted_transfers.authorization_secret_handles().await?;
             let removed = custody

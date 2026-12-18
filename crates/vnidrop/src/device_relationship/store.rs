@@ -168,6 +168,47 @@ impl DeviceRelationshipStore {
         )
         .execute(pool)
         .await?;
+        let columns = sqlx::query("PRAGMA table_info(relationship_generation_tombstones)")
+            .fetch_all(pool)
+            .await?;
+        if !columns
+            .iter()
+            .any(|row| row.get::<String, _>("name") == "notify_peer")
+        {
+            sqlx::query("ALTER TABLE relationship_generation_tombstones ADD COLUMN notify_peer INTEGER NOT NULL DEFAULT 0").execute(pool).await?;
+        }
+        Ok(())
+    }
+
+    pub(super) async fn pending_revoke(
+        &self,
+        peer: &str,
+    ) -> Result<Option<(u64, Option<String>)>, VnidropError> {
+        let row: Option<(i64, Option<String>)> = sqlx::query_as(
+            "SELECT generation, issued_grant_id FROM relationship_generation_tombstones
+             WHERE remote_endpoint_id = ?1 AND notify_peer = 1 ORDER BY generation DESC LIMIT 1",
+        )
+        .bind(peer)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(VnidropError::repository)?;
+        Ok(row.map(|(generation, id)| (generation as u64, id)))
+    }
+
+    pub(super) async fn acknowledge_revoke(
+        &self,
+        peer: &str,
+        generation: u64,
+    ) -> Result<(), VnidropError> {
+        sqlx::query(
+            "UPDATE relationship_generation_tombstones SET notify_peer = 0
+            WHERE remote_endpoint_id = ?1 AND generation <= ?2",
+        )
+        .bind(peer)
+        .bind(generation as i64)
+        .execute(&self.pool)
+        .await
+        .map_err(VnidropError::repository)?;
         Ok(())
     }
 
@@ -628,23 +669,24 @@ impl DeviceRelationshipStore {
         &self,
         peer_endpoint_id: &str,
         row: &RelationshipRow,
+        notify_peer: bool,
     ) -> Result<(), VnidropError> {
         sqlx::query(
             r#"
             INSERT INTO relationship_generation_tombstones (
-                remote_endpoint_id, generation, issued_grant_id, held_grant_id, revoked_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5)
+                remote_endpoint_id, generation, issued_grant_id, held_grant_id, revoked_at, notify_peer
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
             ON CONFLICT(remote_endpoint_id, generation) DO UPDATE SET
                 issued_grant_id = COALESCE(excluded.issued_grant_id, relationship_generation_tombstones.issued_grant_id),
                 held_grant_id = COALESCE(excluded.held_grant_id, relationship_generation_tombstones.held_grant_id),
-                revoked_at = excluded.revoked_at
+                revoked_at = excluded.revoked_at, notify_peer = excluded.notify_peer
             "#,
         )
         .bind(peer_endpoint_id)
         .bind(row.generation as i64)
         .bind(row.issued_grant_id.as_deref())
         .bind(row.held_grant_id.as_deref())
-        .bind(now_ms())
+        .bind(now_ms()).bind(notify_peer)
         .execute(&self.pool)
         .await
         .map_err(VnidropError::repository)?;

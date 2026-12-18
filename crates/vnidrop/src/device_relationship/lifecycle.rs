@@ -37,7 +37,9 @@ impl DeviceRelationshipService {
 
         let issued_grant_id = row.issued_grant_id.clone();
         let generation = row.generation;
-        self.tombstone_generation(&peer_endpoint_id, &row).await?;
+        self.store
+            .insert_tombstone(&peer_endpoint_id, &row, true)
+            .await?;
         self.delete_relationship(&peer_endpoint_id).await?;
         self.eligibility.remove_for_peer(&peer_endpoint_id).await?;
         self.emit_changed(&peer_endpoint_id, DeviceRelationshipState::Revoked);
@@ -189,7 +191,9 @@ impl DeviceRelationshipService {
         peer_endpoint_id: &str,
         row: &RelationshipRow,
     ) -> Result<(), VnidropError> {
-        self.store.insert_tombstone(peer_endpoint_id, row).await
+        self.store
+            .insert_tombstone(peer_endpoint_id, row, false)
+            .await
     }
 
     async fn find_tombstone(

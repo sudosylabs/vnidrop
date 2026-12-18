@@ -66,6 +66,7 @@ pub(crate) struct ApprovalService {
     max_pending: usize,
     max_metadata_bytes: u64,
     pairing_eligibility: Option<PairingEligibilityService>,
+    relationships: Option<Arc<crate::device_relationship::DeviceRelationshipService>>,
     local_platform: LocalPlatform,
 }
 
@@ -187,8 +188,17 @@ impl ApprovalService {
             max_pending,
             max_metadata_bytes,
             pairing_eligibility,
+            relationships: None,
             local_platform: LocalPlatform::default(),
         }
+    }
+
+    pub(crate) fn with_relationships(
+        mut self,
+        service: Arc<crate::device_relationship::DeviceRelationshipService>,
+    ) -> Self {
+        self.relationships = Some(service);
+        self
     }
 
     /// The platform this core reports to receivers; the runtime sets it.
@@ -314,6 +324,11 @@ impl ApprovalService {
             }),
         );
 
+        if let Some(relationships) = &self.relationships {
+            relationships
+                .retry_revoke_on_contact(&remote_endpoint_id, None)
+                .await;
+        }
         // Public and already-approved shares can skip a second sender decision.
         if self
             .access_policy

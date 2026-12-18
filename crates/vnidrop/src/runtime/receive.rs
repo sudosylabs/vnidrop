@@ -288,6 +288,9 @@ impl CoreInner {
         let sender_addr = parsed.blob_ticket.addr().clone();
 
         self.emit_transfer(transfer_id, "receive", "network", "connecting", json!({}));
+        self.device_relationships
+            .retry_revoke_on_contact(&sender_addr.id.to_string(), Some(sender_addr.clone()))
+            .await;
         // Every VniDrop ticket carries metadata and must complete the handshake.
         let (delivery_receipt, authenticated_sender) = self
             .request_transfer_approval(

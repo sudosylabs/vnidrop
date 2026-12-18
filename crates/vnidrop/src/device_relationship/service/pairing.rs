@@ -72,75 +72,55 @@ impl DeviceRelationshipService {
             return Ok(false);
         }
 
-        let Some(taken) = self.eligibility.take_eligibility(&peer_endpoint_id).await? else {
+        let Some(taken) = self.eligibility.load_eligibility(&peer_endpoint_id).await? else {
             return Ok(false);
         };
-        let generation = self.next_generation(&peer_endpoint_id).await?;
-        let now = now_ms();
-
-        // Peer already prompted us for the same qualifying session: merge into
-        // one relationship without a second consent prompt.
-        if let Some(existing) = self.find_row(&peer_endpoint_id).await? {
-            if existing.state == DeviceRelationshipState::PendingIncoming
-                && existing.session_id.as_deref() == Some(taken.session_id.as_str())
-            {
-                self.store
-                    .upsert(RelationshipUpsert {
-                        remote_endpoint_id: &peer_endpoint_id,
-                        state: DeviceRelationshipState::PendingOutgoing,
-                        generation,
-                        minimum_protocol_version: taken.protocol_version,
-                        session_id: Some(&taken.session_id),
-                        remote_display_name: taken.remote_display_name.as_deref(),
-                        remote_platform: taken.remote_platform,
-                        remote_form_factor: taken.remote_form_factor,
-                        last_authenticated_at: Some(taken.authenticated_at),
-                        issued_grant_handle: None,
-                        held_grant_handle: None,
-                        issued_grant_id: None,
-                        held_grant_id: None,
-                        peer_ack: false,
-                        local_ack: false,
-                        created_at: existing.created_at,
-                        updated_at: now,
-                    })
-                    .await?;
-                self.emit_changed(&peer_endpoint_id, DeviceRelationshipState::PendingOutgoing);
-                drop(_guard);
-                self.complete_simultaneous_merge(
-                    &peer_endpoint_id,
+        let existing = self.find_row(&peer_endpoint_id).await?;
+        let same = existing
+            .as_ref()
+            .filter(|row| row.session_id.as_deref() == Some(taken.session_id.as_str()));
+        let merging = same.is_some_and(|row| row.state == DeviceRelationshipState::PendingIncoming);
+        let generation = if let Some(row) =
+            same.filter(|row| row.state == DeviceRelationshipState::PendingOutgoing)
+        {
+            // A resend must preserve grants that may already be in flight.
+            row.generation
+        } else {
+            let generation = self.next_generation(&peer_endpoint_id).await?;
+            let now = now_ms();
+            self.store
+                .upsert(RelationshipUpsert {
+                    remote_endpoint_id: &peer_endpoint_id,
+                    state: DeviceRelationshipState::PendingOutgoing,
                     generation,
-                    taken.protocol_version,
-                )
+                    minimum_protocol_version: taken.protocol_version,
+                    session_id: Some(&taken.session_id),
+                    remote_display_name: taken.remote_display_name.as_deref(),
+                    remote_platform: taken.remote_platform,
+                    remote_form_factor: taken.remote_form_factor,
+                    last_authenticated_at: Some(taken.authenticated_at),
+                    issued_grant_handle: None,
+                    held_grant_handle: None,
+                    issued_grant_id: None,
+                    held_grant_id: None,
+                    peer_ack: false,
+                    local_ack: false,
+                    created_at: same.map_or(now, |row| row.created_at),
+                    updated_at: now,
+                })
                 .await?;
-                return Ok(true);
-            }
-        }
-
-        self.store
-            .upsert(RelationshipUpsert {
-                remote_endpoint_id: &peer_endpoint_id,
-                state: DeviceRelationshipState::PendingOutgoing,
-                generation,
-                minimum_protocol_version: taken.protocol_version,
-                session_id: Some(&taken.session_id),
-                remote_display_name: taken.remote_display_name.as_deref(),
-                remote_platform: taken.remote_platform,
-                remote_form_factor: taken.remote_form_factor,
-                last_authenticated_at: Some(taken.authenticated_at),
-                issued_grant_handle: None,
-                held_grant_handle: None,
-                issued_grant_id: None,
-                held_grant_id: None,
-                peer_ack: false,
-                local_ack: false,
-                created_at: now,
-                updated_at: now,
-            })
-            .await?;
-        self.emit_changed(&peer_endpoint_id, DeviceRelationshipState::PendingOutgoing);
+            self.emit_changed(&peer_endpoint_id, DeviceRelationshipState::PendingOutgoing);
+            generation
+        };
         drop(_guard);
-
+        if merging {
+            self.eligibility
+                .consume_session(&peer_endpoint_id, &taken.session_id)
+                .await?;
+            self.complete_simultaneous_merge(&peer_endpoint_id, generation, taken.protocol_version)
+                .await?;
+            return Ok(true);
+        }
         let addr = self.peer_addr(&peer_endpoint_id).await?;
         let request = PairingRequest {
             session_id: taken.session_id.clone(),
@@ -181,6 +161,11 @@ impl DeviceRelationshipService {
             }
         };
 
+        if !matches!(response, PairingRequestResponse::Rejected) {
+            self.eligibility
+                .consume_session(&peer_endpoint_id, &taken.session_id)
+                .await?;
+        }
         match response {
             PairingRequestResponse::AwaitingConsent { generation } => {
                 self.adopt_pending_generation(&peer_endpoint_id, &taken.session_id, generation)
@@ -549,8 +534,17 @@ impl DeviceRelationshipService {
         if row.state != DeviceRelationshipState::PendingOutgoing {
             return PairingConsentResponse::Rejected;
         }
+        if let Some(session) = &row.session_id {
+            if self
+                .eligibility
+                .consume_session(&remote_endpoint_id, session)
+                .await
+                .is_err()
+            {
+                return PairingConsentResponse::Rejected;
+            }
+        }
         if !consent.accepted {
-            // Peer declined: clear local pending; eligibility was already consumed by requester.
             let _ = self.delete_relationship(&remote_endpoint_id).await;
             return PairingConsentResponse::Rejected;
         }

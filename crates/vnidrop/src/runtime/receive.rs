@@ -384,12 +384,16 @@ impl CoreInner {
 
         let get = self.store.remote().fetch(connection, hash_and_format);
         let mut stream = get.stream();
+        let mut progress = crate::event_hub::ProgressSampler::default();
         loop {
             let Some(item) = stream.next().await else {
                 anyhow::bail!("download ended without completion");
             };
             match item {
                 GetProgressItem::Progress(downloaded) => {
+                    if !progress.due(downloaded == total_size) {
+                        continue;
+                    }
                     self.emit_transfer(
                         transfer_id,
                         "receive",

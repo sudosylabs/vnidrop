@@ -29,3 +29,13 @@ async fn a_full_progress_queue_preserves_lifecycle_and_error_events() {
     assert_eq!(kinds, ["completed", "failed", "done", "progress"]);
     hub.shutdown().await;
 }
+
+#[test]
+fn progress_sampling_is_local_and_preserves_final_offsets() {
+    let mut first = ProgressSampler::default();
+    let mut other = ProgressSampler::default();
+    assert!(first.due(false));
+    assert!(!first.due(false));
+    assert!(other.due(false));
+    assert!(first.due(true));
+}

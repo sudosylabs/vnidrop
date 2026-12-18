@@ -466,12 +466,18 @@ class CoreRepository internal constructor(
 	}
 
 	private fun refreshSnapshot(activeCore: VnidropCore) {
+		// Native reads can block on the event queue. A concurrent callback may
+		// retry update's lambda, so only merge immutable snapshots inside it.
+		val before = _state.value.events
 		val status = activeCore.status()
-		_state.update {
-			it.copy(
+		val transfers = activeCore.listTransfers().map(StoredTransfer::toModel)
+		val persisted = activeCore.listEvents(null).take(MaxEvents).map(CoreEvent::toModel)
+		_state.update { current ->
+			current.copy(
 				status = CoreStatus(status.endpointId, status.activeTransfers, status.activeShares),
-				transfers = activeCore.listTransfers().map(StoredTransfer::toModel),
-				events = activeCore.listEvents(null).map(CoreEvent::toModel).take(MaxEvents),
+				transfers = transfers,
+				events = (current.events.takeWhile { it.id != before.firstOrNull()?.id } + persisted).distinctBy { it.id }
+					.sortedWith(compareByDescending<CoreEventModel> { it.timestamp }.thenByDescending { it.revision }).take(MaxEvents),
 			)
 		}
 	}

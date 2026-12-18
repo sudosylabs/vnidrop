@@ -347,6 +347,8 @@ impl CoreInner {
         mut stream: impl futures_lite::Stream<Item = AddProgressItem> + Unpin,
     ) -> Result<(TempTag, u64)> {
         let mut size = 0;
+        let mut copy = crate::event_hub::ProgressSampler::default();
+        let mut outboard = crate::event_hub::ProgressSampler::default();
         loop {
             let Some(item) = stream.next().await else {
                 anyhow::bail!("import stream ended without a tag");
@@ -364,6 +366,9 @@ impl CoreInner {
                     size = item_size;
                 }
                 AddProgressItem::CopyProgress(offset) => {
+                    if !copy.due(size != 0 && offset == size) {
+                        continue;
+                    }
                     self.emit_transfer(
                         transfer_id,
                         "send",
@@ -382,6 +387,9 @@ impl CoreInner {
                     );
                 }
                 AddProgressItem::OutboardProgress(offset) => {
+                    if !outboard.due(size != 0 && offset == size) {
+                        continue;
+                    }
                     self.emit_transfer(
                         transfer_id,
                         "send",

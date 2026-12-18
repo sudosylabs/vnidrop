@@ -43,7 +43,7 @@ struct PhoneSettingsView: View {
 					Text(String(localized: L10n.Mac.deviceNameFooter))
 				}
 				Section {
-					Picker(selection: Binding(get: { state.themeMode }, set: model.setThemeMode)) {
+					Picker(selection: Binding(get: { state.themeMode }, set: { model.setThemeMode($0) })) {
 						ForEach(ThemeMode.allCases, id: \.self) { Text(themeModeLabel($0)).tag($0) }
 					} label: {
 						Label { Text(String(localized: L10n.Mac.appearanceLabel)) } icon: { PhoneSettingsIcon(symbol: .gearshape, color: .gray) }
@@ -146,7 +146,7 @@ private struct PhoneDeviceNameView: View {
 		List {
 			Section {
 				TextField(String(localized: L10n.Device.nameTitle), text: Binding(
-					get: { model.state.username }, set: model.setUsername
+					get: { model.state.username }, set: { model.setUsername($0) }
 				))
 				.focused($focused)
 				.submitLabel(.done)
@@ -515,18 +515,18 @@ private struct PhoneReportView: View {
 	var body: some View {
 		List {
 			Section {
-				field(L10n.Bug.reportWhatLabel, lines: 3, text: Binding(get: { state.bugWhatHappened }, set: model.setBugWhatHappened))
-				field(L10n.Bug.reportExpectedLabel, lines: 2, text: Binding(get: { state.bugExpected }, set: model.setBugExpected))
+				field(L10n.Bug.reportWhatLabel, lines: 3, text: Binding(get: { state.bugWhatHappened }, set: { model.setBugWhatHappened($0) }))
+				field(L10n.Bug.reportExpectedLabel, lines: 2, text: Binding(get: { state.bugExpected }, set: { model.setBugExpected($0) }))
 				field(L10n.Mac.stepsLabel, prompt: L10n.Ios.optional, lines: 2,
-					text: Binding(get: { state.bugSteps }, set: model.setBugSteps))
+					text: Binding(get: { state.bugSteps }, set: { model.setBugSteps($0) }))
 				field(L10n.Mac.contactLabel, prompt: L10n.Mac.contactHint, lines: 1,
-					text: Binding(get: { state.bugContact }, set: model.setBugContact))
+					text: Binding(get: { state.bugContact }, set: { model.setBugContact($0) }))
 					.keyboardType(.emailAddress)
 					.textInputAutocapitalization(.never)
 			}
 			Section {
 				Toggle(String(localized: L10n.Bug.reportIncludeLogs), isOn: Binding(
-					get: { state.bugIncludeLogs }, set: model.setBugIncludeLogs
+					get: { state.bugIncludeLogs }, set: { model.setBugIncludeLogs($0) }
 				))
 			} footer: {
 				Text(String(localized: L10n.Bug.reportIncludeLogsDescription))

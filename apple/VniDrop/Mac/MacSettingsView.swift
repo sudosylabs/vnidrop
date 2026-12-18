@@ -43,7 +43,7 @@ private struct MacGeneralSettings: View {
 		Form {
 			Section {
 				TextField(String(localized: L10n.Mac.deviceNameLabel), text: Binding(
-					get: { model.state.username }, set: model.setUsername
+					get: { model.state.username }, set: { model.setUsername($0) }
 				))
 				if let id = model.state.endpointId, !id.isEmpty {
 					LabeledContent {
@@ -67,7 +67,7 @@ private struct MacGeneralSettings: View {
 					}
 				}
 				Picker(String(localized: L10n.Mac.appearanceLabel), selection: Binding(
-					get: { model.state.themeMode }, set: model.setThemeMode
+					get: { model.state.themeMode }, set: { model.setThemeMode($0) }
 				)) {
 					ForEach(ThemeMode.allCases, id: \.self) { Text(themeModeLabel($0)).tag($0) }
 				}
@@ -230,7 +230,7 @@ private struct MacDeviceConfirmations: ViewModifier {
 				)
 			) {
 				TextField(String(localized: L10n.Saved.devicesLabelPlaceholder), text: Binding(
-					get: { model.state.labelDraft }, set: model.setLabelDraft
+					get: { model.state.labelDraft }, set: { model.setLabelDraft($0) }
 				))
 				Button(String(localized: L10n.Saved.devicesLabelSave), action: model.saveLabel)
 					.disabled(!model.state.canSaveLabel)
@@ -297,7 +297,7 @@ private struct MacNetworkSettings: View {
 			}
 			Section {
 				Picker(String(localized: L10n.Mac.relayServersLabel), selection: Binding(
-					get: { state.relayMode }, set: model.setRelayMode
+					get: { state.relayMode }, set: { model.setRelayMode($0) }
 				)) {
 					ForEach(RelayPreferenceMode.allCases, id: \.self) { Text(relayModeLabel($0)).tag($0) }
 				}
@@ -638,14 +638,14 @@ struct MacReportWindow: View {
 	var body: some View {
 		VStack(alignment: .leading, spacing: 12) {
 			Text(String(localized: L10n.Mac.reportIntro)).font(.caption).foregroundStyle(.secondary)
-			field(L10n.Bug.reportWhatLabel, lines: 3, text: Binding(get: { model.state.bugWhatHappened }, set: model.setBugWhatHappened))
-			field(L10n.Bug.reportExpectedLabel, lines: 2, text: Binding(get: { model.state.bugExpected }, set: model.setBugExpected))
-			field(L10n.Mac.stepsLabel, lines: 2, text: Binding(get: { model.state.bugSteps }, set: model.setBugSteps))
+			field(L10n.Bug.reportWhatLabel, lines: 3, text: Binding(get: { model.state.bugWhatHappened }, set: { model.setBugWhatHappened($0) }))
+			field(L10n.Bug.reportExpectedLabel, lines: 2, text: Binding(get: { model.state.bugExpected }, set: { model.setBugExpected($0) }))
+			field(L10n.Mac.stepsLabel, lines: 2, text: Binding(get: { model.state.bugSteps }, set: { model.setBugSteps($0) }))
 			field(L10n.Mac.contactLabel, prompt: L10n.Mac.contactHint, lines: 1,
-				text: Binding(get: { model.state.bugContact }, set: model.setBugContact))
+				text: Binding(get: { model.state.bugContact }, set: { model.setBugContact($0) }))
 			VStack(alignment: .leading, spacing: 2) {
 				Toggle(String(localized: L10n.Mac.includeLogs), isOn: Binding(
-					get: { model.state.bugIncludeLogs }, set: model.setBugIncludeLogs
+					get: { model.state.bugIncludeLogs }, set: { model.setBugIncludeLogs($0) }
 				))
 				.toggleStyle(.checkbox)
 				Text(model.state.bugLogPreviewBytes > 0

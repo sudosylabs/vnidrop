@@ -30,7 +30,7 @@ struct MacSendReviewView: View {
 						VStack(alignment: .leading, spacing: 4) {
 							Picker(String(localized: L10n.Mac.whoCanReceive), selection: Binding(
 								get: { model.state.accessPolicy },
-								set: model.setAccessPolicy
+								set: { model.setAccessPolicy($0) }
 							)) {
 								Text(String(localized: L10n.Send.accessApproval)).tag(ShareAccessPolicy.requireApproval)
 								Text(String(localized: L10n.Send.accessAnyone)).tag(ShareAccessPolicy.anyoneWithTransfer)

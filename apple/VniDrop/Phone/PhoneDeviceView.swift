@@ -64,7 +64,7 @@ struct PhoneDeviceView: View {
 			)
 		) {
 			TextField(String(localized: L10n.Saved.devicesLabelPlaceholder), text: Binding(
-				get: { model.state.labelDraft }, set: model.setLabelDraft
+				get: { model.state.labelDraft }, set: { model.setLabelDraft($0) }
 			))
 			Button(String(localized: L10n.Saved.devicesLabelSave), action: model.saveLabel)
 				.disabled(!model.state.canSaveLabel)

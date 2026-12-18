@@ -490,3 +490,56 @@ fn one_tree_can_exceed_the_picker_limit_without_opening_all_documents() {
     last.source.open(Some(&documents)).unwrap();
     assert_eq!(documents.0.load(Ordering::SeqCst), 1);
 }
+
+#[tokio::test]
+async fn destination_check_leaves_no_files_and_preserves_existing_content() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("owned");
+    std::fs::write(&path, b"preserve").unwrap();
+    crate::filesystem::prepare_destination(dir.path())
+        .await
+        .unwrap();
+    assert!(crate::filesystem::prepare_destination(&path).await.is_err());
+    assert_eq!(std::fs::read(path).unwrap(), b"preserve");
+    assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn directory_import_does_not_silently_drop_links() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("ordinary"), b"keep").unwrap();
+    std::os::unix::fs::symlink("ordinary", dir.path().join("alias")).unwrap();
+    let error = collect_import_files(vec![ShareSource {
+        kind: SourceKind::Path,
+        value: dir.path().to_string_lossy().into_owned(),
+        display_name: None,
+        is_directory: true,
+    }])
+    .unwrap_err();
+    assert!(error.to_string().contains("unsupported entry"));
+}
+
+#[tokio::test]
+async fn failed_writer_reports_storage_error_after_channel_closes() {
+    use crate::filesystem::{wait_for_writer, write_stream_to_blocking_writer};
+    use std::io::{self, Write};
+    struct Full;
+    impl Write for Full {
+        fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+            Err(io::Error::from(io::ErrorKind::StorageFull))
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+    let (tx, rx) = async_channel::bounded(1);
+    let writer = std::thread::spawn(move || write_stream_to_blocking_writer(Full, rx));
+    tx.send(bytes::Bytes::from_static(b"payload"))
+        .await
+        .unwrap();
+    tx.closed().await;
+    assert!(tx.send(bytes::Bytes::new()).await.is_err());
+    let result = wait_for_writer(writer).await.unwrap();
+    assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::StorageFull));
+}

@@ -3837,3 +3837,48 @@ fn remote_forget_ends_an_approved_transfer_without_restart() {
         TargetedTransferState::Cancelled
     );
 }
+
+#[test]
+fn queued_share_can_be_cancelled_before_import() {
+    let sender = ProtectedNode::new();
+    let release = sender
+        .core()
+        .targeted_faults_for_test()
+        .timing
+        .hold_all_transfer_slots();
+    let source = tempfile::NamedTempFile::new().unwrap();
+    let core = sender.core();
+    let id = 110_308;
+    let (done, completion) = std::sync::mpsc::channel();
+    let worker = std::thread::spawn(move || {
+        let result = core.share_files(
+            vec![ShareSource {
+                kind: SourceKind::Path,
+                value: source.path().to_string_lossy().into_owned(),
+                display_name: None,
+                is_directory: false,
+            }],
+            ShareMetadataInput {
+                transfer_id: id,
+                transfer_name: None,
+                sender_name: None,
+                access_mode: TransferAccessMode::ApprovalRequired,
+            },
+        );
+        done.send(result).unwrap();
+    });
+    let started = Instant::now();
+    while sender.core().status().active_transfers == 0 {
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "queued share not registered"
+        );
+        std::thread::yield_now();
+    }
+    sender.core().cancel_transfer(id).unwrap();
+    let result = completion.recv_timeout(Duration::from_secs(3)).unwrap();
+    assert!(matches!(result, Err(crate::VnidropError::Cancelled { .. })));
+    assert_eq!(sender.core().status().active_shares, 0);
+    let _ = release.send(());
+    worker.join().unwrap();
+}

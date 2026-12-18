@@ -33,12 +33,6 @@ impl CoreInner {
         sources: Vec<ShareSource>,
         metadata: ShareMetadataInput,
     ) -> Result<ShareResult> {
-        let _permit = self
-            .transfer_slots
-            .acquire()
-            .await
-            .context("transfer limiter is closed")
-            .map_err(VnidropError::internal)?;
         let transfer_id = metadata.transfer_id;
         crate::filesystem::validate_selection(&sources, &self.limits)
             .map_err(VnidropError::invalid_input)?;
@@ -88,10 +82,11 @@ impl CoreInner {
                 },
             );
         let (result, was_cancelled) = tokio::select! {
+            biased;
+            _ = &mut cancelled => (Err(VnidropError::cancelled("transfer cancelled")), true),
             result = self.share_files_inner(sources, metadata) => {
                 (result.map_err(VnidropError::transfer), false)
             },
-            _ = &mut cancelled => (Err(VnidropError::cancelled("transfer cancelled")), true),
         };
         self.active_transfers
             .lock()
@@ -129,6 +124,12 @@ impl CoreInner {
         sources: Vec<ShareSource>,
         metadata: ShareMetadataInput,
     ) -> Result<ShareResult> {
+        let _permit = self
+            .transfer_slots
+            .acquire()
+            .await
+            .context("transfer limiter is closed")
+            .map_err(VnidropError::internal)?;
         let access_mode = metadata.access_mode.clone();
         self.emit_transfer(
             metadata.transfer_id,

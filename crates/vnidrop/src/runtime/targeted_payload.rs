@@ -70,7 +70,7 @@ impl CoreInner {
         target: ReceiveTarget,
     ) -> Result<()> {
         if let ReceiveTarget::Directory(output_dir) = &target {
-            tokio::fs::create_dir_all(output_dir)
+            crate::filesystem::prepare_destination(output_dir)
                 .await
                 .map_err(VnidropError::filesystem)?;
         }

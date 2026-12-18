@@ -187,12 +187,6 @@ impl CoreInner {
         );
 
         let receive = async {
-            let _permit = self
-                .transfer_slots
-                .acquire()
-                .await
-                .context("transfer limiter is closed")
-                .map_err(VnidropError::internal)?;
             self.receive_inner(
                 transfer_id,
                 parsed,
@@ -287,7 +281,7 @@ impl CoreInner {
         pending_delivery_receipt: Arc<Mutex<Option<DeliveryReceipt>>>,
     ) -> Result<()> {
         if let ReceiveTarget::Directory(output_dir) = &target {
-            tokio::fs::create_dir_all(output_dir)
+            crate::filesystem::prepare_destination(output_dir)
                 .await
                 .map_err(VnidropError::filesystem)?;
         }
@@ -306,6 +300,13 @@ impl CoreInner {
         *pending_delivery_receipt
             .lock()
             .expect("pending_delivery_receipt") = Some(delivery_receipt.clone());
+        // Waiting for the sender's decision consumes no data-transfer slot.
+        let _permit = self
+            .transfer_slots
+            .acquire()
+            .await
+            .context("transfer limiter is closed")
+            .map_err(VnidropError::internal)?;
         let connection = self
             .endpoint
             .connect(sender_addr.clone(), iroh_blobs::ALPN)
@@ -332,6 +333,10 @@ impl CoreInner {
         }
         let metadata_size = check_collection_metadata_size(&sizes, self.limits.max_path_bytes)?;
         let payload_size = total_size - metadata_size;
+        anyhow::ensure!(
+            total_files == parsed.metadata.file_count && payload_size == parsed.metadata.total_size,
+            "invitation count or size disagrees with the remote collection"
+        );
         if payload_size > self.limits.max_total_bytes {
             anyhow::bail!(
                 "remote collection size {payload_size} exceeds limit {}",

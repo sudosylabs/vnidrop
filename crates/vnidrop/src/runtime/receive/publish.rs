@@ -104,7 +104,15 @@ impl<'a> OutputSinkFileV2<'a> {
     }
 
     fn finish(mut self) -> Result<crate::api::PublishedOutput> {
-        drop(self.writer.take());
+        if let Some(writer) = self.writer.take() {
+            if writer
+                .metadata()
+                .map_err(VnidropError::filesystem)?
+                .is_file()
+            {
+                writer.sync_all().map_err(VnidropError::filesystem)?;
+            }
+        }
         self.terminal = true;
         self.sink
             .finish_file(self.relative_path.clone())
@@ -350,25 +358,28 @@ impl CoreInner {
         let (pending_file, writer) =
             AtomicOutputFile::create_tracked(output_dir, relative_path, Some(&self.app_data_dir))
                 .map_err(VnidropError::filesystem)?;
-        let (tx, rx) = async_channel::bounded::<io::Result<Option<Bytes>>>(2);
+        let (tx, rx) = async_channel::bounded::<Bytes>(2);
         let writer_task = std::thread::spawn(move || write_stream_to_blocking_writer(writer, rx));
         let stream = self.store.export_ranges(hash, 0..u64::MAX).stream();
         let mut export = BufferedExport::new(stream, relative_path, expected_size);
-        while let Some(chunk) = export.next_chunk().await? {
-            tx.send(Ok(Some(Bytes::from(chunk))))
-                .await
-                .map_err(|_| anyhow::anyhow!("export writer closed for {relative_path}"))?;
-            export.report_progress(self, transfer.protocol_id, total_files, current_file_index);
+        let stream_result: Result<_> = async {
+            while let Some(chunk) = export.next_chunk().await? {
+                tx.send(Bytes::from(chunk))
+                    .await
+                    .map_err(|_| anyhow::anyhow!("export writer closed for {relative_path}"))?;
+                export.report_progress(self, transfer.protocol_id, total_files, current_file_index);
+            }
+            export.finish()
         }
-
-        let exported_size = export.finish()?;
-        tx.send(Ok(None))
-            .await
-            .map_err(|_| anyhow::anyhow!("export writer closed for {relative_path}"))?;
+        .await;
+        // Closing the channel flushes the writer. Join it even after a send
+        // fails so the filesystem error survives the closed-channel symptom.
+        drop(tx);
         let writer = wait_for_writer(writer_task)
             .await
             .map_err(VnidropError::internal)?
             .map_err(VnidropError::filesystem)?;
+        let exported_size = stream_result?;
         let identity = tokio::task::spawn_blocking(move || {
             writer.sync_all()?;
             output_file_identity(&writer)

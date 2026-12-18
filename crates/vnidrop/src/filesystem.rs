@@ -125,7 +125,15 @@ impl AtomicOutputFile {
         for attempt in 1..=MAX_OUTPUT_NAME_ATTEMPTS {
             let candidate = numbered_output_path(&self.canonical_target, attempt);
             match publish_temp_as_final(&self.staging.path, &candidate) {
-                Ok(()) => return Ok(numbered_output_path(&self.target, attempt)),
+                Ok(()) => {
+                    // The file is already visible. A directory-sync error cannot
+                    // safely be retried as another publication under a new name.
+                    #[cfg(unix)]
+                    if let Err(error) = File::open(parent).and_then(|dir| dir.sync_all()) {
+                        tracing::warn!(%error, "could not sync published directory entry");
+                    }
+                    return Ok(numbered_output_path(&self.target, attempt));
+                }
                 Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
                 Err(error) => {
                     return Err(anyhow::Error::new(error)
@@ -193,6 +201,23 @@ fn is_reparse_directory(metadata: &std::fs::Metadata) -> bool {
 #[cfg(not(windows))]
 fn is_reparse_directory(_: &std::fs::Metadata) -> bool {
     false
+}
+
+/// Check the destination volume before requesting a large payload. The
+/// actual commit still performs an exclusive publish for every output.
+pub(crate) async fn prepare_destination(directory: &Path) -> Result<()> {
+    let directory = directory.to_owned();
+    tokio::task::spawn_blocking(move || {
+        std::fs::create_dir_all(&directory)?;
+        let (probe, file) = OutputStaging::create(&directory, None)?;
+        drop(file);
+        let target = probe.path.with_extension("probe");
+        publish_temp_as_final(&probe.path, &target)
+            .context("destination cannot publish files without replacing existing data")?;
+        std::fs::remove_file(target)?;
+        Ok(())
+    })
+    .await?
 }
 
 /// Publish a fully written temporary file as the final destination without
@@ -824,16 +849,13 @@ where
 
 pub(crate) fn write_stream_to_blocking_writer<W>(
     mut writer: W,
-    rx: async_channel::Receiver<io::Result<Option<Bytes>>>,
+    rx: async_channel::Receiver<Bytes>,
 ) -> io::Result<W>
 where
     W: Write,
 {
-    while let Ok(item) = rx.recv_blocking() {
-        match item? {
-            Some(bytes) => writer.write_all(&bytes)?,
-            None => break,
-        }
+    while let Ok(bytes) = rx.recv_blocking() {
+        writer.write_all(&bytes)?;
     }
     writer.flush()?;
     Ok(writer)

@@ -28,6 +28,23 @@ pub struct VnidropCore {
 }
 
 impl VnidropCore {
+    fn validate_receive_ticket(&self, ticket: &str) -> Result<(), VnidropError> {
+        if let Err(error) = parse_transfer_ticket_with_limits(ticket, &self.inner.limits)
+            .context("failed to parse transfer ticket")
+        {
+            self.block_on(async {
+                self.inner.emit_endpoint(
+                    "error",
+                    "invalid-ticket",
+                    json!({ "reason": error.to_string() }),
+                );
+                self.inner.event_hub.flush().await;
+            });
+            return Err(VnidropError::ticket(error));
+        }
+        Ok(())
+    }
+
     #[cfg(test)]
     pub(crate) fn hold_share_publication_for_test(
         &self,
@@ -598,19 +615,7 @@ impl VnidropCore {
         output_dir: String,
         receiver_name: Option<String>,
     ) -> Result<(), VnidropError> {
-        if let Err(error) = parse_transfer_ticket_with_limits(&ticket, &self.inner.limits)
-            .context("failed to parse transfer ticket")
-        {
-            self.block_on(async {
-                self.inner.emit_endpoint(
-                    "error",
-                    "invalid-ticket",
-                    json!({ "reason": error.to_string() }),
-                );
-                self.inner.event_hub.flush().await;
-            });
-            return Err(VnidropError::ticket(error));
-        }
+        self.validate_receive_ticket(&ticket)?;
         let output_dir = platform_path(&output_dir).map_err(VnidropError::filesystem)?;
         self.block_on(self.inner.receive(ticket, output_dir, receiver_name))
             .map_err(VnidropError::transfer)
@@ -622,19 +627,7 @@ impl VnidropCore {
         output_sink: Arc<dyn ReceiveOutputSink>,
         receiver_name: Option<String>,
     ) -> Result<(), VnidropError> {
-        if let Err(error) = parse_transfer_ticket_with_limits(&ticket, &self.inner.limits)
-            .context("failed to parse transfer ticket")
-        {
-            self.block_on(async {
-                self.inner.emit_endpoint(
-                    "error",
-                    "invalid-ticket",
-                    json!({ "reason": error.to_string() }),
-                );
-                self.inner.event_hub.flush().await;
-            });
-            return Err(VnidropError::ticket(error));
-        }
+        self.validate_receive_ticket(&ticket)?;
         self.block_on(
             self.inner
                 .receive_with_output_sink(ticket, output_sink, receiver_name),
@@ -648,11 +641,7 @@ impl VnidropCore {
         output_sink: Arc<dyn ReceiveOutputSinkV2>,
         receiver_name: Option<String>,
     ) -> Result<(), VnidropError> {
-        if let Err(error) = parse_transfer_ticket_with_limits(&ticket, &self.inner.limits)
-            .context("failed to parse transfer ticket")
-        {
-            return Err(VnidropError::ticket(error));
-        }
+        self.validate_receive_ticket(&ticket)?;
         self.block_on(
             self.inner
                 .receive_with_output_sink_v2(ticket, output_sink, receiver_name),

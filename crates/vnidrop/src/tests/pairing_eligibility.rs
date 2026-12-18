@@ -722,3 +722,28 @@ impl crate::ReceiveOutputSink for FailingOutputSink {
         Ok(())
     }
 }
+
+#[test]
+fn invitation_must_describe_the_collection_before_publication() {
+    let sender = ProtectedNode::new();
+    let source = tempfile::tempdir().unwrap();
+    let path = source.path().join("hello.txt");
+    std::fs::write(&path, b"hello").unwrap();
+    for (id, count, size) in [(70_201, 2, 5), (70_202, 1, 4)] {
+        let receiver = ProtectedNode::new();
+        let output = tempfile::tempdir().unwrap();
+        let share = share_path(&sender.core, &path, id);
+        let edited = crate::ticket::change_totals_for_test(&share.ticket, count, size).unwrap();
+        let error = receive_with_response(
+            &sender.core,
+            id,
+            receiver.core.clone(),
+            edited,
+            output.path(),
+            true,
+        )
+        .unwrap_err();
+        assert!(error.to_string().contains("remote collection"), "{error}");
+        assert_eq!(output.path().read_dir().unwrap().count(), 0);
+    }
+}

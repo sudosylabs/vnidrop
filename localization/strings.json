@@ -20974,6 +20974,23 @@
         "nl": "{device} wil {transfer} ontvangen",
         "ru": "{device} хочет получить {transfer}"
       }
+    },
+    "linux_needs_attention": {
+      "context": "Linux Home group title above saved devices for pairing requests and incoming offers that need a decision.",
+      "targets": [
+        "linux"
+      ],
+      "translations": {
+        "en": "Needs Attention",
+        "fr": "Action requise",
+        "es": "Requiere atención",
+        "it": "Richiede attenzione",
+        "de": "Erfordert Aufmerksamkeit",
+        "pt": "Requer atenção",
+        "pl": "Wymaga uwagi",
+        "nl": "Vraagt aandacht",
+        "ru": "Требует внимания"
+      }
     }
   }
 }

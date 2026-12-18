@@ -102,9 +102,10 @@ impl App {
                         .into_iter()
                         .find(|d| d.peer == peer)
                 });
-                self.show_devices();
-                if let (Some(view), Some(device)) = (self.devices.borrow().clone(), device) {
-                    view.show_device(self, device);
+                if let Some(device) = &device {
+                    self.open_device(device);
+                }
+                if let (Some(view), Some(_)) = (self.devices.borrow().clone(), device) {
                     let button = offer
                         .as_ref()
                         .and_then(|id| {

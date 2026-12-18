@@ -33,9 +33,7 @@ impl App {
             if let Some(view) = app.devices.borrow().as_ref() {
                 view.selected.replace(None);
             }
-            if app.device_from_home.replace(false) {
-                app.showing_devices.set(false);
-            }
+            app.showing_devices.set(false);
             app.detail_fingerprint.borrow_mut().clear();
             if !app.navigating.get() {
                 app.render();
@@ -82,22 +80,8 @@ impl App {
 
     /// The drop page replaces Home while files hover; the two never render together.
     pub(super) fn update_home_stack(&self) {
-        let devices = self.showing_devices.get() && self.devices.borrow().is_some();
         self.object::<gtk::Stack>("home_stack")
-            .set_visible_child_name(if devices {
-                "devices"
-            } else if self.dropping.get() {
-                "drop"
-            } else {
-                "list"
-            });
-        self.object::<adw::NavigationPage>("home_page")
-            .set_title(&if devices {
-                text("nav_saved_devices")
-            } else {
-                "VniDrop".to_owned()
-            });
-        self.object::<gtk::Button>("home_back").set_visible(devices);
+            .set_visible_child_name(if self.dropping.get() { "drop" } else { "list" });
     }
 
     pub(super) fn review_transfer_request(self: &Rc<Self>) {
@@ -154,9 +138,10 @@ impl App {
                 })
             })
         });
-        self.show_devices();
-        if let (Some(view), Some(target)) = (self.devices.borrow().clone(), target) {
-            view.show_device(self, target);
+        if let Some(target) = &target {
+            self.open_device(target);
+        }
+        if let (Some(view), Some(_)) = (self.devices.borrow().clone(), target) {
             if let Some(button) = view
                 .editor
                 .borrow()

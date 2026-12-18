@@ -93,12 +93,11 @@ pub(super) struct App {
     qr: RefCell<Option<Rc<qr::QrDialog>>>,
     devices: RefCell<Option<Rc<devices::DevicesView>>>,
     device_busy: RefCell<BTreeSet<String>>,
+    device_names: RefCell<HashMap<String, String>>,
     targeted_busy: RefCell<BTreeSet<String>>,
     targeted_history: RefCell<Option<Rc<device_transfers::DeviceTransfers>>>,
     device_expiry: RefCell<Option<(i64, glib::SourceId)>>,
     showing_devices: Cell<bool>,
-    /// A device opened from Home goes back to Home, not to the devices list.
-    device_from_home: Cell<bool>,
     dropping: Cell<bool>,
     navigating: Cell<bool>,
     review_highlight: RefCell<Option<gtk::Widget>>,
@@ -264,11 +263,11 @@ impl App {
             qr: RefCell::new(None),
             devices: RefCell::new(None),
             device_busy: RefCell::new(BTreeSet::new()),
+            device_names: RefCell::new(HashMap::new()),
             targeted_busy: RefCell::new(BTreeSet::new()),
             targeted_history: RefCell::new(None),
             device_expiry: RefCell::new(None),
             showing_devices: Cell::new(false),
-            device_from_home: Cell::new(false),
             dropping: Cell::new(false),
             navigating: Cell::new(false),
             review_highlight: RefCell::new(None),
@@ -294,14 +293,6 @@ impl App {
         ] {
             app.object::<gtk::Button>(id).set_label(&text(key));
         }
-        let back = app.object::<gtk::Button>("home_back");
-        back.set_tooltip_text(Some(&text("button_back")));
-        let weak = Rc::downgrade(&app);
-        back.connect_clicked(move |_| {
-            if let Some(app) = weak.upgrade() {
-                app.show_transfers();
-            }
-        });
         app.object::<adw::Banner>("requests")
             .set_button_label(Some(&text("linux_review_requests")));
         app.object::<gtk::Button>("manage_device")
@@ -395,7 +386,6 @@ impl App {
                 app.confirm_transfer_action(id);
             }
         });
-        self.action("devices", |app| app.show_devices());
         self.action("preferences", |app| app.show_preferences());
         self.action("quit", |app| app.request_close());
         self.action("retry", |app| app.initialize());
@@ -461,7 +451,7 @@ impl App {
     }
 
     fn set_ready(&self, ready: bool) {
-        for name in ["send", "send-folder", "open", "preferences", "devices"] {
+        for name in ["send", "send-folder", "open", "preferences"] {
             self.application
                 .lookup_action(name)
                 .and_downcast::<gio::SimpleAction>()

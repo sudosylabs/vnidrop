@@ -2,9 +2,8 @@ use super::*;
 use vnidrop::TargetedTransferState as State;
 
 fn offer_files(app: &Rc<App>, peer: &vnidrop_gnome::devices::Device, source: &std::path::Path) {
-    app.show_devices();
+    app.open_device(peer);
     let view = app.devices.borrow().clone().unwrap();
-    view.show_device(app, peer.clone());
     render_window(&app.window);
     capture(&app.window, "device-page");
     assert!(
@@ -255,7 +254,6 @@ pub(super) fn native_saved_device_delivery(
     app.session.borrow_mut().take();
     app.closing.set(true);
     app.window.destroy();
-    sender.show_devices();
     capture(&sender.window, "device-transfer-history");
     sender.show_transfers();
 }

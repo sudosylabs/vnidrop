@@ -619,7 +619,6 @@ fn native_draft_approval_receive_and_shutdown() {
     until("global approval banner", || {
         app.object::<adw::Banner>("requests").is_revealed()
     });
-    app.show_devices();
     application.activate_action("review-requests", None);
     assert_eq!(
         app.selected.borrow().as_ref(),
@@ -753,8 +752,10 @@ fn native_draft_approval_receive_and_shutdown() {
         .devices
         .saved
         .is_empty());
-    app.review_device_request();
-    activate_button(&device_view.details, "pairing_accept");
+    // Remember from Home: the decision must be reachable without the devices page.
+    app.show_transfers();
+    render_window(&app.window);
+    activate_button(&app.transfer_list, "pairing_accept");
     until("outgoing pairing", || {
         app.snapshot
             .borrow()
@@ -786,7 +787,7 @@ fn native_draft_approval_receive_and_shutdown() {
         .into_iter()
         .find(|d| matches!(d.state, vnidrop_gnome::devices::DeviceState::Saved { .. }))
         .unwrap();
-    device_view.show_device(&app, saved_device.clone());
+    app.open_device(&saved_device);
     device_view.show_management(&app);
     render_window(&app.window);
     let device_details = app
@@ -803,8 +804,7 @@ fn native_draft_approval_receive_and_shutdown() {
         app.window.visible_dialog().is_none()
     });
     app.show_transfers();
-    app.show_devices();
-    device_view.show_device(&app, saved_device.clone());
+    app.open_device(&saved_device);
     device_view.show_management(&app);
     render_window(&app.window);
     let device_details = app.window.visible_dialog().unwrap();
@@ -838,7 +838,7 @@ fn native_draft_approval_receive_and_shutdown() {
         .into_iter()
         .find(|d| d.peer == saved_device.peer)
         .unwrap();
-    device_view.show_device(&app, labeled);
+    app.open_device(&labeled);
     device_view.show_management(&app);
     render_window(&app.window);
     let device_details = app.window.visible_dialog().unwrap();

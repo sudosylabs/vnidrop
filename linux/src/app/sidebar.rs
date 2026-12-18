@@ -1,4 +1,7 @@
-use std::{collections::HashMap, rc::Rc};
+use std::{
+    collections::{BTreeSet, HashMap},
+    rc::Rc,
+};
 
 use adw::prelude::*;
 use gtk::{gio, glib};
@@ -10,7 +13,7 @@ use vnidrop_gnome::{
 };
 
 use super::{
-    devices::device_name,
+    devices::{decisions, device_name},
     i18n::{format, text},
     App,
 };
@@ -173,15 +176,33 @@ impl App {
         }
         requests.set_revealed(!pending.is_empty());
 
-        let now = glib::real_time() / 1000;
-        let saved: Vec<_> = snapshot
-            .devices
-            .list(now)
+        // Home is task-first: what is running, what needs a decision, then saved devices.
+        // Past transfers stay with each device.
+        let devices = self.named_devices();
+        let attention: Vec<_> = devices
+            .iter()
+            .filter(|d| d.needs_attention())
+            .cloned()
+            .collect();
+        let offers: Vec<_> = snapshot
+            .offers
+            .iter()
+            .map(|offer| {
+                let sender = devices
+                    .iter()
+                    .find(|d| d.peer == offer.sender_endpoint_id)
+                    .cloned();
+                (offer.clone(), sender)
+            })
+            .collect();
+        let saved: Vec<_> = devices
             .into_iter()
             .filter(|d| {
                 matches!(
                     d.state,
-                    DeviceState::Saved { .. } | DeviceState::Unavailable
+                    DeviceState::Saved { .. }
+                        | DeviceState::Outgoing { .. }
+                        | DeviceState::Unavailable
                 )
             })
             .map(|device| {
@@ -194,25 +215,33 @@ impl App {
                 (device, seen)
             })
             .collect();
-        // Home is task-first: what is running, then saved devices. Past transfers
-        // stay with each device.
         let active: Vec<_> = snapshot
             .transfers
             .iter()
             .filter(|t| presentation::is_active(t))
             .map(|t| (t.transfer_id, t.direction.clone()))
             .collect();
-        let layout = serde_json::to_string(&(
-            &active,
-            saved
-                .iter()
-                .map(|(d, seen)| (&d.peer, device_name(d), seen, d.icon_name()))
-                .collect::<Vec<_>>(),
-        ))
-        .unwrap();
+        let busy = self.device_busy.borrow().clone();
+        let layout = std::format!(
+            "{:?}",
+            (
+                &active,
+                &attention,
+                offers
+                    .iter()
+                    .map(|(o, d)| (
+                        &o.transfer_id,
+                        &o.transfer_name,
+                        d.as_ref().map(device_name)
+                    ))
+                    .collect::<Vec<_>>(),
+                &saved,
+                &busy,
+            )
+        );
         if *self.sidebar_layout.borrow() != layout {
             self.sidebar_layout.replace(layout);
-            self.rebuild_home(&active, &saved);
+            self.rebuild_home(&active, &attention, &offers, &saved, &busy);
         }
 
         let transfers: HashMap<_, _> = snapshot
@@ -299,7 +328,14 @@ impl App {
         }
     }
 
-    fn rebuild_home(self: &Rc<Self>, active: &[(u64, String)], saved: &[(Device, Option<i64>)]) {
+    fn rebuild_home(
+        self: &Rc<Self>,
+        active: &[(u64, String)],
+        attention: &[Device],
+        offers: &[(vnidrop::PendingTargetedOffer, Option<Device>)],
+        saved: &[(Device, Option<i64>)],
+        busy: &BTreeSet<String>,
+    ) {
         let mut rows = self.rows.borrow_mut();
         rows.clear();
         while let Some(child) = self.transfer_list.first_child() {
@@ -328,6 +364,12 @@ impl App {
             });
             self.transfer_list.append(&list);
         }
+        if !attention.is_empty() || !offers.is_empty() {
+            self.transfer_list
+                .append(&section_title("linux_needs_attention"));
+            self.transfer_list
+                .append(&self.attention_list(attention, offers, busy));
+        }
         self.transfer_list
             .append(&section_title("linux_saved_devices"));
         let list = boxed_list();
@@ -342,7 +384,9 @@ impl App {
                 .title(glib::markup_escape_text(&device_name(device)))
                 .activatable(true)
                 .build();
-            if let Some(seen) = seen {
+            if matches!(device.state, DeviceState::Outgoing { .. }) {
+                row.set_subtitle(&text("saved_devices_pending_outgoing"));
+            } else if let Some(seen) = seen {
                 row.set_subtitle(&format(
                     "saved_devices_last_seen",
                     &[("time", &last_seen_day(*seen))],
@@ -353,12 +397,79 @@ impl App {
             let (weak, target) = (Rc::downgrade(self), device.clone());
             row.connect_activated(move |_| {
                 if let Some(app) = weak.upgrade() {
-                    app.open_device_from_home(target.clone());
+                    app.open_device(&target);
                 }
             });
             list.append(&row);
         }
         self.transfer_list.append(&list);
+    }
+
+    /// Pairing decisions answer in place. Offers open their device, where Receive and
+    /// Decline live with that device's other transfers.
+    fn attention_list(
+        self: &Rc<Self>,
+        attention: &[Device],
+        offers: &[(vnidrop::PendingTargetedOffer, Option<Device>)],
+        busy: &BTreeSet<String>,
+    ) -> gtk::ListBox {
+        let list = boxed_list();
+        for (offer, sender) in offers {
+            let sender_name = sender
+                .as_ref()
+                .map(device_name)
+                .unwrap_or_else(|| text("transfer_nearby_device"));
+            let row = adw::ActionRow::builder()
+                .title(glib::markup_escape_text(&offer.transfer_name))
+                .subtitle(glib::markup_escape_text(&format(
+                    "saved_devices_transfer_direction_incoming",
+                    &[("device", &sender_name)],
+                )))
+                .activatable(sender.is_some())
+                .build();
+            row.add_prefix(&gtk::Image::from_icon_name("folder-download-symbolic"));
+            if let Some(sender) = sender.clone() {
+                row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+                let weak = Rc::downgrade(self);
+                row.connect_activated(move |_| {
+                    if let Some(app) = weak.upgrade() {
+                        app.open_device(&sender);
+                    }
+                });
+            }
+            list.append(&row);
+        }
+        for device in attention {
+            let row = adw::ActionRow::builder()
+                .title(glib::markup_escape_text(&device_name(device)))
+                .subtitle(text(match device.state {
+                    DeviceState::Incoming { .. } => "saved_devices_pending_incoming",
+                    _ => "saved_devices_eligibility_title",
+                }))
+                .build();
+            row.add_prefix(&gtk::Image::from_icon_name(device.icon_name()));
+            let buttons = gtk::Box::builder()
+                .spacing(6)
+                .valign(gtk::Align::Center)
+                .sensitive(!busy.contains(&device.peer))
+                .build();
+            for (key, action, suggested) in decisions(&device.state) {
+                let button = gtk::Button::with_label(&text(key));
+                if suggested {
+                    button.add_css_class("suggested-action");
+                }
+                let (weak, target) = (Rc::downgrade(self), device.clone());
+                button.connect_clicked(move |_| {
+                    if let Some(app) = weak.upgrade() {
+                        app.device_action(target.clone(), action.clone());
+                    }
+                });
+                buttons.append(&button);
+            }
+            row.add_suffix(&buttons);
+            list.append(&row);
+        }
+        list
     }
 
     /// The mark, “Send or Receive Files” and the two actions, as a status page head.
@@ -413,15 +524,6 @@ impl App {
         }
         hero.append(&actions);
         hero
-    }
-
-    fn open_device_from_home(self: &Rc<Self>, target: Device) {
-        self.show_devices();
-        let view = self.devices.borrow().clone();
-        if let Some(view) = view {
-            self.device_from_home.set(true);
-            view.show_device(self, target);
-        }
     }
 }
 

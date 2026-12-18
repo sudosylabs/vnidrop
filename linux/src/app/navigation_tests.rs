@@ -22,7 +22,6 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     newer.requested_at = 2;
     snapshot.requests = vec![newer.into(), oldest.clone().into()];
     app.snapshot.replace(Some(snapshot));
-    app.show_devices();
     app.window.set_default_size(390, 700);
     until("narrow review route", || app.window.width() < 500);
     app.review_transfer_request();
@@ -121,39 +120,29 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
         app.object::<adw::WindowTitle>("detail_title").title(),
         text("saved_devices_unnamed")
     );
-    view.show_overview(app, false);
+    app.content_nav.pop();
     render_window(&app.window);
     assert!(view.selected.borrow().is_none());
-    assert_eq!(
-        app.object::<gtk::Stack>("home_stack")
-            .visible_child_name()
-            .as_deref(),
-        Some("devices")
-    );
+    assert!(!app.showing_devices.get());
     assert_eq!(
         app.content_nav
             .visible_page()
             .and_then(|page| page.tag())
             .as_deref(),
         Some("home"),
-        "the overview pops the device page"
+        "Back from a device returns to Home"
     );
-    assert_eq!(
-        app.object::<gtk::Stack>("home_stack")
-            .visible_child_name()
-            .as_deref(),
-        Some("devices")
-    );
-    let allow = button(&view.details, &|b| {
+    // Home is the only list of devices, so a pending decision must be answerable there.
+    let allow = button(&app.transfer_list, &|b| {
         b.label().as_deref() == Some(&text("pairing_accept"))
     })
-    .expect("overview offers inline decisions");
+    .expect("Home offers the pairing decision inline");
     assert!(allow.has_css_class("suggested-action"));
-    assert!(button(&view.details, &|b| {
+    assert!(button(&app.transfer_list, &|b| {
         b.label().as_deref() == Some(&text("saved_devices_decline_action"))
     })
     .is_some());
-    capture(&app.window, "devices-overview-wide");
+    capture(&app.window, "home-needs-attention-wide");
     app.show_transfers();
     assert_eq!(
         app.object::<gtk::Stack>("content_stack")
@@ -162,34 +151,6 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
         Some("transfer")
     );
     assert!(!app.object::<gtk::Button>("manage_device").is_visible());
-    app.show_devices();
-    let snapshot = app.snapshot.borrow().clone().unwrap();
-    app.snapshot.borrow_mut().as_mut().unwrap().devices = Default::default();
-    app.show_devices();
-    render_window(&app.window);
-    let empty = view
-        .details
-        .first_child()
-        .and_downcast::<adw::StatusPage>()
-        .expect("empty Devices page");
-    assert_eq!(empty.title(), text("linux_no_saved_devices"));
-    assert_eq!(
-        empty.width(),
-        view.details.width(),
-        "Empty state spans the Devices page"
-    );
-    capture(&app.window, "devices-empty-wide");
-    app.application
-        .style_manager()
-        .set_color_scheme(adw::ColorScheme::ForceDark);
-    capture(&app.window, "devices-empty-wide-dark");
-    app.application
-        .style_manager()
-        .set_color_scheme(adw::ColorScheme::ForceLight);
-    app.window.set_default_size(390, 700);
-    until("narrow empty devices", || app.window.width() < 500);
-    capture(&app.window, "devices-empty-narrow");
-    app.snapshot.replace(Some(snapshot));
 }
 
 pub(super) fn notification_routes_after_modal_closes(app: &Rc<App>) {
@@ -200,7 +161,6 @@ pub(super) fn notification_routes_after_modal_closes(app: &Rc<App>) {
     request.status = "requested".into();
     fixture.requests[0] = request.clone().into();
     app.snapshot.replace(Some(fixture));
-    app.show_devices();
     let (dialog, _, _) = super::super::dialogs::content("linux_about");
     dialog.present(Some(&app.window));
     render_window(&app.window);

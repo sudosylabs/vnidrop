@@ -281,7 +281,9 @@ public sealed partial class DeviceDetailsView : UserControl
         if (device is null) return;
         var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
         package.SetText(device.endpointId);
-        Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+        // Another app holding the clipboard makes this throw; in an async void that ends the app.
+        try { Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package); }
+        catch (Exception ex) { App.Window.Model.Report(ex); return; }
         CopyIdText.Text = Strings.Get("windows_copied");
         await Task.Delay(1500);
         CopyIdText.Text = Strings.Get("button_copy");

@@ -292,19 +292,7 @@ public sealed partial class TransferDetailsPage : Page
 
     private async void Stop(object sender, RoutedEventArgs e)
     {
-        if (Item.CanStop)
-        {
-            var receiving = Requests().FirstOrDefault(r => r.Status == ReceiverStatus.Accepted);
-            var body = receiving is { } busy
-                ? Strings.Format("windows_stop_sharing_impact", ("device", busy.Value.receiverName ?? busy.Value.receiverDeviceName ?? Strings.Get("transfer_nearby_device")))
-                : Strings.Get("windows_stop_sharing_body");
-            var result = await App.Window.DialogAsync(
-                Strings.Format("mac_stop_sharing_title", ("name", Item.Name)),
-                body,
-                Strings.Get("send_stop_sharing"),
-                intent: DialogIntent.Destructive);
-            if (result == ContentDialogResult.Primary) await actions.StopAsync();
-        }
+        if (Item.CanStop) await actions.StopAsync();
         else if (await actions.DeleteAsync()) ClosePage(sender, e);
     }
 

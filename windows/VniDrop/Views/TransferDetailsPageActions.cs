@@ -99,9 +99,27 @@ public sealed class TransferDetailsPageActions(TransferItem item)
         await App.Window.ShowDialogAsync(new ScrollableListDialog(Strings.Get("transfer_receivers_title"), panel));
     }
 
+    /// <summary>
+    /// Stops the transfer from any entry point (details, row menu). Stopping a share cuts off
+    /// everyone using the invitation, so it is confirmed, naming a receiver still downloading.
+    /// A receive stops at once, as it does from the Receive page.
+    /// </summary>
     public async Task StopAsync()
     {
         if (!item.CanStop) return;
+        if (item.Direction == InvitationDirection.Send)
+        {
+            var receiving = App.Window.Model.Snapshot?.Requests
+                .FirstOrDefault(r => r.Value.transferId == item.Transfer.transferId && r.Status == ReceiverStatus.Accepted);
+            var body = receiving is { } busy
+                ? Strings.Format("windows_stop_sharing_impact", ("device", busy.Value.receiverName ?? busy.Value.receiverDeviceName ?? Strings.Get("transfer_nearby_device")))
+                : Strings.Get("windows_stop_sharing_body");
+            if (await App.Window.DialogAsync(
+                    Strings.Format("mac_stop_sharing_title", ("name", item.Name)),
+                    body,
+                    Strings.Get("send_stop_sharing"),
+                    intent: DialogIntent.Destructive) != ContentDialogResult.Primary) return;
+        }
         await App.Window.Model.PerformAsync(() => App.Window.Model.Session.RunAsync(c => c.CancelTransfer(item.Transfer.transferId)));
     }
     public async Task<bool> DeleteAsync()

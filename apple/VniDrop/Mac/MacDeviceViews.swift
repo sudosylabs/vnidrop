@@ -227,7 +227,7 @@ struct MacDeviceSendView: View {
 			.scrollBounceBehavior(.basedOnSize)
 			MacFooter {
 				Button(String(localized: L10n.Mac.addFiles), action: model.selectSendFiles)
-					.disabled(model.state.isCreatingSend)
+					.disabled(model.state.isCreatingSend || files.first?.isDirectory == true)
 			} trailing: {
 				Button(String(localized: L10n.Button.cancel)) {
 					model.closeSend()

@@ -206,7 +206,7 @@ struct MacHomeView: View {
 
 	/// Files open the Send step; a single invitation file opens Receive with it.
 	private func acceptDrop(_ urls: [URL]) {
-		guard !urls.isEmpty else { return }
+		guard !urls.isEmpty else { sendModel.onFilePickFailed(""); return }
 		if urls.count == 1, !urls[0].hasDirectoryPath,
 			UTType(filenameExtension: urls[0].pathExtension)?.conforms(to: vniDropInvitationType) == true {
 			let url = urls[0]
@@ -218,12 +218,14 @@ struct MacHomeView: View {
 			return
 		}
 		guard sendModel.canAcceptNewTransferFiles, !receiveModel.state.isAcquisitionOpen else { return }
-		let isFolder = urls.count == 1 && urls[0].hasDirectoryPath
-		let picked = isFolder ? urls : urls.filter { !$0.hasDirectoryPath }
-		guard !picked.isEmpty else { return }
+		guard let kind = PickerSupport.selectionKind(urls) else {
+			PickerSupport.showInvalidSelection()
+			return
+		}
 		dropTask?.cancel()
-		dropTask = PickerSupport.loadShareSelection(picked, isDirectory: isFolder) { files in
-			guard !files.isEmpty, sendModel.canAcceptNewTransferFiles else { return false }
+		dropTask = PickerSupport.loadShareSelection(urls, isDirectory: kind == .folder) { files in
+			guard sendModel.canAcceptNewTransferFiles else { return false }
+			guard !files.isEmpty else { sendModel.onFilePickFailed(""); return false }
 			sendModel.onFilesPicked(files)
 			return true
 		}
@@ -252,7 +254,11 @@ struct MacFileDrop: DropDelegate {
 				group.leave()
 			}
 		}
-		group.notify(queue: .main) { accept(collected.urls) }
+		let expected = providers.count
+		group.notify(queue: .main) {
+			let urls = collected.urls
+			accept(urls.count == expected ? urls : [])
+		}
 		return true
 	}
 }

@@ -7387,6 +7387,23 @@
         "ru": "Тёмная"
       }
     },
+    "send_invalid_selection": {
+      "context": "Mac picker or drop containing more than one folder or both files and folders.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Select multiple files or one folder.",
+        "fr": "Sélectionnez plusieurs fichiers ou un seul dossier.",
+        "es": "Selecciona varios archivos o una sola carpeta.",
+        "it": "Seleziona più file o una sola cartella.",
+        "de": "Wählen Sie mehrere Dateien oder einen einzelnen Ordner.",
+        "pt": "Selecione vários ficheiros ou uma única pasta.",
+        "pl": "Wybierz wiele plików lub jeden folder.",
+        "nl": "Selecteer meerdere bestanden of één map.",
+        "ru": "Выберите несколько файлов или одну папку."
+      }
+    },
     "linux_invalid_selection": {
       "context": "Native GNOME application: invalid selection.",
       "targets": [

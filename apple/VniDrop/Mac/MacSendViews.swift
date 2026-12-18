@@ -52,7 +52,7 @@ struct MacSendReviewView: View {
 			.scrollBounceBehavior(.basedOnSize)
 			MacFooter {
 				Button(String(localized: L10n.Mac.addFiles), action: model.selectFile)
-					.disabled(model.state.isSharing)
+					.disabled(model.state.isSharing || files.first?.isDirectory == true)
 			} trailing: {
 				Button(String(localized: L10n.Button.cancel), action: model.dismissComposer)
 					.keyboardShortcut(.cancelAction)

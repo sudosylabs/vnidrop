@@ -165,6 +165,22 @@ private struct SavedDeviceSendPickers: ViewModifier {
 	@State private var selectionTask: Task<Void, Never>?
 
 	func body(content: Content) -> some View {
+		#if os(macOS)
+		let peer = model.state.sendTargetPeerId
+		content.modifier(ShareSourcePicker(
+			addingFiles: !model.state.sendFiles.isEmpty,
+			request: Binding(
+				get: { model.pendingFolderPick ? .folder : (model.pendingFilePick ? .files : nil) },
+				set: { model.pendingFolderPick = $0 == .folder; model.pendingFilePick = $0 == .files }
+			),
+			accept: { files in
+				guard let peer, model.state.sendTargetPeerId == peer, !model.state.isCreatingSend else { return false }
+				model.addSendFiles(files)
+				return true
+			},
+			onFailure: model.onSendFilePickFailed
+		))
+		#else
 		// One .fileImporter switched between files and folders: stacking two on a
 		// single view silently breaks, with the second shadowing the first.
 		content.fileImporter(
@@ -194,13 +210,7 @@ private struct SavedDeviceSendPickers: ViewModifier {
 					if files.isEmpty {
 						model.onSendFilePickFailed("")
 					} else {
-						// The phone's form adds to the selection; the Mac sheet's
-						// Change Files replaces it.
-						#if os(iOS)
 						model.addSendFiles(files)
-						#else
-						model.onSendFilesPicked(files)
-						#endif
 					}
 					return true
 				}
@@ -209,6 +219,7 @@ private struct SavedDeviceSendPickers: ViewModifier {
 			}
 		}
 		.onDisappear { selectionTask?.cancel() }
+		#endif
 	}
 }
 

@@ -26,7 +26,10 @@ async fn test_service() -> (Arc<DeviceRelationshipService>, tempfile::TempDir) {
     let service = Arc::new(DeviceRelationshipService::new(
         stores.relationships,
         stores.blocked,
-        None,
+        Some(Arc::new(SecretCustody::new(
+            stores.secrets,
+            Arc::new(crate::secure_secret::FaultInjectingSecretStore::default()),
+        ))),
         eligibility,
         hub.clone(),
         endpoint_id,
@@ -121,5 +124,19 @@ async fn pairing_request_without_a_valid_capability_cannot_get_already_saved() {
     assert_eq!(existing.generation, 1);
     assert_eq!(existing.state, DeviceRelationshipState::Saved);
     service.endpoint.close().await;
+    service.event_hub.shutdown().await;
+}
+
+#[tokio::test]
+async fn retrying_consent_keeps_the_issued_grant() {
+    let (service, _temp) = test_service().await;
+    let peer = iroh::SecretKey::generate().public().to_string();
+    let row = relationship(&peer, DeviceRelationshipState::PendingIncoming);
+    let version = row.minimum_protocol_version;
+    service.store.upsert(row).await.unwrap();
+    let original = service.pairing_grant(&peer, 1, version).await.unwrap();
+    let retry = service.pairing_grant(&peer, 1, version).await.unwrap();
+    assert!(original.grant_id == retry.grant_id && original.secret == retry.secret);
+    assert!(service.pairing_grant(&peer, 2, version).await.is_err());
     service.event_hub.shutdown().await;
 }

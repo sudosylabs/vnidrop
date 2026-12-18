@@ -617,7 +617,7 @@ impl CoreInner {
             .accept(HandshakeService::LEGACY_ALPN, handshake.legacy())
             .accept(
                 RelationshipProtocol::ALPN,
-                RelationshipProtocol::new(device_relationships.clone()),
+                RelationshipProtocol::new(device_relationships.clone(), targeted_module.clone()),
             )
             .accept(
                 TargetedTransferProtocol::ALPN,

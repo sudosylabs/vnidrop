@@ -980,3 +980,25 @@ fn ticket_errors_redact_raw_ticket_blobs() {
     assert!(!rendered.contains("0123456789abcdef0123456789abcdef"));
     assert!(rendered.contains("[redacted]"));
 }
+
+#[tokio::test]
+async fn a_late_authorization_frees_the_senders_offer_slot() {
+    let (inbox, _) = inbox_with_limits(1, 60_000, 5).await;
+    let submission = {
+        let inbox = inbox.clone();
+        tokio::spawn(async move { inbox.submit(sample_offer("late", "sender")).await })
+    };
+    tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        while inbox.list().await.is_empty() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    inbox.accept_live("late").await.unwrap();
+    assert_eq!(submission.await.unwrap(), TargetedOfferDecision::Accepted);
+    assert!(inbox.wait_for_authorization("late").await.is_err());
+    inbox.authorization_stored("late").await;
+    assert!(inbox.is_settled("late").await);
+    assert!(inbox.list().await.is_empty());
+}

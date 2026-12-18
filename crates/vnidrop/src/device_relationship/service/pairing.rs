@@ -1,6 +1,57 @@
 use super::*;
 
 impl DeviceRelationshipService {
+    // Consent may have reached the peer even if its acknowledgement did
+    // not. Reissuing a different secret would break the saved direction.
+    pub(super) async fn pairing_grant(
+        &self,
+        peer: &str,
+        generation: u64,
+        protocol_version: u16,
+    ) -> Result<WireGrant, VnidropError> {
+        let lock = self.lock_peer(peer).await;
+        let _guard = lock.lock().await;
+        let row = self
+            .find_row(peer)
+            .await?
+            .filter(|row| {
+                row.generation == generation
+                    && matches!(
+                        row.state,
+                        DeviceRelationshipState::PendingIncoming
+                            | DeviceRelationshipState::PendingOutgoing
+                    )
+            })
+            .ok_or_else(|| {
+                VnidropError::invalid_input(anyhow::anyhow!("pairing is no longer pending"))
+            })?;
+        match (row.issued_grant_handle, row.issued_grant_id) {
+            (None, None) => {
+                self.mint_and_store_issued_grant(peer, generation, protocol_version)
+                    .await
+            }
+            (Some(handle), Some(grant_id)) => {
+                let custody = self.custody.as_ref().ok_or_else(|| {
+                    VnidropError::SecureStorageUnavailable {
+                        reason: "relationship grants require protected custody".to_string(),
+                    }
+                })?;
+                let material = custody.load(&SecretHandle::from_stored(handle)).await?;
+                Ok(WireGrant {
+                    grant_id,
+                    secret: secret_from_material(&material)?.encode(),
+                    issuer_endpoint_id: self.local_endpoint_id.clone(),
+                    holder_endpoint_id: peer.to_owned(),
+                    generation,
+                    protocol_version,
+                })
+            }
+            _ => Err(VnidropError::invalid_input(anyhow::anyhow!(
+                "incomplete pairing grant"
+            ))),
+        }
+    }
+
     pub(crate) async fn request_pairing(
         self: &Arc<Self>,
         peer_endpoint_id: String,
@@ -186,7 +237,7 @@ impl DeviceRelationshipService {
         }
 
         let grant = self
-            .mint_and_store_issued_grant(
+            .pairing_grant(
                 &peer_endpoint_id,
                 row.generation,
                 row.minimum_protocol_version,
@@ -495,7 +546,7 @@ impl DeviceRelationshipService {
             return PairingConsentResponse::Rejected;
         }
         let Ok(local_grant) = self
-            .mint_and_store_issued_grant(
+            .pairing_grant(
                 &remote_endpoint_id,
                 consent.generation,
                 consent.protocol_version,
@@ -601,11 +652,11 @@ impl DeviceRelationshipService {
         if self.local_endpoint_id.as_str() >= peer_endpoint_id {
             return Ok(());
         }
+        drop(_guard);
         let grant = self
-            .mint_and_store_issued_grant(peer_endpoint_id, generation, protocol_version)
+            .pairing_grant(peer_endpoint_id, generation, protocol_version)
             .await?;
         let challenge = Challenge::generate();
-        drop(_guard);
         let addr = self.peer_addr(peer_endpoint_id).await?;
         let client = RelationshipClient::connect(self.endpoint.clone(), addr);
         let response = match tokio::time::timeout(

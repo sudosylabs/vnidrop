@@ -3791,3 +3791,24 @@ fn recorded_stop_prevents_republishing_after_database_failure() {
         "stopped"
     );
 }
+
+#[test]
+fn remote_forget_ends_an_approved_transfer_without_restart() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    establish_saved(&alice, &bob, 11_992);
+    let transfer = approve_one(&alice, &bob, b"revocable", "a.txt");
+    bob.core()
+        .forget_saved_device(alice.core().status().endpoint_id)
+        .unwrap();
+    assert!(alice.core().list_saved_devices().unwrap().is_empty());
+    assert_eq!(
+        alice
+            .core()
+            .get_targeted_transfer(transfer.id)
+            .unwrap()
+            .unwrap()
+            .state,
+        TargetedTransferState::Cancelled
+    );
+}

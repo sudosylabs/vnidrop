@@ -19,13 +19,20 @@ use super::DeviceRelationshipService;
 #[derive(Clone)]
 pub(crate) struct RelationshipProtocol {
     relationships: Arc<DeviceRelationshipService>,
+    targeted: crate::targeted_transfer::TargetedTransferModule,
 }
 
 impl RelationshipProtocol {
     pub(crate) const ALPN: &'static [u8] = b"/vnidrop/relationship/1";
 
-    pub(crate) fn new(relationships: Arc<DeviceRelationshipService>) -> Self {
-        Self { relationships }
+    pub(crate) fn new(
+        relationships: Arc<DeviceRelationshipService>,
+        targeted: crate::targeted_transfer::TargetedTransferModule,
+    ) -> Self {
+        Self {
+            relationships,
+            targeted,
+        }
     }
 }
 
@@ -68,7 +75,11 @@ impl ProtocolHandler for RelationshipProtocol {
                     let WithChannels { inner, tx, .. } = message;
                     let acknowledged = self
                         .relationships
-                        .handle_remote_revoke(remote_endpoint_id.clone(), inner.generation)
+                        .handle_remote_revoke(
+                            &remote_endpoint_id,
+                            inner.generation,
+                            self.targeted.terminate_peer(&remote_endpoint_id),
+                        )
                         .await;
                     let response = if acknowledged {
                         RevokeNoticeResponse::Acknowledged

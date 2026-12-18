@@ -94,6 +94,22 @@ The v3 wire rejection can also indicate a temporary credential failure. An
 authenticated peer stop is definitive. A generic rejection keeps the bounded
 retry schedule. Expiring a notification does not cancel an approved transfer.
 
+Startup checks saved relationships against the protected grants issued to each
+peer before restoring sender access. The router starts after recovery. Missing
+or corrupt issued grants retire the relationship and its transfers. A temporarily
+unreadable issued grant keeps the relationship and payload pinned without
+restoring provider access. A subsequent verified restart restores it. A missing
+held grant during rotation is a different case. Failure to establish the local
+endpoint identity still prevents startup.
+
+New pairing requests and eligibility summaries use the same order, newest
+first with insertion order breaking timestamp ties. An existing attempt uses
+only its original session. A matching incoming request followed by a local
+Remember decision answers the existing request in its original generation.
+A rejection can release an unacknowledged outgoing request only while its
+peer, session and generation still match and neither grant has been stored.
+The next explicit attempt can select a newer valid invitation.
+
 An outgoing pairing attempt keeps its original protected capability until a
 positive reply, explicit decision, revocation or the original 24-hour expiry.
 An explicit retry after a timeout can reuse its pending session and generation.
@@ -123,11 +139,25 @@ to prevent an unsafe restart.
 
 ### Sender progress
 
-`list_sender_progress()` returns current attributable collection requests,
-identified by transfer, receiver progress key, connection and request. Use the
-transfer's stored total for the denominator. The byte count is scoped to the
-request. Never add successive samples together or count retransmission as new
-verified content. Only a receiver receipt establishes delivery.
+`list_sender_progress()` returns live attributable requests after the first
+file bytes are observed. Match `SenderProgress.transfer` directly to the
+corresponding public record.
+
+| TransferIdentity | Public record |
+| --- | --- |
+| `Invitation { id }` | `StoredTransfer.transfer_id` (numeric) |
+| `Targeted { id }` | `TargetedTransfer.id` (string) |
+
+Use the receiver key to distinguish receivers. Connection and request IDs
+identify this stream only. Replace the previous `request_payload_bytes`
+sample for that stream. A reconnect can start a different request that
+sends only missing ranges. Never add successive samples together or present
+this counter as an overall verified percentage. Use the receiver's durable
+`verified_bytes` where available. Only a receipt confirms delivery.
+Absence of a live sample does not imply completion.
+
+This changes the pre-release sender snapshot binding. Regenerate platform
+bindings with the core. The network protocol and stored IDs are unchanged.
 
 The provider emits cumulative payload bytes in `payload_bytes` and the existing
 `end_offset` field. File offsets reset at each blob. Rust counts the requested

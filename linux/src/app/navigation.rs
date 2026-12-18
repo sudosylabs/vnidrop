@@ -175,12 +175,9 @@ impl App {
         let Some(id) = self.reviewed_request.borrow().clone() else {
             return;
         };
-        let Some(approve) = self.review_actions.borrow().get(&id).cloned() else {
+        if !self.review_actions.borrow().contains_key(&id) {
             return;
-        };
-        let Some(refuse) = approve.prev_sibling().and_downcast::<gtk::Button>() else {
-            return;
-        };
+        }
         let (request, position, count) = {
             let snapshot = self.snapshot.borrow();
             let Some(snapshot) = snapshot.as_ref() else {
@@ -241,13 +238,22 @@ impl App {
         alert.set_response_appearance("approve", adw::ResponseAppearance::Suggested);
         alert.set_default_response(Some("approve"));
         alert.set_close_response("close");
-        let weak = Rc::downgrade(self);
-        alert.connect_response(None, move |_, response| match response {
-            "approve" => approve.emit_clicked(),
-            "refuse" => refuse.emit_clicked(),
-            _ => {
-                if let Some(app) = weak.upgrade() {
-                    app.focus_review(&approve);
+        let (weak, request_id) = (Rc::downgrade(self), request.id.clone());
+        alert.connect_response(None, move |_, response| {
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
+            match response {
+                "approve" | "refuse" => app.respond_to_receiver(
+                    request_id.clone(),
+                    device.clone(),
+                    response == "approve",
+                ),
+                _ => {
+                    let current = app.review_actions.borrow().get(&request_id).cloned();
+                    if let Some(button) = current {
+                        app.focus_review(&button);
+                    }
                 }
             }
         });

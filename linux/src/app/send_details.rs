@@ -67,6 +67,47 @@ pub(super) fn group(title: Option<&str>, child: &impl IsA<gtk::Widget>) -> gtk::
 }
 
 impl App {
+    /// Answers by request ID. Refreshes rebuild receiver rows, so an answer must never depend
+    /// on a row or button captured before the latest render.
+    pub(super) fn respond_to_receiver(
+        self: &Rc<Self>,
+        request_id: String,
+        receiver: String,
+        accepted: bool,
+    ) {
+        let row = self
+            .review_actions
+            .borrow()
+            .get(&request_id)
+            .and_then(|button| button.ancestor(gtk::ListBoxRow::static_type()));
+        if let Some(row) = &row {
+            row.set_sensitive(false);
+        }
+        let row = row.map(|row| row.downgrade());
+        self.clear_review_highlight();
+        self.dispatch(
+            move |session| {
+                session.call(|core| core.respond_receiver_request(request_id, accepted, None))
+            },
+            move |app, result| {
+                match result {
+                    Err(key) => {
+                        if let Some(row) = row.and_then(|row| row.upgrade()) {
+                            row.set_sensitive(true);
+                        }
+                        app.error(key);
+                    }
+                    Ok(_) if accepted => app.toasts.add_toast(adw::Toast::new(&format(
+                        "linux_receiver_approved",
+                        &[("device", &receiver)],
+                    ))),
+                    Ok(_) => {}
+                }
+                app.refresh();
+            },
+        );
+    }
+
     pub(super) fn render_send_details(
         self: &Rc<Self>,
         transfer: &InvitationTransfer,
@@ -308,42 +349,11 @@ impl App {
                 approve.add_css_class("suggested-action");
                 for (button, accepted) in [(&approve, true), (&refuse, false)] {
                     let weak = Rc::downgrade(self);
-                    let request_id = request.id.clone();
-                    let (row, receiver) = (row.downgrade(), receiver.clone());
+                    let (request_id, receiver) = (request.id.clone(), receiver.clone());
                     button.connect_clicked(move |_| {
-                        let Some(app) = weak.upgrade() else {
-                            return;
-                        };
-                        let Some(row) = row.upgrade() else {
-                            return;
-                        };
-                        row.set_sensitive(false);
-                        app.clear_review_highlight();
-                        let request = request_id.clone();
-                        let (row, receiver) = (row.clone(), receiver.clone());
-                        app.dispatch(
-                            move |session| {
-                                session.call(|core| {
-                                    core.respond_receiver_request(request, accepted, None)
-                                })
-                            },
-                            move |app, result| {
-                                match result {
-                                    Err(key) => {
-                                        row.set_sensitive(true);
-                                        app.error(key);
-                                    }
-                                    Ok(_) if accepted => {
-                                        app.toasts.add_toast(adw::Toast::new(&format(
-                                            "linux_receiver_approved",
-                                            &[("device", &receiver)],
-                                        )))
-                                    }
-                                    Ok(_) => {}
-                                }
-                                app.refresh();
-                            },
-                        );
+                        if let Some(app) = weak.upgrade() {
+                            app.respond_to_receiver(request_id.clone(), receiver.clone(), accepted);
+                        }
                     });
                 }
                 actions.append(&refuse);

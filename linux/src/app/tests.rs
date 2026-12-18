@@ -667,6 +667,13 @@ fn native_draft_approval_receive_and_shutdown() {
     assert!(highlighted, "Review must ring the receiver container");
     app.present_approval();
     let alert = app.window.visible_dialog().unwrap();
+    // A refresh while the alert is open rebuilds the receiver rows; the answer must still land.
+    app.detail_fingerprint.borrow_mut().clear();
+    app.render_details();
+    assert!(
+        !approve.is_ancestor(&app.details),
+        "the rows behind the alert were rebuilt"
+    );
     activate_button(&alert, "button_approve");
     let received = RefCell::new(None);
     until("receiver completion", || {

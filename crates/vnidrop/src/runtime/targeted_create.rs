@@ -124,11 +124,10 @@ impl CoreInner {
             )
             .await
             .map_err(VnidropError::transfer)?;
-        self.register_share_hashes(
-            protocol_transfer_id,
+        self.share_index.lock().await.register(
+            super::provider::ShareOwner::targeted(protocol_transfer_id, &transfer_uuid),
             std::iter::once(import.root_hash).chain(import.member_hashes.iter().copied()),
-        )
-        .await;
+        );
         self.access_policy
             .set_mode(protocol_transfer_id, TransferAccessMode::ApprovalRequired)
             .await;

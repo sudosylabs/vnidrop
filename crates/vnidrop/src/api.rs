@@ -723,15 +723,22 @@ pub struct RuntimeStatus {
     pub active_shares: u64,
 }
 
-/// Live file bytes sent in one collection request. Delivery is confirmed
-/// separately by the receiver's receipt. The key matches receiver_progress_key.
+/// Use the same ID as StoredTransfer.transfer_id or TargetedTransfer.id.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, uniffi::Enum)]
+pub enum TransferIdentity {
+    Invitation { id: u64 },
+    Targeted { id: String },
+}
+
+/// One live provider request. Its byte count restarts on a new request.
+/// This is neither cumulative verified progress nor confirmation of delivery.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct SenderProgress {
-    pub transfer_id: u64,
+    pub transfer: TransferIdentity,
     pub receiver_key: String,
     pub connection_id: u64,
     pub request_id: u64,
-    pub payload_bytes: u64,
+    pub request_payload_bytes: u64,
 }
 
 /// Neutral core facts used by platform lifecycle policy.

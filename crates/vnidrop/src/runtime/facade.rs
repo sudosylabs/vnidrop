@@ -376,9 +376,12 @@ impl VnidropCore {
                 .map_err(|error| VnidropError::invalid_input(anyhow::anyhow!(error)))?;
             Ok(self
                 .inner
-                .transfer_ids_for_hash(hash)
+                .share_index
+                .lock()
                 .await
-                .contains(&row.protocol_transfer_id))
+                .owners(hash)
+                .iter()
+                .any(|owner| owner.protocol_id == row.protocol_transfer_id))
         })
     }
 
@@ -1034,6 +1037,8 @@ impl VnidropCore {
             .map_err(VnidropError::filesystem)
     }
 
+    /// Only attributable requests that have started sending file bytes.
+    /// Join on the public transfer identity. Do not sum retries or infer delivery.
     pub fn list_sender_progress(&self) -> Vec<crate::SenderProgress> {
         self.block_on(self.inner.sender_progress())
     }

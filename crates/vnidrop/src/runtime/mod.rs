@@ -137,7 +137,7 @@ pub(super) struct CoreInner {
     pub(super) active_shares: TokioMutex<HashMap<u64, String>>,
     /// Content hash → active share transfer ids (root and collection members).
     /// Multiple transfers can share the same content-addressed hash.
-    pub(super) hash_to_transfer: Arc<TokioMutex<HashMap<String, HashSet<u64>>>>,
+    share_index: Arc<TokioMutex<provider::ShareIndex>>,
     pub(super) connection_endpoints: TokioMutex<HashMap<u64, String>>,
     provider_requests: TokioMutex<HashMap<(u64, u64), provider::ProviderAccess>>,
     pub(super) provider_task: TokioMutex<Option<JoinHandle<()>>>,
@@ -378,7 +378,7 @@ impl CoreInner {
         // Restore share ownership and access mode before the router can serve
         // any request. Unknown persisted modes fail closed in mode_from_storage.
         // Register root + every collection member so child gets stay under ACL.
-        let mut restored_hashes: HashMap<String, HashSet<u64>> = HashMap::new();
+        let mut restored_hashes = provider::ShareIndex::default();
         let mut restored_active_shares = HashMap::new();
         let mut active_tag_names = HashSet::new();
         for share in repository.list_active_shares().await? {
@@ -483,16 +483,10 @@ impl CoreInner {
                 .set(&tag_name, (root_hash, iroh_blobs::BlobFormat::HashSeq))
                 .await?;
             active_tag_names.insert(tag_name);
-            restored_hashes
-                .entry(root_hash.to_string())
-                .or_default()
-                .insert(transfer_id);
-            for (_, member_hash) in collection.iter() {
-                restored_hashes
-                    .entry(member_hash.to_string())
-                    .or_default()
-                    .insert(transfer_id);
-            }
+            restored_hashes.register(
+                provider::ShareOwner::invitation(transfer_id),
+                std::iter::once(root_hash).chain(collection.iter().map(|(_, hash)| *hash)),
+            );
             restored_active_shares.insert(transfer_id, share.local_id);
             access_policy
                 .set_mode(transfer_id, mode_from_storage(&share.access_mode))
@@ -562,10 +556,10 @@ impl CoreInner {
             String,
             ActiveTransfer,
         >::new()));
-        let hash_to_transfer = Arc::new(TokioMutex::new(restored_hashes));
+        let share_index = Arc::new(TokioMutex::new(restored_hashes));
         let resources = Arc::new(targeted_resources::LiveTransfers {
             active: active_targeted_transfers.clone(),
-            hashes: hash_to_transfer.clone(),
+            share_index: share_index.clone(),
             policy: access_policy.clone(),
             store: store.clone(),
         });
@@ -637,7 +631,7 @@ impl CoreInner {
             active_targeted_transfers,
             active_targeted_preparations: AtomicU64::new(0),
             active_shares: TokioMutex::new(restored_active_shares),
-            hash_to_transfer,
+            share_index,
             connection_endpoints: TokioMutex::new(HashMap::new()),
             provider_requests: TokioMutex::new(HashMap::new()),
             provider_task: TokioMutex::new(None),
@@ -716,23 +710,8 @@ impl CoreInner {
             .emit_transfer(transfer_id, direction, phase, kind, data);
     }
 
-    pub(super) async fn register_share_hashes(
-        &self,
-        transfer_id: u64,
-        hashes: impl IntoIterator<Item = Hash>,
-    ) {
-        let mut map = self.hash_to_transfer.lock().await;
-        for hash in hashes {
-            map.entry(hash.to_string()).or_default().insert(transfer_id);
-        }
-    }
-
     pub(super) async fn unregister_transfer_hashes(&self, transfer_id: u64) {
-        let mut map = self.hash_to_transfer.lock().await;
-        map.retain(|_, transfers| {
-            transfers.remove(&transfer_id);
-            !transfers.is_empty()
-        });
+        self.share_index.lock().await.unregister(transfer_id);
     }
 
     pub(super) async fn list_events(&self, transfer_id: Option<u64>) -> Result<Vec<CoreEvent>> {

@@ -1,5 +1,5 @@
 use std::{
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     sync::{Arc, Mutex},
 };
 
@@ -16,7 +16,7 @@ use crate::{
 
 pub(super) struct LiveTransfers {
     pub(super) active: Arc<Mutex<HashMap<String, ActiveTransfer>>>,
-    pub(super) hashes: Arc<TokioMutex<HashMap<String, HashSet<u64>>>>,
+    pub(super) share_index: Arc<TokioMutex<super::provider::ShareIndex>>,
     pub(super) policy: Arc<AccessPolicy>,
     pub(super) store: FsStore,
 }
@@ -34,10 +34,10 @@ impl TransferResources for LiveTransfers {
                 let _ = cancel.send(());
             }
             self.policy.remove_transfer(row.protocol_transfer_id).await;
-            self.hashes.lock().await.retain(|_, owners| {
-                owners.remove(&row.protocol_transfer_id);
-                !owners.is_empty()
-            });
+            self.share_index
+                .lock()
+                .await
+                .unregister(row.protocol_transfer_id);
         })
     }
 

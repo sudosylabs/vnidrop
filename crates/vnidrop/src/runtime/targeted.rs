@@ -179,11 +179,10 @@ impl CoreInner {
                     continue;
                 }
             };
-            self.register_share_hashes(
-                row.protocol_transfer_id,
+            self.share_index.lock().await.register(
+                super::provider::ShareOwner::targeted(row.protocol_transfer_id, &row.id),
                 std::iter::once(root_hash).chain(collection.iter().map(|(_, hash)| *hash)),
-            )
-            .await;
+            );
             self.access_policy
                 .set_mode(
                     row.protocol_transfer_id,

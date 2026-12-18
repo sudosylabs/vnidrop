@@ -1,6 +1,6 @@
 use iroh_blobs::protocol::GetRequest;
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     sync::{
         atomic::{AtomicU64, Ordering},
         Arc,
@@ -27,8 +27,55 @@ fn is_size_probe(request: &iroh_blobs::protocol::GetRequest) -> bool {
         == ChunkRangesSeq::from_ranges_infinite([ChunkRanges::all(), ChunkRanges::last_chunk()])
 }
 
+/// Access checks and legacy events use the wire ID. Clients need the
+/// public identity. Keep both with the owner, including after a restart.
+#[derive(Debug, PartialEq, Eq, Hash)]
+pub(super) struct ShareOwner {
+    pub(super) protocol_id: u64,
+    identity: crate::TransferIdentity,
+}
+
+impl ShareOwner {
+    pub(super) fn invitation(id: u64) -> Self {
+        Self {
+            protocol_id: id,
+            identity: crate::TransferIdentity::Invitation { id },
+        }
+    }
+
+    pub(super) fn targeted(protocol_id: u64, id: &str) -> Self {
+        Self {
+            protocol_id,
+            identity: crate::TransferIdentity::Targeted { id: id.to_owned() },
+        }
+    }
+}
+
+#[derive(Default)]
+pub(super) struct ShareIndex(HashMap<Hash, HashSet<Arc<ShareOwner>>>);
+
+impl ShareIndex {
+    pub(super) fn register(&mut self, owner: ShareOwner, hashes: impl IntoIterator<Item = Hash>) {
+        let owner = Arc::new(owner);
+        for hash in hashes {
+            self.0.entry(hash).or_default().insert(owner.clone());
+        }
+    }
+
+    pub(super) fn unregister(&mut self, protocol_id: u64) {
+        self.0.retain(|_, owners| {
+            owners.retain(|owner| owner.protocol_id != protocol_id);
+            !owners.is_empty()
+        });
+    }
+
+    pub(super) fn owners(&self, hash: Hash) -> Vec<Arc<ShareOwner>> {
+        self.0.get(&hash).into_iter().flatten().cloned().collect()
+    }
+}
+
 pub(super) struct ProviderAccess {
-    transfer_id: Option<u64>,
+    owner: Option<Arc<ShareOwner>>,
     // Every requested hash needs at least one of its original grants.
     grants: Vec<Vec<AccessLease>>,
     progress: Option<(String, Arc<AtomicU64>)>,
@@ -75,12 +122,17 @@ impl CoreInner {
             .filter(|(_, access)| access.permitted())
             .filter_map(|(&(connection_id, request_id), access)| {
                 let (receiver_key, bytes) = access.progress.as_ref()?;
+                let request_payload_bytes = bytes.load(Ordering::Relaxed);
+                // Metadata and the initial size probe carry no file bytes.
+                if request_payload_bytes == 0 {
+                    return None;
+                }
                 Some(crate::SenderProgress {
-                    transfer_id: access.transfer_id?,
+                    transfer: access.owner.as_ref()?.identity.clone(),
                     receiver_key: receiver_key.clone(),
                     connection_id,
                     request_id,
-                    payload_bytes: bytes.load(Ordering::Relaxed),
+                    request_payload_bytes,
                 })
             })
             .collect()
@@ -329,7 +381,7 @@ impl CoreInner {
         self.provider_requests.lock().await.insert(
             (1, 1),
             ProviderAccess {
-                transfer_id: Some(transfer_id),
+                owner: Some(Arc::new(ShareOwner::invitation(transfer_id))),
                 grants: vec![vec![lease]],
                 progress: None,
             },
@@ -366,11 +418,16 @@ impl CoreInner {
         for hash in hashes {
             let mut last_reason = "unknown-hash";
             let mut leases = Vec::new();
-            for id in self.transfer_ids_for_hash(*hash).await {
-                match self.access_policy.authorize(id, Some(&endpoint)).await {
+            let candidates = self.share_index.lock().await.owners(*hash);
+            for owner in candidates {
+                match self
+                    .access_policy
+                    .authorize(owner.protocol_id, Some(&endpoint))
+                    .await
+                {
                     Ok(lease) => {
                         leases.push(lease);
-                        owners.insert(id);
+                        owners.insert(owner);
                     }
                     Err(reason) => last_reason = reason,
                 }
@@ -381,7 +438,7 @@ impl CoreInner {
             grants.push(leases);
         }
         Ok(ProviderAccess {
-            transfer_id: if owners.len() == 1 {
+            owner: if owners.len() == 1 {
                 owners.into_iter().next()
             } else {
                 None
@@ -389,15 +446,6 @@ impl CoreInner {
             grants,
             progress: None,
         })
-    }
-
-    pub(super) async fn transfer_ids_for_hash(&self, hash: Hash) -> Vec<u64> {
-        self.hash_to_transfer
-            .lock()
-            .await
-            .get(&hash.to_string())
-            .map(|set| set.iter().copied().collect())
-            .unwrap_or_default()
     }
 
     async fn track_request_updates(
@@ -420,7 +468,7 @@ impl CoreInner {
             .await
             .get(&connection_id)
             .cloned();
-        let transfer_id = access.transfer_id;
+        let transfer_id = access.owner.as_ref().map(|owner| owner.protocol_id);
         let request_key = (connection_id, request_id);
         let probe = request.as_ref().is_some_and(is_size_probe);
         let bytes = Arc::new(AtomicU64::new(0));
@@ -539,7 +587,7 @@ async fn each_hash_needs_one_remaining_authorized_owner() {
     }
     let grant = |id| policy.authorize(id, Some("receiver"));
     let request = ProviderAccess {
-        transfer_id: None,
+        owner: None,
         progress: None,
         grants: vec![
             vec![grant(1).await.unwrap(), grant(2).await.unwrap()],

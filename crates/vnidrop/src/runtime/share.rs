@@ -218,11 +218,10 @@ impl CoreInner {
         }
         // Map root + every collection member so provider ACL cannot fail-open
         // on child blob hashes that are not the collection root.
-        self.register_share_hashes(
-            metadata.transfer_id,
+        self.share_index.lock().await.register(
+            super::provider::ShareOwner::invitation(metadata.transfer_id),
             std::iter::once(import.root_hash).chain(import.member_hashes.iter().copied()),
-        )
-        .await;
+        );
         self.access_policy
             .set_mode(metadata.transfer_id, access_mode)
             .await;

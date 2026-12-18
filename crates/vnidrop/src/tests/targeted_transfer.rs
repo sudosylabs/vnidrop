@@ -17,12 +17,23 @@ use crate::{
     TransferAccessMode, VnidropCore, VnidropError,
 };
 
+#[derive(Default)]
 struct RecordingSink {
     events: Mutex<Vec<CoreEvent>>,
+    progress_gate: Mutex<Option<std::sync::mpsc::Sender<std::sync::mpsc::Sender<()>>>>,
 }
 
 impl CoreEventSink for RecordingSink {
     fn on_event(&self, event: CoreEvent) {
+        if event.phase == "transfer" && event.kind == "progress" {
+            let gate = self.progress_gate.lock().unwrap().take();
+            if let Some(arrived) = gate {
+                let (release, wait) = std::sync::mpsc::channel();
+                if arrived.send(release).is_ok() {
+                    let _ = wait.recv_timeout(Duration::from_secs(10));
+                }
+            }
+        }
         self.events.lock().unwrap().push(event);
     }
 }
@@ -42,9 +53,7 @@ impl ProtectedNode {
 
     fn with_network_config(network_config: CoreNetworkConfig) -> Self {
         let data_dir = tempfile::tempdir().unwrap();
-        let sink = Arc::new(RecordingSink {
-            events: Mutex::new(Vec::new()),
-        });
+        let sink = Arc::new(RecordingSink::default());
         let store = Arc::new(FaultInjectingSecretStore::default());
         let core = VnidropCore::initialize_with_test_secret_store_and_network(
             data_dir.path().to_string_lossy().into_owned(),
@@ -70,9 +79,7 @@ impl ProtectedNode {
         if let Some(core) = self.core.take() {
             core.shutdown();
         }
-        let sink = Arc::new(RecordingSink {
-            events: Mutex::new(Vec::new()),
-        });
+        let sink = Arc::new(RecordingSink::default());
         let core = VnidropCore::initialize_with_test_secret_store_and_network(
             self.data_dir.path().to_string_lossy().into_owned(),
             sink.clone(),
@@ -4328,4 +4335,100 @@ fn a_retry_stays_on_its_session_but_rejection_frees_the_newer_invitation() {
         .unwrap());
     wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
     verify_both_directions(&alice, &bob);
+}
+
+// Freeze one real provider notification so even small requests can be
+// inspected through the public snapshot before their stream disappears.
+fn progress_during(sender: &ProtectedNode, receive: impl FnOnce() + Send) -> crate::SenderProgress {
+    let (arrived, wait) = std::sync::mpsc::channel();
+    *sender.sink.progress_gate.lock().unwrap() = Some(arrived);
+    std::thread::scope(|scope| {
+        let handle = scope.spawn(receive);
+        let release = wait
+            .recv_timeout(Duration::from_secs(20))
+            .expect("no file progress");
+        let mut samples = sender.core().list_sender_progress();
+        release.send(()).unwrap();
+        handle.join().unwrap();
+        assert_eq!(samples.len(), 1);
+        samples.pop().unwrap()
+    })
+}
+
+#[test]
+fn restored_invitation_progress_joins_the_public_transfer_record() {
+    let config = CoreNetworkConfig {
+        mode: CoreRelayMode::LocalOnly,
+        relay_urls: vec![],
+    };
+    let sender = ProtectedNode::with_network_config(config.clone());
+    let receiver = ProtectedNode::with_network_config(config);
+    let source = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(source.path(), b"invitation").unwrap();
+    let share = share_path(&sender.core(), source.path(), 110_337);
+    sender
+        .core()
+        .set_transfer_access_mode(share.transfer_id, TransferAccessMode::Public)
+        .unwrap();
+    let sender = sender.restart();
+    let stored = sender.core().list_transfers().unwrap().remove(0);
+    let output = tempfile::tempdir().unwrap();
+    let sample = progress_during(&sender, || {
+        receiver
+            .core()
+            .receive(
+                stored.ticket.unwrap(),
+                output.path().to_string_lossy().into_owned(),
+                None,
+            )
+            .unwrap();
+    });
+    assert_eq!(
+        sample.transfer,
+        crate::TransferIdentity::Invitation {
+            id: stored.transfer_id
+        }
+    );
+    assert_eq!(sample.request_payload_bytes, 10);
+    assert_eq!(
+        sample.receiver_key,
+        crate::receiver_progress_key(receiver.core().status().endpoint_id)
+    );
+}
+
+#[test]
+fn two_sends_to_the_same_peer_keep_their_public_ids_across_restart() {
+    let sender = ProtectedNode::new();
+    let receiver = ProtectedNode::new();
+    establish_saved(&sender, &receiver, 110_338);
+    let first = approve_one(&sender, &receiver, b"first", "same.txt");
+    let second = approve_one(&sender, &receiver, b"second", "same.txt");
+    let check = |owner: &ProtectedNode, row: crate::TargetedTransfer, expected: &[u8]| {
+        let out = tempfile::tempdir().unwrap();
+        let sample = progress_during(owner, || {
+            receiver
+                .core()
+                .receive_targeted_transfer(
+                    row.id.clone(),
+                    out.path().to_string_lossy().into_owned(),
+                )
+                .unwrap();
+        });
+        assert_eq!(
+            sample.transfer,
+            crate::TransferIdentity::Targeted { id: row.id }
+        );
+        assert_eq!(
+            sample.receiver_key,
+            crate::receiver_progress_key(row.receiver_endpoint_id)
+        );
+        assert_eq!(sample.request_payload_bytes, expected.len() as u64);
+        assert_eq!(
+            std::fs::read(out.path().join("same.txt")).unwrap(),
+            expected
+        );
+    };
+    check(&sender, first, b"first");
+    let sender = sender.restart();
+    check(&sender, second, b"second");
 }

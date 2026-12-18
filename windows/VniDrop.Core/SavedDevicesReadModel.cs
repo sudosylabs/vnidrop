@@ -31,14 +31,16 @@ public sealed record SavedDevicesReadInputs(
     IReadOnlyList<DeviceRelationship> Relationships,
     IReadOnlyList<SavedDevice> SavedDevices,
     IReadOnlyList<PendingTargetedOffer> PendingOffers,
-    IReadOnlyList<TargetedTransfer> TargetedTransfers)
+    IReadOnlyList<TargetedTransfer> TargetedTransfers,
+    IReadOnlyList<string>? BlockedPeerIds = null)
 {
     public static SavedDevicesReadInputs FromSnapshot(CoreSnapshot snapshot) => new(
         snapshot.EligibleDevices,
         snapshot.Relationships,
         snapshot.Devices,
         snapshot.Offers,
-        snapshot.TargetedTransfers);
+        snapshot.TargetedTransfers,
+        snapshot.BlockedDevices);
 }
 
 public sealed record SavedDeviceTransferFact(
@@ -99,9 +101,8 @@ public static class SavedDevicesReadModel
                 or DeviceRelationshipState.PendingOutgoing)
             .OrderByDescending(relationship => relationship.updatedAt)
             .ToArray();
-        var eligibilities = inputs.Eligibilities
-            .OrderByDescending(eligibility => eligibility.createdAt)
-            .ToArray();
+        var eligibilities = PairingDecisions.Rememberable(
+            inputs.Eligibilities, inputs.Relationships, inputs.SavedDevices, inputs.BlockedPeerIds ?? []);
         var savedDevices = inputs.SavedDevices
             .OrderByDescending(device => device.createdAt)
             .ToArray();
@@ -121,7 +122,7 @@ public static class SavedDevicesReadModel
             pendingOffers,
             targetedTransfers,
             displayNames,
-            PairingPromptPolicy.Next(inputs.Relationships, inputs.Eligibilities, dismissedKeys ?? new HashSet<string>()),
+            PairingPromptPolicy.Next(inputs.Relationships, eligibilities, dismissedKeys ?? new HashSet<string>()),
             Notifications(pendingRelationships, pendingOffers, targetedTransfers, displayNames));
     }
 

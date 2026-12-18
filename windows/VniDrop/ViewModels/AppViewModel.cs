@@ -40,7 +40,7 @@ public sealed class AppViewModel : ObservableModel
         snapshot.Requests,
         snapshot.Offers,
         snapshot.Relationships,
-        snapshot.EligibleDevices);
+        snapshot.RememberableDevices);
     private int activeTransfers;
     public int ActiveTransfers
     {
@@ -305,6 +305,7 @@ public sealed class AppViewModel : ObservableModel
     }
 
     public void Report(Exception ex) => Error = Strings.Error(ex);
+    public void Report(string messageKey) => Error = Strings.Get(messageKey);
     public void ClearError() => Error = "";
 
     public async Task ClearCacheAsync()

@@ -251,9 +251,9 @@ internal fun LazyListScope.savedDeviceItems(
 	}
 }
 
-private fun SavedDevicesState.remoteNameOf(relationship: DeviceRelationshipModel): String? =
-	eligibilities.firstOrNull { it.peerEndpointId == relationship.remoteEndpointId }?.remoteDisplayName
-		?: relationship.remoteDisplayName
+/** The read model already put the best known name on each pending request. */
+@Suppress("UnusedReceiverParameter")
+private fun SavedDevicesState.remoteNameOf(relationship: DeviceRelationshipModel): String? = relationship.remoteDisplayName
 
 @Composable
 private fun deviceName(name: String?): String = name?.takeIf(String::isNotBlank) ?: stringResource(Res.string.saved_devices_unnamed)

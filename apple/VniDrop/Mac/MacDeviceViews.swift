@@ -110,7 +110,8 @@ private struct MacDirectTransferRow: View {
 	@ObservedObject var model: SavedDevicesModel
 	let transfer: SavedDeviceTransferItem
 
-	private var busy: Bool {
+	/// Shows that something is running for this transfer; which buttons work is `canUse`.
+	private var inProgress: Bool {
 		model.state.busyTransferIds.contains(transfer.id) || model.state.pullingTransferIds.contains(transfer.id)
 	}
 
@@ -121,17 +122,21 @@ private struct MacDirectTransferRow: View {
 			// A fixed size: the row's small control size would shrink a plain image.
 			MacDeviceSymbol(symbol: transfer.direction == .outgoing ? .arrowUpCircle : .arrowDownCircle)
 			MacTitleSubtitle(title: transfer.transferName, subtitle: transfer.state.label)
-			if let fraction = transfer.progressFraction, transfer.state == .transferring {
+			// Shown while connecting or transferring, and kept on an interrupted transfer.
+			if let fraction = transfer.progressFraction {
 				MacProgressBar(fraction: fraction).frame(width: 80)
 			}
 			ForEach(transfer.availableActions.filter { $0 != .delete }, id: \.self) { action in
 				switch action {
 				case .receive:
 					Button(String(localized: L10n.Button.receive)) { model.receiveTargetedTransfer(transfer.id) }
+						.disabled(!model.state.canUse(.receive, on: transfer))
 				case .resume:
 					Button(String(localized: L10n.Saved.devicesTransferResume)) { model.resumeTargetedTransfer(transfer.id) }
+						.disabled(!model.state.canUse(.resume, on: transfer))
 				case .cancel:
 					Button(String(localized: L10n.Button.cancel)) { model.cancelTargetedTransfer(transfer.id) }
+						.disabled(!model.state.canUse(.cancel, on: transfer))
 				case .delete:
 					EmptyView()
 				}
@@ -147,16 +152,19 @@ private struct MacDirectTransferRow: View {
 				.foregroundStyle(.secondary)
 				.help(String(localized: L10n.Macos.actionDelete))
 				.accessibilityLabel(String(localized: L10n.Macos.actionDelete))
+				.disabled(!model.state.canUse(.delete, on: transfer))
+			}
+			if inProgress, transfer.progressFraction == nil {
+				ProgressView().controlSize(.small)
 			}
 		}
 		.controlSize(.small)
-		.disabled(busy)
 		.macRow()
 		.contextMenu {
 			if isReceived {
 				Button(String(localized: L10n.Apple.showInFinder)) { model.showReceivedTransfer(transfer.id) }
 			}
-			if transfer.availableActions.contains(.delete) {
+			if model.state.canUse(.delete, on: transfer) {
 				Button(String(localized: L10n.Macos.actionDelete), role: .destructive) {
 					model.deleteTargetedTransfer(transfer.id)
 				}

@@ -562,6 +562,8 @@
     <string name="error_offer_timeout">The other device didn’t answer in time. Try again.</string>
     <string name="error_relay_policy_incompatible">The relay settings on these devices don’t let them connect. Check the network settings on both devices.</string>
     <string name="error_protocol_incompatible">This version of VniDrop can’t connect to the other device. Update VniDrop on both devices.</string>
+    <string name="pairing_request_unsuccessful">This device wasn’t remembered. The other device may have declined, or remembering it is no longer possible.</string>
+    <string name="pairing_response_unsuccessful">This request is no longer waiting for an answer.</string>
     <plurals name="transfer_file_count">
         <item quantity="other">%1$d files</item>
         <item quantity="one">%1$d file</item>

@@ -166,6 +166,8 @@ final class FakeCoreGateway: CoreGateway {
 		)
 	)
 	var targetedReceiveResult: Result<Void, Error> = .success(())
+	/// Holds a receive or resume open until the test resumes it, as a long pull would.
+	var targetedReceiveGate: (() async -> Void)?
 	var targetedCancelResult: Result<Void, Error> = .success(())
 	var targetedDeleteResult: Result<Void, Error> = .success(())
 
@@ -285,10 +287,12 @@ final class FakeCoreGateway: CoreGateway {
 		transferId: String, outputDirectoryUrl: String
 	) async -> Result<Void, Error> {
 		targetedReceives.append((transferId, outputDirectoryUrl))
+		await targetedReceiveGate?()
 		return targetedReceiveResult
 	}
 	func resumeTargetedTransfer(id: String, outputDirectoryUrl: String) async -> Result<Void, Error> {
 		targetedResumes.append((id, outputDirectoryUrl))
+		await targetedReceiveGate?()
 		return targetedReceiveResult
 	}
 	func cancelTargetedTransfer(id: String) async -> Result<Void, Error> {

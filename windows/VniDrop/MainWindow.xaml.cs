@@ -238,8 +238,9 @@ public sealed partial class MainWindow : Window
         string? secondary = null,
         DialogIntent intent = DialogIntent.Standard,
         DialogPriority priority = DialogPriority.Standard,
-        Func<bool>? canShow = null) =>
-        Dialogs.DecideAsync(title, content, primary, secondary, intent, priority, canShow);
+        Func<bool>? canShow = null,
+        string? close = null) =>
+        Dialogs.DecideAsync(title, content, primary, secondary, intent, priority, canShow, close);
 
     public Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog) => Dialogs.ShowAsync(dialog);
 
@@ -337,7 +338,7 @@ public sealed partial class MainWindow : Window
                 }
                 var pairing = PairingPromptPolicy.Next(
                     snapshot.Relationships,
-                    snapshot.EligibleDevices,
+                    snapshot.RememberableDevices,
                     shownRequests);
                 if (pairing is null)
                 {
@@ -351,18 +352,22 @@ public sealed partial class MainWindow : Window
                         Strings.Get("pairing_request_title"),
                         Strings.Format("pairing_request_body", ("device", deviceName)),
                         Strings.Get("pairing_accept"),
-                        Strings.Get("pairing_decline"),
+                        Strings.Get("saved_devices_decline_action"),
                         intent: DialogIntent.Consent,
                         priority: DialogPriority.Attention,
-                        canShow: () => PairingStillPending(Model.Snapshot, pairing))
+                        canShow: () => PairingStillPending(Model.Snapshot, pairing),
+                        close: Strings.Get("pairing_decline"))
                     : await DialogAsync(
                         Strings.Get("pairing_allow_title"),
                         PromptContent(deviceName, Strings.Get("pairing_allow_body"), emphasizePrimary: true),
-                        Strings.Get("pairing_allow_confirm"),
-                        Strings.Get("pairing_decline"),
+                        Strings.Get("saved_devices_remember_action"),
+                        Strings.Get("saved_devices_decline_action"),
                         intent: DialogIntent.Consent,
                         priority: DialogPriority.Attention,
-                        canShow: () => PairingStillPending(Model.Snapshot, pairing));
+                        canShow: () => PairingStillPending(Model.Snapshot, pairing),
+                        close: Strings.Get("pairing_decline"));
+                // Not now (the close button) answers nothing: the key stays shown for this
+                // session and the decision stays on Home and Devices.
                 if (!Model.Ready || closing || pairingResult == ContentDialogResult.None)
                 {
                     return;
@@ -388,9 +393,19 @@ public sealed partial class MainWindow : Window
                             core.DeclinePairingEligibility(pairing.PeerEndpointId));
                     }
                 });
-                if (!pairingSuccess || !applied)
+                if (!pairingSuccess)
                 {
+                    // The failure was reported; ask again on the next refresh.
                     shownRequests.Remove(pairing.Key);
+                    return;
+                }
+                if (!applied)
+                {
+                    // The call worked but nothing happened. Keep the key so the same question is
+                    // not asked again at once; the refreshed lists show what remains to decide.
+                    Model.Report(pairing.Kind == PairingPromptKind.IncomingRequest
+                        ? "pairing_response_unsuccessful"
+                        : "pairing_request_unsuccessful");
                     return;
                 }
             }
@@ -400,9 +415,8 @@ public sealed partial class MainWindow : Window
 
     private static string PairingDeviceName(CoreSnapshot snapshot, PairingPromptCandidate pairing)
     {
-        var saved = snapshot.Devices.FirstOrDefault(device => device.endpointId == pairing.PeerEndpointId);
-        var name = saved?.localLabel ?? saved?.remoteDisplayName ?? pairing.RemoteDisplayName;
-        if (!string.IsNullOrWhiteSpace(name))
+        var name = DeviceNames.For(snapshot, pairing.PeerEndpointId, pairing.RemoteDisplayName);
+        if (name != pairing.PeerEndpointId)
         {
             return name;
         }
@@ -416,7 +430,7 @@ public sealed partial class MainWindow : Window
         snapshot is not null && PairingPromptPolicy.IsPending(
             pairing,
             snapshot.Relationships,
-            snapshot.EligibleDevices);
+            snapshot.RememberableDevices);
 
     private static StackPanel ApprovalContent(string body, string endpointId, int position, int count)
     {

@@ -190,7 +190,8 @@ private struct PhoneDirectTransferRow: View {
 	@ObservedObject var model: SavedDevicesModel
 	let transfer: SavedDeviceTransferItem
 
-	private var busy: Bool {
+	/// Shows that something is running for this transfer; which buttons work is `canUse`.
+	private var inProgress: Bool {
 		model.state.busyTransferIds.contains(transfer.id) || model.state.pullingTransferIds.contains(transfer.id)
 	}
 
@@ -201,17 +202,21 @@ private struct PhoneDirectTransferRow: View {
 				.foregroundStyle(.secondary)
 				.frame(width: 30)
 			PhoneRowText(title: transfer.transferName, subtitle: transfer.state.label)
-			if let fraction = transfer.progressFraction, transfer.state == .transferring {
+			// Shown while connecting or transferring, and kept on an interrupted transfer.
+			if let fraction = transfer.progressFraction {
 				PhoneBar(fraction: fraction).frame(width: 70)
 			}
 			ForEach(transfer.availableActions.filter { $0 != .delete }, id: \.self) { action in
 				switch action {
 				case .receive:
 					Button(String(localized: L10n.Button.receive)) { model.receiveTargetedTransfer(transfer.id) }
+						.disabled(!model.state.canUse(.receive, on: transfer))
 				case .resume:
 					Button(String(localized: L10n.Saved.devicesTransferResume)) { model.resumeTargetedTransfer(transfer.id) }
+						.disabled(!model.state.canUse(.resume, on: transfer))
 				case .cancel:
 					Button(String(localized: L10n.Button.cancel)) { model.cancelTargetedTransfer(transfer.id) }
+						.disabled(!model.state.canUse(.cancel, on: transfer))
 				case .delete:
 					EmptyView()
 				}
@@ -228,11 +233,14 @@ private struct PhoneDirectTransferRow: View {
 				.buttonStyle(.borderless)
 				.tint(.red)
 				.accessibilityLabel(String(localized: L10n.Macos.actionDelete))
+				.disabled(!model.state.canUse(.delete, on: transfer))
+			}
+			if inProgress, transfer.progressFraction == nil {
+				ProgressView().controlSize(.small)
 			}
 		}
-		.disabled(busy)
 		.swipeActions {
-			if transfer.availableActions.contains(.delete) {
+			if model.state.canUse(.delete, on: transfer) {
 				Button(String(localized: L10n.Macos.actionDelete), role: .destructive) {
 					model.deleteTargetedTransfer(transfer.id)
 				}

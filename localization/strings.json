@@ -21291,6 +21291,46 @@
         "nl": "Deze versie van VniDrop kan geen verbinding maken met het andere apparaat. Werk VniDrop bij op beide apparaten.",
         "ru": "Эта версия VniDrop не может подключиться к другому устройству. Обновите VniDrop на обоих устройствах."
       }
+    },
+    "pairing_request_unsuccessful": {
+      "context": "Shown when asking the other device to remember this one returns no request: it declined, or remembering was no longer possible (for example the invitation expired). Neutral about which.",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows",
+        "linux"
+      ],
+      "translations": {
+        "en": "This device wasn’t remembered. The other device may have declined, or remembering it is no longer possible.",
+        "fr": "Cet appareil n’a pas été mémorisé. L’autre appareil a peut-être refusé, ou il n’est plus possible de le mémoriser.",
+        "es": "No se ha recordado este dispositivo. Puede que el otro dispositivo lo haya rechazado o que ya no sea posible recordarlo.",
+        "it": "Questo dispositivo non è stato memorizzato. L’altro dispositivo potrebbe aver rifiutato, oppure non è più possibile memorizzarlo.",
+        "de": "Dieses Gerät wurde nicht gemerkt. Das andere Gerät hat möglicherweise abgelehnt, oder das Merken ist nicht mehr möglich.",
+        "pt": "Este dispositivo não foi memorizado. O outro dispositivo pode ter recusado, ou já não é possível memorizá-lo.",
+        "pl": "To urządzenie nie zostało zapamiętane. Drugie urządzenie mogło odmówić albo zapamiętanie nie jest już możliwe.",
+        "nl": "Dit apparaat is niet onthouden. Het andere apparaat heeft misschien geweigerd, of onthouden is niet meer mogelijk.",
+        "ru": "Это устройство не запомнено. Возможно, другое устройство отказалось или запомнить его уже нельзя."
+      }
+    },
+    "pairing_response_unsuccessful": {
+      "context": "Shown when answering a request to remember this device finds the request no longer waiting (withdrawn, expired or already answered).",
+      "targets": [
+        "kmp",
+        "apple",
+        "windows",
+        "linux"
+      ],
+      "translations": {
+        "en": "This request is no longer waiting for an answer.",
+        "fr": "Cette demande n’attend plus de réponse.",
+        "es": "Esta solicitud ya no espera respuesta.",
+        "it": "Questa richiesta non è più in attesa di risposta.",
+        "de": "Diese Anfrage wartet nicht mehr auf eine Antwort.",
+        "pt": "Este pedido já não aguarda resposta.",
+        "pl": "Ta prośba nie czeka już na odpowiedź.",
+        "nl": "Dit verzoek wacht niet meer op een antwoord.",
+        "ru": "Этот запрос больше не ожидает ответа."
+      }
     }
   }
 }

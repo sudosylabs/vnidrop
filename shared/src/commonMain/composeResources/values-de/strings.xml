@@ -562,6 +562,8 @@
     <string name="error_offer_timeout">Das andere Gerät hat nicht rechtzeitig geantwortet. Versuchen Sie es erneut.</string>
     <string name="error_relay_policy_incompatible">Die Relay-Einstellungen dieser Geräte lassen keine Verbindung zu. Prüfen Sie die Netzwerkeinstellungen auf beiden Geräten.</string>
     <string name="error_protocol_incompatible">Diese VniDrop-Version kann keine Verbindung zum anderen Gerät herstellen. Aktualisieren Sie VniDrop auf beiden Geräten.</string>
+    <string name="pairing_request_unsuccessful">Dieses Gerät wurde nicht gemerkt. Das andere Gerät hat möglicherweise abgelehnt, oder das Merken ist nicht mehr möglich.</string>
+    <string name="pairing_response_unsuccessful">Diese Anfrage wartet nicht mehr auf eine Antwort.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d Datei</item>
         <item quantity="other">%1$d Dateien</item>

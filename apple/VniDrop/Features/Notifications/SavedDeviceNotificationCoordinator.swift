@@ -58,10 +58,7 @@ func plannedSavedDevicePrompts(_ state: SavedDevicesState) -> [PlannedSavedDevic
 		planned.append(PlannedSavedDeviceNotification(
 			id: "pairing-request-\(relationship.remoteEndpointId)",
 			kind: .pairingRequest,
-			deviceName: state.eligibilities
-				.first { $0.peerEndpointId == relationship.remoteEndpointId }?
-				.remoteDisplayName
-				?? state.device(relationship.remoteEndpointId)?.displayNameOrNil,
+			deviceName: relationship.remoteDisplayName,
 			transferName: nil,
 			target: .pairingRequest(peerEndpointId: relationship.remoteEndpointId)
 		))

@@ -129,8 +129,8 @@ public class PresentationTests
 
         var onlyEligibility = PairingPromptPolicy.Next([], eligibilities, new HashSet<string>
         {
-            "eligibility:eligible:session",
-            "eligibility:newer:incoming-session",
+            "eligibility:eligible",
+            "eligibility:newer",
         });
         Assert.Null(onlyEligibility);
         Assert.True(PairingPromptPolicy.HasPending([], [], [], eligibilities));

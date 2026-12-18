@@ -72,10 +72,12 @@ final class SavedDeviceNotificationTests: XCTestCase {
 			peerEndpointId: Self.peer, remoteDisplayName: "Alice's Mac", sessionId: "s",
 			protocolVersion: 1, createdAt: 1, expiresAt: 2
 		)
-		let planned = plannedSavedDevicePrompts(state(
-			pendingRelationships: [relationship(.pendingIncoming)],
-			eligibilities: [eligibility]
+		// The read model resolves the request's name from the eligibility, as in the app.
+		let snapshot = SavedDevicesReadModel().derive(SavedDevicesReadInputs(
+			eligibilities: [eligibility],
+			relationships: [relationship(.pendingIncoming)]
 		))
+		let planned = plannedSavedDevicePrompts(state(pendingRelationships: snapshot.pendingRelationships))
 
 		XCTAssertEqual(planned.first?.deviceName, "Alice's Mac")
 	}

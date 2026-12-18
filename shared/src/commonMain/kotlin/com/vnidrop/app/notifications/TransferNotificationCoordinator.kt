@@ -101,10 +101,8 @@ internal fun plannedSavedDevicePrompts(
 	snapshot.pendingRelationships
 		.filter { it.state == DeviceRelationshipStateModel.PendingIncoming }
 		.forEach { relationship ->
-			val name = snapshot.eligibilities
-				.firstOrNull { it.peerEndpointId == relationship.remoteEndpointId }
-				?.remoteDisplayName
-				?: snapshot.senderDisplayNames[relationship.remoteEndpointId]
+			// The read model already resolved the best name onto the request.
+			val name = relationship.remoteDisplayName
 			add(
 				PlannedSavedDeviceNotification(
 					id = "pairing-request-${relationship.remoteEndpointId}",

@@ -224,6 +224,8 @@
   <data name="pairing_decline" xml:space="preserve"><value>Agora não</value></data>
   <data name="pairing_request_body" xml:space="preserve"><value>{device} ofereceu-se para receber ficheiros seus sem um novo convite.</value></data>
   <data name="pairing_request_title" xml:space="preserve"><value>Lembrar este dispositivo?</value></data>
+  <data name="pairing_request_unsuccessful" xml:space="preserve"><value>Este dispositivo não foi memorizado. O outro dispositivo pode ter recusado, ou já não é possível memorizá-lo.</value></data>
+  <data name="pairing_response_unsuccessful" xml:space="preserve"><value>Este pedido já não aguarda resposta.</value></data>
   <data name="preferences_receive_folder_title" xml:space="preserve"><value>Guardar ficheiros recebidos em</value></data>
   <data name="preferences_title" xml:space="preserve"><value>Preferências</value></data>
   <data name="progress_cancelled" xml:space="preserve"><value>Cancelado</value></data>

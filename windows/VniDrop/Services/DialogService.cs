@@ -44,7 +44,8 @@ public sealed class DialogService(FrameworkElement owner)
         string? secondary = null,
         DialogIntent intent = DialogIntent.Standard,
         DialogPriority priority = DialogPriority.Standard,
-        Func<bool>? canShow = null)
+        Func<bool>? canShow = null,
+        string? close = null)
     {
         var requiresExplicitPrimaryAction = DialogIntentPolicy.RequiresExplicitPrimaryAction(intent);
         var dialog = new ContentDialog
@@ -60,7 +61,7 @@ public sealed class DialogService(FrameworkElement owner)
                 : content,
             PrimaryButtonText = primary,
             SecondaryButtonText = secondary ?? "",
-            CloseButtonText = Strings.Get("button_cancel"),
+            CloseButtonText = close ?? Strings.Get("button_cancel"),
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             DefaultButton = requiresExplicitPrimaryAction
                 ? ContentDialogButton.None

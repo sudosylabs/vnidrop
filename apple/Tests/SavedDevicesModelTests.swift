@@ -110,7 +110,7 @@ final class SavedDevicesModelTests: XCTestCase {
 		gateway.pairingEligibilities = [eligibility(), eligibility("other-peer")]
 		let model = await makeModel()
 
-		XCTAssertEqual(model.state.pendingEligibilities.map(\.peerEndpointId), ["other-peer"])
+		XCTAssertEqual(model.state.eligibilities.map(\.peerEndpointId), ["other-peer"])
 		XCTAssertEqual(model.state.attentionCount, 2)
 	}
 
@@ -315,6 +315,42 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertNotNil(model.state.pairingPrompt.prompt)
 	}
 
+	func testARememberThatTheCoreRefusesIsReportedNotTakenAsSuccess() async {
+		gateway.pairingEligibilities = [eligibility()]
+		gateway.requestPairingResult = .success(false)
+		let model = await makeModel()
+
+		model.rememberEligible(Self.peer)
+		await waitUntil { model.state.busyPeerIds.isEmpty && !model.state.isLoading && self.messages.current != nil }
+
+		XCTAssertEqual(messages.current?.text, .resource(L10n.Pairing.requestUnsuccessful))
+		XCTAssertEqual(messages.current?.tone, .error)
+	}
+
+	func testAnAnswerToARequestNoLongerWaitingSaysSo() async {
+		gateway.deviceRelationships = [relationship(state: .pendingIncoming)]
+		gateway.respondToPairingResult = .success(false)
+		let model = await makeModel()
+
+		model.acceptPairingPrompt(try! XCTUnwrap(model.state.pairingPrompt.prompt))
+		await waitUntil { !model.state.pairingPrompt.busy && self.messages.current != nil }
+
+		XCTAssertEqual(messages.current?.text, .resource(L10n.Pairing.responseUnsuccessful))
+	}
+
+	func testHomeListsOneDecisionPerPeerHoweverManySessionsItHas() async {
+		gateway.pairingEligibilities = [
+			eligibility(Self.peer, createdAt: 1),
+			eligibility(Self.peer, remoteDisplayName: "Site laptop", createdAt: 5),
+			eligibility("other-peer", createdAt: 3),
+		]
+		let model = await makeModel()
+
+		XCTAssertEqual(model.state.attentionItems.map(\.id), [Self.peer, "other-peer"])
+		XCTAssertEqual(model.state.attentionItems.first?.name, "Site laptop")
+		XCTAssertEqual(Set(model.state.attentionItems.map(\.id)).count, model.state.attentionItems.count)
+	}
+
 	func testDecliningEligibilityConsumesItInTheCore() async {
 		gateway.pairingEligibilities = [eligibility()]
 		let model = await makeModel()
@@ -501,6 +537,43 @@ final class SavedDevicesModelTests: XCTestCase {
 	}
 
 	// MARK: - Transfer lifecycle
+
+	func testARunningReceiveKeepsCancelUsableAndBlocksOnlyWhatConflicts() async {
+		gateway.targetedTransfers = [transfer(sender: Self.peer, receiver: Self.localEndpoint, state: .approved)]
+		var release: CheckedContinuation<Void, Never>?
+		gateway.targetedReceiveGate = { await withCheckedContinuation { release = $0 } }
+		let model = await makeModel()
+		gateway.targetedTransfers = [
+			transfer(sender: Self.peer, receiver: Self.localEndpoint, state: .transferring, verifiedBytes: 40),
+		]
+
+		model.receiveTargetedTransfer("t1")
+		await waitUntil { release != nil }
+		gateway.emit(.targetedTransferChanged)
+		await waitUntil { model.state.targetedTransfers.first?.state == .transferring }
+		let running = model.state.targetedTransfers[0]
+
+		XCTAssertTrue(model.state.pullingTransferIds.contains("t1"))
+		XCTAssertTrue(model.state.canUse(.cancel, on: running), "Cancel is what a running receive needs")
+		XCTAssertEqual(running.progressFraction, 0.4)
+
+		model.cancelTargetedTransfer("t1")
+		await waitUntil { !model.state.busyTransferIds.contains("t1") }
+		XCTAssertEqual(gateway.cancelledTargetedTransfers, ["t1"])
+
+		gateway.targetedTransfers = [
+			transfer(sender: Self.peer, receiver: Self.localEndpoint, state: .interrupted, verifiedBytes: 40),
+		]
+		gateway.emit(.targetedTransferChanged)
+		await waitUntil { model.state.targetedTransfers.first?.state == .interrupted }
+		let interrupted = model.state.targetedTransfers[0]
+		XCTAssertFalse(model.state.canUse(.resume, on: interrupted), "no second pull while the first is open")
+		XCTAssertEqual(interrupted.progressFraction, 0.4, "interrupted progress stays visible")
+
+		release?.resume()
+		await waitUntil { !model.state.pullingTransferIds.contains("t1") }
+		XCTAssertTrue(model.state.canUse(.resume, on: model.state.targetedTransfers[0]))
+	}
 
 	func testResumeUsesTheResumePath() async {
 		let model = await makeModel()

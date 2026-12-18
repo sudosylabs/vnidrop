@@ -224,6 +224,8 @@
   <data name="pairing_decline" xml:space="preserve"><value>Not now</value></data>
   <data name="pairing_request_body" xml:space="preserve"><value>{device} offered to let you send it files without a new invitation.</value></data>
   <data name="pairing_request_title" xml:space="preserve"><value>Remember this device?</value></data>
+  <data name="pairing_request_unsuccessful" xml:space="preserve"><value>This device wasn’t remembered. The other device may have declined, or remembering it is no longer possible.</value></data>
+  <data name="pairing_response_unsuccessful" xml:space="preserve"><value>This request is no longer waiting for an answer.</value></data>
   <data name="preferences_receive_folder_title" xml:space="preserve"><value>Save received files to</value></data>
   <data name="preferences_title" xml:space="preserve"><value>Preferences</value></data>
   <data name="progress_cancelled" xml:space="preserve"><value>Canceled</value></data>

@@ -1,5 +1,9 @@
 package com.vnidrop.app.feature.saveddevices
 
+import com.vnidrop.app.ui.feedback.UiText
+import kotlinx.coroutines.flow.first
+import vnidrop.shared.generated.resources.Res
+import vnidrop.shared.generated.resources.pairing_request_unsuccessful
 import com.vnidrop.app.core.CoreStatus
 import com.vnidrop.app.core.DeviceRelationshipModel
 import com.vnidrop.app.core.DeviceRelationshipStateModel
@@ -180,6 +184,28 @@ class SavedDevicesViewModelTest {
 		runCurrent()
 		advanceUntilIdle()
 		assertEquals(listOf("peer-b" to true), core.pairingResponses)
+	}
+
+	@Test
+	fun aRememberTheCoreRefusesIsReportedAndTheListIsReadAgain() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val messages = UiMessageController()
+		val core = initializedCore().apply {
+			pairingEligibilities = listOf(eligibility("peer-a", "Remote device"))
+			requestPairingResult = Result.success(false)
+		}
+		val viewModel = createViewModel(core, messages = messages)
+		runCurrent()
+		advanceUntilIdle()
+		core.pairingEligibilities = emptyList()
+
+		viewModel.rememberEligible("peer-a")
+		runCurrent()
+		advanceUntilIdle()
+
+		assertEquals(UiText.Resource(Res.string.pairing_request_unsuccessful), messages.messages.first().text)
+		assertEquals(emptyList(), viewModel.state.value.eligibilities)
+		assertEquals(emptySet(), viewModel.state.value.busyPeerIds)
 	}
 
 	@Test
@@ -426,11 +452,12 @@ class SavedDevicesViewModelTest {
 	private fun createViewModel(
 		core: FakeCoreGateway,
 		fileSystemService: FakeFileSystemService = FakeFileSystemService(receiveFolder()),
+		messages: UiMessageController = UiMessageController(),
 	) = SavedDevicesViewModel(
 		repository = core,
 		fileSystemService = fileSystemService,
 		preferencesRepository = FakePreferencesRepository(preferences()),
-		messages = UiMessageController(),
+		messages = messages,
 	)
 
 	private fun initializedCore() = FakeCoreGateway().apply {

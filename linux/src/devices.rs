@@ -209,11 +209,13 @@ pub fn execute(core: &VnidropCore, target: &Device, action: DeviceAction, now: i
     }
     let peer = target.peer.clone();
     match (&current.state, action) {
+        // `false` means the call worked but nothing happened (declined, expired, already
+        // answered), so it is reported rather than passed as success.
         (DeviceState::Eligible { .. }, DeviceAction::Remember) => core
             .request_saved_device_pairing(peer)
             .map_err(message_key)?
             .then_some(())
-            .ok_or("linux_device_changed"),
+            .ok_or("pairing_request_unsuccessful"),
         (DeviceState::Eligible { .. }, DeviceAction::Decline) => {
             core.decline_pairing_eligibility(peer).map_err(message_key)
         }
@@ -221,12 +223,12 @@ pub fn execute(core: &VnidropCore, target: &Device, action: DeviceAction, now: i
             .respond_to_device_pairing(peer, true)
             .map_err(message_key)?
             .then_some(())
-            .ok_or("linux_device_changed"),
+            .ok_or("pairing_response_unsuccessful"),
         (DeviceState::Incoming { .. }, DeviceAction::Decline) => core
             .respond_to_device_pairing(peer, false)
             .map_err(message_key)?
             .then_some(())
-            .ok_or("linux_device_changed"),
+            .ok_or("pairing_response_unsuccessful"),
         (DeviceState::Saved { .. }, DeviceAction::Label(label)) => core
             .set_saved_device_label(peer, nonblank(Some(&label)))
             .map_err(message_key),

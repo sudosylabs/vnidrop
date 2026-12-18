@@ -224,6 +224,8 @@
   <data name="pairing_decline" xml:space="preserve"><value>Не сейчас</value></data>
   <data name="pairing_request_body" xml:space="preserve"><value>{device} разрешает отправлять файлы без нового приглашения.</value></data>
   <data name="pairing_request_title" xml:space="preserve"><value>Запомнить это устройство?</value></data>
+  <data name="pairing_request_unsuccessful" xml:space="preserve"><value>Это устройство не запомнено. Возможно, другое устройство отказалось или запомнить его уже нельзя.</value></data>
+  <data name="pairing_response_unsuccessful" xml:space="preserve"><value>Этот запрос больше не ожидает ответа.</value></data>
   <data name="preferences_receive_folder_title" xml:space="preserve"><value>Сохранять полученные файлы в</value></data>
   <data name="preferences_title" xml:space="preserve"><value>Параметры</value></data>
   <data name="progress_cancelled" xml:space="preserve"><value>Отменено</value></data>

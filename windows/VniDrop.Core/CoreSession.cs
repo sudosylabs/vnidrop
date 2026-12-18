@@ -13,7 +13,12 @@ public sealed record CoreSnapshot(
     PendingTargetedOffer[] Offers,
     TargetedTransfer[] TargetedTransfers,
     InvitationReceiver[] Requests,
-    string[] BlockedDevices);
+    string[] BlockedDevices)
+{
+    /// <summary>Peers to offer to remember, one per peer. Use this, not <see cref="EligibleDevices"/>, for decisions.</summary>
+    public PairingEligibilitySummary[] RememberableDevices { get; } =
+        PairingDecisions.Rememberable(EligibleDevices, Relationships, Devices, BlockedDevices);
+}
 
 public sealed class CoreSession : IAsyncDisposable, CoreEventSink
 {

@@ -224,6 +224,8 @@
   <data name="pairing_decline" xml:space="preserve"><value>Niet nu</value></data>
   <data name="pairing_request_body" xml:space="preserve"><value>{device} biedt aan bestanden van je te ontvangen zonder nieuwe uitnodiging.</value></data>
   <data name="pairing_request_title" xml:space="preserve"><value>Dit apparaat onthouden?</value></data>
+  <data name="pairing_request_unsuccessful" xml:space="preserve"><value>Dit apparaat is niet onthouden. Het andere apparaat heeft misschien geweigerd, of onthouden is niet meer mogelijk.</value></data>
+  <data name="pairing_response_unsuccessful" xml:space="preserve"><value>Dit verzoek wacht niet meer op een antwoord.</value></data>
   <data name="preferences_receive_folder_title" xml:space="preserve"><value>Ontvangen bestanden bewaren in</value></data>
   <data name="preferences_title" xml:space="preserve"><value>Voorkeuren</value></data>
   <data name="progress_cancelled" xml:space="preserve"><value>Geannuleerd</value></data>

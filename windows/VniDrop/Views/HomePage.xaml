@@ -82,6 +82,15 @@
           </Button>
         </Grid>
 
+        <StackPanel x:Name="AttentionSection" Visibility="Collapsed">
+          <TextBlock
+              Margin="0,20,0,8"
+              Text="{x:Bind p:Strings.Get('saved_devices_attention_title')}"
+              Style="{StaticResource BodyStrongTextBlockStyle}"
+              AutomationProperties.HeadingLevel="Level2" />
+          <StackPanel x:Name="AttentionRows" Spacing="4" />
+        </StackPanel>
+
         <StackPanel x:Name="ActiveSection" Visibility="Collapsed">
           <TextBlock
               Margin="0,20,0,8"

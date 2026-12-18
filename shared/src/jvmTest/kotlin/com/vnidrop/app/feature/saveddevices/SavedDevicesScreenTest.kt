@@ -75,14 +75,22 @@ class SavedDevicesScreenTest {
 
 	@Test
 	fun authenticatedNamesAndLocalLabelsArePrimaryWhileEndpointIsSecondary() = runComposeUiTest {
+		// Through the read model, as in the app: the peer's request and its eligibility are
+		// one decision, named from the eligibility.
+		val snapshot = SavedDevicesReadModel().derive(
+			SavedDevicesReadInputs(
+				eligibilities = listOf(eligibility("eligible-peer", "Pixel 9")),
+				relationships = listOf(incoming("eligible-peer")),
+			),
+		)
 		setContent {
 			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Windows) {
 				VniDropTheme(isDarkTheme = false) {
 					SavedDevicesScreen(
 						state = SavedDevicesState(
 							isLoading = false,
-							eligibilities = listOf(eligibility("eligible-peer", "Pixel 9")),
-							pendingRelationships = listOf(incoming("eligible-peer")),
+							eligibilities = snapshot.eligibilities,
+							pendingRelationships = snapshot.pendingRelationships,
 							savedDevices = listOf(device("saved-peer-long-identifier", "Office laptop", "Amira's PC")),
 						),
 						windowClass = WindowClass.Desktop,
@@ -93,7 +101,7 @@ class SavedDevicesScreenTest {
 
 		onNodeWithText("Office laptop").assertIsDisplayed()
 		onAllNodesWithText("Name on that device: Amira's PC").assertCountEquals(0)
-		onAllNodesWithText("Pixel 9", useUnmergedTree = true).assertCountEquals(2)
+		onAllNodesWithText("Pixel 9", useUnmergedTree = true).assertCountEquals(1)
 		onNodeWithTag("saved-device-saved-peer-long-identifier").performClick()
 		onNodeWithText("Name on that device: Amira's PC").assertIsDisplayed()
 		onNodeWithText("Device ID: saved-peer-long-…").assertIsDisplayed()

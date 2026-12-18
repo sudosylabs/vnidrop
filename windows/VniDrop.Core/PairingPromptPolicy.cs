@@ -75,6 +75,8 @@ public static class PairingPromptPolicy
     private static string IncomingKey(DeviceRelationship relationship) =>
         $"pairing:{relationship.remoteEndpointId}:{relationship.generation}";
 
+    // Keyed by peer, not session: "Not now" defers the peer's one decision, so another
+    // invitation session for the same peer must not ask again.
     private static string EligibilityKey(PairingEligibilitySummary eligibility) =>
-        $"eligibility:{eligibility.peerEndpointId}:{eligibility.sessionId}";
+        $"eligibility:{eligibility.peerEndpointId}";
 }

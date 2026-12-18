@@ -562,6 +562,8 @@
     <string name="error_offer_timeout">Het andere apparaat heeft niet op tijd geantwoord. Probeer het opnieuw.</string>
     <string name="error_relay_policy_incompatible">Met de relay-instellingen van deze apparaten is geen verbinding mogelijk. Controleer de netwerkinstellingen op beide apparaten.</string>
     <string name="error_protocol_incompatible">Deze versie van VniDrop kan geen verbinding maken met het andere apparaat. Werk VniDrop bij op beide apparaten.</string>
+    <string name="pairing_request_unsuccessful">Dit apparaat is niet onthouden. Het andere apparaat heeft misschien geweigerd, of onthouden is niet meer mogelijk.</string>
+    <string name="pairing_response_unsuccessful">Dit verzoek wacht niet meer op een antwoord.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d bestand</item>
         <item quantity="other">%1$d bestanden</item>

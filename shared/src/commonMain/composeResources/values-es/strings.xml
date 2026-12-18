@@ -562,6 +562,8 @@
     <string name="error_offer_timeout">El otro dispositivo no ha respondido a tiempo. Vuelva a intentarlo.</string>
     <string name="error_relay_policy_incompatible">La configuración de retransmisión de estos dispositivos no les permite conectarse. Revise la configuración de red de ambos dispositivos.</string>
     <string name="error_protocol_incompatible">Esta versión de VniDrop no puede conectarse con el otro dispositivo. Actualice VniDrop en ambos dispositivos.</string>
+    <string name="pairing_request_unsuccessful">No se ha recordado este dispositivo. Puede que el otro dispositivo lo haya rechazado o que ya no sea posible recordarlo.</string>
+    <string name="pairing_response_unsuccessful">Esta solicitud ya no espera respuesta.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d archivo</item>
         <item quantity="other">%1$d archivos</item>

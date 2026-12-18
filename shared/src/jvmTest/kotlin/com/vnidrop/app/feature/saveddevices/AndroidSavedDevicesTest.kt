@@ -87,6 +87,34 @@ class AndroidSavedDevicesTest {
 	}
 
 	@Test
+	fun severalSessionsForOnePeerRenderOneDecisionThroughTheReadModel() = runComposeUiTest {
+		val snapshot = SavedDevicesReadModel().derive(
+			SavedDevicesReadInputs(
+				eligibilities = listOf(
+					PairingEligibilityModel("ipad", "Market day", "s1", 1u, 1, 9),
+					PairingEligibilityModel("ipad", "Market day", "s2", 1u, 2, 9),
+					PairingEligibilityModel("mac", "Site laptop", "s3", 1u, 3, 9),
+				),
+				relationships = listOf(relationship("mac", DeviceRelationshipStateModel.PendingIncoming)),
+			),
+		)
+		setContent {
+			Android {
+				Screen(
+					SavedDevicesState(
+						isLoading = false,
+						eligibilities = snapshot.eligibilities,
+						pendingRelationships = snapshot.pendingRelationships,
+					),
+				)
+			}
+		}
+		onAllNodesWithText(Res.string.saved_devices_remember_action.value).assertCountEquals(1)
+		onAllNodesWithText(Res.string.saved_devices_accept_pairing_action.value).assertCountEquals(1)
+		onNodeWithText("Site laptop").assertExists()
+	}
+
+	@Test
 	fun blockedDevicesAreListedByIdWithUnblock() = runComposeUiTest {
 		val peer = "a".repeat(64)
 		setContent { Android { Screen(SavedDevicesState(isLoading = false, blockedPeerIds = listOf(peer))) } }

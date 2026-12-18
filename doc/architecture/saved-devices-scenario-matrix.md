@@ -36,10 +36,34 @@ still derived independently of that queue.
 | `Blocked` relationship | No pending or saved row | Unblocking is not part of this feature surface |
 | Identity reset | Old Saved-device rows are absent from current reads | Devices must pair again; retained transfer roles still determine direction |
 
+### One decision per peer
+
+The core keeps one eligibility per invitation session, so a peer met through
+several invitations has several. The core also keeps a peer's eligibility
+until the device is saved, so it is still listed while a request is pending
+in either direction. Every platform therefore derives decisions per peer from
+the same rule (Apple and Kotlin `SavedDevicesReadModel`, Windows
+`PairingDecisions`, Linux `devices.rs`):
+
+- A peer offers Remember only when it is not saved, not blocked, and has no
+  `PendingIncoming`, `PendingOutgoing`, `Saved` or `Blocked` relationship. A
+  `Revoked` relationship leaves it rememberable. The newest session names it.
+- A `PendingIncoming` relationship offers Accept or Decline and carries the best
+  known name: the newest session's, then the relationship's, then the saved one.
+- Home's Needs Attention, the Devices list, the prompt and notifications all read
+  this one result, so they never disagree on a count or a name.
+
 An incoming request outranks an eligibility in the single prompt host because
-the remote peer is waiting for the local decision. Dismissing an eligibility is
-session-local suppression, not a durable decline; the eligibility remains in
-the main list.
+the remote peer is waiting for the local decision. Not now is session-local
+suppression keyed by peer, not a durable decline: another invitation from the
+same peer does not ask again, and the decision stays in the main list. Decline
+is durable (`decline_pairing_eligibility` removes every session of the peer).
+
+`request_saved_device_pairing` and `respond_to_device_pairing` return `false`
+when the call worked but nothing happened: the peer declined, the request
+expired or was already answered. Platforms report that outcome
+(`pairing_request_unsuccessful`, `pairing_response_unsuccessful`) and read the
+lists again; they never treat it as success.
 
 ## Targeted transfer action matrix
 

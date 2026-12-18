@@ -68,11 +68,6 @@ public sealed partial class DevicesPage : Page
             return;
         }
 
-        var pendingIds = snapshot.Relationships
-            .Where(relationship => relationship.state is DeviceRelationshipState.PendingIncoming or DeviceRelationshipState.PendingOutgoing)
-            .Select(relationship => relationship.remoteEndpointId)
-            .ToHashSet(StringComparer.Ordinal);
-
         var pending = snapshot.Relationships
             .Where(relationship => relationship.state is DeviceRelationshipState.PendingIncoming or DeviceRelationshipState.PendingOutgoing)
             .Select(relationship => DeviceActionRowItem.Pending(
@@ -80,8 +75,7 @@ public sealed partial class DevicesPage : Page
                 DeviceNames.For(snapshot, relationship.remoteEndpointId, relationship.remoteDisplayName),
                 busy.Contains($"relationship:{relationship.remoteEndpointId}")))
             .ToArray();
-        var eligible = snapshot.EligibleDevices
-            .Where(candidate => !pendingIds.Contains(candidate.peerEndpointId))
+        var eligible = snapshot.RememberableDevices
             .Select(candidate => DeviceActionRowItem.Eligible(
                 candidate,
                 string.IsNullOrWhiteSpace(candidate.remoteDisplayName)
@@ -234,27 +228,35 @@ public sealed partial class DevicesPage : Page
         Update();
         try
         {
-            await App.Window.Model.PerformAsync(() => App.Window.Model.Session.RunAsync(core =>
+            // `false` means the call worked but nothing happened (declined, expired, already
+            // answered): report it rather than passing it as success.
+            var applied = true;
+            var succeeded = await App.Window.Model.PerformAsync(async () => applied = await App.Window.Model.Session.RunAsync(core =>
             {
                 switch (action)
                 {
                     case DevicePageAction.AcceptPairing:
-                        core.RespondToDevicePairing(item.EndpointId, true);
-                        break;
+                        return core.RespondToDevicePairing(item.EndpointId, true);
                     case DevicePageAction.DeclinePairing:
-                        core.RespondToDevicePairing(item.EndpointId, false);
-                        break;
+                        return core.RespondToDevicePairing(item.EndpointId, false);
                     case DevicePageAction.RequestPairing:
-                        core.RequestSavedDevicePairing(item.EndpointId);
-                        break;
+                        return core.RequestSavedDevicePairing(item.EndpointId);
                     case DevicePageAction.DeclineEligibility:
                         core.DeclinePairingEligibility(item.EndpointId);
-                        break;
+                        return true;
                     case DevicePageAction.Unblock:
                         core.UnblockDevice(item.EndpointId);
-                        break;
+                        return true;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(action), action, null);
                 }
             }));
+            if (succeeded && !applied)
+            {
+                App.Window.Model.Report(action == DevicePageAction.RequestPairing
+                    ? "pairing_request_unsuccessful"
+                    : "pairing_response_unsuccessful");
+            }
         }
         finally
         {

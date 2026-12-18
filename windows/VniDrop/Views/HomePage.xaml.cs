@@ -36,13 +36,25 @@ public sealed partial class HomePage : Page
     {
         var active = Model.Transfers.Where(item => item.CanStop).ToArray();
         var devices = Model.Snapshot is { } snapshot ? HomeDevices.Recent(snapshot.Devices) : [];
+        var attention = Model.Snapshot is { } current ? HomeAttention.Items(current) : [];
         var next = string.Join("|", active.Select(item => $"{item.Transfer.transferId}:{item.Direction}:{item.Name}:{item.Status}:{item.ProgressText}"))
-            + "#" + string.Join("|", devices.Select(device => $"{device.endpointId}:{SavedDevicesReadModel.DisplayName(device)}:{device.lastAuthenticatedAt}"));
+            + "#" + string.Join("|", devices.Select(device => $"{device.endpointId}:{SavedDevicesReadModel.DisplayName(device)}:{device.lastAuthenticatedAt}"))
+            + "#" + string.Join("|", attention.Select(item => $"{item.Key}:{item.Name}"));
         if (next == layout) return;
         layout = next;
 
         // Rows are kept and refilled, not rebuilt, so a focused row survives each progress tick.
         opens.Clear();
+        // Decisions open the Devices page, which owns Accept, Remember and Decline.
+        KeyedViews.Synchronize(AttentionRows.Children, attention,
+            item => item.Key, RowKey, item => Row(item.Key),
+            (row, item) =>
+            {
+                opens[RowKey(row)!] = () => App.Window.NavigateTo(typeof(DevicesPage));
+                Fill((Button)row, "", item.Name ?? Strings.Get("saved_devices_unnamed"), Strings.Get(item.DetailKey));
+            });
+        AttentionSection.Visibility = attention.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+
         KeyedViews.Synchronize(ActiveRows.Children, active,
             item => $"transfer:{item.Direction}:{item.Transfer.transferId}", RowKey, item => Row($"transfer:{item.Direction}:{item.Transfer.transferId}"),
             (row, item) =>

@@ -85,13 +85,16 @@ impl DeviceRelationshipService {
         else {
             return Ok(false);
         };
-        let merging = existing
-            .as_ref()
-            .is_some_and(|row| row.state == DeviceRelationshipState::PendingIncoming);
-        let generation = if let Some(row) = existing
-            .as_ref()
-            .filter(|row| row.state == DeviceRelationshipState::PendingOutgoing)
-        {
+        let generation = if let Some(row) = existing {
+            if row.state == DeviceRelationshipState::PendingIncoming {
+                // Both people chose Remember. The other device has already
+                // proposed this session and generation, so answer it directly.
+                drop(_guard);
+                return self.accept_pending_pairing(peer_endpoint_id, row).await;
+            }
+            if row.state != DeviceRelationshipState::PendingOutgoing {
+                return Ok(false);
+            }
             // A resend must preserve grants that may already be in flight.
             row.generation
         } else {
@@ -114,7 +117,7 @@ impl DeviceRelationshipService {
                     held_grant_id: None,
                     peer_ack: false,
                     local_ack: false,
-                    created_at: existing.as_ref().map_or(now, |row| row.created_at),
+                    created_at: now,
                     updated_at: now,
                 })
                 .await?;
@@ -122,14 +125,6 @@ impl DeviceRelationshipService {
             generation
         };
         drop(_guard);
-        if merging {
-            self.eligibility
-                .consume_session(&peer_endpoint_id, &taken.session_id)
-                .await?;
-            self.complete_simultaneous_merge(&peer_endpoint_id, generation, taken.protocol_version)
-                .await?;
-            return Ok(true);
-        }
         let addr = self.peer_addr(&peer_endpoint_id).await?;
         let request = PairingRequest {
             session_id: taken.session_id.clone(),
@@ -254,11 +249,18 @@ impl DeviceRelationshipService {
             return Ok(true);
         }
 
+        self.accept_pending_pairing(peer_endpoint_id, row).await
+    }
+
+    async fn accept_pending_pairing(
+        &self,
+        peer_endpoint_id: String,
+        row: RelationshipRow,
+    ) -> Result<bool, VnidropError> {
         if let Some(session_id) = &row.session_id {
-            let _ = self
-                .eligibility
+            self.eligibility
                 .consume_session(&peer_endpoint_id, session_id)
-                .await;
+                .await?;
         }
 
         let grant = self

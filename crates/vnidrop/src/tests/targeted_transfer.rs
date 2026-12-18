@@ -4432,3 +4432,30 @@ fn two_sends_to_the_same_peer_keep_their_public_ids_across_restart() {
     let sender = sender.restart();
     check(&sender, second, b"second");
 }
+
+#[test]
+fn remember_after_the_peer_request_arrives_completes_the_original_pairing() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    let alice_id = alice.core().status().endpoint_id;
+    let bob_id = bob.core().status().endpoint_id;
+    complete_transfer(&alice, &bob, 110_339);
+    alice
+        .core()
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap();
+    let incoming = wait_for_relationship(
+        &bob.core(),
+        &alice_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    // Bob chose Remember on the invitation just as Alice's request arrived.
+    assert!(bob.core().request_saved_device_pairing(alice_id).unwrap());
+    for node in [&alice, &bob] {
+        let relationships = node.core().list_device_relationships().unwrap();
+        assert_eq!(relationships.len(), 1);
+        assert_eq!(relationships[0].generation, incoming.generation);
+        assert_eq!(relationships[0].state, DeviceRelationshipState::Saved);
+    }
+    verify_both_directions(&alice, &bob);
+}

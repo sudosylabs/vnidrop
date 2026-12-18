@@ -39,7 +39,6 @@ pub(super) struct RelationshipRow {
     pub(super) held_grant_handle: Option<String>,
     pub(super) issued_grant_id: Option<String>,
     pub(super) held_grant_id: Option<String>,
-    pub(super) created_at: i64,
 }
 
 /// Compact projection used by grant-secret reconcile.
@@ -505,9 +504,8 @@ impl DeviceRelationshipStore {
     ) -> Result<Option<RelationshipRow>, VnidropError> {
         let row = sqlx::query(
             r#"
-            SELECT remote_endpoint_id, state, generation, minimum_protocol_version, session_id,
-                   issued_grant_handle, held_grant_handle, issued_grant_id, held_grant_id,
-                   peer_ack, local_ack, created_at, updated_at
+            SELECT state, generation, minimum_protocol_version, session_id,
+                   issued_grant_handle, held_grant_handle, issued_grant_id, held_grant_id
             FROM device_relationships WHERE remote_endpoint_id = ?1
             "#,
         )
@@ -841,6 +839,5 @@ fn relationship_row_from_sql(
         held_grant_handle: row.get("held_grant_handle"),
         issued_grant_id: row.get("issued_grant_id"),
         held_grant_id: row.get("held_grant_id"),
-        created_at: row.get("created_at"),
     })
 }

@@ -38,15 +38,11 @@ public sealed partial class MainWindow : Window
         Dialogs = new(Root);
         NativeShare = new(this);
         // One compact window: the width is fixed, the height follows the page up to 880 epx.
-        var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
-        AppWindow.Resize(new Windows.Graphics.SizeInt32((int)(440 * scale), (int)(600 * scale)));
-        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
-        {
-            presenter.IsMaximizable = false;
-            presenter.PreferredMinimumWidth = presenter.PreferredMaximumWidth = (int)(440 * scale);
-            presenter.PreferredMinimumHeight = (int)(520 * scale);
-            presenter.PreferredMaximumHeight = (int)(880 * scale);
-        }
+        windowScale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+        ApplyWindowLimits(windowScale);
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(CompactWindowSize.For(windowScale).Width, CompactWindowSize.InitialHeight(windowScale)));
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter) presenter.IsMaximizable = false;
+        Root.Loaded += (_, _) => Root.XamlRoot.Changed += (_, _) => FollowDisplayScale();
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets/app-icon.ico"));
         SystemBackdrop = new MicaBackdrop();
         ExtendsContentIntoTitleBar = true;
@@ -67,6 +63,40 @@ public sealed partial class MainWindow : Window
         Root.Loaded += async (_, _) => await StartAsync();
         NavigateRoot(typeof(HomePage));
     }
+    private double windowScale;
+
+    // Limits are physical pixels, so a window moved to a display with another scale would keep
+    // the old display's size: clipped going up, stretched going down.
+    private void FollowDisplayScale()
+    {
+        var scale = Root.XamlRoot?.RasterizationScale ?? windowScale;
+        if (Math.Abs(scale - windowScale) < 0.001) return;
+        var height = CompactWindowSize.HeightAfterScaleChange(AppWindow.Size.Height, windowScale, scale);
+        windowScale = scale;
+        ApplyWindowLimits(scale);
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(CompactWindowSize.For(scale).Width, height));
+    }
+
+    private void ApplyWindowLimits(double scale)
+    {
+        if (AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter presenter) return;
+        var limits = CompactWindowSize.For(scale);
+        // Widen before narrowing so the minimum never exceeds the maximum in between.
+        if (limits.Width > presenter.PreferredMaximumWidth.GetValueOrDefault(int.MaxValue))
+        {
+            presenter.PreferredMaximumWidth = limits.Width;
+            presenter.PreferredMinimumWidth = limits.Width;
+        }
+        else
+        {
+            presenter.PreferredMinimumWidth = limits.Width;
+            presenter.PreferredMaximumWidth = limits.Width;
+        }
+        presenter.PreferredMaximumHeight = Math.Max(limits.MaxHeight, presenter.PreferredMinimumHeight.GetValueOrDefault());
+        presenter.PreferredMinimumHeight = limits.MinHeight;
+        presenter.PreferredMaximumHeight = limits.MaxHeight;
+    }
+
     private async Task StartAsync(bool reset = false)
     {
         await Model.StartAsync(reset);

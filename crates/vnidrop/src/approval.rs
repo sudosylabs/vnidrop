@@ -303,6 +303,16 @@ impl ApprovalService {
         }
     }
 
+    async fn fail_unissued_approval(&self, request_id: &str, reason: &str) {
+        if let Err(error) = self
+            .repository
+            .fail_unissued_approval(request_id, reason)
+            .await
+        {
+            tracing::warn!(%error, "could not record failed approval");
+        }
+    }
+
     async fn allow_without_sender_decision(
         &self,
         remote_endpoint_id: String,
@@ -341,6 +351,8 @@ impl ApprovalService {
             .await
             .is_err()
         {
+            self.fail_unissued_approval(&request_id, "repository-error")
+                .await;
             return self
                 .deny(request.transfer_id, remote_endpoint_id, "repository-error")
                 .await;
@@ -377,7 +389,7 @@ impl ApprovalService {
         receiver_gone: impl Future<Output = ()>,
     ) -> HandshakeResponse {
         let request_id = Uuid::new_v4().to_string();
-        let (tx, rx) = oneshot::channel();
+        let (tx, mut rx) = oneshot::channel();
         let mut pending = self.pending.lock().await;
         if pending.len() >= self.max_pending {
             drop(pending);
@@ -445,13 +457,20 @@ impl ApprovalService {
         );
 
         let decision = tokio::select! {
-            decision = tokio::time::timeout(APPROVAL_WAIT_TIMEOUT, rx) => decision,
+            biased;
+            decision = &mut rx => decision.ok(),
+            _ = tokio::time::sleep(APPROVAL_WAIT_TIMEOUT) => {
+                // respond() holds this lock through the durable write and send.
+                // Honor a decision that won the lock before the deadline.
+                let expired = self.pending.lock().await.remove(&request_id).is_some();
+                if expired { None } else { rx.await.ok() }
+            },
             () = receiver_gone => {
                 return self.withdraw(request.transfer_id, &request_id, remote_endpoint_id).await;
             }
         };
         match decision {
-            Ok(Ok(decision)) if decision.accepted => {
+            Some(decision) if decision.accepted => {
                 let token = Uuid::new_v4().to_string();
                 let expires_at = now_ms() + APPROVAL_TTL_MS;
                 if let Err(error) = self
@@ -460,6 +479,8 @@ impl ApprovalService {
                     .await
                 {
                     tracing::error!(%error, "failed to attach delivery receipt token");
+                    self.fail_unissued_approval(&decision.request_id, "repository-error")
+                        .await;
                     return HandshakeResponse::Denied {
                         reason: "repository-error".to_string(),
                     };
@@ -473,6 +494,8 @@ impl ApprovalService {
                     )
                     .await
                 {
+                    self.fail_unissued_approval(&decision.request_id, "not-accepted")
+                        .await;
                     return self
                         .deny(request.transfer_id, remote_endpoint_id, "not-accepted")
                         .await;
@@ -501,7 +524,7 @@ impl ApprovalService {
                     sender_form_factor: self.local_platform.form_factor(),
                 }
             }
-            Ok(Ok(decision)) => {
+            Some(decision) => {
                 self.deny(
                     request.transfer_id,
                     remote_endpoint_id,
@@ -511,8 +534,7 @@ impl ApprovalService {
                 )
                 .await
             }
-            Ok(Err(_)) | Err(_) => {
-                self.pending.lock().await.remove(&request_id);
+            None => {
                 let _ = self
                     .repository
                     .update_receiver_request_status(

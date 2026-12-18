@@ -341,6 +341,8 @@ async fn approval_does_not_grant_access_when_receipt_token_cannot_be_saved() {
         }
     );
     assert!(!sink.kinds().iter().any(|kind| kind == "receiver-accepted"));
+    let history = stores.invitation.list_receiver_requests(42).await.unwrap();
+    assert_eq!(history[0].status, "failed");
     hub.shutdown().await;
 }
 

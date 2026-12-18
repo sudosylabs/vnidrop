@@ -142,21 +142,43 @@ impl DeviceRelationshipService {
         drop(_guard);
 
         let addr = self.peer_addr(&peer_endpoint_id).await?;
-        let client = RelationshipClient::connect(self.endpoint.clone(), addr);
-        let response = match tokio::time::timeout(
-            self.pairing_timeout,
-            client.pairing_request(PairingRequest {
-                session_id: taken.session_id.clone(),
-                capability: taken.capability.to_vec(),
-                protocol_version: taken.protocol_version,
-                generation,
-            }),
-        )
-        .await
-        {
-            Ok(Ok(response)) => response,
-            // Timeout/network failure keeps bounded PendingOutgoing for recovery.
-            Ok(Err(_)) | Err(_) => return Ok(true),
+        let request = PairingRequest {
+            session_id: taken.session_id.clone(),
+            capability: taken.capability.to_vec(),
+            protocol_version: taken.protocol_version,
+            generation,
+        };
+        // One replay inside the original deadline. A lost reply may mean the
+        // peer already displayed the prompt, so reuse this exact session.
+        let deadline = tokio::time::Instant::now() + self.pairing_timeout;
+        let send = || async {
+            RelationshipClient::connect(self.endpoint.clone(), addr.clone())
+                .pairing_request(request.clone())
+                .await
+                .ok()
+        };
+        let response = match tokio::time::timeout(self.pairing_timeout / 2, send()).await {
+            Ok(Some(reply)) => reply,
+            _ => {
+                let pending = self.find_row(&peer_endpoint_id).await?;
+                if pending
+                    .as_ref()
+                    .is_some_and(|row| row.state == DeviceRelationshipState::Saved)
+                {
+                    return Ok(true);
+                }
+                if !pending.is_some_and(|row| {
+                    row.state == DeviceRelationshipState::PendingOutgoing
+                        && row.generation == generation
+                        && row.session_id.as_deref() == Some(taken.session_id.as_str())
+                }) {
+                    return Ok(false);
+                }
+                match tokio::time::timeout_at(deadline, send()).await {
+                    Ok(Some(reply)) => reply,
+                    _ => return Ok(true),
+                }
+            }
         };
 
         match response {

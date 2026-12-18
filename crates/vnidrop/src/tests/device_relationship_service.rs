@@ -140,3 +140,33 @@ async fn retrying_consent_keeps_the_issued_grant() {
     assert!(service.pairing_grant(&peer, 2, version).await.is_err());
     service.event_hub.shutdown().await;
 }
+
+#[tokio::test]
+async fn replaying_the_same_pairing_request_does_not_reissue_consent() {
+    let (service, _temp) = test_service().await;
+    let peer = "waiting";
+    service
+        .store
+        .upsert(relationship(peer, DeviceRelationshipState::PendingIncoming))
+        .await
+        .unwrap();
+    let request = PairingRequest {
+        session_id: "original-session".into(),
+        protocol_version: saved_device_capabilities().relationship_protocol_version,
+        capability: vec![7; 32],
+        generation: 1,
+    };
+    for _ in 0..2 {
+        assert_eq!(
+            service
+                .handle_pairing_request(peer.into(), request.clone())
+                .await,
+            PairingRequestResponse::AwaitingConsent { generation: 1 }
+        );
+    }
+    let pending = service.find_row(peer).await.unwrap().unwrap();
+    assert_eq!(pending.state, DeviceRelationshipState::PendingIncoming);
+    assert!(pending.issued_grant_handle.is_none());
+    service.endpoint.close().await;
+    service.event_hub.shutdown().await;
+}

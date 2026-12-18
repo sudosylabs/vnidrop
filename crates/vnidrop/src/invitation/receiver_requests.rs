@@ -73,6 +73,20 @@ impl Repository {
         Ok(())
     }
 
+    /// Approval was recorded but the handshake could not issue access.
+    /// A later delivery outcome must never be downgraded by this cleanup.
+    pub(crate) async fn fail_unissued_approval(&self, id: &str, reason: &str) -> Result<()> {
+        sqlx::query(
+            "UPDATE receiver_requests SET status = 'failed', reason = ?2
+                     WHERE id = ?1 AND status = 'accepted'",
+        )
+        .bind(id)
+        .bind(reason)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
     pub(crate) async fn set_receiver_receipt_token(
         &self,
         id: &str,

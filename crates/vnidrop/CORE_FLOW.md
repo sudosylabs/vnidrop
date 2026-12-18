@@ -20,7 +20,9 @@ bytes through Kotlin memory.
    `list_receiver_requests(transfer_id)`.
 6. `respond_receiver_request(request_id, accepted, reason)` accepts or refuses a
    pending request. Accepted requests create a time-limited access session for
-   the receiver endpoint.
+   the receiver endpoint. Only one unanswered request per endpoint and
+   transfer is admitted. When capacity exceeds one, a single peer cannot
+   occupy the final slot.
 7. Ticket strings are capabilities. Share events emit hash/size metadata only —
    never the full ticket payload.
 
@@ -86,6 +88,24 @@ A completed receiver can remove its history while the sender is unreachable.
 The completion outbox keeps the protected authorization needed to deliver
 the receipt. History deletion does not send cancellation in that case.
 Reconciliation spaces out retries up to five minutes for an unreachable peer.
+The authorization and completion queues stop automatic delivery after seven
+days from enqueue, even if the transfer was subsequently edited or hidden.
+The v3 wire rejection can also indicate a temporary credential failure. An
+authenticated peer stop is definitive. A generic rejection keeps the bounded
+retry schedule. Expiring a notification does not cancel an approved transfer.
+
+An outgoing pairing attempt keeps its original protected capability until a
+positive reply, explicit decision, revocation or the original 24-hour expiry.
+An explicit retry after a timeout can reuse its pending session and generation.
+A missed local revocation is tracked by generation. On the next valid invitation
+contact the core tries to deliver it before creating new pairing eligibility.
+A stale notice cannot end a newer relationship. This recovery requires contact
+and does not run a background discovery service.
+
+Peer teardown revokes every live stream before reclaiming the first payload.
+An unavailable credential store can postpone physical erasure. Disabled secret
+metadata remains available to retry cleanup. Endpoint identity errors continue
+to prevent an unsafe restart.
 
 ## Core States And Events
 
@@ -95,9 +115,26 @@ Reconciliation spaces out retries up to five minutes for an unreachable peer.
   `import`, `ticket`, `lifecycle`, `network`, `download`, `export`, `access`,
   `handshake`, `approval`, `transfer`, `delivery`, `pairing`,
   `targeted_transfer`, and `runtime_obligation`.
-- Events are sent to `CoreEventSink` immediately and persisted through the event
-  hub. `list_events` flushes queued persistence before reading SQLite.
+- Events reach `CoreEventSink` immediately. `list_events` flushes queued
+  persistence before reading SQLite. Progress samples occupy at most a quarter
+  of the configured history. Approval, delivery and lifecycle events bypass
+  the routine queue limit.
 - `shutdown()` is idempotent and flushes events before stopping the router.
+
+### Sender progress
+
+`list_sender_progress()` returns current attributable collection requests,
+identified by transfer, receiver progress key, connection and request. Use the
+transfer's stored total for the denominator. The byte count is scoped to the
+request. Never add successive samples together or count retransmission as new
+verified content. Only a receiver receipt establishes delivery.
+
+The provider emits cumulative payload bytes in `payload_bytes` and the existing
+`end_offset` field. File offsets reset at each blob. Rust counts the requested
+ranges of each file and excludes the collection header, names and size probes.
+A probe marker has no payload count. A request that could belong to multiple
+authorized shares has no attributed progress. Every requested hash must keep
+at least one of its original authorizations until that request finishes.
 
 ### Pairing and targeted-transfer event catalog
 
@@ -164,7 +201,14 @@ configured garbage collector later reclaims content with no remaining persistent
 or temporary tag. Invitation downloads keep a temporary tag through export.
 Targeted downloads retain a persistent tag while interrupted and release it
 on completion or termination. Restart reconciliation repairs active-share tags,
-removes orphan share tags, and never restores a stopped share.
+removes orphan share tags, and honors outstanding stop markers before serving.
+A failed stop write does not count as a live share. If neither SQLite nor the
+marker can be written, the error explicitly limits denial to this run.
+
+The store checks for unreferenced blobs every minute. A sweep is allowed only
+after successful restoration. A session shorter than a minute can still leave
+data for a later session. The collector traces shared collection members
+through their tags. Never delete individual content hashes on a stop.
 
 The explicit transfer-cache action is available only when no transfer or share is
 active. It shuts the core down cleanly, removes the app-owned blob store, and then

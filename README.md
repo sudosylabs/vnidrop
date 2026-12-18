@@ -189,10 +189,13 @@ A Homebrew uninstall and a Homebrew zap also remove different sets of files.
 Neither is a guarantee that every local record or credential was erased.
 
 Peers can learn your device platform and form factor during a transfer.
-Forgetting a device revokes access locally. The notice to the remote device
-is best effort and an offline peer can retain its own saved entry.
-After a receive completes, removing its history can leave a protected receipt
-pending until the sender acknowledges delivery or the relationship ends.
+Forgetting a device revokes access locally. An offline peer may retain its
+saved entry until a later invitation brings the devices back into contact.
+The core retries a missed revocation then. Pairing again requires fresh consent.
+
+Removing a received transfer from history does not cancel a completed delivery.
+If the sender is unreachable, VniDrop can retain a protected receipt for up to
+seven days of automatic retries. Ending retries does not remove saved files.
 
 The security and lifecycle rules are documented in
 [`crates/vnidrop/CORE_FLOW.md`](crates/vnidrop/CORE_FLOW.md).

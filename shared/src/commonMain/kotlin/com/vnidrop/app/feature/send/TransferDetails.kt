@@ -256,9 +256,8 @@ private fun ReceiverRow(receiver: ReceiverRequestModel, sendProgress: TransferPr
 				fontWeight = FontWeight.Medium,
 			)
 		}
-		receiver.reason?.takeIf { it.isNotBlank() }?.let { reason ->
-			Text(reason, color = LocalVniDropColors.current.foregroundLighter, style = MaterialTheme.typography.bodySmall)
-		}
+		// `reason` is an internal code ("repository-error") or text passed with a refusal, not
+		// copy for people; the status line above already says what happened.
 	}
 }
 

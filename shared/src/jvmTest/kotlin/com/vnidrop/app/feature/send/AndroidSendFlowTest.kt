@@ -56,6 +56,20 @@ import vnidrop.shared.generated.resources.*
 @OptIn(ExperimentalTestApi::class)
 class AndroidSendFlowTest {
 	@Test
+	fun aReceiverRowShowsItsOutcomeButNeverTheCoreReasonCode() = runComposeUiTest {
+		val failed = com.vnidrop.app.core.ReceiverRequestModel(
+			id = "r1", transferId = 4u, remoteEndpointId = "peer", transferName = "Site notes",
+			receiverName = "Market day", receiverDeviceName = null, appVersion = "1.0",
+			status = com.vnidrop.app.core.ReceiverDeliveryStatus.Failed, reason = "repository-error",
+			requestedAt = 1, respondedAt = 2, completedAt = null,
+		)
+		setContent { VniDropTheme(isDarkTheme = false) { ReceiverHistoryPanel(listOf(failed), loading = false) } }
+
+		onNodeWithText("Market day").assertIsDisplayed()
+		onAllNodesWithText("repository-error").assertCountEquals(0)
+	}
+
+	@Test
 	fun longFileNamesStayOnOneLineWithMiddleEllipsis() = runComposeUiTest {
 		val name = "CV_Abass_Hammed_McDonalds_Application_September_2026.pdf"
 		val screen = mutableStateOf(0)

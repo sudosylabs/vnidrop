@@ -93,7 +93,7 @@ public sealed class TransferDetailsPageActions(TransferItem item)
                 ReceiverStatus.Unknown => "transfer_receiver_unknown",
                 _ => throw new ArgumentOutOfRangeException(nameof(status)),
             }), true));
-            if (!string.IsNullOrWhiteSpace(receiver.reason)) block.Children.Add(Text(receiver.reason!, true));
+            // `reason` is an internal code ("repository-error") or text passed with a refusal, not copy for people.
             panel.Children.Add(block);
         }
         await App.Window.ShowDialogAsync(new ScrollableListDialog(Strings.Get("transfer_receivers_title"), panel));

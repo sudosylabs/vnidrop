@@ -613,7 +613,8 @@ class SettingsViewModel(
 								bugExpected = "",
 								bugSteps = "",
 								bugContact = "",
-								bugIncludeLogs = true,
+								// Logs need consent for every report, never carried over from the last one.
+								bugIncludeLogs = false,
 								bugValidationShown = false,
 							)
 						}

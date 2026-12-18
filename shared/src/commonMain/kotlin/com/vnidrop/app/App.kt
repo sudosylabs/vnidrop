@@ -203,10 +203,8 @@ fun App(
 					)
 					return@collect
 				}
-				// Avoid clobbering an in-flight inspection or receive.
-				receiveViewModel.state.filter { state ->
-					!state.isInspecting && !state.isReceiving && state.ticket.isBlank()
-				}.first()
+				// Queue behind work in flight and a draft on screen; see acceptsExternalInvitation.
+				receiveViewModel.state.filter { it.acceptsExternalInvitation }.first()
 			}
 			receiveViewModel.onInvitationResult(ReceiveMethod.InvitationFile, invitation)
 		}

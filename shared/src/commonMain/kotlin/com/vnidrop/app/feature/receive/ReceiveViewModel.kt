@@ -76,6 +76,15 @@ data class ReceiveState(
 	/** A method chosen outside the sheet, such as the FAB menu, waiting for the host to launch it. */
 	val pendingMethod: ReceiveMethod? = null,
 ) {
+	/**
+	 * Whether an invitation opened from outside may take over the receive flow. It waits for an
+	 * inspection or receive in flight and for a draft the person can see. A draft left behind a
+	 * failed or cancelled receive whose sheet was hidden is not on screen, so it must not hold the
+	 * next invitation back forever.
+	 */
+	val acceptsExternalInvitation: Boolean
+		get() = !isInspecting && !isReceiving && (ticket.isBlank() || !isAcquisitionOpen)
+
 	fun canReceive(coreInitialized: Boolean): Boolean =
 		coreInitialized && ticket.isNotBlank() && inspection != null &&
 			(folderAccessStatus == FolderAccessStatus.Writable || needsFolderPermission) &&
@@ -97,8 +106,15 @@ class ReceiveViewModel(
 
 	init {
 		viewModelScope.launch {
-			preferencesRepository.preferences.collect { preferences ->
-				_state.update { current -> current.copy(receiverName = current.receiverName.ifBlank { preferences.username }) }
+			// The name senders see follows Settings, unless it was edited for this receive.
+			var settingsName: String? = null
+			preferencesRepository.preferences.map { it.username }.distinctUntilChanged().collect { username ->
+				val previous = settingsName
+				_state.update { current ->
+					val followsSettings = current.receiverName.isBlank() || current.receiverName == previous
+					if (followsSettings) current.copy(receiverName = username) else current
+				}
+				settingsName = username
 			}
 		}
 		viewModelScope.launch {
@@ -406,6 +422,7 @@ class ReceiveViewModel(
 					inspection = null,
 					isInspecting = true,
 					outcome = null,
+					lastReceiveError = null,
 				)
 			}
 			repository.inspectTicket(ticket).fold(

@@ -514,6 +514,28 @@ class ViewModelsTest {
 	}
 
 	@Test
+	fun settingsAsksForLogConsentAgainOnEveryReport() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val transport = RecordingDiagnosticsTransport()
+		val viewModel = settingsViewModel(transport = transport)
+		advanceUntilIdle()
+		assertFalse(viewModel.state.value.bugIncludeLogs, "logs start excluded")
+		viewModel.setBugWhatHappened("Transfer stuck")
+		viewModel.setBugExpected("It should finish")
+		viewModel.setBugIncludeLogs(true)
+		viewModel.submitBugReport()
+		advanceUntilIdle()
+		assertFalse(viewModel.state.value.bugIncludeLogs, "consent does not carry over to the next report")
+
+		viewModel.setBugWhatHappened("Second problem")
+		viewModel.setBugExpected("It should work")
+		viewModel.submitBugReport()
+		advanceUntilIdle()
+		assertEquals(listOf(true, false), transport.bugReports.map { it.includeLogs })
+		assertEquals("", transport.bugReports.last().logs)
+	}
+
+	@Test
 	fun settingsFlagsMissingBugReportFieldsUntilASubmitSucceeds() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val viewModel = settingsViewModel()
@@ -881,6 +903,60 @@ class ViewModelsTest {
 		viewModel.dismissAcquisition()
 		assertFalse(viewModel.state.value.isAcquisitionOpen)
 		assertEquals(null, viewModel.state.value.outcome)
+	}
+
+	@Test
+	fun aRenamedDeviceReceivesUnderItsNewName() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply {
+			mutableState.value = mutableState.value.copy(isInitialized = true)
+			inspectionResult = Result.success(sampleTicketInspection())
+		}
+		val preferences = preferences()
+		val viewModel = ReceiveViewModel(core, FakeFileSystemService(folder), preferences, UiMessageController())
+		advanceUntilIdle()
+		preferences.mutablePreferences.update { it.copy(username = "Site laptop") }
+		advanceUntilIdle()
+		viewModel.onInvitationResult(com.vnidrop.app.feature.receive.ReceiveMethod.InvitationFile, Result.success("ticket"))
+		advanceUntilIdle()
+		viewModel.receive()
+		advanceUntilIdle()
+		assertEquals("Site laptop", core.lastReceiveReceiverName)
+
+		viewModel.setReceiverName("Front desk")
+		preferences.mutablePreferences.update { it.copy(username = "Market stall") }
+		advanceUntilIdle()
+		assertEquals("Front desk", viewModel.state.value.receiverName, "a name typed for this receive stays")
+	}
+
+	@Test
+	fun aHiddenFailedReceiveDoesNotHoldBackTheNextInvitation() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply {
+			mutableState.value = mutableState.value.copy(isInitialized = true)
+			inspectionResult = Result.success(sampleTicketInspection())
+			receiveSuspend = true
+			receiveResult = Result.failure(IllegalStateException("network lost"))
+		}
+		val viewModel = ReceiveViewModel(core, FakeFileSystemService(folder), preferences(), UiMessageController())
+		advanceUntilIdle()
+		viewModel.onInvitationResult(com.vnidrop.app.feature.receive.ReceiveMethod.InvitationFile, Result.success("first"))
+		advanceUntilIdle()
+		assertFalse(viewModel.state.value.acceptsExternalInvitation, "an undecided draft on screen queues the next one")
+
+		viewModel.receive()
+		testScheduler.runCurrent()
+		viewModel.hideAcquisition()
+		assertFalse(viewModel.state.value.acceptsExternalInvitation, "a receive in flight queues the next one")
+		core.completeSuspendedReceive()
+		advanceUntilIdle()
+		assertTrue(viewModel.state.value.acceptsExternalInvitation, "nothing on screen is left to dismiss")
+
+		viewModel.onInvitationResult(com.vnidrop.app.feature.receive.ReceiveMethod.InvitationFile, Result.success("second"))
+		advanceUntilIdle()
+		assertEquals("second", viewModel.state.value.ticket)
+		assertTrue(viewModel.state.value.isAcquisitionOpen)
+		assertEquals(null, viewModel.state.value.lastReceiveError, "the old failure does not follow the new invitation")
 	}
 
 	@Test

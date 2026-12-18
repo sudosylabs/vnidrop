@@ -5,6 +5,11 @@ namespace VniDrop.Core;
 /// updated in place rather than replaced, so keyboard focus and screen-reader position on it
 /// survive live refreshes. Only views whose items are gone are removed.
 /// </summary>
+/// <remarks>
+/// <paramref name="createShell"/> only makes an empty view carrying its key; every view, new or
+/// kept, is then filled by exactly one <paramref name="update"/> call per pass, so content,
+/// actions and accessible names are written in one place.
+/// </remarks>
 public static class KeyedViews
 {
     public static void Synchronize<TItem, TView>(
@@ -12,7 +17,7 @@ public static class KeyedViews
         IReadOnlyList<TItem> items,
         Func<TItem, string> itemKey,
         Func<TView, string?> viewKey,
-        Func<TItem, TView> create,
+        Func<TItem, TView> createShell,
         Action<TView, TItem> update)
     {
         var wanted = items.Select(itemKey).ToHashSet(StringComparer.Ordinal);
@@ -28,10 +33,9 @@ public static class KeyedViews
             while (existing < views.Count && !StringComparer.Ordinal.Equals(viewKey(views[existing]), key)) existing++;
             if (existing == views.Count)
             {
-                views.Insert(i, create(items[i]));
-                continue;
+                views.Insert(i, createShell(items[i]));
             }
-            if (existing != i)
+            else if (existing != i)
             {
                 var view = views[existing];
                 views.RemoveAt(existing);

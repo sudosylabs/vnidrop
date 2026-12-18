@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using VniDrop.Native;
 
 namespace VniDrop.Core;
@@ -52,11 +53,27 @@ public sealed class CoreSession : IAsyncDisposable, CoreEventSink
                 ? VnidropCore.ResetUnrecoverableIdentityWithLimitsAndNetworkConfig(ProfileDirectory, this, VnidropMethods.DefaultCoreLimits(), configuration)
                 : VnidropCore.InitializeWithLimitsAndNetworkConfig(ProfileDirectory, this, VnidropMethods.DefaultCoreLimits(), configuration));
             initialized.SetDevicePlatform(DevicePlatform.Windows);
+            initialized.SetDeviceFormFactor(LocalFormFactor());
             lock (gate) core = initialized;
             Interlocked.Increment(ref revision);
         }
         finally { EndCall(); }
     }
+
+    // POWER_PLATFORM_ROLE V2 distinguishes slates from mobile PCs. A
+    // missing or ambiguous firmware role should remain unknown to peers.
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("powrprof.dll", ExactSpelling = true)]
+    private static extern int PowerDeterminePlatformRoleEx(uint version);
+
+    private static DeviceFormFactor LocalFormFactor() =>
+        !OperatingSystem.IsWindows() ? DeviceFormFactor.Unknown : PowerDeterminePlatformRoleEx(2) switch
+        {
+            1 or 3 => DeviceFormFactor.Desktop,
+            2 => DeviceFormFactor.Laptop,
+            8 => DeviceFormFactor.Tablet,
+            _ => DeviceFormFactor.Unknown,
+        };
 
     public Task<T> RunAsync<T>(Func<VnidropCore, T> operation)
     {

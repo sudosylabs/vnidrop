@@ -556,6 +556,8 @@
     <string name="startup_strict_relay_body">VniDrop is ingesteld om alleen via je eigen relayservers te verbinden en geen ervan was bereikbaar. Probeer het opnieuw of wijzig je netwerkinstellingen.</string>
     <string name="startup_network_settings">Netwerkinstellingen</string>
     <string name="saved_devices_unblocked">Apparaat gedeblokkeerd.</string>
+    <string name="android_background_paused_title">Gepauzeerd op de achtergrond</string>
+    <string name="android_background_paused_body">Android beperkt hoe lang VniDrop op de achtergrond kan draaien. Open VniDrop om verder te delen.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d bestand</item>
         <item quantity="other">%1$d bestanden</item>

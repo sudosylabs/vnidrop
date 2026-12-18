@@ -556,6 +556,8 @@
     <string name="startup_strict_relay_body">VniDrop is set to connect only through your relay servers, and none of them could be reached. Try again, or change your network settings.</string>
     <string name="startup_network_settings">Network settings</string>
     <string name="saved_devices_unblocked">Device unblocked.</string>
+    <string name="android_background_paused_title">Paused in the background</string>
+    <string name="android_background_paused_body">Android limits how long VniDrop can run in the background. Open VniDrop to continue sharing.</string>
     <plurals name="transfer_file_count">
         <item quantity="other">%1$d files</item>
         <item quantity="one">%1$d file</item>

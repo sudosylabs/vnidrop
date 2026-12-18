@@ -556,6 +556,8 @@
     <string name="startup_strict_relay_body">O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão e nenhum pôde ser contactado. Tente novamente ou altere as definições de rede.</string>
     <string name="startup_network_settings">Definições de rede</string>
     <string name="saved_devices_unblocked">Dispositivo desbloqueado.</string>
+    <string name="android_background_paused_title">Em pausa em segundo plano</string>
+    <string name="android_background_paused_body">O Android limita o tempo durante o qual o VniDrop pode ser executado em segundo plano. Abra o VniDrop para continuar a partilhar.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d ficheiro</item>
         <item quantity="other">%1$d ficheiros</item>

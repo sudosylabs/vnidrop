@@ -16,6 +16,13 @@ import android.os.PowerManager
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.vnidrop.app.notifications.AndroidTransferNotifications
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import vnidrop.shared.generated.resources.Res
+import vnidrop.shared.generated.resources.android_background_paused_body
+import vnidrop.shared.generated.resources.android_background_paused_title
 
 internal class AndroidBackgroundRuntimeKeeper(
 	private val context: Context,
@@ -47,6 +54,8 @@ internal class AndroidBackgroundRuntimeKeeper(
 		} else {
 			application.unregisterActivityLifecycleCallbacks(callbacks)
 			context.stopService(service)
+			// Removes a "paused" notice left by a timeout: nothing is waiting to continue.
+			AndroidTransferNotifications.refreshRuntimeNotification(context, AndroidTransferNotifications.ongoing.value)
 		}
 	}
 
@@ -97,6 +106,18 @@ class VniDropBackgroundRuntimeService : Service() {
 		AndroidTransferNotifications.runtimeServiceRunning = false
 		releaseLocks()
 		stopSelf()
+		// Android ended the background time; say so instead of letting the notice vanish.
+		// Resuming the app starts the service again, which replaces this notice.
+		val context = applicationContext
+		CoroutineScope(Dispatchers.Default).launch {
+			runCatching {
+				AndroidTransferNotifications.showPaused(
+					context,
+					getString(Res.string.android_background_paused_title),
+					getString(Res.string.android_background_paused_body),
+				)
+			}
+		}
 	}
 
 	override fun onDestroy() {

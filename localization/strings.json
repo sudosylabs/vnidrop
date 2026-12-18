@@ -21120,6 +21120,40 @@
           "other": "{count} заблокировано"
         }
       }
+    },
+    "android_background_paused_title": {
+      "context": "Android runtime notification after the system ended VniDrop's background time (data sync limit). Sharing may stop until the app is opened.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Paused in the background",
+        "fr": "En pause en arrière-plan",
+        "es": "En pausa en segundo plano",
+        "it": "In pausa in background",
+        "de": "Im Hintergrund pausiert",
+        "pt": "Em pausa em segundo plano",
+        "pl": "Wstrzymano w tle",
+        "nl": "Gepauzeerd op de achtergrond",
+        "ru": "Приостановлено в фоне"
+      }
+    },
+    "android_background_paused_body": {
+      "context": "Body of the paused runtime notification. Android limits background time; opening the app resumes.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "Android limits how long VniDrop can run in the background. Open VniDrop to continue sharing.",
+        "fr": "Android limite la durée d’exécution de VniDrop en arrière-plan. Ouvrez VniDrop pour continuer le partage.",
+        "es": "Android limita el tiempo que VniDrop puede ejecutarse en segundo plano. Abre VniDrop para seguir compartiendo.",
+        "it": "Android limita il tempo in cui VniDrop può funzionare in background. Apri VniDrop per continuare a condividere.",
+        "de": "Android begrenzt, wie lange VniDrop im Hintergrund laufen kann. Öffnen Sie VniDrop, um weiter zu teilen.",
+        "pt": "O Android limita o tempo durante o qual o VniDrop pode ser executado em segundo plano. Abra o VniDrop para continuar a partilhar.",
+        "pl": "Android ogranicza czas działania VniDrop w tle. Otwórz VniDrop, aby kontynuować udostępnianie.",
+        "nl": "Android beperkt hoe lang VniDrop op de achtergrond kan draaien. Open VniDrop om verder te delen.",
+        "ru": "Android ограничивает время работы VniDrop в фоне. Откройте VniDrop, чтобы продолжить отправку."
+      }
     }
   }
 }

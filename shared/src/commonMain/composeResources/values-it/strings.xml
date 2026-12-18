@@ -556,6 +556,8 @@
     <string name="startup_strict_relay_body">VniDrop è impostato per connettersi solo tramite i tuoi server relay e nessuno è raggiungibile. Riprova o modifica le impostazioni di rete.</string>
     <string name="startup_network_settings">Impostazioni di rete</string>
     <string name="saved_devices_unblocked">Dispositivo sbloccato.</string>
+    <string name="android_background_paused_title">In pausa in background</string>
+    <string name="android_background_paused_body">Android limita il tempo in cui VniDrop può funzionare in background. Apri VniDrop per continuare a condividere.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d file</item>
         <item quantity="other">%1$d file</item>

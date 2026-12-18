@@ -95,6 +95,26 @@ internal object AndroidTransferNotifications {
 		return builder.build()
 	}
 
+	/** Replaces the runtime notice once Android has stopped the service for its background limit. */
+	fun showPaused(context: Context, title: String, body: String) {
+		if (runtimeServiceRunning) return
+		val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+		val contentIntent = launchIntent?.let {
+			PendingIntent.getActivity(context, RuntimeNotificationId, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+		}
+		ensureRuntimeChannel(context)
+		val notification = NotificationCompat.Builder(context, RuntimeChannelId)
+			.setSmallIcon(R.drawable.ic_stat_vnidrop)
+			.setContentTitle(title)
+			.setContentText(body)
+			.setStyle(NotificationCompat.BigTextStyle().bigText(body))
+			.setOnlyAlertOnce(true)
+			.setAutoCancel(true)
+			.setContentIntent(contentIntent)
+			.build()
+		runCatching { context.getSystemService(NotificationManager::class.java).notify(RuntimeNotificationId, notification) }
+	}
+
 	fun ensureRuntimeChannel(context: Context) {
 		context.getSystemService(NotificationManager::class.java).createNotificationChannel(
 			NotificationChannel(RuntimeChannelId, context.applicationInfo.loadLabel(context.packageManager), NotificationManager.IMPORTANCE_LOW),

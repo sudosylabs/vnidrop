@@ -556,6 +556,8 @@
     <string name="startup_strict_relay_body">VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, a żaden z nich nie był osiągalny. Spróbuj ponownie lub zmień ustawienia sieci.</string>
     <string name="startup_network_settings">Ustawienia sieci</string>
     <string name="saved_devices_unblocked">Urządzenie odblokowane.</string>
+    <string name="android_background_paused_title">Wstrzymano w tle</string>
+    <string name="android_background_paused_body">Android ogranicza czas działania VniDrop w tle. Otwórz VniDrop, aby kontynuować udostępnianie.</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d plik</item>
         <item quantity="few">%1$d pliki</item>

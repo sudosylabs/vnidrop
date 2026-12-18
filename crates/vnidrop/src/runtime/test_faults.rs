@@ -33,6 +33,11 @@ pub(crate) struct TargetedStoreFaultAdapter {
 }
 
 impl TargetedStoreFaultAdapter {
+    pub(crate) fn issued_grant_handle(&self, peer: &str) -> crate::secure_secret::SecretHandle {
+        self.runtime
+            .block_on(self.inner.device_relationships.issued_handle_for_test(peer))
+    }
+
     pub(crate) fn content_hash(&self, id: &str) -> Result<String, VnidropError> {
         self.runtime.block_on(async {
             self.inner

@@ -258,6 +258,29 @@ final class SavedDevicesModelTests: XCTestCase {
 		XCTAssertEqual(model.state.eligibilities.count, 1)
 	}
 
+	func testADeferredEligibilityStaysReachableFromHome() async {
+		gateway.pairingEligibilities = [eligibility()]
+		let model = await makeModel()
+
+		model.dismissPairingPrompt()
+
+		XCTAssertEqual(model.state.attentionItems.map(\.peerEndpointId), [Self.peer],
+			"Not now must defer the question, not lose it until relaunch")
+		XCTAssertEqual(model.state.attentionItems.first?.kind, .readyToRemember)
+	}
+
+	func testHomeAttentionListsIncomingRequestsButNotOutgoingOnes() async {
+		gateway.deviceRelationships = [
+			relationship(state: .pendingIncoming),
+			relationship("outgoing-peer", state: .pendingOutgoing),
+		]
+		gateway.pairingEligibilities = [eligibility("other-peer")]
+		let model = await makeModel()
+
+		XCTAssertEqual(model.state.attentionItems.map(\.peerEndpointId), [Self.peer, "other-peer"])
+		XCTAssertEqual(model.state.attentionItems.map(\.kind), [.incomingRequest, .readyToRemember])
+	}
+
 	func testDismissedEligibilityDoesNotReappearOnRefresh() async {
 		gateway.pairingEligibilities = [eligibility()]
 		let model = await makeModel()

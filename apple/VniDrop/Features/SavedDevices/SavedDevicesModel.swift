@@ -77,6 +77,19 @@ struct SavedDevicesState: Equatable {
 		pendingRelationships.filter { $0.state == .pendingIncoming }.count + pendingEligibilities.count
 	}
 
+	/// Decisions this device can make now, for Home's Needs Attention group: incoming
+	/// requests, then devices ready to remember. Listed whether or not their prompt was
+	/// dismissed, so "Not now" defers the question instead of losing it until relaunch.
+	/// An outgoing request waits on the other device and is not listed.
+	var attentionItems: [AttentionItem] {
+		let incoming = pendingRelationships
+			.filter { $0.state == .pendingIncoming }
+			.map { AttentionItem(peerEndpointId: $0.remoteEndpointId, name: pendingName(for: $0.remoteEndpointId), kind: .incomingRequest) }
+		let eligible = pendingEligibilities
+			.map { AttentionItem(peerEndpointId: $0.peerEndpointId, name: $0.remoteDisplayName, kind: .readyToRemember) }
+		return incoming + eligible
+	}
+
 	/// True while the peer has a request in the Needs Attention section.
 	func hasAttentionRequest(_ peerEndpointId: String) -> Bool {
 		pendingRelationships.contains { $0.remoteEndpointId == peerEndpointId }
@@ -103,6 +116,22 @@ struct SavedDevicesState: Equatable {
 	func device(_ peerEndpointId: String) -> SavedDeviceModel? {
 		savedDevices.first { $0.endpointId == peerEndpointId }
 	}
+}
+
+/// One decision in Home's Needs Attention group.
+struct AttentionItem: Identifiable, Equatable {
+	enum Kind: Equatable {
+		/// The other device asked to remember this one: Accept or Decline.
+		case incomingRequest
+		/// A transfer completed with a device that is not saved: Remember or Decline.
+		case readyToRemember
+	}
+
+	let peerEndpointId: String
+	/// The peer's own, unverified name hint; nil shows as an unnamed device.
+	let name: String?
+	let kind: Kind
+	var id: String { peerEndpointId }
 }
 
 /// Product-level Saved-device experience, ported from `SavedDevicesViewModel.kt`.

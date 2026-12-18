@@ -42,10 +42,19 @@ struct MacHomeView: View {
 					}
 					.motionTransition()
 				}
+				if !savedDevicesModel.state.attentionItems.isEmpty {
+					MacGroup(header: String(localized: L10n.Saved.devicesAttentionTitle)) {
+						ForEach(savedDevicesModel.state.attentionItems) { item in
+							HomeAttentionRow(model: savedDevicesModel, item: item).macRow()
+						}
+					}
+					.motionTransition()
+				}
 				devices
 			}
 			.motionChange(value: activeTransfers.map(\.localId))
 			.motionChange(value: savedDevicesModel.state.savedDevices.map(\.endpointId))
+			.motionChange(value: savedDevicesModel.state.attentionItems.map(\.id))
 			.padding(.horizontal, MacMetrics.margin)
 			.padding(.top, 14)
 			.padding(.bottom, MacMetrics.margin)

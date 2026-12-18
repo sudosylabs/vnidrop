@@ -56,6 +56,13 @@ struct PhoneHomeView: View {
 					}
 				}
 			}
+			if !savedDevicesModel.state.attentionItems.isEmpty {
+				Section(String(localized: L10n.Saved.devicesAttentionTitle)) {
+					ForEach(savedDevicesModel.state.attentionItems) { item in
+						HomeAttentionRow(model: savedDevicesModel, item: item)
+					}
+				}
+			}
 			if devices.isEmpty {
 				Section {
 					ContentUnavailableView {
@@ -82,6 +89,7 @@ struct PhoneHomeView: View {
 		.headerProminence(.increased)
 		.motionChange(value: active.map(\.localId))
 		.motionChange(value: devices.map(\.endpointId))
+		.motionChange(value: savedDevicesModel.state.attentionItems.map(\.id))
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
 				Button(action: onSettings) {

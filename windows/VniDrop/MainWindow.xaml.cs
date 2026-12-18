@@ -100,6 +100,11 @@ public sealed partial class MainWindow : Window
     private async Task StartAsync(bool reset = false)
     {
         await Model.StartAsync(reset);
+        await FinishStartupAsync();
+    }
+
+    private async Task FinishStartupAsync()
+    {
         if (!Model.Ready) return;
         Startup.Visibility = Visibility.Collapsed;
         ApplyAppearance(); refreshTimer.Start();
@@ -474,6 +479,43 @@ public sealed partial class MainWindow : Window
     private void ErrorClosed(InfoBar sender, InfoBarClosedEventArgs args) => Model.ClearError();
     public Visibility Hidden(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
     private async void RetryStartup(object sender, RoutedEventArgs e) => await StartAsync();
+
+    // The Network page needs a running core, so the error page asks for the same choices here.
+    private async void StartupNetworkSettings(object sender, RoutedEventArgs e)
+    {
+        if (Model.StartupPreferences is not { } saved) return;
+        var modes = new[] { CoreRelayMode.Automatic, CoreRelayMode.LocalOnly, CoreRelayMode.CustomWithDirectFallback, CoreRelayMode.StrictCustom };
+        var choices = new RadioButtons { Header = Strings.Get("settings_network_title") };
+        foreach (var key in new[] { "relay_mode_automatic", "relay_mode_local_only", "relay_mode_custom_direct_fallback", "relay_mode_custom" })
+            choices.Items.Add(Strings.Get(key));
+        choices.SelectedIndex = Array.IndexOf(modes, saved.RelayMode);
+        var urls = new TextBox
+        {
+            Header = Strings.Get("relay_custom_urls_label"),
+            Text = string.Join("\r", saved.RelayUrls),
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            MinHeight = 80,
+        };
+        void Render() => urls.IsEnabled = RelaySettingsPolicy.UsesCustomUrls(modes[Math.Max(choices.SelectedIndex, 0)]);
+        choices.SelectionChanged += (_, _) => Render();
+        Render();
+        var content = new StackPanel { Spacing = 12, MinWidth = 320 };
+        content.Children.Add(choices);
+        content.Children.Add(urls);
+        if (await DialogAsync(Strings.Get("startup_network_settings"), content, Strings.Get("relay_apply"), Strings.Get("button_cancel")) != ContentDialogResult.Primary) return;
+        var mode = modes[Math.Max(choices.SelectedIndex, 0)];
+        var entered = urls.Text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        // Shown on the error page, which keeps this button for another try.
+        if (!RelaySettingsPolicy.TryNormalize(mode, entered, saved.RelayUrls, out var normalized))
+        {
+            Model.Report(new InvalidDataException("windows_relay_invalid"));
+            return;
+        }
+        await Model.StartWithNetworkAsync(mode, normalized);
+        await FinishStartupAsync();
+    }
+    }
     private async void ResetIdentity(object sender, RoutedEventArgs e)
     {
         if (await DialogAsync(Strings.Get("app_identity_reset_title"), Strings.Get("app_identity_reset_confirmation"), Strings.Get("app_identity_reset_action"), intent: DialogIntent.Destructive) == ContentDialogResult.Primary)

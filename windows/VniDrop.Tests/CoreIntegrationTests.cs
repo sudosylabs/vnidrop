@@ -183,6 +183,26 @@ public sealed class CoreIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AFailedStrictStartCanStartWithAnotherModeAndSavesItOnlyThen()
+    {
+        var profilePath = Path.Combine(directory, "strict");
+        await using var profile = new RuntimeProfile(profilePath);
+        // A reserved name never resolves, so the only allowed relay is unreachable.
+        var strict = new AppPreferences { RelayMode = CoreRelayMode.StrictCustom, RelayUrls = ["https://relay.invalid"] };
+        strict.Save(profilePath);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => profile.InitializeAsync(strict));
+        await Assert.ThrowsAnyAsync<Exception>(() => profile.StartWithNetworkAsync(strict));
+        Assert.Equal(CoreRelayMode.StrictCustom, AppPreferences.Load(profilePath).RelayMode);
+
+        await profile.StartWithNetworkAsync(strict with { RelayMode = CoreRelayMode.LocalOnly });
+
+        Assert.True(profile.Session.IsAvailable);
+        Assert.Equal(CoreRelayMode.LocalOnly, AppPreferences.Load(profilePath).RelayMode);
+        Assert.Equal(["https://relay.invalid"], AppPreferences.Load(profilePath).RelayUrls);
+    }
+
+    [Fact]
     public async Task MaintenanceCannotStopAnAvailableShare()
     {
         await using var profile = new RuntimeProfile(Path.Combine(directory, "maintenance"));

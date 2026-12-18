@@ -154,6 +154,10 @@
                 Content="{x:Bind p:Strings.Get('button_retry')}"
                 Style="{StaticResource VniDropPrimaryButtonStyle}"
                 Click="RetryStartup" />
+            <Button
+                Content="{x:Bind p:Strings.Get('startup_network_settings')}"
+                Visibility="{x:Bind Model.NeedsNetworkSettings, Mode=OneWay}"
+                Click="StartupNetworkSettings" />
           </StackPanel>
         </StackPanel>
       </Grid>

@@ -78,26 +78,70 @@ public sealed class AppViewModel : ObservableModel
         // A missing thumbnail must not turn a successful share into a retry.
         catch (Exception) { }
     }
+    /// <summary>The saved settings a failed start used; the error page can change their network part.</summary>
+    public AppPreferences? StartupPreferences { get; private set; }
+
+    /// <summary>
+    /// Startup failed while the saved mode allows only the person's own relays. Retry cannot help
+    /// while they are down, so the error page says so and offers the network settings.
+    /// </summary>
+    public bool NeedsNetworkSettings { get; private set; }
+
     public async Task StartAsync(bool resetIdentity = false)
     {
         if (Starting || Ready) return;
         Starting = true; ClearError();
+        AppPreferences? preferences = null;
         try
         {
-            var preferences = AppPreferences.Load(Session.ProfileDirectory);
+            preferences = AppPreferences.Load(Session.ProfileDirectory);
             if (!File.Exists(Path.Combine(Session.ProfileDirectory, "windows-preferences.json")) && !File.Exists(Path.Combine(Session.ProfileDirectory, "app_preferences.preferences_pb")))
                 preferences = preferences with { ReceiveDirectory = WindowsFiles.DownloadsDirectory() };
             await runtime.InitializeAsync(preferences, resetIdentity);
             CanResetIdentity = false;
+            SetNeedsNetworkSettings(false);
             Ready = true;
             await RefreshAsync(true);
         }
         catch (Exception ex)
         {
             CanResetIdentity = ex is VnidropException.SecureStorageMissing or VnidropException.SecureStorageCorrupted;
-            Report(ex); Changed(nameof(CanResetIdentity));
+            StartupPreferences = preferences;
+            var storage = ex is VnidropException.SecureStorageMissing or VnidropException.SecureStorageCorrupted
+                or VnidropException.SecureStorageUnavailable or VnidropException.SecureStorageLocked;
+            SetNeedsNetworkSettings(!storage && preferences?.RelayMode == CoreRelayMode.StrictCustom);
+            if (NeedsNetworkSettings) Error = Strings.Get("startup_strict_relay_body");
+            else Report(ex);
+            Changed(nameof(CanResetIdentity));
         }
         finally { Starting = false; }
+    }
+
+    /// <summary>Starts the core with network settings chosen on the startup error page.</summary>
+    public async Task StartWithNetworkAsync(CoreRelayMode mode, IReadOnlyList<string> relayUrls)
+    {
+        if (Starting || Ready || StartupPreferences is not { } saved) return;
+        Starting = true; ClearError();
+        try
+        {
+            await runtime.StartWithNetworkAsync(saved with { RelayMode = mode, RelayUrls = [.. relayUrls] });
+            SetNeedsNetworkSettings(false);
+            Ready = true;
+            await RefreshAsync(true);
+        }
+        catch (Exception ex)
+        {
+            if (mode == CoreRelayMode.StrictCustom) Error = Strings.Get("startup_strict_relay_body");
+            else Report(ex);
+        }
+        finally { Starting = false; }
+    }
+
+    private void SetNeedsNetworkSettings(bool value)
+    {
+        if (NeedsNetworkSettings == value) return;
+        NeedsNetworkSettings = value;
+        Changed(nameof(NeedsNetworkSettings));
     }
 
     public async Task RefreshAsync(bool force = false)

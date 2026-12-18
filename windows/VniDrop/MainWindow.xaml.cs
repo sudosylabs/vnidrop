@@ -537,7 +537,7 @@ public sealed partial class MainWindow : Window
         await Model.StartWithNetworkAsync(mode, normalized);
         await FinishStartupAsync();
     }
-    }
+
     private async void ResetIdentity(object sender, RoutedEventArgs e)
     {
         if (await DialogAsync(Strings.Get("app_identity_reset_title"), Strings.Get("app_identity_reset_confirmation"), Strings.Get("app_identity_reset_action"), intent: DialogIntent.Destructive) == ContentDialogResult.Primary)

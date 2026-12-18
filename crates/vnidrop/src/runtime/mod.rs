@@ -107,7 +107,7 @@ impl RelayStatus {
 pub(super) struct CoreInner {
     pub(super) app_data_dir: PathBuf,
     pub(super) endpoint: Endpoint,
-    pub(super) router: Router,
+    router: Option<Router>,
     pub(super) store: FsStore,
     pub(super) repository: Repository,
     pub(super) targeted_transfers: crate::targeted_transfer::TargetedTransferModule,
@@ -608,13 +608,12 @@ impl CoreInner {
                     device_relationships.clone(),
                     approval.local_platform().clone(),
                 ),
-            )
-            .spawn();
+            );
 
-        let inner = Arc::new(Self {
+        let mut inner = Self {
             app_data_dir,
             endpoint,
-            router,
+            router: None,
             store,
             repository,
             targeted_transfers: targeted_module,
@@ -661,7 +660,7 @@ impl CoreInner {
             targeted_preparation_registration_gate: std::sync::Mutex::new(None),
             #[cfg(test)]
             targeted_preparation_import_gate: std::sync::Mutex::new(None),
-        });
+        };
 
         // In-flight connecting/transferring transfers become Interrupted across restart.
         match inner.targeted_transfers.recover_in_flight().await {
@@ -680,6 +679,12 @@ impl CoreInner {
             }
         }
 
+        if let Err(error) = inner.pairing_eligibility.reconcile().await {
+            tracing::warn!(%error, "failed to reconcile pairing eligibility");
+        }
+        // Peer revocation and new pairing must not race the startup snapshot.
+        inner.router = Some(router.spawn());
+        let inner = Arc::new(inner);
         inner.emit_endpoint(
             "startup",
             "endpoint-online",
@@ -692,12 +697,6 @@ impl CoreInner {
         inner.spawn_provider_event_task(event_rx).await;
         inner.spawn_delivery_receipt_task().await;
         inner.spawn_targeted_reconciliation_task().await;
-        if let Err(error) = inner.pairing_eligibility.reconcile().await {
-            tracing::warn!(%error, "failed to reconcile pairing eligibility");
-        }
-        if let Err(error) = inner.device_relationships.reconcile().await {
-            tracing::warn!(%error, "failed to reconcile device relationships");
-        }
         Ok(inner)
     }
 

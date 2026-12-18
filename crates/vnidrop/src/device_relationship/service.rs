@@ -49,6 +49,14 @@ mod pairing;
 
 const PENDING_TTL_MS: i64 = 30 * 60 * 1_000;
 
+/// Only verified grants may restore a provider. A temporary vault failure
+/// retains the relationship and its files for a later startup.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RecoveredGrant {
+    Verified,
+    Unavailable,
+}
+
 #[derive(Clone)]
 pub(crate) struct DeviceRelationshipService {
     pub(super) store: DeviceRelationshipStore,
@@ -143,46 +151,50 @@ impl DeviceRelationshipService {
             .unwrap_or(true)
     }
 
-    /// Drop orphaned relationship grant secrets and disable rows whose secrets are gone.
-    pub(crate) async fn reconcile(&self) -> Result<(), VnidropError> {
-        let Some(custody) = &self.custody else {
-            return Ok(());
-        };
-        let rows = self.store.list_reconcile_rows().await?;
-
+    /// Build one view of saved peers while the router is still stopped.
+    /// A saved database row alone does not establish current authority.
+    pub(crate) async fn reconcile(&self) -> Result<HashMap<String, RecoveredGrant>, VnidropError> {
+        let custody =
+            self.custody
+                .as_ref()
+                .ok_or_else(|| VnidropError::SecureStorageUnavailable {
+                    reason: "cannot verify relationship grants".into(),
+                })?;
+        let mut saved = HashMap::new();
         let mut live_handles = std::collections::HashSet::new();
-        for row in rows {
+        for row in self.store.list_reconcile_rows().await? {
             let peer = row.remote_endpoint_id;
-            let state = row.state;
             let issued = row.issued_grant_handle;
-            let held = row.held_grant_handle;
-            let mut issued_missing = issued.is_none();
-            if let Some(handle) = &issued {
-                live_handles.insert(handle.clone());
-                match custody
-                    .load(&SecretHandle::from_stored(handle.clone()))
-                    .await
-                {
-                    Ok(_) => {}
-                    Err(VnidropError::SecureStorageMissing { .. }) => issued_missing = true,
+            // Keep pending grants and held grants during rotation. A missing
+            // held grant does not invalidate the grant we issued to this peer.
+            live_handles.extend(row.held_grant_handle);
+            live_handles.extend(issued.iter().cloned());
+            if row.state != DeviceRelationshipState::Saved {
+                continue;
+            }
+
+            let grant = match issued {
+                None => None,
+                Some(handle) => match custody.load(&SecretHandle::from_stored(handle)).await {
+                    Ok(_) => Some(RecoveredGrant::Verified),
+                    Err(
+                        VnidropError::SecureStorageMissing { .. }
+                        | VnidropError::SecureStorageCorrupted { .. },
+                    ) => None,
+                    Err(
+                        VnidropError::SecureStorageLocked { .. }
+                        | VnidropError::SecureStorageUnavailable { .. },
+                    ) => Some(RecoveredGrant::Unavailable),
                     Err(error) => return Err(error),
+                },
+            };
+            match grant {
+                Some(status) => {
+                    saved.insert(peer, status);
                 }
-            }
-            if let Some(handle) = &held {
-                live_handles.insert(handle.clone());
-                // Held gaps after rotation are recoverable; orphaned handles are
-                // still tracked so reconcile does not delete live custody rows.
-                let _ = custody
-                    .load(&SecretHandle::from_stored(handle.clone()))
-                    .await;
-            }
-            // Issued grants authorize the peer. A missing held grant after
-            // rotation is recoverable while the peer is offline.
-            if state == DeviceRelationshipState::Saved && issued_missing {
-                self.delete_relationship(&peer).await?;
+                None => self.delete_relationship(&peer).await?,
             }
         }
-
         for handle in custody
             .list_active_handles(SecretKind::RelationshipGrant)
             .await?
@@ -191,7 +203,7 @@ impl DeviceRelationshipService {
                 let _ = custody.remove(&handle).await;
             }
         }
-        Ok(())
+        Ok(saved)
     }
 
     pub(crate) async fn list(&self) -> Result<Vec<DeviceRelationship>, VnidropError> {
@@ -397,6 +409,16 @@ impl DeviceRelationshipService {
         self.store
             .set_minimum_protocol_version(peer_endpoint_id, minimum_protocol_version)
             .await
+    }
+
+    #[cfg(test)]
+    pub(crate) async fn issued_handle_for_test(&self, peer: &str) -> SecretHandle {
+        let row = self
+            .find_row(peer)
+            .await
+            .unwrap()
+            .expect("saved relationship");
+        SecretHandle::from_stored(row.issued_grant_handle.expect("issued grant"))
     }
 
     #[cfg(test)]

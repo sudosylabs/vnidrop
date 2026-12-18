@@ -276,12 +276,14 @@ impl CoreInner {
             task.abort();
             let _ = task.await;
         }
-        if let Err(error) = self.router.shutdown().await {
-            self.emit_endpoint(
-                "shutdown",
-                "router-error",
-                json!({ "error": error.to_string() }),
-            );
+        if let Some(router) = &self.router {
+            if let Err(error) = router.shutdown().await {
+                self.emit_endpoint(
+                    "shutdown",
+                    "router-error",
+                    json!({ "error": error.to_string() }),
+                );
+            }
         }
         if let Some(task) = self.provider_task.lock().await.take() {
             task.abort();

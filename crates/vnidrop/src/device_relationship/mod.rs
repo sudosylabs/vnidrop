@@ -12,7 +12,7 @@ mod store;
 
 pub(crate) use description::DescriptionProtocol;
 pub(crate) use protocol::{RelationshipProtocol, WireProof};
-pub(crate) use service::DeviceRelationshipService;
+pub(crate) use service::{DeviceRelationshipService, RecoveredGrant};
 pub(crate) use store::DeviceRelationshipStore;
 #[cfg(test)]
 pub(crate) use store::GenerationTombstone;

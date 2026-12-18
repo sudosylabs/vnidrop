@@ -48,19 +48,16 @@ impl CoreInner {
         self.targeted_transfers.list().await
     }
 
-    pub(crate) async fn restore_targeted_transfer_access(&self) -> Result<(), VnidropError> {
+    pub(super) async fn restore_targeted_transfer_access(&self) -> Result<(), VnidropError> {
+        use crate::device_relationship::RecoveredGrant;
+        let saved = self.device_relationships.reconcile().await?;
         let mut active_tags = std::collections::HashSet::new();
         for (id, sender) in self
             .targeted_transfers
             .list_accepted_intent_senders()
             .await?
         {
-            if self
-                .device_relationships
-                .require_saved(&sender)
-                .await
-                .is_err()
-            {
+            if !saved.contains_key(&sender) {
                 self.targeted_transfers
                     .clear_accepted_intent_if_sender(&id, &sender)
                     .await?;
@@ -77,7 +74,7 @@ impl CoreInner {
                 .is_blocked(peer)
                 .await
                 .map_err(VnidropError::repository)?;
-            if blocked || self.device_relationships.require_saved(peer).await.is_err() {
+            if blocked || !saved.contains_key(peer) {
                 if revoked_peers.insert(peer.clone()) {
                     // No provider has been restored yet. Cancel the rows here,
                     // then reclaim their secrets and tags in the passes below.
@@ -103,12 +100,7 @@ impl CoreInner {
                     | TargetedTransferState::Failed
             );
             let revoked_receiver = row.role == TargetedTransferRole::Receiver
-                && (blocked
-                    || self
-                        .device_relationships
-                        .require_saved(&row.sender_endpoint_id)
-                        .await
-                        .is_err());
+                && (blocked || !saved.contains_key(&row.sender_endpoint_id));
             if !revoked_receiver
                 && row.state == TargetedTransferState::Deleted
                 && self.targeted_transfers.completion_pending(&row.id).await?
@@ -134,12 +126,8 @@ impl CoreInner {
                 .is_blocked(&row.receiver_endpoint_id)
                 .await
                 .map_err(VnidropError::repository)?;
-            let saved = self
-                .device_relationships
-                .require_saved(&row.receiver_endpoint_id)
-                .await
-                .is_ok();
-            if blocked || !saved {
+            let grant = saved.get(&row.receiver_endpoint_id);
+            if blocked || grant.is_none() {
                 self.targeted_transfers
                     .transition_terminal(&row.id, TargetedTransferState::Cancelled, false)
                     .await?;
@@ -148,6 +136,10 @@ impl CoreInner {
                 continue;
             }
             let tag_name = targeted_tag_name(&row.id);
+            if grant == Some(&RecoveredGrant::Unavailable) {
+                active_tags.insert(tag_name);
+                continue;
+            }
             let restored = async {
                 if row.content_hash.len() != iroh_blobs::Hash::new([0; 32]).to_string().len() {
                     return Err(VnidropError::transfer(anyhow::anyhow!(

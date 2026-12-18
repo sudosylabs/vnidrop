@@ -539,6 +539,12 @@ impl SecretCustody {
                     self.disable_for_recovery(&entry.handle).await?;
                     summary.disabled += 1;
                 }
+                // An active relationship grant is checked per peer before
+                // provider restoration. Do not lose the profile or its other
+                // transfers because just that grant cannot be read yet.
+                Err(SecureSecretStoreError::Locked | SecureSecretStoreError::Unavailable)
+                    if entry.kind == SecretKind::RelationshipGrant
+                        && entry.state == SecretMetadataState::Active => {}
                 Err(error) => return Err(map_store_error(error)),
             }
         }
@@ -736,6 +742,8 @@ pub(crate) struct FaultInjectingSecretStore {
     failure: Mutex<Option<ReferenceStoreFailure>>,
     #[cfg(test)]
     refuse_deletion: std::sync::atomic::AtomicBool,
+    #[cfg(test)]
+    locked: Mutex<Option<SecretHandle>>,
     corrupted: Mutex<Vec<SecretHandle>>,
 }
 
@@ -749,6 +757,11 @@ impl FaultInjectingSecretStore {
 
     pub(crate) fn fail_with(&self, failure: Option<ReferenceStoreFailure>) {
         *self.failure.lock().unwrap() = failure;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn lock_handle(&self, handle: Option<SecretHandle>) {
+        *self.locked.lock().unwrap() = handle;
     }
 
     pub(crate) fn remove_for_test(&self, handle: &SecretHandle) {
@@ -815,6 +828,10 @@ impl SecureSecretStore for FaultInjectingSecretStore {
 
     fn get(&self, handle: &SecretHandle) -> Result<SecretMaterial, SecureSecretStoreError> {
         self.check_available()?;
+        #[cfg(test)]
+        if self.locked.lock().unwrap().as_ref() == Some(handle) {
+            return Err(SecureSecretStoreError::Locked);
+        }
         if self.corrupted.lock().unwrap().contains(handle) {
             return Err(SecureSecretStoreError::Corrupted);
         }

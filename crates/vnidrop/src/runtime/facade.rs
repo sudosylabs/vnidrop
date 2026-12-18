@@ -432,6 +432,10 @@ impl VnidropCore {
         ))
     }
 
+    pub(crate) fn issued_handle_for_test(&self, peer: &str) -> crate::secure_secret::SecretHandle {
+        self.block_on(self.inner.device_relationships.issued_handle_for_test(peer))
+    }
+
     pub(crate) fn relationship_issued_grant_for_test(
         &self,
         peer_endpoint_id: String,

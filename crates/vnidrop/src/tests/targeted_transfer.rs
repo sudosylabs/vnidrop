@@ -4160,3 +4160,105 @@ fn blocked_peer_cleanup_failure_does_not_strand_an_unrelated_approved_share() {
         .unwrap();
     assert_eq!(std::fs::read(dir.path().join("b.txt")).unwrap(), b"keep");
 }
+
+#[test]
+fn startup_validates_issued_grants_before_restoring_approved_shares() {
+    let owner = ProtectedNode::new();
+    let lost = ProtectedNode::new();
+    let valid = ProtectedNode::new();
+    establish_saved(&owner, &lost, 110_330);
+    establish_saved(&owner, &valid, 110_331);
+    let stale = approve_one(&owner, &lost, b"lost grant", "a.txt");
+    let kept = approve_one(&owner, &valid, b"unrelated", "b.txt");
+    let peer = lost.core().status().endpoint_id;
+    let handle = owner.core().issued_handle_for_test(&peer);
+    let protocol_id = owner
+        .core()
+        .targeted_blob_ticket_for_test(stale.id.clone())
+        .unwrap()
+        .0;
+    assert!(owner.core().serving_for_test(protocol_id));
+    owner.core().shutdown();
+    owner.secret_store.remove_for_test(&handle);
+    let owner = owner.restart();
+    assert!(owner
+        .core()
+        .list_saved_devices()
+        .unwrap()
+        .iter()
+        .all(|d| d.endpoint_id != peer));
+    assert!(
+        !owner.core().serving_for_test(protocol_id),
+        "removed relationship still served"
+    );
+    assert!(!owner
+        .core()
+        .targeted_payload_is_registered_for_test(stale.id.clone())
+        .unwrap());
+    assert_eq!(
+        owner
+            .core()
+            .get_targeted_transfer(stale.id.clone())
+            .unwrap()
+            .unwrap()
+            .state,
+        TargetedTransferState::Cancelled
+    );
+    assert_eq!(
+        owner
+            .core()
+            .runtime_obligation_facts()
+            .unwrap()
+            .targeted_provider_availability,
+        1
+    );
+    let output = tempfile::tempdir().unwrap();
+    let destination = output.path().to_string_lossy().into_owned();
+    assert!(lost
+        .core()
+        .receive_targeted_transfer(stale.id, destination.clone())
+        .is_err());
+    assert!(!output.path().join("a.txt").exists());
+    valid
+        .core()
+        .receive_targeted_transfer(kept.id, destination)
+        .unwrap();
+    assert_eq!(
+        std::fs::read(output.path().join("b.txt")).unwrap(),
+        b"unrelated"
+    );
+}
+
+#[test]
+fn locked_issued_grant_defers_access_until_a_verified_restart() {
+    let owner = ProtectedNode::new();
+    let peer = ProtectedNode::new();
+    establish_saved(&owner, &peer, 110_332);
+    let transfer = approve_one(&owner, &peer, b"preserve", "paused.txt");
+    let handle = owner
+        .core()
+        .issued_handle_for_test(&peer.core().status().endpoint_id);
+    owner.core().shutdown();
+    owner.secret_store.lock_handle(Some(handle));
+    let owner = owner.restart();
+    assert_eq!(owner.core().list_saved_devices().unwrap().len(), 1);
+    assert!(!owner
+        .core()
+        .targeted_payload_is_registered_for_test(transfer.id.clone())
+        .unwrap());
+    assert!(owner.core().targeted_pinned_for_test(&transfer.id));
+    owner.secret_store.lock_handle(None);
+    let owner = owner.restart();
+    assert!(owner
+        .core()
+        .targeted_payload_is_registered_for_test(transfer.id.clone())
+        .unwrap());
+    let dir = tempfile::tempdir().unwrap();
+    peer.core()
+        .receive_targeted_transfer(transfer.id, dir.path().to_string_lossy().into_owned())
+        .unwrap();
+    assert_eq!(
+        std::fs::read(dir.path().join("paused.txt")).unwrap(),
+        b"preserve"
+    );
+}

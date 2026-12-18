@@ -337,7 +337,7 @@ private struct MacReceiverRow: View {
 		case .requested:
 			HStack(spacing: 8) {
 				Button(String(localized: L10n.Button.refuse), action: onDecline)
-				Button(String(localized: L10n.Pairing.allowConfirm), action: onAllow)
+				Button(String(localized: L10n.Button.approve), action: onAllow)
 			}
 			.controlSize(.small)
 			.disabled(isResponding)

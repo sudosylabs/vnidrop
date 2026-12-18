@@ -325,8 +325,8 @@ private struct PhoneReceiverRow: View {
 		}
 		.contextMenu {
 			if receiver.status == .requested {
-				Button(action: onAllow) { Label(String(localized: L10n.Pairing.allowConfirm), systemSymbol: .checkmark) }
-				Button(role: .destructive, action: onDecline) { Label(String(localized: L10n.Ios.deny), systemSymbol: .xmark) }
+				Button(action: onAllow) { Label(String(localized: L10n.Button.approve), systemSymbol: .checkmark) }
+				Button(role: .destructive, action: onDecline) { Label(String(localized: L10n.Button.refuse), systemSymbol: .xmark) }
 			}
 		}
 	}

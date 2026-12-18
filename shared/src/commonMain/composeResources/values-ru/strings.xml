@@ -35,7 +35,7 @@
     <string name="app_identity_reset_title">Не удаётся проверить это устройство</string>
     <string name="app_identity_reset_message">VniDrop не может прочитать защищённую идентичность, по которой он узнаёт это устройство. Сбросьте её, чтобы продолжить с новой идентичностью.</string>
     <string name="app_secure_storage_unavailable_title">Не удаётся запустить VniDrop</string>
-    <string name="app_secure_storage_unavailable_message">VniDrop не может получить доступ к защищённому хранилищу устройства. Обычно помогает переустановка VniDrop.</string>
+    <string name="app_secure_storage_unavailable_message">VniDrop сейчас не может получить доступ к защищённому хранилищу этого устройства. Повторите попытку чуть позже. Если это повторяется после перезапуска устройства, может помочь переустановка VniDrop, но сохранённые устройства придётся связать заново.</string>
     <string name="appearance_auto_description">Следовать светлому или тёмному оформлению этого устройства.</string>
     <string name="appearance_dark_mode">Тёмное</string>
     <string name="appearance_light_mode">Светлое</string>
@@ -513,7 +513,6 @@
     <string name="mac_contact_hint">Для ответа</string>
     <string name="ios_waiting_for_you">Ждёт вашего ответа</string>
     <string name="ios_allow_body">Разрешайте только знакомым устройствам.</string>
-    <string name="ios_deny">Отклонить</string>
     <string name="ios_topic_requests_detail">Запросы, требующие вашего одобрения</string>
     <string name="android_no_saved_devices_body">После передачи можно запомнить другое устройство. Сохранённые устройства всё равно спрашивают перед каждой передачей.</string>
     <string name="android_files">Файлы</string>
@@ -553,7 +552,7 @@
     <string name="android_keep_sharing">Продолжить</string>
     <string name="android_notify_from_progress">От %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s хочет получить %2$s</string>
-    <string name="startup_strict_relay_body">VniDrop настроен на подключение только через ваши ретрансляторы, и ни один из них недоступен. Повторите попытку или измените настройки сети.</string>
+    <string name="startup_strict_relay_body">VniDrop подключается только через ваши серверы-ретрансляторы, поэтому не может запуститься, если ни один из них недоступен. Повторите попытку или проверьте настройки сети.</string>
     <string name="startup_network_settings">Настройки сети</string>
     <string name="saved_devices_unblocked">Устройство разблокировано.</string>
     <string name="android_background_paused_title">Приостановлено в фоне</string>
@@ -564,6 +563,7 @@
     <string name="error_protocol_incompatible">Эта версия VniDrop не может подключиться к другому устройству. Обновите VniDrop на обоих устройствах.</string>
     <string name="pairing_request_unsuccessful">Это устройство не запомнено. Возможно, другое устройство отказалось или запомнить его уже нельзя.</string>
     <string name="pairing_response_unsuccessful">Этот запрос больше не ожидает ответа.</string>
+    <string name="android_notify_request_public">Устройство хочет получить файлы</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d файл</item>
         <item quantity="few">%1$d файла</item>

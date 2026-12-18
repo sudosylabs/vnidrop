@@ -296,10 +296,9 @@ private struct CoreStartingOverlay: View {
 					.buttonStyle(.borderedProminent)
 					.disabled(isResettingIdentity)
 				}
-			// An unreachable secret store looks like the generic error state but
-			// must not offer its retry: the store is gone, not busy, so retrying
-			// only re-runs the call that just failed. Reinstalling is the actual
-			// remedy, so say that instead of implying the user can wait it out.
+			// An unreachable secret store is often temporary (a locked device, a
+			// busy keychain service), so Retry comes first. Reinstalling is only the
+			// last resort the message names, because it makes this a new device.
 			} else if recovery == .secureStorageUnavailable {
 				StartupStateView(
 					symbol: .lockSlashFill,
@@ -307,7 +306,8 @@ private struct CoreStartingOverlay: View {
 					message: String(localized: L10n.App.secureStorageUnavailableMessage),
 					detail: detail
 				) {
-					EmptyView()
+					Button(String(localized: L10n.Button.retry), action: onRetry)
+						.prominentButtonStyle()
 				}
 			} else if let error {
 				// Not "Starting…": startup has stopped, and saying otherwise
@@ -315,7 +315,10 @@ private struct CoreStartingOverlay: View {
 				StartupStateView(
 					symbol: onNetworkSettings == nil ? .exclamationmarkTriangleFill : .wifiExclamationmark,
 					title: String(localized: L10n.Startup.failedTitle),
-					message: onNetworkSettings == nil ? error.resolved() : String(localized: L10n.Startup.strictRelayBody),
+					// Strict mode can explain the failure but does not prove it: keep the real error first.
+					message: onNetworkSettings == nil
+						? error.resolved()
+						: error.resolved() + " " + String(localized: L10n.Startup.strictRelayBody),
 					detail: detail
 				) {
 					VStack(spacing: 10) {

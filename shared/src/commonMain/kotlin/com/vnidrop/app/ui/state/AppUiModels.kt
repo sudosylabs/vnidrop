@@ -145,6 +145,10 @@ fun targetedSenderActivityBytes(samples: List<SenderProgressModel>, transferId: 
 		?.fold(0UL) { sum, sample -> sum + sample.requestPayloadBytes }
 }
 
+/** A peer's endpoint ID shortened for places where the full ID does not fit or would overwhelm. */
+fun shortPeerId(endpointId: String): String =
+	if (endpointId.length <= 12) endpointId else endpointId.take(8) + "…"
+
 fun summarizeProgress(events: List<CoreEventModel>): List<TransferProgress> =
 	events
 		.mapNotNull { it.transferId }

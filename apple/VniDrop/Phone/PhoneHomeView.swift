@@ -6,7 +6,7 @@ import SwiftUI
 /// Home: the two main actions, what is running, and the saved devices.
 struct PhoneHomeView: View {
 	@Environment(\.vniColors) private var colors
-	let session: AppSession
+	let onSend: @MainActor (ShareSourceKind) -> Void
 	@ObservedObject var sendModel: SendModel
 	@ObservedObject var receiveModel: ReceiveModel
 	@ObservedObject var savedDevicesModel: SavedDevicesModel
@@ -16,6 +16,7 @@ struct PhoneHomeView: View {
 	@State private var showsPhotos = false
 	@State private var photoItems: [PhotosPickerItem] = []
 	@State private var stopTarget: Transfer?
+	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
 	private static let homeDeviceLimit = 3
 
@@ -141,11 +142,12 @@ struct PhoneHomeView: View {
 			Text(String(localized: L10n.Ios.homeBody))
 				.font(.subheadline)
 				.foregroundStyle(.secondary)
-			HStack(spacing: 12) {
+			// Side by side the labels truncate at accessibility sizes, so they stack there.
+			(dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))) {
 				Menu {
 					Button { showsPhotos = true } label: { Label(String(localized: L10n.Ios.photos), systemSymbol: .photo) }
-					Button { session.startSending(.files) } label: { Label(String(localized: L10n.Ios.files), systemSymbol: .doc) }
-					Button { session.startSending(.folder) } label: { Label(String(localized: L10n.Send.folderLabel), systemSymbol: .folder) }
+					Button { onSend(.files) } label: { Label(String(localized: L10n.Ios.files), systemSymbol: .doc) }
+					Button { onSend(.folder) } label: { Label(String(localized: L10n.Send.folderLabel), systemSymbol: .folder) }
 				} label: {
 					Label(String(localized: L10n.Send.title), systemSymbol: .arrowUp)
 						.frame(maxWidth: .infinity)

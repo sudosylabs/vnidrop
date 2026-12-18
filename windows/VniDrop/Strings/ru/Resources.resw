@@ -35,7 +35,7 @@
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>История передач и полученные файлы останутся на этом устройстве. Сохранённые устройства будут удалены, и их потребуется связать заново.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop не может прочитать защищённую идентичность, по которой он узнаёт это устройство. Сбросьте её, чтобы продолжить с новой идентичностью.</value></data>
   <data name="app_identity_reset_title" xml:space="preserve"><value>Не удаётся проверить это устройство</value></data>
-  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop не может получить доступ к защищённому хранилищу устройства. Обычно помогает переустановка VniDrop.</value></data>
+  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop сейчас не может получить доступ к защищённому хранилищу этого устройства. Повторите попытку чуть позже. Если это повторяется после перезапуска устройства, может помочь переустановка VniDrop, но сохранённые устройства придётся связать заново.</value></data>
   <data name="app_starting" xml:space="preserve"><value>Запуск…</value></data>
   <data name="appearance_auto_description" xml:space="preserve"><value>Следовать светлому или тёмному оформлению этого устройства.</value></data>
   <data name="appearance_dark_mode" xml:space="preserve"><value>Тёмное</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>Не удалось запустить VniDrop</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Настройки сети</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Закройте другие приложения, использующие сеть, и попробуйте снова.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop настроен на подключение только через ваши ретрансляторы, и ни один из них недоступен. Повторите попытку или измените настройки сети.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop подключается только через ваши серверы-ретрансляторы, поэтому не может запуститься, если ни один из них недоступен. Повторите попытку или проверьте настройки сети.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Подтверждено</value></data>
   <data name="status_available" xml:space="preserve"><value>Доступно</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Ожидание одобрения</value></data>

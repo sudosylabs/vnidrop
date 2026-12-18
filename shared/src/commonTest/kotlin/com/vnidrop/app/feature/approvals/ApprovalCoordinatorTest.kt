@@ -150,11 +150,12 @@ class ApprovalCoordinatorTest {
 				LocalNotification(
 					id = "approval-only",
 					title = "Peer wants to receive Photos",
-					body = "1 files, 1 B",
+					body = "1 files, 1 B · ID 3f9a2c71…",
 					actions = listOf(
 						LocalNotificationAction("Deny", NotificationAction.Deny("only")),
 						LocalNotificationAction("Allow", NotificationAction.Approve("only")),
 					),
+					lockScreenTitle = "A device wants to receive files",
 				),
 			),
 			notifications.published,
@@ -163,6 +164,35 @@ class ApprovalCoordinatorTest {
 		notifications.mutableActions.emit(NotificationAction.Approve("only"))
 		runCurrent()
 		assertEquals(listOf(Triple("only", true, null as String?)), core.responses)
+	}
+
+	@Test
+	fun aNotificationForARequestThatIsNoLongerPendingIsOnlyRemoved() = runTest {
+		val core = FakeCoreGateway()
+		core.requests[1UL] = listOf(request("current", 10))
+		core.mutableState.value = CoreState(isInitialized = true, transfers = listOf(activeTransfer()))
+		val notifications = FakeNotificationService()
+		ApprovalCoordinator(
+			core,
+			preferences(enabled = true),
+			notifications,
+			AppVisibility(initiallyForeground = false),
+			UiMessageController(),
+			backgroundScope,
+			FakeNotificationTextFormatter,
+		)
+		runCurrent()
+		core.mutableSignals.emit(CoreSignal.ApprovalChanged(1UL))
+		advanceUntilIdle()
+
+		// Left over from an expired request, or from before the app was restarted.
+		notifications.mutableActions.emit(NotificationAction.Approve("expired"))
+		runCurrent()
+		notifications.mutableActions.emit(NotificationAction.Deny("expired"))
+		runCurrent()
+
+		assertTrue(core.responses.isEmpty(), "nothing is answered for a request that is not pending")
+		assertEquals(listOf("approval-expired", "approval-expired"), notifications.cancelled)
 	}
 
 	@Test
@@ -194,7 +224,7 @@ class ApprovalCoordinatorTest {
 	private fun request(id: String, requestedAt: Long) = ReceiverRequestModel(
 		id = id,
 		transferId = 1UL,
-		remoteEndpointId = "endpoint",
+		remoteEndpointId = "3f9a2c71e8b54d0a",
 		transferName = "Photos",
 		receiverName = "Peer",
 		receiverDeviceName = "Phone",

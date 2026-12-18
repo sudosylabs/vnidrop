@@ -528,8 +528,13 @@ impl App {
         // Only your servers is the one mode that cannot start without a relay.
         let strict = !keyring
             && self.preferences.borrow().network.mode == vnidrop::CoreRelayMode::StrictCustom;
+        // Strict mode can explain the failure but does not prove it: keep the real error first.
         if strict {
-            page.set_description(Some(&text("startup_strict_relay_body")));
+            page.set_description(Some(&format!(
+                "{} {}",
+                text(key),
+                text("startup_strict_relay_body")
+            )));
         }
         page.set_icon_name(Some(if keyring {
             "dialog-password-symbolic"

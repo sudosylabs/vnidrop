@@ -35,7 +35,7 @@
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>La cronologia dei trasferimenti e i file ricevuti resteranno su questo dispositivo. I dispositivi salvati verranno rimossi e dovranno essere associati di nuovo.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop non riesce a leggere l’identità sicura che usa per riconoscere questo dispositivo. La reimposti per continuare con una nuova identità.</value></data>
   <data name="app_identity_reset_title" xml:space="preserve"><value>Impossibile verificare questo dispositivo</value></data>
-  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop non riesce ad accedere all’archivio sicuro di questo dispositivo. Reinstallare VniDrop di solito risolve il problema.</value></data>
+  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop non riesce ad accedere all’archivio sicuro di questo dispositivo in questo momento. Riprova tra poco. Se continua a succedere dopo aver riavviato il dispositivo, reinstallare VniDrop può aiutare, ma dovrai associare di nuovo i dispositivi salvati.</value></data>
   <data name="app_starting" xml:space="preserve"><value>Avvio…</value></data>
   <data name="appearance_auto_description" xml:space="preserve"><value>Segue l’aspetto chiaro o scuro di questo dispositivo.</value></data>
   <data name="appearance_dark_mode" xml:space="preserve"><value>Scuro</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>Impossibile avviare VniDrop</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Impostazioni di rete</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Chiudi le altre app che usano la rete, poi riprova.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop è impostato per connettersi solo tramite i tuoi server relay e nessuno è raggiungibile. Riprova o modifica le impostazioni di rete.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop è impostato per connettersi solo tramite i tuoi server relay, quindi non può avviarsi se nessuno è raggiungibile. Riprova o controlla le impostazioni di rete.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Approvato</value></data>
   <data name="status_available" xml:space="preserve"><value>Disponibile</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>In attesa di approvazione</value></data>

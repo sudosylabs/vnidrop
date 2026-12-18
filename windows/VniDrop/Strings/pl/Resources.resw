@@ -35,7 +35,7 @@
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>Historia transferów i odebrane pliki pozostaną na tym urządzeniu. Zapisane urządzenia zostaną usunięte i trzeba będzie sparować je ponownie.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop nie może odczytać bezpiecznej tożsamości, po której rozpoznaje to urządzenie. Zresetuj ją, aby kontynuować z nową tożsamością.</value></data>
   <data name="app_identity_reset_title" xml:space="preserve"><value>Nie można zweryfikować tego urządzenia</value></data>
-  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop nie ma dostępu do bezpiecznego magazynu tego urządzenia. Zwykle pomaga ponowna instalacja VniDrop.</value></data>
+  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop nie może teraz uzyskać dostępu do bezpiecznego magazynu tego urządzenia. Spróbuj ponownie za chwilę. Jeśli problem się powtarza po ponownym uruchomieniu urządzenia, ponowna instalacja VniDrop może pomóc, ale zapisane urządzenia trzeba będzie sparować od nowa.</value></data>
   <data name="app_starting" xml:space="preserve"><value>Uruchamianie…</value></data>
   <data name="appearance_auto_description" xml:space="preserve"><value>Dopasuj do jasnego lub ciemnego wyglądu tego urządzenia.</value></data>
   <data name="appearance_dark_mode" xml:space="preserve"><value>Ciemny</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>Nie udało się uruchomić VniDrop</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Ustawienia sieci</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Zamknij inne aplikacje korzystające z sieci i spróbuj ponownie.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, a żaden z nich nie był osiągalny. Spróbuj ponownie lub zmień ustawienia sieci.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, więc nie uruchomi się, jeśli żaden nie jest osiągalny. Spróbuj ponownie lub sprawdź ustawienia sieci.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Zatwierdzony</value></data>
   <data name="status_available" xml:space="preserve"><value>Dostępny</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Oczekiwanie na zatwierdzenie</value></data>

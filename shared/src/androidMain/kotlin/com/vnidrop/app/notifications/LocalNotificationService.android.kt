@@ -114,6 +114,15 @@ private class AndroidLocalNotificationService(
 			.setAutoCancel(true)
 			.setPriority(Notification.PRIORITY_HIGH)
 			.setContentIntent(pendingIntent)
+		notification.lockScreenTitle?.let { title ->
+			// A secure lock screen shows only this generic version, never device or file names.
+			builder.setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(
+				Notification.Builder(context, ChannelId)
+					.setSmallIcon(R.drawable.ic_stat_vnidrop)
+					.setContentTitle(title)
+					.build(),
+			)
+		}
 		notification.actions.forEach { button ->
 			val action = Notification.Action.Builder(
 				Icon.createWithResource(context, R.drawable.ic_stat_vnidrop),

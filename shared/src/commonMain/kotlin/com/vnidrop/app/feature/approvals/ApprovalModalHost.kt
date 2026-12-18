@@ -2,8 +2,6 @@ package com.vnidrop.app.feature.approvals
 
 import vnidrop.shared.generated.resources.device_id_label
 import androidx.compose.ui.text.font.FontFamily
-import vnidrop.shared.generated.resources.pairing_allow_confirm
-import vnidrop.shared.generated.resources.ios_deny
 import vnidrop.shared.generated.resources.ios_allow_body
 import vnidrop.shared.generated.resources.android_let_receive
 import androidx.compose.material3.TextButton
@@ -168,10 +166,10 @@ private fun AndroidApprovalDialog(
 			}
 		},
 		dismissButton = {
-			TextButton(onClick = { onRefuse(request.id) }, enabled = !busy) { Text(stringResource(Res.string.ios_deny)) }
+			TextButton(onClick = { onRefuse(request.id) }, enabled = !busy) { Text(stringResource(Res.string.button_refuse)) }
 		},
 		confirmButton = {
-			TextButton(onClick = { onAccept(request.id) }, enabled = !busy) { Text(stringResource(Res.string.pairing_allow_confirm)) }
+			TextButton(onClick = { onAccept(request.id) }, enabled = !busy) { Text(stringResource(Res.string.button_approve)) }
 		},
 	)
 }

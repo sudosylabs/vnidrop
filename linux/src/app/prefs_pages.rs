@@ -255,11 +255,13 @@ impl App {
         row
     }
 
+    /// Blocking deletes the relationship, so the core keeps only the device ID: show that,
+    /// never a fallback name that would read as a saved device.
     fn blocked_device_row(self: &Rc<Self>, device: &Device) -> adw::ActionRow {
         let row = adw::ActionRow::builder()
-            .title(glib::markup_escape_text(&super::devices::device_name(
-                device,
-            )))
+            .title(glib::markup_escape_text(&device.peer))
+            .title_lines(1)
+            .css_classes(["monospace"])
             .build();
         row.add_prefix(&gtk::Image::from_icon_name(device.icon_name()));
         let unblock = gtk::Button::builder()

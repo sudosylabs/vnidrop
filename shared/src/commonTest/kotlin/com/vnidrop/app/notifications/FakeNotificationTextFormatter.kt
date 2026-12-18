@@ -1,10 +1,11 @@
 package com.vnidrop.app.notifications
 
 internal object FakeNotificationTextFormatter : NotificationTextFormatter {
-	override suspend fun approvalRequest(receiver: String?, transferName: String, size: TransferSize?): NotificationText =
+	override suspend fun approvalRequest(receiver: String?, deviceId: String, transferName: String, size: TransferSize?): NotificationText =
 		NotificationText(
 			title = "${receiver ?: "Nearby device"} wants to receive $transferName",
-			body = size?.let { "${it.fileCount} files, ${it.totalBytes} B" } ?: "Only allow devices you know.",
+			body = (size?.let { "${it.fileCount} files, ${it.totalBytes} B" } ?: "Only allow devices you know.") + " · ID ${com.vnidrop.app.ui.state.shortPeerId(deviceId)}",
+			lockScreenTitle = "A device wants to receive files",
 		)
 
 	override suspend fun ongoingReceive(receive: OngoingReceive): OngoingTransferNotice =

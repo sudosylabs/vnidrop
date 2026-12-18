@@ -682,11 +682,14 @@ fn identity(target: &Device) -> adw::PreferencesGroup {
     group
 }
 
+/// "Saved device" only for one that is saved; an unnamed peer still to be decided is unknown.
 pub(super) fn device_name(device: &Device) -> String {
-    device
-        .name
-        .clone()
-        .unwrap_or_else(|| text("saved_devices_unnamed"))
+    device.name.clone().unwrap_or_else(|| {
+        text(match device.state {
+            DeviceState::Saved { .. } => "saved_devices_unnamed",
+            _ => "saved_devices_unknown",
+        })
+    })
 }
 
 fn clear(app: &App, container: &gtk::Box) {

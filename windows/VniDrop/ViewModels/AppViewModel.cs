@@ -110,7 +110,8 @@ public sealed class AppViewModel : ObservableModel
             var storage = ex is VnidropException.SecureStorageMissing or VnidropException.SecureStorageCorrupted
                 or VnidropException.SecureStorageUnavailable or VnidropException.SecureStorageLocked;
             SetNeedsNetworkSettings(!storage && preferences?.RelayMode == CoreRelayMode.StrictCustom);
-            if (NeedsNetworkSettings) Error = Strings.Get("startup_strict_relay_body");
+            // Strict mode can explain the failure but does not prove it: keep the real error first.
+            if (NeedsNetworkSettings) Error = $"{Strings.Error(ex)} {Strings.Get("startup_strict_relay_body")}";
             else Report(ex);
             Changed(nameof(CanResetIdentity));
         }
@@ -131,7 +132,7 @@ public sealed class AppViewModel : ObservableModel
         }
         catch (Exception ex)
         {
-            if (mode == CoreRelayMode.StrictCustom) Error = Strings.Get("startup_strict_relay_body");
+            if (mode == CoreRelayMode.StrictCustom) Error = $"{Strings.Error(ex)} {Strings.Get("startup_strict_relay_body")}";
             else Report(ex);
         }
         finally { Starting = false; }

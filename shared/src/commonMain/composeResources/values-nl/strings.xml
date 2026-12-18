@@ -35,7 +35,7 @@
     <string name="app_identity_reset_title">Kan dit apparaat niet verifiëren</string>
     <string name="app_identity_reset_message">VniDrop kan de beveiligde identiteit waarmee het dit apparaat herkent niet lezen. Stel deze opnieuw in om verder te gaan met een nieuwe identiteit.</string>
     <string name="app_secure_storage_unavailable_title">Kan VniDrop niet starten</string>
-    <string name="app_secure_storage_unavailable_message">VniDrop kan de beveiligde opslag van dit apparaat niet bereiken. Opnieuw installeren van VniDrop lost dit meestal op.</string>
+    <string name="app_secure_storage_unavailable_message">VniDrop kan de beveiligde opslag van dit apparaat nu niet bereiken. Probeer het zo opnieuw. Blijft dit gebeuren na het herstarten van het apparaat, dan kan opnieuw installeren van VniDrop helpen, maar je opgeslagen apparaten moeten dan opnieuw worden gekoppeld.</string>
     <string name="appearance_auto_description">De lichte of donkere weergave van dit apparaat volgen.</string>
     <string name="appearance_dark_mode">Donker</string>
     <string name="appearance_light_mode">Licht</string>
@@ -513,7 +513,6 @@
     <string name="mac_contact_hint">Voor een antwoord</string>
     <string name="ios_waiting_for_you">Wacht op u</string>
     <string name="ios_allow_body">Sta alleen apparaten toe die u kent.</string>
-    <string name="ios_deny">Weigeren</string>
     <string name="ios_topic_requests_detail">Verzoeken die uw goedkeuring nodig hebben</string>
     <string name="android_no_saved_devices_body">Na een overdracht kunt u het andere apparaat onthouden. Opgeslagen apparaten vragen nog steeds toestemming voor elke overdracht.</string>
     <string name="android_files">Bestanden</string>
@@ -553,7 +552,7 @@
     <string name="android_keep_sharing">Blijven delen</string>
     <string name="android_notify_from_progress">Van %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s wil %2$s ontvangen</string>
-    <string name="startup_strict_relay_body">VniDrop is ingesteld om alleen via je eigen relayservers te verbinden en geen ervan was bereikbaar. Probeer het opnieuw of wijzig je netwerkinstellingen.</string>
+    <string name="startup_strict_relay_body">VniDrop maakt alleen verbinding via je relayservers en kan dus niet starten als geen ervan bereikbaar is. Probeer het opnieuw of controleer je netwerkinstellingen.</string>
     <string name="startup_network_settings">Netwerkinstellingen</string>
     <string name="saved_devices_unblocked">Apparaat gedeblokkeerd.</string>
     <string name="android_background_paused_title">Gepauzeerd op de achtergrond</string>
@@ -564,6 +563,7 @@
     <string name="error_protocol_incompatible">Deze versie van VniDrop kan geen verbinding maken met het andere apparaat. Werk VniDrop bij op beide apparaten.</string>
     <string name="pairing_request_unsuccessful">Dit apparaat is niet onthouden. Het andere apparaat heeft misschien geweigerd, of onthouden is niet meer mogelijk.</string>
     <string name="pairing_response_unsuccessful">Dit verzoek wacht niet meer op een antwoord.</string>
+    <string name="android_notify_request_public">Een apparaat wil bestanden ontvangen</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d bestand</item>
         <item quantity="other">%1$d bestanden</item>

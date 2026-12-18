@@ -35,7 +35,7 @@
     <string name="app_identity_reset_title">Não é possível verificar este dispositivo</string>
     <string name="app_identity_reset_message">O VniDrop não consegue ler a identidade segura que usa para reconhecer este dispositivo. Reponha-a para continuar com uma nova identidade.</string>
     <string name="app_secure_storage_unavailable_title">Não é possível iniciar o VniDrop</string>
-    <string name="app_secure_storage_unavailable_message">O VniDrop não consegue aceder ao armazenamento seguro deste dispositivo. Reinstalar o VniDrop costuma resolver o problema.</string>
+    <string name="app_secure_storage_unavailable_message">O VniDrop não consegue aceder ao armazenamento seguro deste dispositivo neste momento. Tente novamente daqui a pouco. Se continuar a acontecer depois de reiniciar o dispositivo, reinstalar o VniDrop pode ajudar, mas terá de emparelhar novamente os seus dispositivos guardados.</string>
     <string name="appearance_auto_description">Acompanhar o aspeto claro ou escuro deste dispositivo.</string>
     <string name="appearance_dark_mode">Escuro</string>
     <string name="appearance_light_mode">Claro</string>
@@ -513,7 +513,6 @@
     <string name="mac_contact_hint">Para uma resposta</string>
     <string name="ios_waiting_for_you">Aguarda a sua resposta</string>
     <string name="ios_allow_body">Permita apenas dispositivos que conhece.</string>
-    <string name="ios_deny">Recusar</string>
     <string name="ios_topic_requests_detail">Pedidos que precisam da sua aprovação</string>
     <string name="android_no_saved_devices_body">Após uma transferência, pode optar por memorizar o outro dispositivo. Os dispositivos guardados continuam a pedir autorização antes de cada transferência.</string>
     <string name="android_files">Ficheiros</string>
@@ -553,7 +552,7 @@
     <string name="android_keep_sharing">Continuar a partilhar</string>
     <string name="android_notify_from_progress">De %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s pretende receber %2$s</string>
-    <string name="startup_strict_relay_body">O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão e nenhum pôde ser contactado. Tente novamente ou altere as definições de rede.</string>
+    <string name="startup_strict_relay_body">O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão, por isso não pode iniciar se nenhum estiver acessível. Tente novamente ou verifique as definições de rede.</string>
     <string name="startup_network_settings">Definições de rede</string>
     <string name="saved_devices_unblocked">Dispositivo desbloqueado.</string>
     <string name="android_background_paused_title">Em pausa em segundo plano</string>
@@ -564,6 +563,7 @@
     <string name="error_protocol_incompatible">Esta versão do VniDrop não consegue ligar-se ao outro dispositivo. Atualize o VniDrop em ambos os dispositivos.</string>
     <string name="pairing_request_unsuccessful">Este dispositivo não foi memorizado. O outro dispositivo pode ter recusado, ou já não é possível memorizá-lo.</string>
     <string name="pairing_response_unsuccessful">Este pedido já não aguarda resposta.</string>
+    <string name="android_notify_request_public">Um dispositivo pretende receber ficheiros</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d ficheiro</item>
         <item quantity="other">%1$d ficheiros</item>

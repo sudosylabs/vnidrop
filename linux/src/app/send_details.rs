@@ -341,8 +341,8 @@ impl App {
                     .spacing(6)
                     .valign(gtk::Align::Center)
                     .build();
-                let refuse = gtk::Button::with_label(&text("linux_deny"));
-                let approve = gtk::Button::with_label(&text("linux_allow"));
+                let refuse = gtk::Button::with_label(&text("button_refuse"));
+                let approve = gtk::Button::with_label(&text("button_approve"));
                 approve.add_css_class("suggested-action");
                 for (button, accepted) in [(&approve, true), (&refuse, false)] {
                     let weak = Rc::downgrade(self);

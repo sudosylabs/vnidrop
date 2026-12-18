@@ -191,7 +191,7 @@ public sealed partial class TransferDetailsPage : Page
         {
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
             var busy = deciding.Contains(receiver.id);
-            var allow = new Button { Content = Strings.Get("pairing_allow_confirm"), IsEnabled = !busy, MinWidth = 0 };
+            var allow = new Button { Content = Strings.Get("button_approve"), IsEnabled = !busy, MinWidth = 0 };
             var decline = new Button { Content = Strings.Get("button_refuse"), IsEnabled = !busy, MinWidth = 0 };
             allow.Click += async (_, _) => await DecideAsync(receiver.id, true);
             decline.Click += async (_, _) => await DecideAsync(receiver.id, false);

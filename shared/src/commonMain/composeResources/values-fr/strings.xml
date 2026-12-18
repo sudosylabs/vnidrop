@@ -35,7 +35,7 @@
     <string name="app_identity_reset_title">Impossible de vérifier cet appareil</string>
     <string name="app_identity_reset_message">VniDrop ne peut pas lire l’identité sécurisée qui lui permet de reconnaître cet appareil. Réinitialisez-la pour continuer avec une nouvelle identité.</string>
     <string name="app_secure_storage_unavailable_title">Impossible de démarrer VniDrop</string>
-    <string name="app_secure_storage_unavailable_message">VniDrop ne peut pas accéder au stockage sécurisé de cet appareil. Réinstaller VniDrop règle généralement le problème.</string>
+    <string name="app_secure_storage_unavailable_message">VniDrop ne peut pas accéder au stockage sécurisé de cet appareil pour le moment. Réessayez dans un instant. Si le problème persiste après un redémarrage de l’appareil, réinstaller VniDrop peut aider, mais vos appareils enregistrés devront être associés à nouveau.</string>
     <string name="appearance_auto_description">Suivre l’apparence claire ou sombre de cet appareil.</string>
     <string name="appearance_dark_mode">Sombre</string>
     <string name="appearance_light_mode">Clair</string>
@@ -513,7 +513,6 @@
     <string name="mac_contact_hint">Pour une réponse</string>
     <string name="ios_waiting_for_you">Attend votre réponse</string>
     <string name="ios_allow_body">N’autorisez que les appareils que vous connaissez.</string>
-    <string name="ios_deny">Refuser</string>
     <string name="ios_topic_requests_detail">Demandes nécessitant votre approbation</string>
     <string name="android_no_saved_devices_body">Après un transfert, vous pouvez choisir de mémoriser l’autre appareil. Les appareils enregistrés demandent toujours avant chaque transfert.</string>
     <string name="android_files">Fichiers</string>
@@ -553,7 +552,7 @@
     <string name="android_keep_sharing">Continuer le partage</string>
     <string name="android_notify_from_progress">De %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s veut recevoir %2$s</string>
-    <string name="startup_strict_relay_body">VniDrop est configuré pour se connecter uniquement via vos serveurs relais, et aucun n’a pu être joint. Réessayez ou modifiez vos réglages réseau.</string>
+    <string name="startup_strict_relay_body">VniDrop est configuré pour se connecter uniquement via vos serveurs relais : il ne peut pas démarrer si aucun n’est joignable. Réessayez ou vérifiez vos réglages réseau.</string>
     <string name="startup_network_settings">Réglages réseau</string>
     <string name="saved_devices_unblocked">Appareil débloqué.</string>
     <string name="android_background_paused_title">En pause en arrière-plan</string>
@@ -564,6 +563,7 @@
     <string name="error_protocol_incompatible">Cette version de VniDrop ne peut pas se connecter à l’autre appareil. Mettez à jour VniDrop sur les deux appareils.</string>
     <string name="pairing_request_unsuccessful">Cet appareil n’a pas été mémorisé. L’autre appareil a peut-être refusé, ou il n’est plus possible de le mémoriser.</string>
     <string name="pairing_response_unsuccessful">Cette demande n’attend plus de réponse.</string>
+    <string name="android_notify_request_public">Un appareil veut recevoir des fichiers</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d fichier</item>
         <item quantity="other">%1$d fichiers</item>

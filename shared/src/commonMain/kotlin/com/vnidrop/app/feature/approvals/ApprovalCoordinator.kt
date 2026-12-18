@@ -114,8 +114,8 @@ class ApprovalCoordinator internal constructor(
 		scope.launch {
 			notifications.actions.collect { action ->
 				when (action) {
-					is NotificationAction.Approve -> accept(action.requestId)
-					is NotificationAction.Deny -> refuse(action.requestId)
+					is NotificationAction.Approve -> respondFromNotification(action.requestId, accepted = true)
+					is NotificationAction.Deny -> respondFromNotification(action.requestId, accepted = false)
 					is NotificationAction.CancelTransfer -> Unit
 				}
 			}
@@ -137,6 +137,21 @@ class ApprovalCoordinator internal constructor(
 	fun accept(requestId: String) = respond(requestId, accepted = true)
 
 	fun refuse(requestId: String) = respond(requestId, accepted = false)
+
+	/**
+	 * A notification can outlive its request: it may have expired, been answered in the app or
+	 * belong to a share that stopped. Only a request still pending here is answered; any other
+	 * tap just removes the notification. Request IDs are random per request, so an old
+	 * notification can never name a different, newer request.
+	 */
+	private fun respondFromNotification(requestId: String, accepted: Boolean) {
+		if (_state.value.pending.none { it.id == requestId }) {
+			publishedNotificationIds.remove(requestId)
+			scope.launch { notifications.cancel(notificationId(requestId)) }
+			return
+		}
+		respond(requestId, accepted)
+	}
 
 	private fun respond(requestId: String, accepted: Boolean) {
 		if (!_state.value.respondingIds.addable(requestId)) return
@@ -190,6 +205,7 @@ class ApprovalCoordinator internal constructor(
 			val transfer = repository.state.value.transfers.firstOrNull { it.transferId == request.transferId }
 			val text = notificationText.approvalRequest(
 				receiver = request.receiverName ?: request.receiverDeviceName,
+				deviceId = request.remoteEndpointId,
 				transferName = request.transferName,
 				size = transfer?.let { TransferSize(it.fileCount, it.totalSize) },
 			)
@@ -198,6 +214,7 @@ class ApprovalCoordinator internal constructor(
 					id = notificationId(request.id),
 					title = text.title,
 					body = text.body,
+					lockScreenTitle = text.lockScreenTitle,
 					actions = listOf(
 						LocalNotificationAction(notificationText.deny(), NotificationAction.Deny(request.id)),
 						LocalNotificationAction(notificationText.allow(), NotificationAction.Approve(request.id)),

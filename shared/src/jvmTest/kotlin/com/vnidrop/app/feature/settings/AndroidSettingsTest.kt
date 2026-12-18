@@ -1,7 +1,5 @@
 package com.vnidrop.app.feature.settings
 
-import vnidrop.shared.generated.resources.pairing_allow_confirm
-import vnidrop.shared.generated.resources.ios_deny
 import vnidrop.shared.generated.resources.ios_allow_body
 import vnidrop.shared.generated.resources.android_let_receive
 import vnidrop.shared.generated.resources.storage_clear_transfer_cache
@@ -220,8 +218,8 @@ class AndroidSettingsTest {
 		onNodeWithText(endpoint).assertExists()
 		onNodeWithText(Res.string.android_let_receive.value("Lena", "Studio renders")).assertExists()
 		onNodeWithText("${Res.string.ios_allow_body.value} ${Res.string.approval_pending_count.value(2)}").assertExists()
-		onNodeWithText(Res.string.ios_deny.value).performClick()
-		onNodeWithText(Res.string.pairing_allow_confirm.value).performClick()
+		onNodeWithText(Res.string.button_refuse.value).performClick()
+		onNodeWithText(Res.string.button_approve.value).performClick()
 		runOnIdle { assertEquals(listOf("refuse:r1", "approve:r1"), calls) }
 	}
 

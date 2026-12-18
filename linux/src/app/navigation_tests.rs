@@ -125,7 +125,8 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     );
     assert_eq!(
         app.object::<adw::WindowTitle>("detail_title").title(),
-        text("saved_devices_unnamed")
+        text("saved_devices_unknown"),
+        "a device that is not saved is never called a saved device"
     );
     app.content_nav.pop();
     render_window(&app.window);
@@ -150,6 +151,22 @@ pub(super) fn review_routes_to_the_pending_decision(app: &Rc<App>) {
     })
     .is_some());
     capture(&app.window, "home-needs-attention-wide");
+    // In a compact window the intro shrinks so the decision is in view without scrolling.
+    let hero = app.transfer_list.first_child().unwrap();
+    assert!(hero.widget_name() == "home_hero" && hero.has_css_class("compact"));
+    let size = (app.window.default_width(), app.window.default_height());
+    app.window.set_default_size(390, 700);
+    until("compact window", || app.window.width() < 420);
+    render_window(&app.window);
+    let scroll = allow.ancestor(gtk::ScrolledWindow::static_type()).unwrap();
+    let bounds = allow.compute_bounds(&scroll).unwrap();
+    assert!(
+        bounds.y() >= 0.0 && bounds.y() + bounds.height() <= scroll.height() as f32,
+        "the pairing decision is above the fold on a compact Home"
+    );
+    capture(&app.window, "home-needs-attention-narrow");
+    app.window.set_default_size(size.0, size.1);
+    until("restored window", || app.window.width() >= size.0.min(420));
     app.show_transfers();
     assert_eq!(
         app.object::<gtk::Stack>("content_stack")

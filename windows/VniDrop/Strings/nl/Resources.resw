@@ -35,7 +35,7 @@
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>De overdrachtsgeschiedenis en ontvangen bestanden blijven op dit apparaat. Opgeslagen apparaten worden verwijderd en moeten opnieuw worden gekoppeld.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop kan de beveiligde identiteit waarmee het dit apparaat herkent niet lezen. Stel deze opnieuw in om verder te gaan met een nieuwe identiteit.</value></data>
   <data name="app_identity_reset_title" xml:space="preserve"><value>Kan dit apparaat niet verifiëren</value></data>
-  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop kan de beveiligde opslag van dit apparaat niet bereiken. Opnieuw installeren van VniDrop lost dit meestal op.</value></data>
+  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop kan de beveiligde opslag van dit apparaat nu niet bereiken. Probeer het zo opnieuw. Blijft dit gebeuren na het herstarten van het apparaat, dan kan opnieuw installeren van VniDrop helpen, maar je opgeslagen apparaten moeten dan opnieuw worden gekoppeld.</value></data>
   <data name="app_starting" xml:space="preserve"><value>Bezig met starten…</value></data>
   <data name="appearance_auto_description" xml:space="preserve"><value>De lichte of donkere weergave van dit apparaat volgen.</value></data>
   <data name="appearance_dark_mode" xml:space="preserve"><value>Donker</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>VniDrop kon niet starten</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Netwerkinstellingen</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Sluit andere apps die het netwerk gebruiken en probeer het opnieuw.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop is ingesteld om alleen via je eigen relayservers te verbinden en geen ervan was bereikbaar. Probeer het opnieuw of wijzig je netwerkinstellingen.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop maakt alleen verbinding via je relayservers en kan dus niet starten als geen ervan bereikbaar is. Probeer het opnieuw of controleer je netwerkinstellingen.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Goedgekeurd</value></data>
   <data name="status_available" xml:space="preserve"><value>Beschikbaar</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Wachten op goedkeuring</value></data>

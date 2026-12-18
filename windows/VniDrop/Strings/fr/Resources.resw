@@ -35,7 +35,7 @@
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>L’historique des transferts et les fichiers reçus restent sur cet appareil. Les appareils enregistrés seront supprimés et devront être associés à nouveau.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop ne peut pas lire l’identité sécurisée qui lui permet de reconnaître cet appareil. Réinitialisez-la pour continuer avec une nouvelle identité.</value></data>
   <data name="app_identity_reset_title" xml:space="preserve"><value>Impossible de vérifier cet appareil</value></data>
-  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop ne peut pas accéder au stockage sécurisé de cet appareil. Réinstaller VniDrop règle généralement le problème.</value></data>
+  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop ne peut pas accéder au stockage sécurisé de cet appareil pour le moment. Réessayez dans un instant. Si le problème persiste après un redémarrage de l’appareil, réinstaller VniDrop peut aider, mais vos appareils enregistrés devront être associés à nouveau.</value></data>
   <data name="app_starting" xml:space="preserve"><value>Démarrage…</value></data>
   <data name="appearance_auto_description" xml:space="preserve"><value>Suivre l’apparence claire ou sombre de cet appareil.</value></data>
   <data name="appearance_dark_mode" xml:space="preserve"><value>Sombre</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>Impossible de démarrer VniDrop</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Réglages réseau</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Fermez les autres applications qui utilisent le réseau, puis réessayez.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop est configuré pour se connecter uniquement via vos serveurs relais, et aucun n’a pu être joint. Réessayez ou modifiez vos réglages réseau.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop est configuré pour se connecter uniquement via vos serveurs relais : il ne peut pas démarrer si aucun n’est joignable. Réessayez ou vérifiez vos réglages réseau.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Approuvé</value></data>
   <data name="status_available" xml:space="preserve"><value>Disponible</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>En attente d’approbation</value></data>

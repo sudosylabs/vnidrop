@@ -77,10 +77,11 @@ internal fun StartupErrorPage(
 			stringResource(Res.string.app_secure_storage_unavailable_title),
 			stringResource(Res.string.app_secure_storage_unavailable_message),
 		)
+		// Strict mode can explain the failure but does not prove it: keep the real error first.
 		StartupRecovery.StrictRelayUnreachable -> Triple(
 			AppIcon.CloudOff,
 			stringResource(Res.string.startup_failed_title),
-			stringResource(Res.string.startup_strict_relay_body),
+			error.text() + " " + stringResource(Res.string.startup_strict_relay_body),
 		)
 		null -> Triple(
 			AppIcon.CloudOff,
@@ -112,8 +113,8 @@ internal fun StartupErrorPage(
 						enabled = !isResettingIdentity,
 						onClick = { confirmsReset = true },
 					) { Text(stringResource(Res.string.app_identity_reset_action)) }
-					StartupRecovery.SecureStorageUnavailable -> Unit
-					StartupRecovery.StrictRelayUnreachable, null -> Button(colors = androidFilledButtonColors(), onClick = onRetry) { Text(stringResource(Res.string.button_retry)) }
+					// Secure storage is usually back after an unlock or a moment, so Retry comes first.
+					StartupRecovery.SecureStorageUnavailable, StartupRecovery.StrictRelayUnreachable, null -> Button(colors = androidFilledButtonColors(), onClick = onRetry) { Text(stringResource(Res.string.button_retry)) }
 				}
 			}
 			if (isResettingIdentity) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)

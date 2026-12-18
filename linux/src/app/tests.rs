@@ -281,11 +281,15 @@ fn unreachable_strict_relay_offers_network_settings_from_the_error_page() {
         settings.is_visible(),
         "the error page offers network settings"
     );
-    assert_eq!(
-        app.object::<adw::StatusPage>("startup")
-            .description()
-            .as_deref(),
-        Some(text("startup_strict_relay_body").as_str())
+    // The real error comes first; strict mode is offered as a possible reason, not the proven one.
+    let description = app
+        .object::<adw::StatusPage>("startup")
+        .description()
+        .unwrap_or_default();
+    let note = text("startup_strict_relay_body");
+    assert!(
+        description.ends_with(note.as_str()) && description.len() > note.len() + 1,
+        "{description}"
     );
     capture(&app.window, "startup-strict-relay");
     settings.emit_clicked();
@@ -700,7 +704,7 @@ fn native_draft_approval_receive_and_shutdown() {
         Some(&(transfer.transfer_id, "send".into()))
     );
     let approve = button(&app.details, &|button| {
-        button.label().as_deref() == Some(&text("linux_allow"))
+        button.label().as_deref() == Some(&text("button_approve"))
     })
     .unwrap();
     let alert = app

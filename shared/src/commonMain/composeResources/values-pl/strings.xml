@@ -35,7 +35,7 @@
     <string name="app_identity_reset_title">Nie można zweryfikować tego urządzenia</string>
     <string name="app_identity_reset_message">VniDrop nie może odczytać bezpiecznej tożsamości, po której rozpoznaje to urządzenie. Zresetuj ją, aby kontynuować z nową tożsamością.</string>
     <string name="app_secure_storage_unavailable_title">Nie można uruchomić VniDrop</string>
-    <string name="app_secure_storage_unavailable_message">VniDrop nie ma dostępu do bezpiecznego magazynu tego urządzenia. Zwykle pomaga ponowna instalacja VniDrop.</string>
+    <string name="app_secure_storage_unavailable_message">VniDrop nie może teraz uzyskać dostępu do bezpiecznego magazynu tego urządzenia. Spróbuj ponownie za chwilę. Jeśli problem się powtarza po ponownym uruchomieniu urządzenia, ponowna instalacja VniDrop może pomóc, ale zapisane urządzenia trzeba będzie sparować od nowa.</string>
     <string name="appearance_auto_description">Dopasuj do jasnego lub ciemnego wyglądu tego urządzenia.</string>
     <string name="appearance_dark_mode">Ciemny</string>
     <string name="appearance_light_mode">Jasny</string>
@@ -513,7 +513,6 @@
     <string name="mac_contact_hint">Do odpowiedzi</string>
     <string name="ios_waiting_for_you">Czeka na Ciebie</string>
     <string name="ios_allow_body">Zezwalaj tylko znanym urządzeniom.</string>
-    <string name="ios_deny">Odmów</string>
     <string name="ios_topic_requests_detail">Prośby wymagające zatwierdzenia</string>
     <string name="android_no_saved_devices_body">Po przesłaniu możesz zapamiętać drugie urządzenie. Zapisane urządzenia nadal pytają przed każdym przesłaniem.</string>
     <string name="android_files">Pliki</string>
@@ -553,7 +552,7 @@
     <string name="android_keep_sharing">Udostępniaj dalej</string>
     <string name="android_notify_from_progress">Od %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s chce odebrać %2$s</string>
-    <string name="startup_strict_relay_body">VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, a żaden z nich nie był osiągalny. Spróbuj ponownie lub zmień ustawienia sieci.</string>
+    <string name="startup_strict_relay_body">VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, więc nie uruchomi się, jeśli żaden nie jest osiągalny. Spróbuj ponownie lub sprawdź ustawienia sieci.</string>
     <string name="startup_network_settings">Ustawienia sieci</string>
     <string name="saved_devices_unblocked">Urządzenie odblokowane.</string>
     <string name="android_background_paused_title">Wstrzymano w tle</string>
@@ -564,6 +563,7 @@
     <string name="error_protocol_incompatible">Ta wersja VniDrop nie może połączyć się z drugim urządzeniem. Zaktualizuj VniDrop na obu urządzeniach.</string>
     <string name="pairing_request_unsuccessful">To urządzenie nie zostało zapamiętane. Drugie urządzenie mogło odmówić albo zapamiętanie nie jest już możliwe.</string>
     <string name="pairing_response_unsuccessful">Ta prośba nie czeka już na odpowiedź.</string>
+    <string name="android_notify_request_public">Urządzenie chce odebrać pliki</string>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d plik</item>
         <item quantity="few">%1$d pliki</item>

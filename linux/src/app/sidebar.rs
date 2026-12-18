@@ -338,7 +338,9 @@ impl App {
         while let Some(child) = self.transfer_list.first_child() {
             self.transfer_list.remove(&child);
         }
-        self.transfer_list.append(&self.home_hero());
+        // Decisions and live transfers must stay above the fold in a compact window.
+        let compact = !active.is_empty() || !attention.is_empty() || !offers.is_empty();
+        self.transfer_list.append(&self.home_hero(compact));
         if !active.is_empty() {
             self.transfer_list
                 .append(&section_title("transfers_section_active"));
@@ -470,38 +472,48 @@ impl App {
     }
 
     /// The mark, “Send or Receive Files” and the two actions, as a status page head.
-    fn home_hero(&self) -> gtk::Box {
+    /// Compact keeps only the two actions, side by side, so what follows stays in view.
+    fn home_hero(&self, compact: bool) -> gtk::Box {
         let hero = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
             .spacing(12)
-            .margin_top(24)
-            .margin_bottom(12)
+            .margin_top(if compact { 12 } else { 24 })
+            .margin_bottom(if compact { 0 } else { 12 })
             .halign(gtk::Align::Center)
+            .name("home_hero")
             .build();
-        let mark = gtk::Image::from_icon_name("vnidrop-mark");
-        mark.set_pixel_size(72);
-        mark.set_margin_bottom(12);
-        hero.append(&mark);
-        let title = gtk::Label::builder()
-            .label(text("mac_home_title"))
-            .wrap(true)
-            .justify(gtk::Justification::Center)
-            .build();
-        title.add_css_class("title-1");
-        hero.append(&title);
-        let body = gtk::Label::builder()
-            .label(text("linux_home_body"))
-            .wrap(true)
-            .justify(gtk::Justification::Center)
-            .max_width_chars(36)
-            .build();
-        body.add_css_class("dim-label");
-        hero.append(&body);
+        if compact {
+            hero.add_css_class("compact");
+        } else {
+            let mark = gtk::Image::from_icon_name("vnidrop-mark");
+            mark.set_pixel_size(72);
+            mark.set_margin_bottom(12);
+            hero.append(&mark);
+            let title = gtk::Label::builder()
+                .label(text("mac_home_title"))
+                .wrap(true)
+                .justify(gtk::Justification::Center)
+                .build();
+            title.add_css_class("title-1");
+            hero.append(&title);
+            let body = gtk::Label::builder()
+                .label(text("linux_home_body"))
+                .wrap(true)
+                .justify(gtk::Justification::Center)
+                .max_width_chars(36)
+                .build();
+            body.add_css_class("dim-label");
+            hero.append(&body);
+        }
         let actions = gtk::Box::builder()
-            .orientation(gtk::Orientation::Vertical)
+            .orientation(if compact {
+                gtk::Orientation::Horizontal
+            } else {
+                gtk::Orientation::Vertical
+            })
             .spacing(12)
             .halign(gtk::Align::Center)
-            .margin_top(12)
+            .margin_top(if compact { 0 } else { 12 })
             .build();
         for (key, action, suggested, id) in [
             ("linux_send_files_ellipsis", "app.send", true, "home_send"),

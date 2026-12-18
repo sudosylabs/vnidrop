@@ -35,7 +35,7 @@
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>Übertragungsverlauf und empfangene Dateien bleiben auf diesem Gerät. Gespeicherte Geräte werden entfernt und müssen erneut gekoppelt werden.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop kann die sichere Identität nicht lesen, an der es dieses Gerät erkennt. Setzen Sie sie zurück, um mit einer neuen Identität fortzufahren.</value></data>
   <data name="app_identity_reset_title" xml:space="preserve"><value>Dieses Gerät kann nicht überprüft werden</value></data>
-  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop kann nicht auf den sicheren Speicher dieses Geräts zugreifen. Eine Neuinstallation von VniDrop behebt das meist.</value></data>
+  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop kann gerade nicht auf den sicheren Speicher dieses Geräts zugreifen. Versuchen Sie es gleich noch einmal. Wenn das nach einem Neustart des Geräts weiter passiert, kann eine Neuinstallation von VniDrop helfen, aber Ihre gespeicherten Geräte müssen dann erneut gekoppelt werden.</value></data>
   <data name="app_starting" xml:space="preserve"><value>Wird gestartet…</value></data>
   <data name="appearance_auto_description" xml:space="preserve"><value>Der hellen oder dunklen Darstellung dieses Geräts folgen.</value></data>
   <data name="appearance_dark_mode" xml:space="preserve"><value>Dunkel</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>VniDrop konnte nicht starten</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Netzwerkeinstellungen</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Schließen Sie andere Apps, die das Netzwerk nutzen, und versuchen Sie es erneut.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop ist so eingestellt, dass es sich nur über Ihre Relay-Server verbindet, und keiner davon war erreichbar. Versuchen Sie es erneut oder ändern Sie die Netzwerkeinstellungen.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop verbindet sich nur über Ihre Relay-Server und kann daher nicht starten, wenn keiner erreichbar ist. Versuchen Sie es erneut oder prüfen Sie die Netzwerkeinstellungen.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Genehmigt</value></data>
   <data name="status_available" xml:space="preserve"><value>Verfügbar</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Warten auf Genehmigung</value></data>

@@ -35,7 +35,7 @@
     <string name="app_identity_reset_title">Can’t verify this device</string>
     <string name="app_identity_reset_message">VniDrop can’t read the secure identity it uses to recognize this device. Reset it to continue with a new identity.</string>
     <string name="app_secure_storage_unavailable_title">Can’t start VniDrop</string>
-    <string name="app_secure_storage_unavailable_message">VniDrop can’t reach this device’s secure storage. Reinstalling VniDrop usually fixes this.</string>
+    <string name="app_secure_storage_unavailable_message">VniDrop can’t reach this device’s secure storage right now. Try again in a moment. If it keeps happening after restarting the device, reinstalling VniDrop can help, but your saved devices will need to pair again.</string>
     <string name="appearance_auto_description">Match this device’s light or dark appearance.</string>
     <string name="appearance_dark_mode">Dark</string>
     <string name="appearance_light_mode">Light</string>
@@ -513,7 +513,6 @@
     <string name="mac_contact_hint">For a reply</string>
     <string name="ios_waiting_for_you">Waiting for you</string>
     <string name="ios_allow_body">Only allow devices you know.</string>
-    <string name="ios_deny">Deny</string>
     <string name="ios_topic_requests_detail">Requests that need your approval</string>
     <string name="android_no_saved_devices_body">After a transfer, you can choose to remember the other device. Saved devices still ask before every transfer.</string>
     <string name="android_files">Files</string>
@@ -553,7 +552,7 @@
     <string name="android_keep_sharing">Keep sharing</string>
     <string name="android_notify_from_progress">From %1$s · %2$s</string>
     <string name="android_notify_wants_receive">%1$s wants to receive %2$s</string>
-    <string name="startup_strict_relay_body">VniDrop is set to connect only through your relay servers, and none of them could be reached. Try again, or change your network settings.</string>
+    <string name="startup_strict_relay_body">VniDrop is set to connect only through your relay servers, so it can’t start if none of them can be reached. Try again, or check your network settings.</string>
     <string name="startup_network_settings">Network settings</string>
     <string name="saved_devices_unblocked">Device unblocked.</string>
     <string name="android_background_paused_title">Paused in the background</string>
@@ -564,6 +563,7 @@
     <string name="error_protocol_incompatible">This version of VniDrop can’t connect to the other device. Update VniDrop on both devices.</string>
     <string name="pairing_request_unsuccessful">This device wasn’t remembered. The other device may have declined, or remembering it is no longer possible.</string>
     <string name="pairing_response_unsuccessful">This request is no longer waiting for an answer.</string>
+    <string name="android_notify_request_public">A device wants to receive files</string>
     <plurals name="transfer_file_count">
         <item quantity="other">%1$d files</item>
         <item quantity="one">%1$d file</item>

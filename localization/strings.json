@@ -616,22 +616,22 @@
       }
     },
     "app_secure_storage_unavailable_message": {
-      "context": "Startup failure: explanation when the keychain is unreachable. Retrying and resetting both use the same store, so neither can help; reinstalling is the only fix.",
+      "context": "Startup error when the platform secure storage (Keychain, Keystore, Credential Locker) cannot be reached. Usually temporary, so retrying comes first; reinstalling is a last resort because it makes this a new device.",
       "targets": [
         "apple",
         "windows",
         "kmp"
       ],
       "translations": {
-        "en": "VniDrop can’t reach this device’s secure storage. Reinstalling VniDrop usually fixes this.",
-        "fr": "VniDrop ne peut pas accéder au stockage sécurisé de cet appareil. Réinstaller VniDrop règle généralement le problème.",
-        "es": "VniDrop no puede acceder al almacenamiento seguro de este dispositivo. Reinstalar VniDrop suele solucionarlo.",
-        "it": "VniDrop non riesce ad accedere all’archivio sicuro di questo dispositivo. Reinstallare VniDrop di solito risolve il problema.",
-        "de": "VniDrop kann nicht auf den sicheren Speicher dieses Geräts zugreifen. Eine Neuinstallation von VniDrop behebt das meist.",
-        "pt": "O VniDrop não consegue aceder ao armazenamento seguro deste dispositivo. Reinstalar o VniDrop costuma resolver o problema.",
-        "pl": "VniDrop nie ma dostępu do bezpiecznego magazynu tego urządzenia. Zwykle pomaga ponowna instalacja VniDrop.",
-        "nl": "VniDrop kan de beveiligde opslag van dit apparaat niet bereiken. Opnieuw installeren van VniDrop lost dit meestal op.",
-        "ru": "VniDrop не может получить доступ к защищённому хранилищу устройства. Обычно помогает переустановка VniDrop."
+        "en": "VniDrop can’t reach this device’s secure storage right now. Try again in a moment. If it keeps happening after restarting the device, reinstalling VniDrop can help, but your saved devices will need to pair again.",
+        "fr": "VniDrop ne peut pas accéder au stockage sécurisé de cet appareil pour le moment. Réessayez dans un instant. Si le problème persiste après un redémarrage de l’appareil, réinstaller VniDrop peut aider, mais vos appareils enregistrés devront être associés à nouveau.",
+        "es": "VniDrop no puede acceder al almacenamiento seguro de este dispositivo ahora mismo. Vuelve a intentarlo en un momento. Si sigue ocurriendo después de reiniciar el dispositivo, reinstalar VniDrop puede ayudar, pero tendrás que volver a vincular tus dispositivos guardados.",
+        "it": "VniDrop non riesce ad accedere all’archivio sicuro di questo dispositivo in questo momento. Riprova tra poco. Se continua a succedere dopo aver riavviato il dispositivo, reinstallare VniDrop può aiutare, ma dovrai associare di nuovo i dispositivi salvati.",
+        "de": "VniDrop kann gerade nicht auf den sicheren Speicher dieses Geräts zugreifen. Versuchen Sie es gleich noch einmal. Wenn das nach einem Neustart des Geräts weiter passiert, kann eine Neuinstallation von VniDrop helfen, aber Ihre gespeicherten Geräte müssen dann erneut gekoppelt werden.",
+        "pt": "O VniDrop não consegue aceder ao armazenamento seguro deste dispositivo neste momento. Tente novamente daqui a pouco. Se continuar a acontecer depois de reiniciar o dispositivo, reinstalar o VniDrop pode ajudar, mas terá de emparelhar novamente os seus dispositivos guardados.",
+        "pl": "VniDrop nie może teraz uzyskać dostępu do bezpiecznego magazynu tego urządzenia. Spróbuj ponownie za chwilę. Jeśli problem się powtarza po ponownym uruchomieniu urządzenia, ponowna instalacja VniDrop może pomóc, ale zapisane urządzenia trzeba będzie sparować od nowa.",
+        "nl": "VniDrop kan de beveiligde opslag van dit apparaat nu niet bereiken. Probeer het zo opnieuw. Blijft dit gebeuren na het herstarten van het apparaat, dan kan opnieuw installeren van VniDrop helpen, maar je opgeslagen apparaten moeten dan opnieuw worden gekoppeld.",
+        "ru": "VniDrop сейчас не может получить доступ к защищённому хранилищу этого устройства. Повторите попытку чуть позже. Если это повторяется после перезапуска устройства, может помочь переустановка VniDrop, но сохранённые устройства придётся связать заново."
       }
     },
     "appearance_auto_description": {
@@ -11844,7 +11844,7 @@
     "saved_devices_unknown": {
       "context": "Windows blocked devices — name shown when a blocked device has no name.",
       "targets": [
-        "windows"
+        "windows", "linux"
       ],
       "translations": {
         "en": "Unknown device",
@@ -17513,33 +17513,6 @@
         "ru": "Пока никто не запросил. Получатели появятся здесь, когда откроют приглашение."
       }
     },
-    "ios_allow_title": {
-      "context": "iOS alert asking to allow a receiver. {device} = its name, {items} = e.g. 3 items.",
-      "targets": [
-        "apple"
-      ],
-      "args": [
-        {
-          "name": "device",
-          "type": "string"
-        },
-        {
-          "name": "items",
-          "type": "string"
-        }
-      ],
-      "translations": {
-        "en": "Allow {device} to receive {items}?",
-        "fr": "Autoriser {device} à recevoir {items} ?",
-        "es": "¿Permitir que {device} reciba {items}?",
-        "it": "Consentire a {device} di ricevere {items}?",
-        "de": "{device} erlauben, {items} zu empfangen?",
-        "pt": "Permitir que {device} receba {items}?",
-        "pl": "Pozwolić urządzeniu {device} odebrać: {items}?",
-        "nl": "{device} toestaan om {items} te ontvangen?",
-        "ru": "Разрешить {device} получить {items}?"
-      }
-    },
     "ios_allow_body": {
       "context": "iOS alert asking to allow a receiver, message.",
       "targets": [
@@ -17556,24 +17529,6 @@
         "pl": "Zezwalaj tylko znanym urządzeniom.",
         "nl": "Sta alleen apparaten toe die u kent.",
         "ru": "Разрешайте только знакомым устройствам."
-      }
-    },
-    "ios_deny": {
-      "context": "iOS alert button that refuses a receiver.",
-      "targets": [
-        "apple",
-        "kmp"
-      ],
-      "translations": {
-        "en": "Deny",
-        "fr": "Refuser",
-        "es": "Denegar",
-        "it": "Rifiuta",
-        "de": "Ablehnen",
-        "pt": "Recusar",
-        "pl": "Odmów",
-        "nl": "Weigeren",
-        "ru": "Отклонить"
       }
     },
     "ios_scan_point": {
@@ -18584,40 +18539,6 @@
         "pl": "Zatrzymaj udostępnianie…",
         "nl": "Delen stoppen…",
         "ru": "Остановить отправку…"
-      }
-    },
-    "linux_deny": {
-      "context": "Linux Send page: refuse a receiver request.",
-      "targets": [
-        "linux"
-      ],
-      "translations": {
-        "en": "Deny",
-        "fr": "Refuser",
-        "es": "Denegar",
-        "it": "Nega",
-        "de": "Ablehnen",
-        "pt": "Recusar",
-        "pl": "Odmów",
-        "nl": "Weigeren",
-        "ru": "Отклонить"
-      }
-    },
-    "linux_allow": {
-      "context": "Linux Send page: approve a receiver request.",
-      "targets": [
-        "linux"
-      ],
-      "translations": {
-        "en": "Allow",
-        "fr": "Autoriser",
-        "es": "Permitir",
-        "it": "Consenti",
-        "de": "Erlauben",
-        "pt": "Permitir",
-        "pl": "Zezwól",
-        "nl": "Toestaan",
-        "ru": "Разрешить"
       }
     },
     "linux_open_invitation_title": {
@@ -20998,7 +20919,7 @@
       }
     },
     "startup_strict_relay_body": {
-      "context": "Startup error body when the network setting allows only the person's own relay servers and none could be reached. Followed by Try Again and a network settings button.",
+      "context": "Startup error page, shown after the actual error when the relay mode is Only my relay servers. The cause is not proven: it states the mode and what it implies, with Network settings next to it.",
       "targets": [
         "linux",
         "apple",
@@ -21006,15 +20927,15 @@
         "windows"
       ],
       "translations": {
-        "en": "VniDrop is set to connect only through your relay servers, and none of them could be reached. Try again, or change your network settings.",
-        "fr": "VniDrop est configuré pour se connecter uniquement via vos serveurs relais, et aucun n’a pu être joint. Réessayez ou modifiez vos réglages réseau.",
-        "es": "VniDrop está configurado para conectarse solo a través de tus servidores de retransmisión y no se pudo acceder a ninguno. Vuelve a intentarlo o cambia los ajustes de red.",
-        "it": "VniDrop è impostato per connettersi solo tramite i tuoi server relay e nessuno è raggiungibile. Riprova o modifica le impostazioni di rete.",
-        "de": "VniDrop ist so eingestellt, dass es sich nur über Ihre Relay-Server verbindet, und keiner davon war erreichbar. Versuchen Sie es erneut oder ändern Sie die Netzwerkeinstellungen.",
-        "pt": "O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão e nenhum pôde ser contactado. Tente novamente ou altere as definições de rede.",
-        "pl": "VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, a żaden z nich nie był osiągalny. Spróbuj ponownie lub zmień ustawienia sieci.",
-        "nl": "VniDrop is ingesteld om alleen via je eigen relayservers te verbinden en geen ervan was bereikbaar. Probeer het opnieuw of wijzig je netwerkinstellingen.",
-        "ru": "VniDrop настроен на подключение только через ваши ретрансляторы, и ни один из них недоступен. Повторите попытку или измените настройки сети."
+        "en": "VniDrop is set to connect only through your relay servers, so it can’t start if none of them can be reached. Try again, or check your network settings.",
+        "fr": "VniDrop est configuré pour se connecter uniquement via vos serveurs relais : il ne peut pas démarrer si aucun n’est joignable. Réessayez ou vérifiez vos réglages réseau.",
+        "es": "VniDrop está configurado para conectarse solo a través de tus servidores de retransmisión, así que no puede iniciarse si ninguno está disponible. Vuelve a intentarlo o revisa los ajustes de red.",
+        "it": "VniDrop è impostato per connettersi solo tramite i tuoi server relay, quindi non può avviarsi se nessuno è raggiungibile. Riprova o controlla le impostazioni di rete.",
+        "de": "VniDrop verbindet sich nur über Ihre Relay-Server und kann daher nicht starten, wenn keiner erreichbar ist. Versuchen Sie es erneut oder prüfen Sie die Netzwerkeinstellungen.",
+        "pt": "O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão, por isso não pode iniciar se nenhum estiver acessível. Tente novamente ou verifique as definições de rede.",
+        "pl": "VniDrop łączy się tylko przez Twoje serwery przekaźnikowe, więc nie uruchomi się, jeśli żaden nie jest osiągalny. Spróbuj ponownie lub sprawdź ustawienia sieci.",
+        "nl": "VniDrop maakt alleen verbinding via je relayservers en kan dus niet starten als geen ervan bereikbaar is. Probeer het opnieuw of controleer je netwerkinstellingen.",
+        "ru": "VniDrop подключается только через ваши серверы-ретрансляторы, поэтому не может запуститься, если ни один из них недоступен. Повторите попытку или проверьте настройки сети."
       }
     },
     "linux_network_settings_ellipsis": {
@@ -21381,6 +21302,23 @@
         "pl": "VniDrop nie mógł sprawdzić, czy trwają transfery lub udostępnianie. Zamknięcie zatrzyma wszystko, co trwa. Historia i odebrane pliki zostaną zachowane.",
         "nl": "VniDrop kon niet controleren of er overdrachten of delen actief zijn. Afsluiten stopt alles wat bezig is. Je geschiedenis en ontvangen bestanden blijven bewaard.",
         "ru": "VniDrop не удалось проверить, идут ли передачи или раздача. При выходе всё текущее будет остановлено. История и полученные файлы сохранятся."
+      }
+    },
+    "android_notify_request_public": {
+      "context": "Android lock-screen version of a receive approval notification. Shows no device or file names.",
+      "targets": [
+        "kmp"
+      ],
+      "translations": {
+        "en": "A device wants to receive files",
+        "fr": "Un appareil veut recevoir des fichiers",
+        "es": "Un dispositivo quiere recibir archivos",
+        "it": "Un dispositivo vuole ricevere file",
+        "de": "Ein Gerät möchte Dateien empfangen",
+        "pt": "Um dispositivo pretende receber ficheiros",
+        "pl": "Urządzenie chce odebrać pliki",
+        "nl": "Een apparaat wil bestanden ontvangen",
+        "ru": "Устройство хочет получить файлы"
       }
     }
   }

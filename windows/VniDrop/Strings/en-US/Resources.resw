@@ -35,7 +35,7 @@
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>Your transfer history and received files stay on this device. Saved devices are removed and need to be paired again.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>VniDrop can’t read the secure identity it uses to recognize this device. Reset it to continue with a new identity.</value></data>
   <data name="app_identity_reset_title" xml:space="preserve"><value>Can’t verify this device</value></data>
-  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop can’t reach this device’s secure storage. Reinstalling VniDrop usually fixes this.</value></data>
+  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>VniDrop can’t reach this device’s secure storage right now. Try again in a moment. If it keeps happening after restarting the device, reinstalling VniDrop can help, but your saved devices will need to pair again.</value></data>
   <data name="app_starting" xml:space="preserve"><value>Starting…</value></data>
   <data name="appearance_auto_description" xml:space="preserve"><value>Match this device’s light or dark appearance.</value></data>
   <data name="appearance_dark_mode" xml:space="preserve"><value>Dark</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>VniDrop couldn’t start</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Network settings</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Quit other apps that may be using the network, then try again.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop is set to connect only through your relay servers, and none of them could be reached. Try again, or change your network settings.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>VniDrop is set to connect only through your relay servers, so it can’t start if none of them can be reached. Try again, or check your network settings.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Approved</value></data>
   <data name="status_available" xml:space="preserve"><value>Available</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>Waiting for approval</value></data>

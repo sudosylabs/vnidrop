@@ -35,7 +35,7 @@
   <data name="app_identity_reset_confirmation" xml:space="preserve"><value>O histórico de transferências e os ficheiros recebidos permanecem neste dispositivo. Os dispositivos guardados serão removidos e terão de ser emparelhados novamente.</value></data>
   <data name="app_identity_reset_message" xml:space="preserve"><value>O VniDrop não consegue ler a identidade segura que usa para reconhecer este dispositivo. Reponha-a para continuar com uma nova identidade.</value></data>
   <data name="app_identity_reset_title" xml:space="preserve"><value>Não é possível verificar este dispositivo</value></data>
-  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>O VniDrop não consegue aceder ao armazenamento seguro deste dispositivo. Reinstalar o VniDrop costuma resolver o problema.</value></data>
+  <data name="app_secure_storage_unavailable_message" xml:space="preserve"><value>O VniDrop não consegue aceder ao armazenamento seguro deste dispositivo neste momento. Tente novamente daqui a pouco. Se continuar a acontecer depois de reiniciar o dispositivo, reinstalar o VniDrop pode ajudar, mas terá de emparelhar novamente os seus dispositivos guardados.</value></data>
   <data name="app_starting" xml:space="preserve"><value>A iniciar…</value></data>
   <data name="appearance_auto_description" xml:space="preserve"><value>Acompanhar o aspeto claro ou escuro deste dispositivo.</value></data>
   <data name="appearance_dark_mode" xml:space="preserve"><value>Escuro</value></data>
@@ -396,7 +396,7 @@
   <data name="startup_failed_title" xml:space="preserve"><value>Não foi possível iniciar o VniDrop</value></data>
   <data name="startup_network_settings" xml:space="preserve"><value>Definições de rede</value></data>
   <data name="startup_socket_hint" xml:space="preserve"><value>Feche outras aplicações que estejam a usar a rede e tente novamente.</value></data>
-  <data name="startup_strict_relay_body" xml:space="preserve"><value>O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão e nenhum pôde ser contactado. Tente novamente ou altere as definições de rede.</value></data>
+  <data name="startup_strict_relay_body" xml:space="preserve"><value>O VniDrop está configurado para se ligar apenas através dos seus servidores de retransmissão, por isso não pode iniciar se nenhum estiver acessível. Tente novamente ou verifique as definições de rede.</value></data>
   <data name="status_approved" xml:space="preserve"><value>Aprovado</value></data>
   <data name="status_available" xml:space="preserve"><value>Disponível</value></data>
   <data name="status_awaiting_approval" xml:space="preserve"><value>A aguardar aprovação</value></data>

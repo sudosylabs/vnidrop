@@ -145,4 +145,21 @@ func deviceMetaLine(_ device: SavedDeviceModel) -> String? {
 	default: return nil
 	}
 }
+
+/// On iPad the phone layout would stretch rows and buttons across the whole
+/// screen; past a readable width, lists gain side margins instead.
+private struct ReadableListWidth: ViewModifier {
+	static let maximum: CGFloat = 720
+	@State private var width: CGFloat = 0
+
+	func body(content: Content) -> some View {
+		content
+			.contentMargins(.horizontal, max(0, (width - Self.maximum) / 2), for: .scrollContent)
+			.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+	}
+}
+
+extension View {
+	func readableListWidth() -> some View { modifier(ReadableListWidth()) }
+}
 #endif

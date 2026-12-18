@@ -16,6 +16,11 @@ data class LocalNotification(
 	val title: String,
 	val body: String,
 	val actions: List<LocalNotificationAction> = emptyList(),
+	/**
+	 * What a secure lock screen shows instead of [title] and [body], or null to let the system
+	 * decide. Set it when the full text names people or files.
+	 */
+	val lockScreenTitle: String? = null,
 )
 
 /** A button on a notification; platforms without notification buttons ignore it. */

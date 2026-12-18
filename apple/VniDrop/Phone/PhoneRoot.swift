@@ -78,7 +78,7 @@ struct PhoneRoot: View {
 	var body: some View {
 		NavigationStack(path: $path) {
 			PhoneHomeView(
-				session: session, sendModel: sendModel, receiveModel: receiveModel,
+				onSend: { session.startSending($0) }, sendModel: sendModel, receiveModel: receiveModel,
 				savedDevicesModel: savedDevicesModel,
 				onReceive: startReceiving,
 				onSettings: { showsSettings = true }
@@ -99,6 +99,7 @@ struct PhoneRoot: View {
 			}
 		}
 		.environment(\.phoneZoomNamespace, zoom)
+		.readableListWidth()
 		.sheet(item: sheetBinding) { sheet in
 			Group {
 				switch sheet {
@@ -191,9 +192,9 @@ private struct PhoneApprovalAlert: ViewModifier {
 			presenting: request
 		) { request in
 			let busy = approvals.state.respondingIds.contains(request.id)
-			Button(String(localized: L10n.Ios.deny), role: .cancel) { approvals.refuse(request.id) }
+			Button(String(localized: L10n.Button.refuse), role: .cancel) { approvals.refuse(request.id) }
 				.disabled(busy)
-			Button(String(localized: L10n.Pairing.allowConfirm)) { approvals.accept(request.id) }
+			Button(String(localized: L10n.Button.approve)) { approvals.accept(request.id) }
 				.keyboardShortcut(.defaultAction)
 				.disabled(busy)
 		} message: { _ in
@@ -204,9 +205,7 @@ private struct PhoneApprovalAlert: ViewModifier {
 	private var title: String {
 		guard let request else { return "" }
 		let device = request.receiverDeviceName ?? request.receiverName ?? String(localized: L10n.Approval.nearbyDevice)
-		let count = sendModel.coreState.transfers.first { $0.direction == .send && $0.transferId == request.transferId }?.fileCount
-		let items = count.map { L10n.Mac.itemCount(count: Int($0)) } ?? "“\(request.transferName)”"
-		return L10n.Ios.allowTitle(device: device, items: items)
+		return L10n.Approval.requestBody(receiver: device, transferName: request.transferName)
 	}
 }
 

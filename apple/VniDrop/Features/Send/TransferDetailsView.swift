@@ -657,6 +657,18 @@ enum QRCode {
 }
 
 extension ReceiverDeliveryStatus {
+	/// The short outcome under a finished receiver's name in the compact rows; nil while the
+	/// request is still open. An expired request says so: "Failed" would suggest something
+	/// broke when the request simply ran out of time.
+	var outcomeTextKey: String.LocalizationValue? {
+		switch self {
+		case .requested, .accepted, .completed: return nil
+		case .refused: return L10n.Status.declined
+		case .expired: return L10n.Transfer.receiverExpired
+		case .failed, .unknown: return L10n.Status.failed
+		}
+	}
+
 	var statusTextKey: String.LocalizationValue {
 		switch self {
 		case .requested: return L10n.Transfer.receiverRequested

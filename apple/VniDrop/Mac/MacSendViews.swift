@@ -166,6 +166,7 @@ struct MacInvitationView: View {
 				ScrollView {
 					VStack(alignment: .leading, spacing: MacMetrics.groupSpacing) {
 						header(transfer)
+						if isActive { accessRow(transfer) }
 						receiversGroup(transfer)
 					}
 					.motionChange(value: receivers.map { "\($0.id)-\($0.status)" })
@@ -244,6 +245,31 @@ struct MacInvitationView: View {
 	}
 
 	@ViewBuilder
+	/// Who may receive, changeable while the share runs; receivers already approved keep going.
+	private func accessRow(_ transfer: Transfer) -> some View {
+		MacFormRow(label: String(localized: L10n.Mac.whoCanReceive)) {
+			VStack(alignment: .leading, spacing: 4) {
+				Picker(String(localized: L10n.Mac.whoCanReceive), selection: Binding(
+					get: { transfer.accessPolicy },
+					set: { policy in
+						guard policy != transfer.accessPolicy else { return }
+						model.changeAccessPolicy(transferId: transfer.transferId, to: policy)
+					}
+				)) {
+					Text(String(localized: L10n.Send.accessApproval)).tag(ShareAccessPolicy.requireApproval)
+					Text(String(localized: L10n.Send.accessAnyone)).tag(ShareAccessPolicy.anyoneWithTransfer)
+				}
+				.pickerStyle(.radioGroup)
+				.tint(colors.accent)
+				.labelsHidden()
+				if transfer.accessPolicy == .anyoneWithTransfer {
+					MacCaution(text: String(localized: L10n.Mac.anyoneCaution))
+						.padding(.leading, 20)
+				}
+			}
+		}
+	}
+
 	private func receiversGroup(_ transfer: Transfer) -> some View {
 		MacGroup(header: String(localized: L10n.Transfer.receiversTitle)) {
 			if receivers.isEmpty {
@@ -335,8 +361,8 @@ private struct MacReceiverRow: View {
 			guard let detail = progress?.detail else { return progressText }
 			return L10n.Format.separatedPair(first: progressText, second: detail)
 		case .completed: return String(localized: L10n.Transfer.receiverCompleted)
-		case .refused: return String(localized: L10n.Status.declined)
-		case .expired, .failed, .unknown: return String(localized: L10n.Status.failed)
+		case .refused, .expired, .failed, .unknown:
+			return receiver.status.outcomeTextKey.map { String(localized: $0) } ?? ""
 		}
 	}
 

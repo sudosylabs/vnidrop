@@ -145,6 +145,23 @@ struct PhoneInvitationView: View {
 			Section { header }
 				.listRowBackground(Color.clear)
 				.listRowInsets(EdgeInsets())
+			if isActive {
+				// Who may receive, changeable while the share runs; approved receivers keep going.
+				Section {
+					accessRow(.requireApproval, title: String(localized: L10n.Ios.askMeFirst))
+					accessRow(.anyoneWithTransfer, title: String(localized: L10n.Send.accessAnyone))
+				} header: {
+					Text(String(localized: L10n.Send.accessTitle))
+				} footer: {
+					if transfer.accessPolicy == .anyoneWithTransfer {
+						Label {
+							Text(String(localized: L10n.Mac.anyoneCaution))
+						} icon: {
+							Image(systemSymbol: .exclamationmarkTriangle).foregroundStyle(colors.warning)
+						}
+					}
+				}
+			}
 			Section(String(localized: L10n.Transfer.receiversTitle)) {
 				if receivers.isEmpty {
 					Text(String(localized: L10n.Ios.noReceivers))
@@ -223,6 +240,24 @@ struct PhoneInvitationView: View {
 	}
 
 	private var isActive: Bool { transfer.status == .sharing || transfer.status == .importing }
+
+	private func accessRow(_ policy: ShareAccessPolicy, title: String) -> some View {
+		Button {
+			guard transfer.accessPolicy != policy else { return }
+			model.changeAccessPolicy(transferId: transfer.transferId, to: policy)
+		} label: {
+			HStack {
+				Text(title).foregroundStyle(.primary)
+				Spacer()
+				if transfer.accessPolicy == policy {
+					Image(systemSymbol: .checkmark).fontWeight(.semibold).foregroundStyle(colors.accent)
+				}
+			}
+			.contentShape(Rectangle())
+		}
+		.buttonStyle(.plain)
+		.accessibilityAddTraits(transfer.accessPolicy == policy ? .isSelected : [])
+	}
 
 	private var subtitle: String {
 		guard isActive else { return String(localized: statusLabelKey(transfer.status)) }
@@ -324,8 +359,8 @@ private struct PhoneReceiverRow: View {
 			guard let detail = progress?.detail else { return sending }
 			return L10n.Format.separatedPair(first: sending, second: detail)
 		case .completed: return String(localized: L10n.Transfer.receiverCompleted)
-		case .refused: return String(localized: L10n.Status.declined)
-		case .expired, .failed, .unknown: return String(localized: L10n.Status.failed)
+		case .refused, .expired, .failed, .unknown:
+			return receiver.status.outcomeTextKey.map { String(localized: $0) } ?? ""
 		}
 	}
 }

@@ -165,7 +165,6 @@
     <string name="progress_requesting_access">Demande à l’expéditeur</string>
     <string name="progress_saving">Enregistrement</string>
     <string name="progress_sending">Envoi</string>
-    <string name="progress_sending_to_count">Envoi à %1$d</string>
     <string name="progress_share_ready">Prêt à partager</string>
     <string name="progress_working">En cours…</string>
     <string name="receive_choose_method_body">Scannez le code QR de l’expéditeur, ou ouvrez un fichier d’invitation qu’il vous a envoyé.</string>
@@ -564,6 +563,10 @@
     <string name="pairing_request_unsuccessful">Cet appareil n’a pas été mémorisé. L’autre appareil a peut-être refusé, ou il n’est plus possible de le mémoriser.</string>
     <string name="pairing_response_unsuccessful">Cette demande n’attend plus de réponse.</string>
     <string name="android_notify_request_public">Un appareil veut recevoir des fichiers</string>
+    <plurals name="progress_sending_to_count">
+        <item quantity="one">Envoi à %1$d appareil</item>
+        <item quantity="other">Envoi à %1$d appareils</item>
+    </plurals>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d fichier</item>
         <item quantity="other">%1$d fichiers</item>

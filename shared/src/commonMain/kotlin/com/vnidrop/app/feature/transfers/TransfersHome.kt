@@ -240,7 +240,7 @@ private fun SentTransferRow(
 	val status = when (transfer.status) {
 		TransferStatus.Importing -> progress?.let { stringResource(it.label) } ?: displayNameForStatus(transfer.status)
 		TransferStatus.Sharing -> when {
-			downloading.isNotEmpty() -> stringResource(Res.string.progress_sending_to_count, downloading.size)
+			downloading.isNotEmpty() -> pluralStringResource(Res.plurals.progress_sending_to_count, downloading.size, downloading.size)
 			completed.size == 1 -> stringResource(Res.string.transfer_sent_to, completed.single().displayName())
 			completed.size > 1 -> pluralStringResource(Res.plurals.transfer_sent_to_count, completed.size, completed.size)
 			else -> "${stringResource(Res.string.progress_share_ready)} · ${transferSizeSummary(transfer.fileCount, transfer.totalSize)}"

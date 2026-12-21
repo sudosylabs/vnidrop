@@ -165,7 +165,6 @@
     <string name="progress_requesting_access">Preguntando al remitente</string>
     <string name="progress_saving">Guardando</string>
     <string name="progress_sending">Enviando</string>
-    <string name="progress_sending_to_count">Enviando a %1$d</string>
     <string name="progress_share_ready">Listo para compartir</string>
     <string name="progress_working">Trabajando…</string>
     <string name="receive_choose_method_body">Escanee el código QR del remitente o abra un archivo de invitación que le haya enviado.</string>
@@ -564,6 +563,10 @@
     <string name="pairing_request_unsuccessful">No se ha recordado este dispositivo. Puede que el otro dispositivo lo haya rechazado o que ya no sea posible recordarlo.</string>
     <string name="pairing_response_unsuccessful">Esta solicitud ya no espera respuesta.</string>
     <string name="android_notify_request_public">Un dispositivo quiere recibir archivos</string>
+    <plurals name="progress_sending_to_count">
+        <item quantity="one">Enviando a %1$d dispositivo</item>
+        <item quantity="other">Enviando a %1$d dispositivos</item>
+    </plurals>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d archivo</item>
         <item quantity="other">%1$d archivos</item>

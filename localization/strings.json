@@ -2727,24 +2727,59 @@
       }
     },
     "progress_sending_to_count": {
-      "context": "Transfer progress label: sending to N receivers. %lld = receiver count.",
-      "translations": {
-        "en": "Sending to {count}",
-        "fr": "Envoi à {count}",
-        "es": "Enviando a {count}",
-        "it": "Invio a {count}",
-        "de": "Senden an {count}",
-        "pt": "A enviar para {count}",
-        "pl": "Wysyłanie do {count}",
-        "nl": "Versturen naar {count}",
-        "ru": "Отправка получателям: {count}"
-      },
+      "context": "Transfer progress label while N devices download a share. {count} = number of devices receiving now.",
+      "targets": [
+        "kmp",
+        "apple"
+      ],
       "args": [
         {
           "name": "count",
           "type": "int"
         }
-      ]
+      ],
+      "plural": {
+        "en": {
+          "one": "Sending to {count} device",
+          "other": "Sending to {count} devices"
+        },
+        "fr": {
+          "one": "Envoi à {count} appareil",
+          "other": "Envoi à {count} appareils"
+        },
+        "es": {
+          "one": "Enviando a {count} dispositivo",
+          "other": "Enviando a {count} dispositivos"
+        },
+        "it": {
+          "one": "Invio a {count} dispositivo",
+          "other": "Invio a {count} dispositivi"
+        },
+        "de": {
+          "one": "Wird an {count} Gerät gesendet",
+          "other": "Wird an {count} Geräte gesendet"
+        },
+        "pt": {
+          "one": "A enviar para {count} dispositivo",
+          "other": "A enviar para {count} dispositivos"
+        },
+        "pl": {
+          "one": "Wysyłanie do {count} urządzenia",
+          "few": "Wysyłanie do {count} urządzeń",
+          "many": "Wysyłanie do {count} urządzeń",
+          "other": "Wysyłanie do {count} urządzenia"
+        },
+        "nl": {
+          "one": "Versturen naar {count} apparaat",
+          "other": "Versturen naar {count} apparaten"
+        },
+        "ru": {
+          "one": "Отправка на {count} устройство",
+          "few": "Отправка на {count} устройства",
+          "many": "Отправка на {count} устройств",
+          "other": "Отправка на {count} устройства"
+        }
+      }
     },
     "progress_share_ready": {
       "context": "Transfer progress label: the share is ready.",

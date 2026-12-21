@@ -242,7 +242,6 @@
   <data name="progress_requesting_access" xml:space="preserve"><value>Pytanie nadawcy</value></data>
   <data name="progress_saving" xml:space="preserve"><value>Zapisywanie</value></data>
   <data name="progress_sending" xml:space="preserve"><value>Wysyłanie</value></data>
-  <data name="progress_sending_to_count" xml:space="preserve"><value>Wysyłanie do {count}</value></data>
   <data name="progress_share_ready" xml:space="preserve"><value>Gotowe do udostępnienia</value></data>
   <data name="progress_working" xml:space="preserve"><value>Przetwarzanie…</value></data>
   <data name="receive_choose_method_body" xml:space="preserve"><value>Zeskanuj kod QR nadawcy lub otwórz plik zaproszenia, który Ci wysłał.</value></data>

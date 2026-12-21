@@ -242,7 +242,6 @@
   <data name="progress_requesting_access" xml:space="preserve"><value>A perguntar ao remetente</value></data>
   <data name="progress_saving" xml:space="preserve"><value>A guardar</value></data>
   <data name="progress_sending" xml:space="preserve"><value>A enviar</value></data>
-  <data name="progress_sending_to_count" xml:space="preserve"><value>A enviar para {count}</value></data>
   <data name="progress_share_ready" xml:space="preserve"><value>Pronto para partilhar</value></data>
   <data name="progress_working" xml:space="preserve"><value>A processar…</value></data>
   <data name="receive_choose_method_body" xml:space="preserve"><value>Leia o código QR do remetente ou abra um ficheiro de convite que lhe tenha enviado.</value></data>

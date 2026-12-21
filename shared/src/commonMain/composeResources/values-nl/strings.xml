@@ -165,7 +165,6 @@
     <string name="progress_requesting_access">Afzender vragen</string>
     <string name="progress_saving">Bewaren</string>
     <string name="progress_sending">Versturen</string>
-    <string name="progress_sending_to_count">Versturen naar %1$d</string>
     <string name="progress_share_ready">Klaar om te delen</string>
     <string name="progress_working">Bezig…</string>
     <string name="receive_choose_method_body">Scan de QR-code van de afzender, of open een uitnodigingsbestand dat u is gestuurd.</string>
@@ -564,6 +563,10 @@
     <string name="pairing_request_unsuccessful">Dit apparaat is niet onthouden. Het andere apparaat heeft misschien geweigerd, of onthouden is niet meer mogelijk.</string>
     <string name="pairing_response_unsuccessful">Dit verzoek wacht niet meer op een antwoord.</string>
     <string name="android_notify_request_public">Een apparaat wil bestanden ontvangen</string>
+    <plurals name="progress_sending_to_count">
+        <item quantity="one">Versturen naar %1$d apparaat</item>
+        <item quantity="other">Versturen naar %1$d apparaten</item>
+    </plurals>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d bestand</item>
         <item quantity="other">%1$d bestanden</item>

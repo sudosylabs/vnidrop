@@ -165,7 +165,6 @@
     <string name="progress_requesting_access">Absender wird gefragt</string>
     <string name="progress_saving">Wird gesichert</string>
     <string name="progress_sending">Wird gesendet</string>
-    <string name="progress_sending_to_count">Senden an %1$d</string>
     <string name="progress_share_ready">Bereit zum Teilen</string>
     <string name="progress_working">Wird bearbeitet…</string>
     <string name="receive_choose_method_body">Scannen Sie den QR-Code des Absenders, oder öffnen Sie eine Einladungsdatei, die er Ihnen gesendet hat.</string>
@@ -564,6 +563,10 @@
     <string name="pairing_request_unsuccessful">Dieses Gerät wurde nicht gemerkt. Das andere Gerät hat möglicherweise abgelehnt, oder das Merken ist nicht mehr möglich.</string>
     <string name="pairing_response_unsuccessful">Diese Anfrage wartet nicht mehr auf eine Antwort.</string>
     <string name="android_notify_request_public">Ein Gerät möchte Dateien empfangen</string>
+    <plurals name="progress_sending_to_count">
+        <item quantity="one">Wird an %1$d Gerät gesendet</item>
+        <item quantity="other">Wird an %1$d Geräte gesendet</item>
+    </plurals>
     <plurals name="transfer_file_count">
         <item quantity="one">%1$d Datei</item>
         <item quantity="other">%1$d Dateien</item>

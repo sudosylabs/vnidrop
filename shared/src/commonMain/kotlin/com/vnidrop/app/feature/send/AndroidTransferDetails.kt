@@ -268,7 +268,7 @@ private fun LazyListScope.progressSection(
 		HapticOnIncrease(delivered.size)
 		val title = when {
 			transfer.status == TransferStatus.Importing -> progress?.let { stringResource(it.label) } ?: displayNameForStatus(transfer.status)
-			transfer.status == TransferStatus.Sharing && downloading.isNotEmpty() -> stringResource(Res.string.progress_sending_to_count, downloading.size)
+			transfer.status == TransferStatus.Sharing && downloading.isNotEmpty() -> pluralStringResource(Res.plurals.progress_sending_to_count, downloading.size, downloading.size)
 			transfer.status == TransferStatus.Failed || transfer.status == TransferStatus.Receiving -> displayNameForStatus(transfer.status)
 			delivered.size == 1 -> stringResource(Res.string.transfer_sent_to, delivered.single().let { it.receiverName ?: it.receiverDeviceName } ?: stringResource(Res.string.transfer_nearby_device))
 			delivered.size > 1 -> pluralStringResource(Res.plurals.transfer_sent_to_count, delivered.size, delivered.size)

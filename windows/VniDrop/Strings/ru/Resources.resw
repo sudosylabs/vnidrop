@@ -242,7 +242,6 @@
   <data name="progress_requesting_access" xml:space="preserve"><value>Запрос отправителю</value></data>
   <data name="progress_saving" xml:space="preserve"><value>Сохранение</value></data>
   <data name="progress_sending" xml:space="preserve"><value>Отправка</value></data>
-  <data name="progress_sending_to_count" xml:space="preserve"><value>Отправка получателям: {count}</value></data>
   <data name="progress_share_ready" xml:space="preserve"><value>Готово к отправке</value></data>
   <data name="progress_working" xml:space="preserve"><value>Обработка…</value></data>
   <data name="receive_choose_method_body" xml:space="preserve"><value>Отсканируйте QR-код отправителя или откройте присланный файл приглашения.</value></data>

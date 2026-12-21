@@ -398,15 +398,26 @@ pub(super) fn history_lists_finished_transfers_and_returns(app: &Rc<App>) {
     assert_eq!(
         rows,
         [
-            ((903, "send".into()), Some("go-up-symbolic".into()), true),
+            (
+                (903, "send".into()),
+                Some("vnidrop-arrow-up-symbolic".into()),
+                true
+            ),
             (
                 (902, "receive".into()),
-                Some("go-down-symbolic".into()),
+                Some("vnidrop-arrow-down-symbolic".into()),
                 false
             ),
         ],
         "History lists finished transfers newest first, the failed one with a red arrow"
     );
+    let theme = gtk::IconTheme::for_display(&WidgetExt::display(&app.window));
+    for icon in ["vnidrop-arrow-up-symbolic", "vnidrop-arrow-down-symbolic"] {
+        assert!(
+            theme.has_icon(icon),
+            "{icon} ships in the app's icon resources"
+        );
+    }
     capture(&app.window, "history");
 
     app.history_rows.borrow()[0].row.activate();

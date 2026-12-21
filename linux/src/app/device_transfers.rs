@@ -379,9 +379,9 @@ impl DeviceTransfers {
             }
             row.add_prefix(&gtk::Image::from_icon_name(
                 if transfer.role == Role::Sender {
-                    "go-up-symbolic"
+                    "vnidrop-arrow-up-symbolic"
                 } else {
-                    "go-down-symbolic"
+                    "vnidrop-arrow-down-symbolic"
                 },
             ));
             let rows = gtk::ListBox::builder()

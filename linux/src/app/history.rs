@@ -50,9 +50,9 @@ impl App {
                     let row = transfer_row(key.clone());
                     row.arrow.set_visible(true);
                     row.arrow.set_icon_name(Some(if key.1 == "send" {
-                        "go-up-symbolic"
+                        "vnidrop-arrow-up-symbolic"
                     } else {
-                        "go-down-symbolic"
+                        "vnidrop-arrow-down-symbolic"
                     }));
                     list.append(&row.row);
                     rows.push(row);

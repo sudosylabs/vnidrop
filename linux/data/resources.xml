@@ -6,5 +6,8 @@
     <file alias="scalable/apps/vnidrop-mark.svg">mark-light.svg</file>
     <file alias="scalable/apps/vnidrop-mark-dark.svg">mark-dark.svg</file>
     <file alias="scalable/status/emblem-ok-symbolic.svg">done-symbolic.svg</file>
+    <!-- Adwaita's go-up and go-down are chevrons; transfer direction needs arrows. -->
+    <file alias="scalable/actions/vnidrop-arrow-up-symbolic.svg">arrow-up-symbolic.svg</file>
+    <file alias="scalable/actions/vnidrop-arrow-down-symbolic.svg">arrow-down-symbolic.svg</file>
   </gresource>
 </gresources>

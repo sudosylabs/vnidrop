@@ -391,6 +391,9 @@
     <string name="linux_unblock_description">Nach dem Entsperren kann dieses Gerät erneut Zugriff anfragen. Gespeicherter Zugriff wird nicht wiederhergestellt.</string>
     <string name="linux_transfer_rate">%1$s · noch %2$s</string>
     <string name="app_brand_name">VniDrop</string>
+    <string name="android_history_empty_body">Übertragungen, die Sie per Einladung senden oder empfangen, erscheinen hier, sobald sie abgeschlossen, fehlgeschlagen oder abgebrochen sind.</string>
+    <string name="android_history_empty_title">Keine abgeschlossenen Übertragungen</string>
+    <string name="android_history_footer">Beim Entfernen eines Eintrags bleiben die empfangenen Dateien erhalten.</string>
     <string name="android_notification_channel_transfers">Übertragungsanfragen</string>
     <string name="storage_downloads_name">Downloads</string>
     <string name="transfers_empty_title">Keine Übertragungen</string>

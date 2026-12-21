@@ -391,6 +391,9 @@
     <string name="linux_unblock_description">Unblocking lets this device request access again. It does not restore saved access.</string>
     <string name="linux_transfer_rate">%1$s · %2$s remaining</string>
     <string name="app_brand_name">VniDrop</string>
+    <string name="android_history_empty_body">Transfers you send or receive with an invitation appear here once they finish, fail or are canceled.</string>
+    <string name="android_history_empty_title">No finished transfers</string>
+    <string name="android_history_footer">Removing an item keeps the received files.</string>
     <string name="android_notification_channel_transfers">Transfer requests</string>
     <string name="storage_downloads_name">Downloads</string>
     <string name="transfers_empty_title">No transfers</string>

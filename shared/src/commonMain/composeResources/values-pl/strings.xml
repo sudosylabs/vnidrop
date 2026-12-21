@@ -391,6 +391,9 @@
     <string name="linux_unblock_description">Odblokowanie pozwala urządzeniu ponownie poprosić o dostęp. Nie przywraca zapisanego dostępu.</string>
     <string name="linux_transfer_rate">%1$s · pozostało %2$s</string>
     <string name="app_brand_name">VniDrop</string>
+    <string name="android_history_empty_body">Transfery wysłane lub odebrane przez zaproszenie pojawiają się tutaj po zakończeniu, niepowodzeniu lub anulowaniu.</string>
+    <string name="android_history_empty_title">Brak zakończonych transferów</string>
+    <string name="android_history_footer">Usunięcie elementu nie usuwa odebranych plików.</string>
     <string name="android_notification_channel_transfers">Prośby o transfer</string>
     <string name="storage_downloads_name">Pobrane</string>
     <string name="transfers_empty_title">Brak transferów</string>

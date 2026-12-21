@@ -98,6 +98,8 @@ internal enum class AppIcon(
 		Res.drawable.icon_fluent_system_theme,
 		Res.drawable.icon_lucide_system_theme,
 	),
+	// The same clock as Temporary: Material's "schedule", which History on Mac and Windows also uses.
+	History(Res.drawable.icon_material_temporary, Res.drawable.icon_fluent_temporary, Res.drawable.icon_lucide_temporary),
 	Tablet(Res.drawable.icon_material_tablet, Res.drawable.icon_fluent_tablet, Res.drawable.icon_lucide_tablet),
 	Temporary(
 		Res.drawable.icon_material_temporary,

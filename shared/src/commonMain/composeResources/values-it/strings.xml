@@ -391,6 +391,9 @@
     <string name="linux_unblock_description">Lo sblocco consente al dispositivo di richiedere nuovamente l’accesso. Non ripristina l’accesso salvato.</string>
     <string name="linux_transfer_rate">%1$s · %2$s rimanenti</string>
     <string name="app_brand_name">VniDrop</string>
+    <string name="android_history_empty_body">I trasferimenti inviati o ricevuti con un invito compaiono qui quando terminano, non riescono o vengono annullati.</string>
+    <string name="android_history_empty_title">Nessun trasferimento concluso</string>
+    <string name="android_history_footer">Rimuovere un elemento non elimina i file ricevuti.</string>
     <string name="android_notification_channel_transfers">Richieste di trasferimento</string>
     <string name="storage_downloads_name">Download</string>
     <string name="transfers_empty_title">Nessun trasferimento</string>

@@ -76,6 +76,7 @@ internal fun AndroidTransferRow(
 	progress: Float? = null,
 	percent: String? = null,
 	actions: List<TransferRowAction> = emptyList(),
+	leading: (@Composable () -> Unit)? = null,
 ) {
 	val live = transfer.status.isLiveStatus()
 	val failed = transfer.status == TransferStatus.Failed
@@ -101,6 +102,7 @@ internal fun AndroidTransferRow(
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.spacedBy(16.dp),
 			) {
+				leading?.invoke()
 				TransferThumbnail(transfer, name, thumbnailBytes)
 				Column(Modifier.weight(1f)) {
 					Text(

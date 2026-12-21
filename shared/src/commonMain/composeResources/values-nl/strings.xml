@@ -391,6 +391,9 @@
     <string name="linux_unblock_description">Na deblokkeren kan dit apparaat opnieuw toegang vragen. Opgeslagen toegang wordt niet hersteld.</string>
     <string name="linux_transfer_rate">%1$s · nog %2$s</string>
     <string name="app_brand_name">VniDrop</string>
+    <string name="android_history_empty_body">Overdrachten die je met een uitnodiging verstuurt of ontvangt, verschijnen hier zodra ze klaar, mislukt of geannuleerd zijn.</string>
+    <string name="android_history_empty_title">Geen voltooide overdrachten</string>
+    <string name="android_history_footer">Een item verwijderen bewaart de ontvangen bestanden.</string>
     <string name="android_notification_channel_transfers">Overdrachtsverzoeken</string>
     <string name="storage_downloads_name">Downloads</string>
     <string name="transfers_empty_title">Geen overdrachten</string>

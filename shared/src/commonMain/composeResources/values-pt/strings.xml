@@ -391,6 +391,9 @@
     <string name="linux_unblock_description">Desbloquear permite que este dispositivo volte a pedir acesso. Não restaura o acesso guardado.</string>
     <string name="linux_transfer_rate">%1$s · faltam %2$s</string>
     <string name="app_brand_name">VniDrop</string>
+    <string name="android_history_empty_body">As transferências que envia ou recebe com um convite aparecem aqui quando terminam, falham ou são canceladas.</string>
+    <string name="android_history_empty_title">Nenhuma transferência concluída</string>
+    <string name="android_history_footer">Remover um item mantém os ficheiros recebidos.</string>
     <string name="android_notification_channel_transfers">Pedidos de transferência</string>
     <string name="storage_downloads_name">Transferências</string>
     <string name="transfers_empty_title">Sem transferências</string>

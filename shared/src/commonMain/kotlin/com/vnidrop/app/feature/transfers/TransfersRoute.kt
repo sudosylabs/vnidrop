@@ -37,6 +37,7 @@ internal fun TransfersRoute(
 	onInterruptedDetails: (String) -> Unit,
 	onTransferCreated: (TransferDraftCreation) -> Unit,
 	homeTrailing: (LazyListScope.() -> Unit)? = null,
+	showHistory: Boolean = false,
 ) {
 	val sendState by sendViewModel.state.collectAsStateWithLifecycle()
 	val coreState by sendViewModel.coreState.collectAsStateWithLifecycle()
@@ -73,7 +74,19 @@ internal fun TransfersRoute(
 		windowClass = windowClass,
 		shareActions = shareActions,
 		home = { listState ->
-			TransfersHome(
+			if (showHistory) {
+				AndroidHistory(
+					transfers = coreState.transfers,
+					events = coreState.events,
+					transferThumbnails = sendState.transferThumbnails,
+					receiversByTransfer = sendState.receiversByTransfer,
+					senderProgress = coreState.senderProgress,
+					onOpenSentTransfer = sendViewModel::openTransfer,
+					onDeleteSentTransfer = { sendViewModel.requestDeleteTransfer(it) },
+					onDeleteReceivedTransfer = receiveViewModel::requestDeleteHistoryItem,
+					onOpenReceivedTransfer = receiveViewModel::openReceivedTransfer.takeIf { receiveViewModel.canOpenReceivedFiles },
+				)
+			} else TransfersHome(
 				transfers = coreState.transfers,
 				events = coreState.events,
 				transferThumbnails = sendState.transferThumbnails,

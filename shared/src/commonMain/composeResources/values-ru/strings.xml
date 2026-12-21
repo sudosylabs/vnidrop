@@ -391,6 +391,9 @@
     <string name="linux_unblock_description">После разблокировки устройство сможет снова запросить доступ. Сохранённый доступ не восстанавливается.</string>
     <string name="linux_transfer_rate">%1$s · осталось %2$s</string>
     <string name="app_brand_name">VniDrop</string>
+    <string name="android_history_empty_body">Передачи, отправленные или полученные по приглашению, появляются здесь после завершения, ошибки или отмены.</string>
+    <string name="android_history_empty_title">Нет завершённых передач</string>
+    <string name="android_history_footer">При удалении записи полученные файлы сохраняются.</string>
     <string name="android_notification_channel_transfers">Запросы на передачу</string>
     <string name="storage_downloads_name">Загрузки</string>
     <string name="transfers_empty_title">Нет передач</string>

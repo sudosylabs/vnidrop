@@ -216,7 +216,7 @@ internal fun TransfersHome(
 }
 
 @Composable
-private fun SentTransferRow(
+internal fun SentTransferRow(
 	transfer: Transfer,
 	thumbnailBytes: ByteArray?,
 	receivers: List<ReceiverRequestModel>,
@@ -228,6 +228,7 @@ private fun SentTransferRow(
 	onShare: () -> Unit,
 	onStopSharing: () -> Unit,
 	onDelete: () -> Unit,
+	leading: (@Composable () -> Unit)? = null,
 ) {
 	val downloading = sendingReceivers(receivers, senderProgress)
 	val progress: TransferProgress? = when (transfer.status) {
@@ -270,17 +271,19 @@ private fun SentTransferRow(
 		progress = fraction,
 		percent = fraction?.let { percentLabel(it) },
 		actions = actions,
+		leading = leading,
 	)
 }
 
 @Composable
-private fun ReceivedTransferRow(
+internal fun ReceivedTransferRow(
 	transfer: Transfer,
 	progress: TransferProgress?,
 	shape: androidx.compose.ui.graphics.Shape,
 	modifier: Modifier,
 	onOpen: (() -> Unit)?,
 	onDelete: () -> Unit,
+	leading: (@Composable () -> Unit)? = null,
 ) {
 	val receiving = transfer.status == TransferStatus.Receiving
 	val fraction = progress?.progress.takeIf { receiving }
@@ -309,6 +312,7 @@ private fun ReceivedTransferRow(
 		} else {
 			emptyList()
 		},
+		leading = leading,
 	)
 }
 

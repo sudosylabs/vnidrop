@@ -40,6 +40,7 @@ import com.vnidrop.app.feature.saveddevices.SavedDeviceTransferItem
 import com.vnidrop.app.feature.saveddevices.SavedDevicesScreen
 import com.vnidrop.app.feature.saveddevices.SavedDevicesState
 import com.vnidrop.app.feature.saveddevices.savedDeviceItems
+import com.vnidrop.app.feature.transfers.AndroidHistory
 import com.vnidrop.app.feature.transfers.TransfersHome
 import com.vnidrop.app.feature.transfers.androidHomeHero
 import com.vnidrop.app.ui.platform.LocalUiPlatform
@@ -73,7 +74,9 @@ class AndroidScreenshotTest {
 			val suffix = if (dark) "dark" else "light"
 			render(folder, "home-$suffix", dark) { Home() }
 			render(folder, "device-$suffix", dark) { Devices(state(requested = Pixel)) }
+			render(folder, "history-$suffix", dark) { History(historySamples) }
 		}
+		render(folder, "history-empty", dark = false) { History(emptyList()) }
 		render(folder, "home-font-2x", dark = false, fontScale = 2f) { Home() }
 		render(folder, "devices-blocked", dark = false) { Devices(state().copy(savedDevices = emptyList(), blockedPeerIds = listOf(Blocked))) }
 		render(folder, "approval", dark = false) {
@@ -144,6 +147,19 @@ class AndroidScreenshotTest {
 			},
 		)
 	}
+
+	@Composable
+	private fun History(transfers: List<Transfer>) = AndroidHistory(
+		transfers = transfers, events = emptyList(), transferThumbnails = emptyMap(), receiversByTransfer = emptyMap(),
+		senderProgress = emptyList(), onOpenSentTransfer = {}, onDeleteSentTransfer = {}, onDeleteReceivedTransfer = {}, onOpenReceivedTransfer = {},
+	)
+
+	private val historySamples = listOf(
+		transfer(2UL, "Site notes", TransferDirection.Receive, TransferStatus.Done),
+		transfer(1UL, "Market day", TransferDirection.Send, TransferStatus.Done),
+		transfer(3UL, "Invoice sample", TransferDirection.Send, TransferStatus.Failed),
+		transfer(4UL, "Crowd.jpg", TransferDirection.Receive, TransferStatus.Cancelled),
+	)
 
 	@Composable
 	private fun Devices(state: SavedDevicesState) = SavedDevicesScreen(

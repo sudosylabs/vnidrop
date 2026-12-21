@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,6 +99,7 @@ import vnidrop.shared.generated.resources.android_saved_count
 import vnidrop.shared.generated.resources.format_separated_pair
 import vnidrop.shared.generated.resources.app_brand_name
 import vnidrop.shared.generated.resources.nav_settings
+import vnidrop.shared.generated.resources.receive_history_title
 
 @Composable
 fun App(
@@ -255,6 +257,8 @@ fun App(
 					val android = dependencies.environment.uiPlatform == UiPlatform.Android
 					// Where back from the saved devices goes: Home or Settings > Devices.
 					var devicesReturn by remember { mutableStateOf(AppDestination.Transfers) }
+					// Android History is a page above Home, behind its clock; back returns to Home.
+					var historyOpen by rememberSaveable { mutableStateOf(false) }
 					val openDevices: (AppDestination, String?) -> Unit = { from, peer ->
 						devicesReturn = from
 						peer?.let(savedDevicesViewModel::showDevice)
@@ -294,6 +298,7 @@ fun App(
 										)
 									}
 								} else null,
+								showHistory = android && historyOpen,
 							)
 							AppDestination.SavedDevices -> SavedDevicesRoute(
 								savedDevicesViewModel,
@@ -320,7 +325,10 @@ fun App(
 						val details = appState.destination == AppDestination.Transfers && sendCoreState.transfers.any { it.transferId == sendState.selectedTransferId }
 						val settingsDetail = appState.destination == AppDestination.Settings && settingsState.selectedSection != SettingsSection.Overview
 						val draftOpen = invitationDraftState.isOpen || targetedDraftState.isOpen
+						val history = historyOpen && appState.destination == AppDestination.Transfers
 						val onBack: (() -> Unit)? = when {
+							// The transfer page handles back itself and returns to History.
+							history && !details -> ({ historyOpen = false })
 							settingsDetail -> ({ settingsViewModel.selectSection(if (settingsState.selectedSection == SettingsSection.BugReport) SettingsSection.About else SettingsSection.Overview) })
 							appState.destination == AppDestination.Settings -> ({ appViewModel.selectDestination(AppDestination.Transfers) })
 							appState.destination == AppDestination.SavedDevices -> ({ appViewModel.selectDestination(devicesReturn) })
@@ -331,6 +339,7 @@ fun App(
 							selected = appState.destination,
 							title = when {
 								settingsDetail -> settingsState.selectedSection.title()
+								history -> stringResource(Res.string.receive_history_title)
 								appState.destination == AppDestination.Transfers -> stringResource(Res.string.app_brand_name)
 								else -> stringResource(primaryNavigationItems.first { it.destination == appState.destination }.label)
 							},
@@ -343,7 +352,10 @@ fun App(
 								appViewModel.selectDestination(destination)
 							},
 							topBarActions = {
-								if (appState.destination == AppDestination.Transfers) {
+								if (appState.destination == AppDestination.Transfers && !history) {
+									IconButton(onClick = { historyOpen = true }, modifier = Modifier.testTag("home-history")) {
+										PlatformIcon(AppIcon.History, stringResource(Res.string.receive_history_title))
+									}
 									IconButton(onClick = { appViewModel.selectDestination(AppDestination.Settings) }, modifier = Modifier.testTag("home-settings")) {
 										PlatformIcon(AppIcon.Settings, stringResource(Res.string.nav_settings))
 									}

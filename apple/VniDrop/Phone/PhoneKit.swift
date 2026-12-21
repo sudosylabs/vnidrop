@@ -25,14 +25,22 @@ struct PhoneBar: View {
 
 /// A list row's title and grey subtitle.
 struct PhoneRowText: View {
+	@Environment(\.dynamicTypeSize) private var typeSize
 	let title: String
 	var subtitle: String?
 
+	/// One line keeps rows even at ordinary sizes. At accessibility sizes one line holds a
+	/// few words, so the name and the device that tells rows apart would be cut; let both wrap.
+	static func lineLimit(for size: DynamicTypeSize) -> Int {
+		size.isAccessibilitySize ? 4 : 1
+	}
+
 	var body: some View {
+		let lines = Self.lineLimit(for: typeSize)
 		VStack(alignment: .leading, spacing: 2) {
-			Text(title).lineLimit(1).truncationMode(.middle)
+			Text(title).lineLimit(lines).truncationMode(.middle)
 			if let subtitle {
-				Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+				Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(lines)
 			}
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)

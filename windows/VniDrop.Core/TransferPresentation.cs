@@ -33,8 +33,18 @@ public static class TransferPresentation
             _ => counts,
         });
 
+    /// <summary>What the History page lists: invitation transfers, both directions, that can no longer change, newest
+    /// first. Running work stays on Home; direct transfers stay on their device's page. Matches iPhone and Mac History.</summary>
+    public static IReadOnlyList<InvitationTransfer> History(IEnumerable<InvitationTransfer> transfers) => transfers
+        .Where(transfer => transfer.Direction != InvitationDirection.Unknown && IsFinished(transfer.Status))
+        .OrderByDescending(transfer => transfer.Value.updatedAt)
+        .ToArray();
+
+    private static bool IsFinished(InvitationStatus status) =>
+        status is InvitationStatus.Done or InvitationStatus.Cancelled or InvitationStatus.Stopped or InvitationStatus.Failed;
+
     public static ulong[] DeletableHistoryIds(IEnumerable<InvitationTransfer> transfers) => transfers
-        .Where(transfer => transfer.Status is InvitationStatus.Done or InvitationStatus.Cancelled or InvitationStatus.Stopped or InvitationStatus.Failed)
+        .Where(transfer => IsFinished(transfer.Status))
         .Select(transfer => transfer.Value.transferId)
         .Distinct()
         .ToArray();

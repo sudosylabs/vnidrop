@@ -275,6 +275,20 @@ public class PresentationTests
     }
 
     [Fact]
+    public void HistoryListsFinishedTransfersInBothDirectionsNewestFirst()
+    {
+        static InvitationTransfer At(ulong id, string direction, string status, long updated) => new(new StoredTransfer(
+            id.ToString(), id, null, direction, status, "Transfer", null, null, 1, 1, TransferAccessMode.ApprovalRequired, 0, updated));
+        var all = new[]
+        {
+            At(1, "send", "done", 10), At(2, "send", "sharing", 99), At(3, "receive", "failed", 30),
+            At(4, "receive", "receiving", 98), At(5, "send", "stopped", 20), At(6, "receive", "cancelled", 40),
+            At(7, "send", "importing", 97), At(8, "send", "cancelled", 5), At(9, "sideways", "done", 50),
+        };
+        Assert.Equal([6UL, 3UL, 5UL, 1UL, 8UL], TransferPresentation.History(all).Select(transfer => transfer.Value.transferId));
+    }
+
+    [Fact]
     public void BulkHistoryDeletionKeepsOngoingTransfers()
     {
         var ordinary = new[]

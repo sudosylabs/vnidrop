@@ -50,12 +50,14 @@ struct PhoneRowText: View {
 /// The device glyph in a list row, in the label colour as on the canvas.
 struct PhoneDeviceGlyph: View {
 	let symbol: SFSymbol
+	@ScaledMetric(relativeTo: .body) private var size: CGFloat = 19
 
 	var body: some View {
+		let size = PhoneRowArtwork.capped(size, regular: 19)
 		Image(systemSymbol: symbol)
-			.font(.system(size: 19))
+			.font(.system(size: size))
 			.foregroundStyle(.primary)
-			.frame(width: 30)
+			.frame(width: size * 30 / 19)
 	}
 }
 
@@ -118,7 +120,7 @@ struct PhoneDeviceIdRow: View {
 			VStack(alignment: .leading, spacing: 3) {
 				Text(String(localized: L10n.Device.idLabel))
 				Text(id)
-					.font(.system(size: 12, design: .monospaced))
+					.font(.system(.caption, design: .monospaced))
 					.foregroundStyle(.secondary)
 					.textSelection(.enabled)
 			}
@@ -150,11 +152,12 @@ struct PhoneErrorCard: View {
 	let message: String
 	var actionTitle: String?
 	var action: (() -> Void)?
+	@ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 19
 
 	var body: some View {
 		HStack(alignment: .top, spacing: 12) {
 			Image(systemSymbol: .exclamationmarkTriangle)
-				.font(.system(size: 19))
+				.font(.system(size: PhoneRowArtwork.capped(iconSize, regular: 19)))
 				.foregroundStyle(colors.danger)
 			VStack(alignment: .leading, spacing: 4) {
 				Text(title).font(.headline)

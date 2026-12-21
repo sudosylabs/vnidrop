@@ -240,7 +240,7 @@ private struct PhoneSettingsDevicesView: View {
 						HStack(spacing: 12) {
 							PhoneDeviceGlyph(symbol: .nosign)
 							Text(peerId)
-								.font(.system(size: 13, design: .monospaced))
+								.font(.system(.footnote, design: .monospaced))
 								.lineLimit(1)
 								.truncationMode(.middle)
 								.frame(maxWidth: .infinity, alignment: .leading)

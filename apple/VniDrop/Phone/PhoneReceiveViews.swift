@@ -38,6 +38,7 @@ struct PhoneReceiveReviewView: View {
 	@ObservedObject var model: ReceiveModel
 	@ObservedObject var settingsModel: SettingsModel
 	let onScanAgain: () -> Void
+	@ScaledMetric(relativeTo: .headline) private var senderIconSize: CGFloat = 22
 
 	private var state: ReceiveState { model.state }
 	private var metadata: TransferMetadataModel? { state.inspection?.metadata }
@@ -124,10 +125,11 @@ struct PhoneReceiveReviewView: View {
 	}
 
 	private func sender(_ metadata: TransferMetadataModel) -> some View {
-		HStack(spacing: 14) {
+		let scale = PhoneRowArtwork.capped(senderIconSize, regular: 22) / 22
+		return HStack(spacing: 14) {
 			Image(systemSymbol: metadata.senderKind.symbol)
-				.font(.system(size: 22))
-				.frame(width: 50, height: 50)
+				.font(.system(size: 22 * scale))
+				.frame(width: 50 * scale, height: 50 * scale)
 				.background(Color(.secondarySystemGroupedBackground), in: Circle())
 			VStack(alignment: .leading, spacing: 2) {
 				Text(senderName).font(.headline).lineLimit(1)

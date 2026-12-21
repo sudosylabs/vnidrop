@@ -186,7 +186,8 @@ struct PhoneSendSourceItems: View {
 }
 
 /// A direct transfer with this device and the one action it allows now.
-private struct PhoneDirectTransferRow: View {
+struct PhoneDirectTransferRow: View {
+	@Environment(\.dynamicTypeSize) private var typeSize
 	@ObservedObject var model: SavedDevicesModel
 	let transfer: SavedDeviceTransferItem
 
@@ -195,53 +196,77 @@ private struct PhoneDirectTransferRow: View {
 		model.state.busyTransferIds.contains(transfer.id) || model.state.pullingTransferIds.contains(transfer.id)
 	}
 
+	/// At accessibility sizes a bar and a Cancel button beside the name leave it a
+	/// column a few letters wide, breaking words, so they move to their own line under it.
+	static func stacksControls(for size: DynamicTypeSize) -> Bool { size.isAccessibilitySize }
+
 	var body: some View {
-		HStack(spacing: 12) {
-			PhoneDirectionGlyph(isOutgoing: transfer.direction == .outgoing)
-			PhoneRowText(title: transfer.transferName, subtitle: model.statusLine(for: transfer))
-			// Shown while connecting or transferring, and kept on an interrupted transfer.
-			if let fraction = transfer.progressFraction {
-				PhoneBar(fraction: fraction).frame(width: 70)
-			}
-			ForEach(transfer.availableActions.filter { $0 != .delete }, id: \.self) { action in
-				switch action {
-				case .receive:
-					Button(String(localized: L10n.Button.receive)) { model.receiveTargetedTransfer(transfer.id) }
-						.disabled(!model.state.canUse(.receive, on: transfer))
-				case .resume:
-					Button(String(localized: L10n.Saved.devicesTransferResume)) { model.resumeTargetedTransfer(transfer.id) }
-						.disabled(!model.state.canUse(.resume, on: transfer))
-				case .cancel:
-					Button(String(localized: L10n.Button.cancel)) { model.cancelTargetedTransfer(transfer.id) }
-						.disabled(!model.state.canUse(.cancel, on: transfer))
-				case .delete:
-					EmptyView()
+		if Self.stacksControls(for: typeSize) {
+			HStack(alignment: .firstTextBaseline, spacing: 12) {
+				PhoneDirectionGlyph(isOutgoing: transfer.direction == .outgoing)
+				VStack(alignment: .leading, spacing: 8) {
+					PhoneRowText(title: transfer.transferName, subtitle: model.statusLine(for: transfer))
+					HStack(spacing: 12) { controls(barWidth: nil) }
 				}
 			}
-			.buttonStyle(.bordered)
-			.buttonBorderShape(.capsule)
-			.controlSize(.small)
-			if transfer.availableActions.contains(.delete) {
-				Button(role: .destructive) {
-					model.deleteTargetedTransfer(transfer.id)
-				} label: {
-					Image(systemSymbol: .trash)
-				}
-				.buttonStyle(.borderless)
-				.tint(.red)
-				.accessibilityLabel(String(localized: L10n.Macos.actionDelete))
-				.disabled(!model.state.canUse(.delete, on: transfer))
+			.swipeActions { swipeDelete }
+		} else {
+			HStack(spacing: 12) {
+				PhoneDirectionGlyph(isOutgoing: transfer.direction == .outgoing)
+				PhoneRowText(title: transfer.transferName, subtitle: model.statusLine(for: transfer))
+				controls(barWidth: 70)
 			}
-			if inProgress, transfer.progressFraction == nil {
-				ProgressView().controlSize(.small)
+			.swipeActions { swipeDelete }
+		}
+	}
+
+	@ViewBuilder private var swipeDelete: some View {
+		if model.state.canUse(.delete, on: transfer) {
+			Button(String(localized: L10n.Macos.actionDelete), role: .destructive) {
+				model.deleteTargetedTransfer(transfer.id)
 			}
 		}
-		.swipeActions {
-			if model.state.canUse(.delete, on: transfer) {
-				Button(String(localized: L10n.Macos.actionDelete), role: .destructive) {
-					model.deleteTargetedTransfer(transfer.id)
-				}
+	}
+
+	/// The bar fills the stacked line, so `nil` means as wide as there is room.
+	@ViewBuilder private func controls(barWidth: CGFloat?) -> some View {
+		// Shown while connecting or transferring, and kept on an interrupted transfer.
+		if let fraction = transfer.progressFraction {
+			PhoneBar(fraction: fraction).frame(width: barWidth).frame(maxWidth: barWidth == nil ? .infinity : nil)
+		}
+		ForEach(transfer.availableActions.filter { $0 != .delete }, id: \.self) { action in
+			switch action {
+			case .receive:
+				Button(String(localized: L10n.Button.receive)) { model.receiveTargetedTransfer(transfer.id) }
+					.disabled(!model.state.canUse(.receive, on: transfer))
+			case .resume:
+				Button(String(localized: L10n.Saved.devicesTransferResume)) { model.resumeTargetedTransfer(transfer.id) }
+					.disabled(!model.state.canUse(.resume, on: transfer))
+			case .cancel:
+				Button(String(localized: L10n.Button.cancel)) { model.cancelTargetedTransfer(transfer.id) }
+					.disabled(!model.state.canUse(.cancel, on: transfer))
+			case .delete:
+				EmptyView()
 			}
+		}
+		.buttonStyle(.bordered)
+		.buttonBorderShape(.capsule)
+		.controlSize(.small)
+		// The bar gives way to the buttons, never the other way round.
+		.fixedSize()
+		if transfer.availableActions.contains(.delete) {
+			Button(role: .destructive) {
+				model.deleteTargetedTransfer(transfer.id)
+			} label: {
+				Image(systemSymbol: .trash)
+			}
+			.buttonStyle(.borderless)
+			.tint(.red)
+			.accessibilityLabel(String(localized: L10n.Macos.actionDelete))
+			.disabled(!model.state.canUse(.delete, on: transfer))
+		}
+		if inProgress, transfer.progressFraction == nil {
+			ProgressView().controlSize(.small)
 		}
 	}
 }

@@ -316,6 +316,7 @@ private struct PhoneReceiverRow: View {
 	let isResponding: Bool
 	let onDecline: () -> Void
 	let onAllow: () -> Void
+	@ScaledMetric(relativeTo: .body) private var checkSize: CGFloat = 20
 
 	var body: some View {
 		HStack(spacing: 12) {
@@ -344,7 +345,7 @@ private struct PhoneReceiverRow: View {
 			EmptyView()
 		case .completed:
 			Image(systemSymbol: .checkmarkCircle)
-				.font(.system(size: 20))
+				.font(.system(size: PhoneRowArtwork.capped(checkSize, regular: 20)))
 				.foregroundStyle(colors.success)
 				.finishPulse()
 				.accessibilityLabel(String(localized: L10n.Transfer.receiverCompleted))

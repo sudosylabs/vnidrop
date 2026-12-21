@@ -145,6 +145,39 @@ final class PhoneScreenshotTests: XCTestCase {
 				)
 			}
 		}
+
+		// The largest text size on every screen whose rows lead with an arrow or thumbnail.
+		let xxxl = DynamicTypeSize.accessibility3
+		try await render("device-direct-activity-accessibility-xxxl", style: .light, dynamicType: xxxl, tall: true) {
+			NavigationStack { PhoneDeviceView(model: devices, peerId: Self.pixel) }
+		}
+		send.dismissComposer()
+		send.onFilesPicked([
+			PickedShareFile(value: "/tmp/Invoice sample.pdf", displayName: "Invoice sample.pdf"),
+			PickedShareFile(value: "/tmp/Crowd.jpg", displayName: "Crowd.jpg"),
+			PickedShareFile(value: "/tmp/Site notes", displayName: "Site notes", isDirectory: true),
+		])
+		try await render("send-review-accessibility-xxxl", style: .light, dynamicType: xxxl) {
+			PhoneSendSheet(model: send, approvals: approvals)
+		}
+		send.dismissComposer()
+		send.openTransfer(1)
+		try await render("send-sharing-accessibility-xxxl", style: .dark, dynamicType: xxxl, tall: true) {
+			PhoneSendSheet(model: send, approvals: approvals)
+		}
+		gateway.inspectionResult = .success(TicketInspectionModel(kind: "vnidrop", metadata: TransferMetadataModel(
+			transferId: 9, transferName: "Market day", senderName: "Site laptop", contentHash: "hash-9", fileCount: 12, totalSize: 48_000_000
+		)))
+		receive.onInvitationResult(.invitationFile, .success("ticket"))
+		await waitUntil(timeout: 5) { receive.state.inspection != nil && receive.state.receiveFolder != nil }
+		try await render("receive-review-accessibility-xxxl", style: .light, dynamicType: xxxl) {
+			PhoneReceiveSheet(model: receive, settingsModel: settings, savedDevices: devices.state.savedDevices, onScanAgain: {})
+		}
+		receive.dismissAcquisition()
+		receive.openTransfer(2)
+		try await render("receive-receiving-accessibility-xxxl", style: .dark, dynamicType: xxxl) {
+			PhoneReceiveSheet(model: receive, settingsModel: settings, savedDevices: devices.state.savedDevices, onScanAgain: {})
+		}
 	}
 
 	private func home(_ send: SendModel, _ receive: ReceiveModel, _ devices: SavedDevicesModel) -> some View {
@@ -232,6 +265,7 @@ final class PhoneScreenshotTests: XCTestCase {
 		style: UIUserInterfaceStyle,
 		dynamicType: DynamicTypeSize = .large,
 		landscape: Bool = false,
+		tall: Bool = false,
 		@ViewBuilder content: @escaping () -> Content
 	) async throws {
 		let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -240,6 +274,8 @@ final class PhoneScreenshotTests: XCTestCase {
 		window.frame = landscape
 			? CGRect(x: 0, y: 0, width: max(bounds.width, bounds.height), height: min(bounds.width, bounds.height))
 			: bounds
+		// A taller window shows rows that would sit below the fold at the largest text sizes.
+		if tall { window.frame.size.height *= 2.5 }
 		window.windowLevel = .alert + 1
 		window.overrideUserInterfaceStyle = style
 		window.rootViewController = UIHostingController(

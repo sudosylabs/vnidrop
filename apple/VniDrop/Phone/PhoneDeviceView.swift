@@ -197,10 +197,7 @@ private struct PhoneDirectTransferRow: View {
 
 	var body: some View {
 		HStack(spacing: 12) {
-			Image(systemSymbol: transfer.direction == .outgoing ? .arrowUpCircle : .arrowDownCircle)
-				.font(.system(size: 20))
-				.foregroundStyle(.secondary)
-				.frame(width: 30)
+			PhoneDirectionGlyph(isOutgoing: transfer.direction == .outgoing)
 			PhoneRowText(title: transfer.transferName, subtitle: model.statusLine(for: transfer))
 			// Shown while connecting or transferring, and kept on an interrupted transfer.
 			if let fraction = transfer.progressFraction {

@@ -59,6 +59,19 @@ struct PhoneDeviceGlyph: View {
 	}
 }
 
+/// Which way a transfer went, leading its row on History and on a device page.
+struct PhoneDirectionGlyph: View {
+	let isOutgoing: Bool
+
+	var body: some View {
+		Image(systemSymbol: isOutgoing ? .arrowUpCircle : .arrowDownCircle)
+			.font(.system(size: 20))
+			.foregroundStyle(.secondary)
+			.frame(width: 30)
+			.accessibilityHidden(true)
+	}
+}
+
 /// A transfer's thumbnail or type tile.
 struct PhoneTransferThumb: View {
 	var thumbnail: Data?

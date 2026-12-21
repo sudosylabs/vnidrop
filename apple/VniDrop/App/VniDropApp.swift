@@ -62,6 +62,18 @@ struct VniDropApp: App {
 		}
 		.menuBarExtraStyle(.menu)
 
+		// A Window scene is listed in the Window menu; its shortcut is ⌘Y, as History is in Safari.
+		Window(Text(String(localized: L10n.Receive.historyTitle)), id: macHistoryWindowId) {
+			MacHistoryView(
+				sendModel: session.sendModel, receiveModel: session.receiveModel,
+				savedDevicesModel: session.savedDevicesModel
+			)
+			.appTheme(session.appModel.themeMode)
+		}
+		.defaultSize(width: 400, height: 420)
+		.keyboardShortcut("y", modifiers: .command)
+		.restorationBehavior(.disabled)
+
 		Window(Text(String(localized: L10n.Mac.reportProblem)), id: macReportWindowId) {
 			MacReportWindow(model: session.settingsModel)
 				.appTheme(session.appModel.themeMode)

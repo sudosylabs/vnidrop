@@ -14,7 +14,7 @@ struct PhoneHistoryView: View {
 	@State private var removeTarget: Transfer?
 
 	var body: some View {
-		let transfers = PhoneHistory.finished(sendModel.coreState.transfers)
+		let transfers = TransferHistory.finished(sendModel.coreState.transfers)
 		List {
 			ForEach(transfers) { transfer in
 				PhoneHistoryRow(
@@ -70,27 +70,7 @@ struct PhoneHistoryView: View {
 	}
 
 	private func remove(_ transfer: Transfer) {
-		switch transfer.direction {
-		case .send: sendModel.deleteTransfer(id: transfer.transferId)
-		case .receive:
-			receiveModel.requestDeleteHistoryItem(transfer.transferId)
-			receiveModel.confirmHistoryDelete()
-		}
-	}
-}
-
-enum PhoneHistory {
-	/// Invitation transfers that can no longer change, newest first. A share still
-	/// available or preparing, and a receive still running, belong to Home's Active.
-	static func finished(_ transfers: [Transfer]) -> [Transfer] {
-		transfers
-			.filter { transfer in
-				switch transfer.direction {
-				case .send: return [.done, .stopped, .cancelled, .failed].contains(transfer.status)
-				case .receive: return transfer.status.isTerminalReceiveHistory
-				}
-			}
-			.sorted { $0.updatedAt > $1.updatedAt }
+		TransferHistory.remove(transfer, sendModel: sendModel, receiveModel: receiveModel)
 	}
 }
 

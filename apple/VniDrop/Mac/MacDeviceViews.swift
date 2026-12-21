@@ -120,7 +120,7 @@ private struct MacDirectTransferRow: View {
 	var body: some View {
 		HStack(spacing: 10) {
 			// A fixed size: the row's small control size would shrink a plain image.
-			MacDeviceSymbol(symbol: transfer.direction == .outgoing ? .arrowUpCircle : .arrowDownCircle)
+			MacDirectionSymbol(isOutgoing: transfer.direction == .outgoing)
 			MacTitleSubtitle(title: transfer.transferName, subtitle: model.statusLine(for: transfer))
 			// Shown while connecting or transferring, and kept on an interrupted transfer.
 			if let fraction = transfer.progressFraction {

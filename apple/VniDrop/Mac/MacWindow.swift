@@ -45,6 +45,7 @@ enum MacStep: Equatable {
 /// The Mac app: one fixed 440 × 520 pt window whose steps replace each other.
 /// A back chevron in the compact toolbar returns to Home.
 struct MacWindow: View {
+	@Environment(\.openWindow) private var openWindow
 	let session: AppSession
 	@ObservedObject var sendModel: SendModel
 	@ObservedObject var receiveModel: ReceiveModel
@@ -81,12 +82,15 @@ struct MacWindow: View {
 		.navigationTitle(Text(title))
 		.toolbar(removing: step == .home ? .title : nil)
 		.toolbar {
-			// Home keeps an empty toolbar so the window is the same height on
-			// every step.
+			// Home's clock also keeps a toolbar on Home, so the window is the same
+			// height on every step.
 			if step == .home {
-				ToolbarItem(placement: .navigation) { Color.clear.frame(width: 1, height: 1) }
-					// Without this the empty item draws as a thin glass capsule.
-					.sharedBackgroundVisibility(.hidden)
+				ToolbarItem(placement: .primaryAction) {
+					Button { openWindow(id: macHistoryWindowId) } label: {
+						Label(String(localized: L10n.Receive.historyTitle), systemSymbol: .clock)
+					}
+					.help(String(localized: L10n.Receive.historyTitle))
+				}
 			} else {
 				ToolbarItem(placement: .navigation) {
 					Button(action: goBack) {

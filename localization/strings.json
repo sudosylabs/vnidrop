@@ -17247,6 +17247,40 @@
         "ru": "Очистить историю передач"
       }
     },
+    "mac_history_footer": {
+      "context": "macOS History window, note under the list of finished transfers.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Removing an item keeps the received files.",
+        "fr": "Retirer un élément conserve les fichiers reçus.",
+        "es": "Quitar un elemento conserva los archivos recibidos.",
+        "it": "Rimuovere un elemento non elimina i file ricevuti.",
+        "de": "Beim Entfernen eines Eintrags bleiben die empfangenen Dateien erhalten.",
+        "pt": "Remover um item mantém os ficheiros recebidos.",
+        "pl": "Usunięcie elementu nie usuwa odebranych plików.",
+        "nl": "Een item verwijderen bewaart de ontvangen bestanden.",
+        "ru": "При удалении записи полученные файлы сохраняются."
+      }
+    },
+    "mac_remove_from_history_ellipsis": {
+      "context": "macOS History window, context menu item; asks for confirmation. Title case in English, as Mac menu items are.",
+      "targets": [
+        "apple"
+      ],
+      "translations": {
+        "en": "Remove from History…",
+        "fr": "Retirer de l’historique…",
+        "es": "Quitar del historial…",
+        "it": "Rimuovi dalla cronologia…",
+        "de": "Aus Verlauf entfernen…",
+        "pt": "Remover do histórico…",
+        "pl": "Usuń z historii…",
+        "nl": "Verwijderen uit geschiedenis…",
+        "ru": "Удалить из истории…"
+      }
+    },
     "mac_delete_all_label": {
       "context": "macOS Settings window, row label. Sentence case, as Mac settings labels are.",
       "targets": [

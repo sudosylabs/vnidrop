@@ -1,8 +1,7 @@
-#if os(iOS)
 import XCTest
 @testable import VniDrop
 
-final class PhoneHistoryTests: XCTestCase {
+final class TransferHistoryTests: XCTestCase {
 	private func transfer(_ id: UInt64, _ direction: TransferDirection, _ status: TransferStatus, updated: Int64) -> Transfer {
 		Transfer(
 			localId: "local-\(id)", transferId: id, direction: direction, status: status,
@@ -25,7 +24,6 @@ final class PhoneHistoryTests: XCTestCase {
 			transfer(8, .send, .cancelled, updated: 5),
 		]
 
-		XCTAssertEqual(PhoneHistory.finished(all).map(\.transferId), [6, 3, 5, 1, 8])
+		XCTAssertEqual(TransferHistory.finished(all).map(\.transferId), [6, 3, 5, 1, 8])
 	}
 }
-#endif

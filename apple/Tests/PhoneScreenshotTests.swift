@@ -54,6 +54,9 @@ final class PhoneScreenshotTests: XCTestCase {
 		try await render("home-accessibility-xxxl", style: .light, dynamicType: .accessibility3) {
 			NavigationStack { self.home(send, receive, devices) }
 		}
+		try await render("history-accessibility-xxxl", style: .light, dynamicType: .accessibility3) {
+			NavigationStack { PhoneHistoryView(sendModel: send, receiveModel: receive, savedDevices: devices.state.savedDevices) }
+		}
 		if UIDevice.current.userInterfaceIdiom == .pad {
 			try await render("home-landscape", style: .light, landscape: true) {
 				NavigationStack { self.home(send, receive, devices) }

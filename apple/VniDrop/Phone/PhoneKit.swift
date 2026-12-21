@@ -65,12 +65,14 @@ struct PhoneDirectionGlyph: View {
 	@Environment(\.vniColors) private var colors
 	let isOutgoing: Bool
 	var isFailure = false
+	@ScaledMetric(relativeTo: .body) private var size: CGFloat = 20
 
 	var body: some View {
+		let size = PhoneRowArtwork.capped(size, regular: 20)
 		Image(systemSymbol: isOutgoing ? .arrowUpCircle : .arrowDownCircle)
-			.font(.system(size: 20))
+			.font(.system(size: size))
 			.foregroundStyle(isFailure ? AnyShapeStyle(colors.danger) : AnyShapeStyle(.secondary))
-			.frame(width: 30)
+			.frame(width: size * 1.5)
 			.accessibilityHidden(true)
 	}
 }
@@ -81,14 +83,27 @@ struct PhoneTransferThumb: View {
 	var name: String?
 	var fileCount: UInt64 = 1
 	var isFolder = false
+	@ScaledMetric(relativeTo: .body) private var size: CGFloat = 30
 
 	var body: some View {
+		let size = PhoneRowArtwork.capped(size, regular: 30)
 		TransferArtwork(
 			thumbnail: thumbnail,
 			glyph: isFolder ? .folder : TransferGlyph(name: name, fileCount: fileCount),
-			size: 30,
-			cornerRadius: 6
+			size: size,
+			cornerRadius: size / 5
 		)
+	}
+}
+
+/// Row artwork grows with the text beside it, so a large name is not led by a speck,
+/// but stops at twice its regular size: at the accessibility sizes text grows about
+/// threefold, and artwork that large would push the name into a narrow column.
+enum PhoneRowArtwork {
+	static let maximumScale: CGFloat = 2
+
+	static func capped(_ scaled: CGFloat, regular: CGFloat) -> CGFloat {
+		min(scaled, regular * maximumScale)
 	}
 }
 

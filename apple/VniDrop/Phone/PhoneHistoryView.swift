@@ -22,6 +22,7 @@ struct PhoneHistoryView: View {
 					presentation: TransferPresenter.present(
 						transfer, sendModel: sendModel, receiveModel: receiveModel, savedDevices: savedDevices
 					),
+					thumbnail: sendModel.state.transferThumbnails[transfer.transferId],
 					open: { open(transfer) }
 				)
 				.swipeActions {
@@ -96,12 +97,14 @@ enum PhoneHistory {
 private struct PhoneHistoryRow: View {
 	let transfer: Transfer
 	let presentation: TransferPresentation
+	let thumbnail: Data?
 	let open: () -> Void
 
 	var body: some View {
 		Button(action: open) {
 			HStack(spacing: 12) {
 				PhoneDirectionGlyph(isOutgoing: transfer.direction == .send, isFailure: presentation.isFailure)
+				PhoneTransferThumb(thumbnail: thumbnail, name: transfer.transferName, fileCount: transfer.fileCount)
 				PhoneRowText(title: presentation.title, subtitle: presentation.status)
 			}
 			.contentShape(Rectangle())

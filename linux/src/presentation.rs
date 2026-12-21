@@ -191,6 +191,25 @@ pub fn is_active(transfer: &InvitationTransfer) -> bool {
     )
 }
 
+/// Invitation transfers in both directions that can no longer change, newest first: History on every platform.
+pub fn history(transfers: &[InvitationTransfer]) -> Vec<&InvitationTransfer> {
+    let mut finished: Vec<_> = transfers
+        .iter()
+        .filter(|t| t.role != InvitationDirection::Unknown)
+        .filter(|t| {
+            matches!(
+                t.lifecycle,
+                InvitationStatus::Done
+                    | InvitationStatus::Cancelled
+                    | InvitationStatus::Stopped
+                    | InvitationStatus::Failed
+            )
+        })
+        .collect();
+    finished.sort_by_key(|t| std::cmp::Reverse(t.updated_at));
+    finished
+}
+
 pub fn invitation(transfer: &InvitationTransfer) -> Option<&str> {
     (transfer.role == InvitationDirection::Send && transfer.lifecycle == InvitationStatus::Sharing)
         .then_some(transfer.ticket.as_deref())
@@ -218,6 +237,34 @@ mod status_tests {
             updated_at: 0,
         }
         .into()
+    }
+
+    fn stored(id: u64, direction: &str, status: &str, updated_at: i64) -> InvitationTransfer {
+        let mut transfer = sharing();
+        transfer.value.transfer_id = id;
+        transfer.value.local_id = std::format!("{direction}:{id}");
+        transfer.value.direction = direction.into();
+        transfer.value.status = status.into();
+        transfer.value.updated_at = updated_at;
+        transfer.value.into()
+    }
+
+    #[test]
+    fn history_lists_finished_transfers_in_both_directions_newest_first() {
+        let transfers = [
+            stored(1, "send", "done", 10),
+            stored(2, "send", "sharing", 90),
+            stored(3, "receive", "failed", 40),
+            stored(4, "receive", "receiving", 80),
+            stored(5, "send", "stopped", 30),
+            stored(6, "receive", "cancelled", 50),
+            stored(7, "send", "importing", 70),
+            stored(8, "receive", "done", 5),
+            stored(9, "sideways", "done", 60),
+            stored(10, "send", "new-status", 65),
+        ];
+        let ids: Vec<_> = history(&transfers).iter().map(|t| t.transfer_id).collect();
+        assert_eq!(ids, [6, 3, 5, 1, 8]);
     }
 
     fn receiver(id: &str, status: &str) -> InvitationReceiver {

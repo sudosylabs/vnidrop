@@ -72,7 +72,17 @@ impl App {
         if wanted {
             self.content_nav.push_by_tag("detail");
         } else {
-            self.content_nav.pop_to_tag("home");
+            // A transfer opened from History closes back to History, as Back would.
+            let under = self
+                .content_nav
+                .previous_page(&self.object::<adw::NavigationPage>("detail_page"))
+                .and_then(|page| page.tag());
+            let back = if under.as_deref() == Some("history") {
+                "history"
+            } else {
+                "home"
+            };
+            self.content_nav.pop_to_tag(back);
         }
         self.navigating.set(false);
     }

@@ -1142,6 +1142,7 @@ fn native_draft_approval_receive_and_shutdown() {
     until("fallback closed", || preview.qr.borrow().is_none());
     navigation_tests::review_routes_to_the_pending_decision(&preview);
     navigation_tests::notification_routes_after_modal_closes(&preview);
+    navigation_tests::history_lists_finished_transfers_and_returns(&preview);
     preview.window.destroy();
 
     app.window.set_default_size(390, 700);

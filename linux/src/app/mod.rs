@@ -6,6 +6,7 @@ mod device_transfers;
 mod devices;
 mod diagnostics;
 mod dialogs;
+mod history;
 mod i18n;
 mod navigation;
 mod notifications;
@@ -46,6 +47,7 @@ const SHORTCUTS: &[(&str, &[&str])] = &[
     ("send", &["<Primary>n"]),
     ("send-folder", &["<Primary><Shift>n"]),
     ("open", &["<Primary>o"]),
+    ("history", &["<Primary>h"]),
     ("preferences", &["<Primary>comma"]),
     ("keyboard-shortcuts", &["<Primary>question"]),
     ("quit", &["<Primary>q"]),
@@ -86,6 +88,8 @@ pub(super) struct App {
     receive_drafts: RefCell<HashMap<u64, dialogs::ReceiveDraft>>,
     rows: RefCell<Vec<sidebar::TransferRow>>,
     sidebar_layout: RefCell<String>,
+    history_rows: RefCell<Vec<sidebar::TransferRow>>,
+    history_layout: RefCell<String>,
     detail_fingerprint: RefCell<String>,
     preference_queue: RefCell<VecDeque<dialogs::PreferenceWrite>>,
     saving_preferences: Cell<bool>,
@@ -257,6 +261,8 @@ impl App {
             receive_drafts: RefCell::new(HashMap::new()),
             rows: RefCell::new(Vec::new()),
             sidebar_layout: RefCell::new(String::new()),
+            history_rows: RefCell::new(Vec::new()),
+            history_layout: RefCell::new(String::new()),
             detail_fingerprint: RefCell::new(String::new()),
             preference_queue: RefCell::new(VecDeque::new()),
             saving_preferences: Cell::new(false),
@@ -308,6 +314,13 @@ impl App {
             .set_tooltip_text(Some(&text("linux_main_menu")));
         app.object::<adw::NavigationPage>("open_page")
             .set_title(&text("nav_receive"));
+        app.object::<adw::NavigationPage>("history_page")
+            .set_title(&text("receive_history_title"));
+        app.object::<gtk::Button>("history_button")
+            .set_tooltip_text(Some(&text("receive_history_title")));
+        let empty = app.object::<adw::StatusPage>("history_empty");
+        empty.set_title(&text("linux_history_empty_title"));
+        empty.set_description(Some(&text("linux_history_empty_body")));
         app.actions();
         app.setup_notifications();
         app.connect_navigation();
@@ -385,6 +398,7 @@ impl App {
         self.action("send", |app| app.compose(Vec::new()));
         self.action("send-folder", |app| app.compose_folder());
         self.action("open", |app| app.show_receive());
+        self.action("history", |app| app.show_history());
         self.action("remove-transfer", |app| {
             let selected = app.selected.borrow().clone();
             if let Some((id, _)) = selected {
@@ -442,6 +456,7 @@ impl App {
                 "send" => "linux_send_files",
                 "send-folder" => "linux_send_folder",
                 "open" => "button_receive",
+                "history" => "receive_history_title",
                 "preferences" => "preferences_title",
                 "keyboard-shortcuts" => "linux_keyboard_shortcuts",
                 _ => "linux_quit",
@@ -457,7 +472,7 @@ impl App {
     }
 
     fn set_ready(&self, ready: bool) {
-        for name in ["send", "send-folder", "open", "preferences"] {
+        for name in ["send", "send-folder", "open", "history", "preferences"] {
             self.application
                 .lookup_action(name)
                 .and_downcast::<gio::SimpleAction>()

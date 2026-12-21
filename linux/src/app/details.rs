@@ -48,6 +48,7 @@ impl App {
         self.object::<gtk::Stack>("root")
             .set_visible_child_name("main");
         self.render_home(snapshot);
+        self.render_history(snapshot);
         drop(guard);
         self.render_prefs_devices();
         let guard = self.snapshot.borrow();

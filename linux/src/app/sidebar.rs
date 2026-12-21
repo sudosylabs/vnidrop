@@ -21,6 +21,8 @@ use super::{
 pub(super) struct TransferRow {
     pub key: (u64, String),
     pub row: gtk::ListBoxRow,
+    /// History's direction arrow; hidden on Home, where the section already says what runs.
+    pub arrow: gtk::Image,
     thumbnail: gtk::Box,
     pub title: gtk::Label,
     percent: gtk::Label,
@@ -37,7 +39,7 @@ fn plain_label(css: &[&str]) -> gtk::Label {
     label
 }
 
-fn transfer_row(key: (u64, String)) -> TransferRow {
+pub(super) fn transfer_row(key: (u64, String)) -> TransferRow {
     let thumbnail = gtk::Box::builder()
         .width_request(36)
         .height_request(36)
@@ -68,8 +70,13 @@ fn transfer_row(key: (u64, String)) -> TransferRow {
     column.append(&subtitle);
     column.append(&bar);
     let date = plain_label(&["dim-label", "transfer-caption"]);
+    let arrow = gtk::Image::builder()
+        .visible(false)
+        .valign(gtk::Align::Center)
+        .build();
     let content = gtk::Box::new(gtk::Orientation::Horizontal, 12);
     content.add_css_class("transfer-row");
+    content.append(&arrow);
     content.append(&thumbnail);
     content.append(&column);
     content.append(&date);
@@ -78,6 +85,7 @@ fn transfer_row(key: (u64, String)) -> TransferRow {
     TransferRow {
         key,
         row,
+        arrow,
         thumbnail,
         title,
         percent,
@@ -250,79 +258,88 @@ impl App {
             .map(|t| ((t.transfer_id, t.direction.clone()), t))
             .collect();
         for row in self.rows.borrow().iter() {
-            let Some(transfer) = transfers.get(&row.key) else {
-                continue;
-            };
-            let title = transfer
-                .transfer_name
-                .clone()
-                .unwrap_or_else(|| text("receive_unknown_transfer"));
-            row.title.set_label(&title);
-            let preview = (row.key.1 == "send")
-                .then(|| self.previews.borrow().get(&row.key.0).cloned())
-                .flatten();
-            while let Some(child) = row.thumbnail.first_child() {
-                row.thumbnail.remove(&child);
+            if let Some(transfer) = transfers.get(&row.key) {
+                self.update_transfer_row(row, transfer, snapshot);
             }
-            if let Some(texture) = preview {
-                let picture = gtk::Picture::for_paintable(&texture);
-                picture.set_content_fit(gtk::ContentFit::Cover);
-                picture.set_hexpand(true);
-                row.thumbnail.append(&picture);
-            } else {
-                let image = gtk::Image::from_gicon(&thumbnail_icon(&title, transfer.file_count));
-                image.set_pixel_size(32);
-                image.set_hexpand(true);
-                row.thumbnail.append(&image);
-            }
-            let live = progress::for_transfer(&snapshot.events, transfer).or_else(|| {
-                (transfer.role == InvitationDirection::Send
-                    && transfer.lifecycle == InvitationStatus::Sharing)
-                    .then(|| {
-                        snapshot
-                            .requests
-                            .iter()
-                            .filter(|request| request.transfer_id == transfer.transfer_id)
-                            .find_map(|request| {
-                                progress::for_receiver(&snapshot.sender_progress, request)
-                            })
-                    })
-                    .flatten()
-            });
-            let status = text(
-                live.as_ref()
-                    .map(|progress| progress.label)
-                    .unwrap_or_else(|| presentation::status_key(transfer.lifecycle)),
-            );
-            row.subtitle.set_label(&format(
-                "format_separated_pair",
-                &[
-                    ("first", &status),
-                    ("second", &glib::format_size(transfer.total_size)),
-                ],
-            ));
-            if transfer.lifecycle == InvitationStatus::Failed {
-                row.subtitle.add_css_class("error");
-                row.subtitle.remove_css_class("dim-label");
-            } else {
-                row.subtitle.remove_css_class("error");
-                row.subtitle.add_css_class("dim-label");
-            }
-            let fraction = live.as_ref().and_then(progress::Progress::fraction);
-            row.percent.set_visible(fraction.is_some());
-            if let Some(fraction) = fraction {
-                row.percent.set_label(&format(
-                    "format_percent",
-                    &[("percent", &((fraction * 100.0).floor() as u32).to_string())],
-                ));
-            }
-            let active = presentation::is_active(transfer);
-            // An empty bar would read as 0% where the amount is unknown, as for a share.
-            row.bar.set_visible(fraction.is_some());
-            super::widgets::animate_fraction(&row.bar, fraction.unwrap_or(0.0));
-            row.date.set_visible(!active);
-            row.date.set_label(&short_date(transfer.updated_at));
         }
+    }
+
+    /// Fills a Home or History row from its transfer: name, thumbnail, status, progress and date.
+    pub(super) fn update_transfer_row(
+        &self,
+        row: &TransferRow,
+        transfer: &presentation::InvitationTransfer,
+        snapshot: &Snapshot,
+    ) {
+        let title = transfer
+            .transfer_name
+            .clone()
+            .unwrap_or_else(|| text("receive_unknown_transfer"));
+        row.title.set_label(&title);
+        let preview = (row.key.1 == "send")
+            .then(|| self.previews.borrow().get(&row.key.0).cloned())
+            .flatten();
+        while let Some(child) = row.thumbnail.first_child() {
+            row.thumbnail.remove(&child);
+        }
+        if let Some(texture) = preview {
+            let picture = gtk::Picture::for_paintable(&texture);
+            picture.set_content_fit(gtk::ContentFit::Cover);
+            picture.set_hexpand(true);
+            row.thumbnail.append(&picture);
+        } else {
+            let image = gtk::Image::from_gicon(&thumbnail_icon(&title, transfer.file_count));
+            image.set_pixel_size(32);
+            image.set_hexpand(true);
+            row.thumbnail.append(&image);
+        }
+        let live = progress::for_transfer(&snapshot.events, transfer).or_else(|| {
+            (transfer.role == InvitationDirection::Send
+                && transfer.lifecycle == InvitationStatus::Sharing)
+                .then(|| {
+                    snapshot
+                        .requests
+                        .iter()
+                        .filter(|request| request.transfer_id == transfer.transfer_id)
+                        .find_map(|request| {
+                            progress::for_receiver(&snapshot.sender_progress, request)
+                        })
+                })
+                .flatten()
+        });
+        let status = text(
+            live.as_ref()
+                .map(|progress| progress.label)
+                .unwrap_or_else(|| presentation::status_key(transfer.lifecycle)),
+        );
+        row.subtitle.set_label(&format(
+            "format_separated_pair",
+            &[
+                ("first", &status),
+                ("second", &glib::format_size(transfer.total_size)),
+            ],
+        ));
+        if transfer.lifecycle == InvitationStatus::Failed {
+            row.subtitle.add_css_class("error");
+            row.subtitle.remove_css_class("dim-label");
+        } else {
+            row.subtitle.remove_css_class("error");
+            row.subtitle.add_css_class("dim-label");
+        }
+        let fraction = live.as_ref().and_then(progress::Progress::fraction);
+        row.percent.set_visible(fraction.is_some());
+        if let Some(fraction) = fraction {
+            row.percent.set_label(&format(
+                "format_percent",
+                &[("percent", &((fraction * 100.0).floor() as u32).to_string())],
+            ));
+        }
+        let active = presentation::is_active(transfer);
+        // An empty bar would read as 0% where the amount is unknown, as for a share.
+        row.bar.set_visible(fraction.is_some());
+        super::widgets::animate_fraction(&row.bar, fraction.unwrap_or(0.0));
+        row.date.set_visible(!active);
+        row.date.set_label(&short_date(transfer.updated_at));
     }
 
     fn rebuild_home(
@@ -559,7 +576,7 @@ fn section_title(key: &str) -> gtk::Label {
     label
 }
 
-fn boxed_list() -> gtk::ListBox {
+pub(super) fn boxed_list() -> gtk::ListBox {
     let list = gtk::ListBox::builder()
         .selection_mode(gtk::SelectionMode::None)
         .build();

@@ -347,3 +347,108 @@ pub(super) fn sidebar_lists_active_transfer(app: &Rc<App>, transfer_id: u64) {
     assert_eq!(app.selected.borrow().as_ref(), Some(&key));
     assert_eq!(page().as_deref(), Some("detail"));
 }
+
+pub(super) fn history_lists_finished_transfers_and_returns(app: &Rc<App>) {
+    let saved = app.snapshot.borrow().clone();
+    let base = (*saved.as_ref().unwrap().transfers[0]).clone();
+    let stored = |id: u64, direction: &str, status: &str, updated_at: i64| {
+        let mut transfer = base.clone();
+        transfer.transfer_id = id;
+        transfer.local_id = std::format!("{direction}:{id}");
+        transfer.direction = direction.into();
+        transfer.status = status.into();
+        transfer.updated_at = updated_at;
+        transfer.transfer_name = Some(std::format!("History {id}"));
+        vnidrop_gnome::presentation::InvitationTransfer::from(transfer)
+    };
+    let page = || {
+        app.content_nav
+            .visible_page()
+            .and_then(|page| page.tag())
+            .map(String::from)
+    };
+    let set = |transfers: Vec<vnidrop_gnome::presentation::InvitationTransfer>| {
+        app.snapshot.borrow_mut().as_mut().unwrap().transfers = transfers;
+        app.render();
+    };
+    set(vec![
+        stored(901, "send", "sharing", 90),
+        stored(902, "receive", "done", 10),
+        stored(903, "send", "failed", 40),
+    ]);
+    app.content_nav.pop_to_tag("home");
+    app.show_history();
+    assert_eq!(
+        page().as_deref(),
+        Some("history"),
+        "History is pushed above Home"
+    );
+    let rows: Vec<_> = app
+        .history_rows
+        .borrow()
+        .iter()
+        .map(|row| {
+            (
+                row.key.clone(),
+                row.arrow.icon_name().map(String::from),
+                row.arrow.has_css_class("error"),
+            )
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ((903, "send".into()), Some("go-up-symbolic".into()), true),
+            (
+                (902, "receive".into()),
+                Some("go-down-symbolic".into()),
+                false
+            ),
+        ],
+        "History lists finished transfers newest first, the failed one with a red arrow"
+    );
+    capture(&app.window, "history");
+
+    app.history_rows.borrow()[0].row.activate();
+    render_window(&app.window);
+    assert_eq!(
+        page().as_deref(),
+        Some("detail"),
+        "a History row opens its transfer"
+    );
+    app.content_nav.pop();
+    render_window(&app.window);
+    assert_eq!(
+        page().as_deref(),
+        Some("history"),
+        "Back from a transfer returns to History"
+    );
+
+    app.selected.replace(Some((902, "receive".into())));
+    app.show_transfers();
+    assert_eq!(page().as_deref(), Some("detail"));
+    set(vec![stored(903, "send", "failed", 40)]);
+    assert_eq!(
+        page().as_deref(),
+        Some("history"),
+        "a transfer removed while open closes back to History"
+    );
+
+    set(vec![stored(901, "send", "sharing", 90)]);
+    assert_eq!(
+        app.object::<gtk::Stack>("history_stack")
+            .visible_child_name()
+            .as_deref(),
+        Some("empty"),
+        "a running share is not History"
+    );
+    capture(&app.window, "history-empty");
+    app.content_nav.pop();
+    assert_eq!(
+        page().as_deref(),
+        Some("home"),
+        "Back from History returns to Home"
+    );
+    app.snapshot.replace(saved);
+    app.render();
+}

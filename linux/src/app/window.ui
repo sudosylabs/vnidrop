@@ -76,6 +76,10 @@
                             <property name="icon-name">open-menu-symbolic</property>
                             <property name="primary">true</property>
                           </object></child>
+                          <child type="end"><object class="GtkButton" id="history_button">
+                            <property name="icon-name">document-open-recent-symbolic</property>
+                            <property name="action-name">app.history</property>
+                          </object></child>
                         </object></child>
                         <child type="top"><object class="AdwBanner" id="requests">
                           <property name="action-name">app.review-requests</property>
@@ -103,6 +107,36 @@
                               <property name="icon-name">folder-download-symbolic</property>
                               <property name="can-target">false</property>
                               <style><class name="drop-zone"/></style>
+                            </object></property>
+                          </object></child>
+                        </object></property>
+                      </object></property>
+                    </object></child>
+                    <child><object class="AdwNavigationPage" id="history_page">
+                      <property name="title">History</property>
+                      <property name="tag">history</property>
+                      <property name="child"><object class="AdwToolbarView">
+                        <child type="top"><object class="AdwHeaderBar"/></child>
+                        <property name="content"><object class="GtkStack" id="history_stack">
+                          <child><object class="GtkStackPage">
+                            <property name="name">list</property>
+                            <property name="child"><object class="GtkScrolledWindow">
+                              <property name="hscrollbar-policy">never</property>
+                              <property name="child"><object class="AdwClamp">
+                                <property name="maximum-size">640</property>
+                                <property name="child"><object class="GtkBox" id="history_list">
+                                  <property name="orientation">vertical</property>
+                                  <property name="spacing">12</property>
+                                  <property name="margin-start">12</property><property name="margin-end">12</property>
+                                  <property name="margin-top">12</property><property name="margin-bottom">32</property>
+                                </object></property>
+                              </object></property>
+                            </object></property>
+                          </object></child>
+                          <child><object class="GtkStackPage">
+                            <property name="name">empty</property>
+                            <property name="child"><object class="AdwStatusPage" id="history_empty">
+                              <property name="icon-name">document-open-recent-symbolic</property>
                             </object></property>
                           </object></child>
                         </object></property>

@@ -61,6 +61,12 @@ final class PhoneScreenshotTests: XCTestCase {
 			try await render("home-landscape-accessibility-xxxl", style: .dark, dynamicType: .accessibility3, landscape: true) {
 				NavigationStack { self.home(send, receive, devices) }
 			}
+			try await render("history-landscape", style: .light, landscape: true) {
+				NavigationStack { PhoneHistoryView(sendModel: send, receiveModel: receive, savedDevices: devices.state.savedDevices) }
+			}
+			try await render("history-landscape-accessibility-xxxl", style: .dark, dynamicType: .accessibility3, landscape: true) {
+				NavigationStack { PhoneHistoryView(sendModel: send, receiveModel: receive, savedDevices: devices.state.savedDevices) }
+			}
 		}
 		try await render("device-long-name-accessibility-xxxl", style: .dark, dynamicType: .accessibility3) {
 			NavigationStack { PhoneDeviceView(model: devices, peerId: Self.frontDesk) }

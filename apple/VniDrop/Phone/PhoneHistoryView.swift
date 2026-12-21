@@ -101,7 +101,7 @@ private struct PhoneHistoryRow: View {
 	var body: some View {
 		Button(action: open) {
 			HStack(spacing: 12) {
-				PhoneDirectionGlyph(isOutgoing: transfer.direction == .send)
+				PhoneDirectionGlyph(isOutgoing: transfer.direction == .send, isFailure: presentation.isFailure)
 				PhoneRowText(title: presentation.title, subtitle: presentation.status)
 			}
 			.contentShape(Rectangle())

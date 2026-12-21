@@ -60,13 +60,16 @@ struct PhoneDeviceGlyph: View {
 }
 
 /// Which way a transfer went, leading its row on History and on a device page.
+/// History tints a failed transfer red; a device page says Interrupted in the row instead.
 struct PhoneDirectionGlyph: View {
+	@Environment(\.vniColors) private var colors
 	let isOutgoing: Bool
+	var isFailure = false
 
 	var body: some View {
 		Image(systemSymbol: isOutgoing ? .arrowUpCircle : .arrowDownCircle)
 			.font(.system(size: 20))
-			.foregroundStyle(.secondary)
+			.foregroundStyle(isFailure ? AnyShapeStyle(colors.danger) : AnyShapeStyle(.secondary))
 			.frame(width: 30)
 			.accessibilityHidden(true)
 	}

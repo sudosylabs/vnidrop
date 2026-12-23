@@ -112,13 +112,14 @@ draft state, argument parsing, plural forms, and legacy preferences.
 
 For Rust core changes, run the workspace checks from the repository root. Limiting
 test concurrency on Windows keeps the many simultaneous test endpoints from
-competing for local networking resources:
+competing for local networking resources. The test command skips the Linux app,
+whose tests expect Linux paths and file behavior:
 
 ```powershell
 $env:RUST_TEST_THREADS = '4'
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --features integration-test-store -- -D warnings
-cargo test --workspace --all-targets --features integration-test-store
+cargo test --workspace --exclude vnidrop-gnome --all-targets --features integration-test-store
 $env:RUSTDOCFLAGS = '-D warnings'
 cargo doc --workspace --no-deps
 ```

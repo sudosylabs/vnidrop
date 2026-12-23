@@ -106,6 +106,7 @@
   <data name="button_receive" xml:space="preserve"><value>Receber</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Receber</value></data>
   <data name="button_refuse" xml:space="preserve"><value>Recusar</value></data>
+  <data name="button_remove" xml:space="preserve"><value>Remover</value></data>
   <data name="button_remove_file" xml:space="preserve"><value>Remover ficheiro</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>Usar predefinição</value></data>
   <data name="button_retry" xml:space="preserve"><value>Tentar novamente</value></data>
@@ -537,6 +538,13 @@
   <data name="windows_drop_invitation" xml:space="preserve"><value>Largue aqui o ficheiro de convite</value></data>
   <data name="windows_drop_to_send" xml:space="preserve"><value>Largue para enviar</value></data>
   <data name="windows_forget_device_ellipsis" xml:space="preserve"><value>Esquecer este dispositivo…</value></data>
+  <data name="windows_history_empty_body" xml:space="preserve"><value>As transferências que envia ou recebe com um convite aparecem aqui quando terminam, falham ou são canceladas.</value></data>
+  <data name="windows_history_empty_title" xml:space="preserve"><value>Nenhuma transferência concluída</value></data>
+  <data name="windows_history_footer" xml:space="preserve"><value>Remover um item mantém os ficheiros recebidos.</value></data>
+  <data name="windows_history_remove_body" xml:space="preserve"><value>«{transferName}» é removido do histórico. Os seus ficheiros permanecem neste dispositivo.</value></data>
+  <data name="windows_history_remove_ellipsis" xml:space="preserve"><value>Remover do histórico…</value></data>
+  <data name="windows_history_remove_title" xml:space="preserve"><value>Remover do histórico?</value></data>
+  <data name="windows_history_show_details" xml:space="preserve"><value>Mostrar detalhes</value></data>
   <data name="windows_home_drop_tip" xml:space="preserve"><value>Sugestão: largue ficheiros em qualquer ponto desta janela para os enviar.</value></data>
   <data name="windows_home_receive_detail" xml:space="preserve"><value>Abrir um convite</value></data>
   <data name="windows_home_send_detail" xml:space="preserve"><value>Ficheiros ou uma pasta</value></data>

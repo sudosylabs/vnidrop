@@ -52,6 +52,12 @@ public sealed class TransferItem : ObservableModel
     };
     public string Date => DateTimeOffset.FromUnixTimeMilliseconds(Transfer.createdAt).ToLocalTime().ToString("g");
     public string AutomationName => Name + ", " + Summary + ", " + Status;
+    /// <summary>The state History filters and orders by, through <see cref="TransferPresentation.History"/>.</summary>
+    public InvitationTransfer Invitation => current;
+    /// <summary>History leads each row with the direction, red when the transfer failed, as on iPhone and Mac.</summary>
+    public string DirectionGlyph => Direction == InvitationDirection.Send ? "\uE74A" : "\uE74B";
+    public Visibility FailedVisibility => LifecycleStatus == InvitationStatus.Failed ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility NotFailedVisibility => LifecycleStatus == InvitationStatus.Failed ? Visibility.Collapsed : Visibility.Visible;
     public bool CanShare => Direction == InvitationDirection.Send && LifecycleStatus == InvitationStatus.Sharing && Transfer.ticket is not null;
     public bool CanStop => LifecycleStatus is InvitationStatus.Sharing or InvitationStatus.Importing or InvitationStatus.Receiving;
     public bool CanDelete => Direction == InvitationDirection.Send || !CanStop;

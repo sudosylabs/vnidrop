@@ -17,10 +17,11 @@ public sealed record ReceiveRequest(string? Ticket, ulong? TransferId = null)
     public TaskCompletionSource<bool> Taken { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 }
 
-/// One page for the whole receive: open, review, waiting, receiving, done, or the error with one fix.
+/// One page for the whole receive: open, review, waiting, receiving, done, ended early (canceled or
+/// stopped, which is not an error), or the error with one fix.
 public sealed partial class ReceivePage : Page
 {
-    private enum Step { Open, Review, Waiting, Receiving, Done, Failed }
+    private enum Step { Open, Review, Waiting, Receiving, Done, Ended, Failed }
 
     private Step step = Step.Open;
     private string ticket = "";
@@ -56,7 +57,7 @@ public sealed partial class ReceivePage : Page
     /// person is deciding on one, or while it is being received.
     /// </summary>
     public bool CanTakeInvitation => ExternalInvitationQueue.CanReplacePage(
-        step is Step.Open or Step.Done, picking, inspecting, Error.IsOpen);
+        step is Step.Open or Step.Done or Step.Ended, picking, inspecting, Error.IsOpen);
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
@@ -102,6 +103,7 @@ public sealed partial class ReceivePage : Page
             Step.Waiting => Strings.Format("windows_waiting_for", ("device", Sender)),
             Step.Receiving => Strings.Get("windows_receiving_ellipsis"),
             Step.Done => Strings.Format("windows_saved_to", ("folder", FolderName(savedFolder ?? folder))),
+            Step.Ended => Item?.Status ?? Strings.Get("status_cancelled"),
             Step.Failed => unreachable
                 ? Strings.Format("windows_could_not_connect", ("device", Sender))
                 : Strings.Get("notifications_receive_failed_title"),
@@ -117,6 +119,7 @@ public sealed partial class ReceivePage : Page
             Step.Waiting => Strings.Format("windows_waiting_body", ("device", Sender)),
             Step.Receiving => Strings.Format("windows_receiving_from", ("device", Sender)),
             Step.Done => Strings.Format("windows_summary_from", ("summary", summary), ("device", Sender)),
+            Step.Ended => summary,
             Step.Failed => failure,
             _ => throw new ArgumentOutOfRangeException(nameof(step)),
         };
@@ -151,7 +154,7 @@ public sealed partial class ReceivePage : Page
         {
             Step.Open or Step.Review => "button_cancel",
             Step.Waiting or Step.Receiving => "macos_action_stop",
-            Step.Done or Step.Failed => "button_close",
+            Step.Done or Step.Ended or Step.Failed => "button_close",
             _ => throw new ArgumentOutOfRangeException(nameof(step)),
         });
         SecondaryButton.IsEnabled = !picking && !stopping;
@@ -169,6 +172,7 @@ public sealed partial class ReceivePage : Page
         if (!receiving && step is Step.Waiting or Step.Receiving)
         {
             if (item.LifecycleStatus == InvitationStatus.Done) step = Step.Done;
+            else if (item.LifecycleStatus is InvitationStatus.Cancelled or InvitationStatus.Stopped) step = Step.Ended;
             else if (!item.CanStop) { step = Step.Failed; failure = Strings.Get("error_generic"); }
         }
         if (step is Step.Waiting or Step.Receiving)
@@ -309,7 +313,7 @@ public sealed partial class ReceivePage : Page
                 filesFor = null;
                 await InspectAsync();
                 break;
-            case Step.Waiting or Step.Receiving: break;
+            case Step.Waiting or Step.Receiving or Step.Ended: break;
             default: throw new ArgumentOutOfRangeException(nameof(step));
         }
     }

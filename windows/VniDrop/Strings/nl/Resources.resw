@@ -106,6 +106,7 @@
   <data name="button_receive" xml:space="preserve"><value>Ontvangen</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Ontvangen</value></data>
   <data name="button_refuse" xml:space="preserve"><value>Weigeren</value></data>
+  <data name="button_remove" xml:space="preserve"><value>Verwijderen</value></data>
   <data name="button_remove_file" xml:space="preserve"><value>Bestand verwijderen</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>Standaard gebruiken</value></data>
   <data name="button_retry" xml:space="preserve"><value>Opnieuw proberen</value></data>
@@ -537,6 +538,13 @@
   <data name="windows_drop_invitation" xml:space="preserve"><value>Zet het uitnodigingsbestand hier neer</value></data>
   <data name="windows_drop_to_send" xml:space="preserve"><value>Neerzetten om te versturen</value></data>
   <data name="windows_forget_device_ellipsis" xml:space="preserve"><value>Dit apparaat vergeten…</value></data>
+  <data name="windows_history_empty_body" xml:space="preserve"><value>Overdrachten die je met een uitnodiging verstuurt of ontvangt, verschijnen hier zodra ze klaar, mislukt of geannuleerd zijn.</value></data>
+  <data name="windows_history_empty_title" xml:space="preserve"><value>Geen voltooide overdrachten</value></data>
+  <data name="windows_history_footer" xml:space="preserve"><value>Een item verwijderen bewaart de ontvangen bestanden.</value></data>
+  <data name="windows_history_remove_body" xml:space="preserve"><value>‘{transferName}’ wordt uit de geschiedenis verwijderd. Je bestanden blijven op dit apparaat.</value></data>
+  <data name="windows_history_remove_ellipsis" xml:space="preserve"><value>Verwijderen uit geschiedenis…</value></data>
+  <data name="windows_history_remove_title" xml:space="preserve"><value>Verwijderen uit geschiedenis?</value></data>
+  <data name="windows_history_show_details" xml:space="preserve"><value>Details weergeven</value></data>
   <data name="windows_home_drop_tip" xml:space="preserve"><value>Tip: zet bestanden ergens in dit venster neer om ze te versturen.</value></data>
   <data name="windows_home_receive_detail" xml:space="preserve"><value>Een uitnodiging openen</value></data>
   <data name="windows_home_send_detail" xml:space="preserve"><value>Bestanden of een map</value></data>

@@ -58,6 +58,14 @@ public sealed partial class MainWindow : Window
         };
         back.Invoked += (_, args) => args.Handled = GoBack();
         Root.KeyboardAccelerators.Add(back);
+        // Ctrl+H opens History, as in Windows browsers.
+        var history = new Microsoft.UI.Xaml.Input.KeyboardAccelerator
+        {
+            Key = Windows.System.VirtualKey.H,
+            Modifiers = Windows.System.VirtualKeyModifiers.Control,
+        };
+        history.Invoked += (_, args) => args.Handled = ShowHistory();
+        Root.KeyboardAccelerators.Add(history);
         Activated += (_, args) => active = args.WindowActivationState != WindowActivationState.Deactivated;
         AppWindow.Closing += OnClosing;
         Root.Loaded += async (_, _) => await StartAsync();
@@ -168,6 +176,20 @@ public sealed partial class MainWindow : Window
     }
 
     private void ShowActiveTransfers(object sender, RoutedEventArgs e) => ShowTransfers();
+
+    /// <summary>History sits one level above Home, so Back always returns there.</summary>
+    public bool ShowHistory()
+    {
+        if (!WindowInteractionPolicy.AllowsHistoryShortcut(
+                CanNavigate,
+                Dialogs.HasActiveDialog,
+                receiving: ContentFrame.Content is ReceivePage { IsReceiving: true },
+                preparingShare: ContentFrame.Content is DraftPage { IsBusy: true })) return false;
+        if (ContentFrame.Content is HistoryPage) return true;
+        ShowHome();
+        NavigateTo(typeof(HistoryPage));
+        return true;
+    }
 
     public void ShowTransferDetails(TransferItem item)
     {

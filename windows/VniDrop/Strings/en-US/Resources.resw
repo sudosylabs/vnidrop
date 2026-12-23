@@ -106,6 +106,7 @@
   <data name="button_receive" xml:space="preserve"><value>Receive</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Receive</value></data>
   <data name="button_refuse" xml:space="preserve"><value>Decline</value></data>
+  <data name="button_remove" xml:space="preserve"><value>Remove</value></data>
   <data name="button_remove_file" xml:space="preserve"><value>Remove file</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>Use default</value></data>
   <data name="button_retry" xml:space="preserve"><value>Try again</value></data>
@@ -537,6 +538,13 @@
   <data name="windows_drop_invitation" xml:space="preserve"><value>Drop the invitation file here</value></data>
   <data name="windows_drop_to_send" xml:space="preserve"><value>Drop to send</value></data>
   <data name="windows_forget_device_ellipsis" xml:space="preserve"><value>Forget this device…</value></data>
+  <data name="windows_history_empty_body" xml:space="preserve"><value>Transfers you send or receive with an invitation appear here once they finish, fail or are canceled.</value></data>
+  <data name="windows_history_empty_title" xml:space="preserve"><value>No finished transfers</value></data>
+  <data name="windows_history_footer" xml:space="preserve"><value>Removing an item keeps the received files.</value></data>
+  <data name="windows_history_remove_body" xml:space="preserve"><value>“{transferName}” is removed from history. Your files stay on this device.</value></data>
+  <data name="windows_history_remove_ellipsis" xml:space="preserve"><value>Remove from history…</value></data>
+  <data name="windows_history_remove_title" xml:space="preserve"><value>Remove from history?</value></data>
+  <data name="windows_history_show_details" xml:space="preserve"><value>Show details</value></data>
   <data name="windows_home_drop_tip" xml:space="preserve"><value>Tip: drop files anywhere in this window to send them.</value></data>
   <data name="windows_home_receive_detail" xml:space="preserve"><value>Open an invitation</value></data>
   <data name="windows_home_send_detail" xml:space="preserve"><value>Files or a folder</value></data>

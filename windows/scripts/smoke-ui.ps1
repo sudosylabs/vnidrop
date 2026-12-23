@@ -169,7 +169,7 @@ try {
     Wait-Until { $send = Control 'HomeSend'; $send -and $send.Current.IsEnabled } 'Core startup failed: Home never became available.'
     Set-TestWindowOrigin
     if ((Control 'PART_BackButton').Current.IsEnabled) { throw 'Back must be disabled on Home.' }
-    foreach ($id in @('HomeSend', 'HomeReceive', 'HomeSettings')) {
+    foreach ($id in @('HomeSend', 'HomeReceive', 'HomeSettings', 'HomeHistory')) {
         $control = Control $id
         if (!$control -or [string]::IsNullOrWhiteSpace($control.Current.Name)) { throw "Missing Home resource: $id" }
     }
@@ -181,6 +181,16 @@ try {
     Invoke-Control 'CancelButton'
     Wait-Until { $null -eq (Control 'ChooseFilesButton') -and (Control 'HomeSend') } 'Cancel did not return to Home.'
     if ((Control 'PART_BackButton').Current.IsEnabled) { throw 'Back must be disabled after returning Home.' }
+    Invoke-Control 'HomeHistory'
+    Wait-Until { (Control 'Transfers') -and $null -eq (Control 'HomeHistory') } 'The clock on Home did not open History.'
+    Assert-PageHeading
+    Invoke-Control 'PART_BackButton'
+    Wait-Until { (Control 'HomeHistory') -and $null -eq (Control 'Transfers') } 'Back did not return from History to Home.'
+    (Control 'HomeHistory').SetFocus()
+    [System.Windows.Forms.SendKeys]::SendWait('^h')
+    Wait-Until { (Control 'Transfers') -and $null -eq (Control 'HomeHistory') } 'Ctrl+H did not open History.'
+    Invoke-Control 'PART_BackButton'
+    Wait-Until { Control 'HomeHistory' } 'Back did not return Home after Ctrl+H.'
     Invoke-Control 'HomeReceive'
     Wait-Until { Control 'OpenInvitationButton' } 'Receive did not open the receive dialog.'
     (Control 'OpenInvitationButton').SetFocus()
@@ -266,7 +276,7 @@ try {
     Wait-Until { $appProcess.Refresh(); $appProcess.HasExited } 'Native app did not shut down cleanly.'
     $closedUsername = (Get-Content -Raw -LiteralPath (Join-Path $profile 'windows-preferences.json') | ConvertFrom-Json).Username
     if ($closedUsername -ne 'Close flush smoke test') { throw "Pending settings were lost during shutdown: $closedUsername" }
-    Write-Output 'PASS: native startup, resources, compact Home, empty devices, settings headings and header alignment, row values, shortcut tooltips and Alt+Left, navigation, modal transfer flow, settings autosave and both close-flush paths, single instance, file activation, and shutdown.'
+    Write-Output 'PASS: native startup, resources, compact Home, empty devices, History from Home and Ctrl+H, settings headings and header alignment, row values, shortcut tooltips and Alt+Left, navigation, modal transfer flow, settings autosave and both close-flush paths, single instance, file activation, and shutdown.'
     Write-Output "QA profile: $profile"
 } catch {
     Write-Output ("FAIL: " + $_.ScriptStackTrace)

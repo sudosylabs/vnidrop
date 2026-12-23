@@ -149,6 +149,18 @@
           Click="SettingsClicked">
         <FontIcon Glyph="&#xE713;" FontSize="16" />
       </Button>
+      <Button
+          Width="32"
+          Height="32"
+          Padding="0"
+          HorizontalAlignment="Right"
+          Style="{StaticResource SubtleButtonStyle}"
+          AutomationProperties.AutomationId="HomeHistory"
+          AutomationProperties.Name="{x:Bind p:Strings.Get('receive_history_title')}"
+          ToolTipService.ToolTip="{x:Bind p:Strings.Get('receive_history_title')}"
+          Click="HistoryClicked">
+        <FontIcon Glyph="&#xE81C;" FontSize="16" />
+      </Button>
       <TextBlock
           Margin="44,0,44,8"
           VerticalAlignment="Center"

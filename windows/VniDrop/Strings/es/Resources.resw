@@ -106,6 +106,7 @@
   <data name="button_receive" xml:space="preserve"><value>Recibir</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Recibir</value></data>
   <data name="button_refuse" xml:space="preserve"><value>Rechazar</value></data>
+  <data name="button_remove" xml:space="preserve"><value>Quitar</value></data>
   <data name="button_remove_file" xml:space="preserve"><value>Quitar archivo</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>Usar predeterminado</value></data>
   <data name="button_retry" xml:space="preserve"><value>Reintentar</value></data>
@@ -537,6 +538,13 @@
   <data name="windows_drop_invitation" xml:space="preserve"><value>Suelta aquí el archivo de invitación</value></data>
   <data name="windows_drop_to_send" xml:space="preserve"><value>Suelte para enviar</value></data>
   <data name="windows_forget_device_ellipsis" xml:space="preserve"><value>Olvidar este dispositivo…</value></data>
+  <data name="windows_history_empty_body" xml:space="preserve"><value>Las transferencias que envías o recibes con una invitación aparecen aquí cuando terminan, fallan o se cancelan.</value></data>
+  <data name="windows_history_empty_title" xml:space="preserve"><value>No hay transferencias finalizadas</value></data>
+  <data name="windows_history_footer" xml:space="preserve"><value>Quitar un elemento conserva los archivos recibidos.</value></data>
+  <data name="windows_history_remove_body" xml:space="preserve"><value>«{transferName}» se quita del historial. Tus archivos permanecen en este dispositivo.</value></data>
+  <data name="windows_history_remove_ellipsis" xml:space="preserve"><value>Quitar del historial…</value></data>
+  <data name="windows_history_remove_title" xml:space="preserve"><value>¿Quitar del historial?</value></data>
+  <data name="windows_history_show_details" xml:space="preserve"><value>Mostrar detalles</value></data>
   <data name="windows_home_drop_tip" xml:space="preserve"><value>Consejo: suelte archivos en cualquier parte de esta ventana para enviarlos.</value></data>
   <data name="windows_home_receive_detail" xml:space="preserve"><value>Abrir una invitación</value></data>
   <data name="windows_home_send_detail" xml:space="preserve"><value>Archivos o una carpeta</value></data>

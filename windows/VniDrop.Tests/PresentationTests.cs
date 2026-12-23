@@ -554,6 +554,22 @@ public class PresentationTests
     }
 
     [Theory]
+    [InlineData(true, false, false, false, true)]
+    [InlineData(false, false, false, false, false)]
+    [InlineData(true, true, false, false, false)]
+    [InlineData(true, false, true, false, false)]
+    [InlineData(true, false, false, true, false)]
+    public void HistoryShortcutNeverInterruptsWork(
+        bool navigable,
+        bool dialogOpen,
+        bool receiving,
+        bool preparingShare,
+        bool expected)
+    {
+        Assert.Equal(expected, WindowInteractionPolicy.AllowsHistoryShortcut(navigable, dialogOpen, receiving, preparingShare));
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("{\"RelayMode\":1,\"RelayUrls\":null}")]
     public void InvalidNativePreferencesArePreservedAndStartupRecovers(string contents)

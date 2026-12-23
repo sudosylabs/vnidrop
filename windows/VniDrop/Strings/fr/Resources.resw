@@ -106,6 +106,7 @@
   <data name="button_receive" xml:space="preserve"><value>Recevoir</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Recevoir</value></data>
   <data name="button_refuse" xml:space="preserve"><value>Refuser</value></data>
+  <data name="button_remove" xml:space="preserve"><value>Retirer</value></data>
   <data name="button_remove_file" xml:space="preserve"><value>Retirer le fichier</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>Valeur par défaut</value></data>
   <data name="button_retry" xml:space="preserve"><value>Réessayer</value></data>
@@ -537,6 +538,13 @@
   <data name="windows_drop_invitation" xml:space="preserve"><value>Déposez le fichier d’invitation ici</value></data>
   <data name="windows_drop_to_send" xml:space="preserve"><value>Déposez pour envoyer</value></data>
   <data name="windows_forget_device_ellipsis" xml:space="preserve"><value>Oublier cet appareil…</value></data>
+  <data name="windows_history_empty_body" xml:space="preserve"><value>Les transferts envoyés ou reçus avec une invitation apparaissent ici une fois terminés, échoués ou annulés.</value></data>
+  <data name="windows_history_empty_title" xml:space="preserve"><value>Aucun transfert terminé</value></data>
+  <data name="windows_history_footer" xml:space="preserve"><value>Retirer un élément conserve les fichiers reçus.</value></data>
+  <data name="windows_history_remove_body" xml:space="preserve"><value>« {transferName} » est retiré de l’historique. Vos fichiers restent sur cet appareil.</value></data>
+  <data name="windows_history_remove_ellipsis" xml:space="preserve"><value>Retirer de l’historique…</value></data>
+  <data name="windows_history_remove_title" xml:space="preserve"><value>Retirer de l’historique ?</value></data>
+  <data name="windows_history_show_details" xml:space="preserve"><value>Afficher les détails</value></data>
   <data name="windows_home_drop_tip" xml:space="preserve"><value>Astuce : déposez des fichiers n’importe où dans cette fenêtre pour les envoyer.</value></data>
   <data name="windows_home_receive_detail" xml:space="preserve"><value>Ouvrir une invitation</value></data>
   <data name="windows_home_send_detail" xml:space="preserve"><value>Des fichiers ou un dossier</value></data>

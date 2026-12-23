@@ -6361,6 +6361,131 @@
         "ru": "Имя обновлено."
       }
     },
+    "windows_history_empty_body": {
+      "context": "Windows History page, empty state body.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Transfers you send or receive with an invitation appear here once they finish, fail or are canceled.",
+        "fr": "Les transferts envoyés ou reçus avec une invitation apparaissent ici une fois terminés, échoués ou annulés.",
+        "es": "Las transferencias que envías o recibes con una invitación aparecen aquí cuando terminan, fallan o se cancelan.",
+        "it": "I trasferimenti inviati o ricevuti con un invito compaiono qui quando terminano, non riescono o vengono annullati.",
+        "de": "Übertragungen, die Sie per Einladung senden oder empfangen, erscheinen hier, sobald sie abgeschlossen, fehlgeschlagen oder abgebrochen sind.",
+        "pt": "As transferências que envia ou recebe com um convite aparecem aqui quando terminam, falham ou são canceladas.",
+        "pl": "Transfery wysłane lub odebrane przez zaproszenie pojawiają się tutaj po zakończeniu, niepowodzeniu lub anulowaniu.",
+        "nl": "Overdrachten die je met een uitnodiging verstuurt of ontvangt, verschijnen hier zodra ze klaar, mislukt of geannuleerd zijn.",
+        "ru": "Передачи, отправленные или полученные по приглашению, появляются здесь после завершения, ошибки или отмены."
+      }
+    },
+    "windows_history_empty_title": {
+      "context": "Windows History page, empty state title. Sentence case, as Windows uses.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "No finished transfers",
+        "fr": "Aucun transfert terminé",
+        "es": "No hay transferencias finalizadas",
+        "it": "Nessun trasferimento concluso",
+        "de": "Keine abgeschlossenen Übertragungen",
+        "pt": "Nenhuma transferência concluída",
+        "pl": "Brak zakończonych transferów",
+        "nl": "Geen voltooide overdrachten",
+        "ru": "Нет завершённых передач"
+      }
+    },
+    "windows_history_footer": {
+      "context": "Windows History page, note under the list of finished transfers.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Removing an item keeps the received files.",
+        "fr": "Retirer un élément conserve les fichiers reçus.",
+        "es": "Quitar un elemento conserva los archivos recibidos.",
+        "it": "Rimuovere un elemento non elimina i file ricevuti.",
+        "de": "Beim Entfernen eines Eintrags bleiben die empfangenen Dateien erhalten.",
+        "pt": "Remover um item mantém os ficheiros recebidos.",
+        "pl": "Usunięcie elementu nie usuwa odebranych plików.",
+        "nl": "Een item verwijderen bewaart de ontvangen bestanden.",
+        "ru": "При удалении записи полученные файлы сохраняются."
+      }
+    },
+    "windows_history_remove_body": {
+      "context": "Windows History page, body of the prompt that removes one sent or received transfer. {transferName} = transfer name.",
+      "targets": [
+        "windows"
+      ],
+      "args": [
+        {
+          "name": "transferName",
+          "type": "string"
+        }
+      ],
+      "translations": {
+        "en": "“{transferName}” is removed from history. Your files stay on this device.",
+        "fr": "« {transferName} » est retiré de l’historique. Vos fichiers restent sur cet appareil.",
+        "es": "«{transferName}» se quita del historial. Tus archivos permanecen en este dispositivo.",
+        "it": "«{transferName}» viene rimosso dalla cronologia. I tuoi file restano su questo dispositivo.",
+        "de": "„{transferName}“ wird aus dem Verlauf entfernt. Ihre Dateien bleiben auf diesem Gerät.",
+        "pt": "«{transferName}» é removido do histórico. Os seus ficheiros permanecem neste dispositivo.",
+        "pl": "„{transferName}” zostanie usunięte z historii. Twoje pliki pozostaną na tym urządzeniu.",
+        "nl": "‘{transferName}’ wordt uit de geschiedenis verwijderd. Je bestanden blijven op dit apparaat.",
+        "ru": "«{transferName}» будет удалено из истории. Ваши файлы останутся на устройстве."
+      }
+    },
+    "windows_history_remove_ellipsis": {
+      "context": "Windows History page, context menu item; asks for confirmation. Sentence case.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Remove from history…",
+        "fr": "Retirer de l’historique…",
+        "es": "Quitar del historial…",
+        "it": "Rimuovi dalla cronologia…",
+        "de": "Aus Verlauf entfernen…",
+        "pt": "Remover do histórico…",
+        "pl": "Usuń z historii…",
+        "nl": "Verwijderen uit geschiedenis…",
+        "ru": "Удалить из истории…"
+      }
+    },
+    "windows_history_remove_title": {
+      "context": "Windows History page, title of the prompt that removes one transfer. Sentence case.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Remove from history?",
+        "fr": "Retirer de l’historique ?",
+        "es": "¿Quitar del historial?",
+        "it": "Rimuovere dalla cronologia?",
+        "de": "Aus Verlauf entfernen?",
+        "pt": "Remover do histórico?",
+        "pl": "Usunąć z historii?",
+        "nl": "Verwijderen uit geschiedenis?",
+        "ru": "Удалить из истории?"
+      }
+    },
+    "windows_history_show_details": {
+      "context": "Windows History page, context menu item that opens the transfer. Sentence case.",
+      "targets": [
+        "windows"
+      ],
+      "translations": {
+        "en": "Show details",
+        "fr": "Afficher les détails",
+        "es": "Mostrar detalles",
+        "it": "Mostra dettagli",
+        "de": "Details anzeigen",
+        "pt": "Mostrar detalhes",
+        "pl": "Pokaż szczegóły",
+        "nl": "Details weergeven",
+        "ru": "Показать подробности"
+      }
+    },
     "windows_bug_report_description": {
       "context": "Native Windows bug report form: explains that the report is handed to the Windows share sheet and the user chooses the destination.",
       "targets": [
@@ -13679,7 +13804,8 @@
       "context": "Failed transfer page: removes the transfer from the list.",
       "targets": [
         "kmp",
-        "apple"
+        "apple",
+        "windows"
       ],
       "translations": {
         "en": "Remove",

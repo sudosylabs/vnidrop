@@ -106,6 +106,7 @@
   <data name="button_receive" xml:space="preserve"><value>Odbierz</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Odbierz</value></data>
   <data name="button_refuse" xml:space="preserve"><value>Odrzuć</value></data>
+  <data name="button_remove" xml:space="preserve"><value>Usuń</value></data>
   <data name="button_remove_file" xml:space="preserve"><value>Usuń plik</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>Użyj domyślnego</value></data>
   <data name="button_retry" xml:space="preserve"><value>Spróbuj ponownie</value></data>
@@ -537,6 +538,13 @@
   <data name="windows_drop_invitation" xml:space="preserve"><value>Upuść tutaj plik zaproszenia</value></data>
   <data name="windows_drop_to_send" xml:space="preserve"><value>Upuść, aby wysłać</value></data>
   <data name="windows_forget_device_ellipsis" xml:space="preserve"><value>Zapomnij to urządzenie…</value></data>
+  <data name="windows_history_empty_body" xml:space="preserve"><value>Transfery wysłane lub odebrane przez zaproszenie pojawiają się tutaj po zakończeniu, niepowodzeniu lub anulowaniu.</value></data>
+  <data name="windows_history_empty_title" xml:space="preserve"><value>Brak zakończonych transferów</value></data>
+  <data name="windows_history_footer" xml:space="preserve"><value>Usunięcie elementu nie usuwa odebranych plików.</value></data>
+  <data name="windows_history_remove_body" xml:space="preserve"><value>„{transferName}” zostanie usunięte z historii. Twoje pliki pozostaną na tym urządzeniu.</value></data>
+  <data name="windows_history_remove_ellipsis" xml:space="preserve"><value>Usuń z historii…</value></data>
+  <data name="windows_history_remove_title" xml:space="preserve"><value>Usunąć z historii?</value></data>
+  <data name="windows_history_show_details" xml:space="preserve"><value>Pokaż szczegóły</value></data>
   <data name="windows_home_drop_tip" xml:space="preserve"><value>Wskazówka: upuść pliki w dowolnym miejscu tego okna, aby je wysłać.</value></data>
   <data name="windows_home_receive_detail" xml:space="preserve"><value>Otwórz zaproszenie</value></data>
   <data name="windows_home_send_detail" xml:space="preserve"><value>Pliki lub folder</value></data>

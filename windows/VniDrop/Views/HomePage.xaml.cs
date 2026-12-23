@@ -118,6 +118,7 @@ public sealed partial class HomePage : Page
 
     private async void ReceiveClicked(object sender, RoutedEventArgs e) => await App.Window.ShowReceiveAsync();
     private void SettingsClicked(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsPage));
+    private void HistoryClicked(object sender, RoutedEventArgs e) => App.Window.ShowHistory();
 
     private void DragOverFiles(object sender, DragEventArgs e)
     {

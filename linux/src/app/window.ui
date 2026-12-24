@@ -105,7 +105,9 @@
                             <property name="name">drop</property>
                             <property name="child"><object class="AdwStatusPage" id="drop_zone">
                               <property name="icon-name">folder-download-symbolic</property>
-                              <property name="can-target">false</property>
+                              <property name="child"><object class="GtkBox" id="drop_devices">
+                                <property name="orientation">vertical</property>
+                              </object></property>
                               <style><class name="drop-zone"/></style>
                             </object></property>
                           </object></child>

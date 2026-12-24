@@ -85,7 +85,15 @@ target/debug/vnidrop-gnome --profile /tmp/vnidrop-gnome-trial invitation.vnd
 - Native desktop notifications for approvals, incoming offers, pairing requests
   and transfer outcomes. Activation selects the associated transfer/device and
   focuses pending approval. Foreground suppression, deduplication and withdrawal
-  respect the saved preference.
+  respect the saved preference. Receive requests, offers and pairing requests can
+  be answered with the buttons on their notification; a stale button opens the app.
+- Run in Background (Preferences, off by default) keeps sharing and receiving after
+  the window is closed. In a sandbox the Background portal must allow it. Launching
+  VniDrop again reopens the window; Quit always asks before stopping transfers.
+- Files dropped on a saved device, or on its open page, go to that device; anywhere
+  else they start a new share.
+- Receive progress on docks that listen for `com.canonical.Unity.LauncherEntry`,
+  such as Ubuntu Dock and Dash to Dock. Plain GNOME shows none.
 - Transfer speed/remaining-time estimates, bounded image previews in the existing
   `ui/previews/<transfer-id>.preview` cache, and plural-aware file counts. Invitation
   receive review supports an editable receiver name, folder access checks and retry.
@@ -112,8 +120,8 @@ thread.
 
 The mixed Transfers page is intentionally retained at the user's request; separate
 Outgoing/Incoming navigation and additional history-management actions are excluded.
-Closing the app stops sharing. Background-after-close remains an optional
-extension, not a requirement of the published KMP Linux baseline.
+Dock progress has not been checked from the Flatpak, whose D-Bus filter may drop
+the signal. The portal request is tested against a stand-in, not a desktop session.
 
 Local Linux testing was reported successful on 8 September 2026, and the GTK
 frontend was selected for official packages. `make package-deb` and

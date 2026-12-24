@@ -87,8 +87,11 @@ impl App {
         self.navigating.set(false);
     }
 
-    pub(super) fn set_dropping(&self, dropping: bool) {
+    pub(super) fn set_dropping(self: &Rc<Self>, dropping: bool) {
         if self.dropping.replace(dropping) != dropping {
+            if dropping {
+                self.fill_drop_devices();
+            }
             self.update_home_stack();
         }
     }

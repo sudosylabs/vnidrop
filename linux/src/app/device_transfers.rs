@@ -122,6 +122,20 @@ impl App {
         });
     }
 
+    /// An offer answered from its notification; an accepted one goes to the usual folder.
+    pub(super) fn answer_offer(self: &Rc<Self>, id: String, accepted: bool) {
+        let directory = self.preferences.borrow().receive_directory.clone();
+        self.targeted_command(
+            id,
+            if accepted {
+                Command::Accept
+            } else {
+                Command::Decline
+            },
+            directory,
+        );
+    }
+
     fn show_device_history(self: &Rc<Self>, peer: String) {
         if self.window.visible_dialog().is_some() {
             return;

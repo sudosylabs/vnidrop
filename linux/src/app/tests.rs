@@ -2,6 +2,8 @@ use std::{sync::mpsc, thread, time::Instant};
 
 use super::*;
 
+#[path = "background_ui_tests.rs"]
+mod background_ui_tests;
 #[path = "device_transfers_tests.rs"]
 mod device_transfers_tests;
 #[path = "navigation_tests.rs"]

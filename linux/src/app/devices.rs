@@ -478,7 +478,7 @@ impl DevicesView {
                 let (weak, target) = (Rc::downgrade(app), target.clone());
                 send.connect_clicked(move |_| {
                     if let Some(app) = weak.upgrade() {
-                        app.compose_for_device(target.clone());
+                        app.compose_for_device(target.clone(), Vec::new());
                     }
                 });
                 buttons.append(&send);

@@ -22,6 +22,9 @@ pub struct Preferences {
     /// Which kinds are shown while `notifications` is on; older files predate the choice.
     #[serde(default)]
     pub notification_topics: NotificationTopics,
+    /// Closing the window leaves VniDrop running; older files predate the choice.
+    #[serde(default)]
+    pub run_in_background: bool,
     pub diagnostics_install_id: String,
 }
 
@@ -82,6 +85,7 @@ impl Preferences {
             network: CoreNetworkConfig::default(),
             notifications: false,
             notification_topics: NotificationTopics::ALL,
+            run_in_background: false,
             diagnostics_install_id: String::new(),
         }
     }
@@ -332,6 +336,23 @@ mod tests {
             serde_json::to_value(reopened).unwrap(),
             serde_json::to_value(prefs).unwrap()
         );
+    }
+
+    #[test]
+    fn preferences_saved_before_the_background_choice_quit_with_the_window() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut stored = serde_json::to_value(defaults()).unwrap();
+        stored
+            .as_object_mut()
+            .unwrap()
+            .remove("run_in_background")
+            .unwrap();
+        let mut prefs: Preferences = serde_json::from_value(stored).unwrap();
+        assert!(!prefs.run_in_background);
+        prefs.run_in_background = true;
+        prefs.save(dir.path()).unwrap();
+        let reopened = Preferences::load(dir.path(), defaults()).unwrap();
+        assert!(reopened.run_in_background);
     }
 
     #[test]

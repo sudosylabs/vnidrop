@@ -1,5 +1,7 @@
 use crate::{
+    background::Question,
     devices::{Device, DeviceState},
+    impact::receiver_name,
     localization::{format, text},
     preferences::NotificationTopics,
     presentation::{InvitationDirection, InvitationStatus, ReceiverStatus},
@@ -44,9 +46,13 @@ pub struct Notice {
     pub id: String,
     pub topic: Topic,
     pub title: &'static str,
+    /// Fills `{device}` in the title.
+    pub device: Option<String>,
     pub body: String,
     pub target: Target,
     pub pending: bool,
+    /// Asked with two buttons on the notification itself.
+    pub question: Option<Question>,
 }
 #[derive(Default)]
 pub struct Tracker {
@@ -88,7 +94,7 @@ impl Tracker {
                 .and_then(|t| t.transfer_name.clone())
                 .unwrap_or_default();
             let title = match request.delivery {
-                ReceiverStatus::Requested => Some("approval_connection_request"),
+                ReceiverStatus::Requested => Some("notifications_request_title"),
                 ReceiverStatus::Completed => Some("notifications_receiver_completed_title"),
                 ReceiverStatus::Failed => Some("notifications_receiver_failed_title"),
                 ReceiverStatus::Accepted
@@ -98,21 +104,29 @@ impl Tracker {
                 | ReceiverStatus::Unknown => None,
             };
             if let Some(title) = title {
+                let asking = request.delivery == ReceiverStatus::Requested;
                 candidates.push(Notice {
                     id,
-                    topic: if request.delivery == ReceiverStatus::Requested {
+                    topic: if asking {
                         Topic::Requests
                     } else {
                         Topic::Finished
                     },
                     title,
-                    body: name,
+                    // The answer hands files to this device, so its name leads.
+                    device: asking.then(|| receiver_name(request)),
+                    body: if asking {
+                        format("notifications_request_body", &[("transferName", &name)])
+                    } else {
+                        name
+                    },
                     target: Target::Transfer(
                         request.transfer_id,
                         "send".into(),
                         Some(request.id.clone()),
                     ),
-                    pending: request.delivery == ReceiverStatus::Requested,
+                    pending: asking,
+                    question: asking.then(|| Question::Receiver(request.id.clone())),
                 });
             }
         }
@@ -141,6 +155,7 @@ impl Tracker {
                     id,
                     topic: Topic::Finished,
                     title,
+                    device: None,
                     body: transfer.transfer_name.clone().unwrap_or_default(),
                     target: Target::Transfer(
                         transfer.transfer_id,
@@ -148,6 +163,7 @@ impl Tracker {
                         None,
                     ),
                     pending: false,
+                    question: None,
                 });
             }
         }
@@ -159,6 +175,7 @@ impl Tracker {
                 id,
                 topic: Topic::Devices,
                 title: "targeted_offer_title",
+                device: None,
                 body: format(
                     "targeted_offer_body",
                     &[("device", &name), ("transferName", &offer.transfer_name)],
@@ -168,6 +185,7 @@ impl Tracker {
                     Some(offer.transfer_id.clone()),
                 ),
                 pending: true,
+                question: Some(Question::Offer(offer.transfer_id.clone())),
             });
         }
         for transfer in &snapshot.targeted {
@@ -180,9 +198,11 @@ impl Tracker {
                     // The Saved Devices switch covers incoming offers; outcomes are finished transfers.
                     topic: Topic::Finished,
                     title: copy.title,
+                    device: None,
                     body: copy.body,
                     target: Target::Device(peer.into(), None),
                     pending: false,
+                    question: None,
                 });
             }
         }
@@ -198,9 +218,11 @@ impl Tracker {
                     id,
                     topic: Topic::Requests,
                     title: "pairing_request_title",
+                    device: None,
                     body: format("pairing_request_body", &[("device", &name)]),
                     target: Target::Device(device.peer.clone(), None),
                     pending: true,
+                    question: Some(Question::Pairing(device.peer.clone())),
                 });
             }
         }
@@ -368,9 +390,11 @@ mod tests {
                 id: "transfer:7:receive".into(),
                 topic: Topic::Finished,
                 title: "notifications_receive_completed_title",
+                device: None,
                 body: "Files".into(),
                 target: Target::Transfer(7, "receive".into(), None),
                 pending: false,
+                question: None,
             }]
         );
         assert!(tracker

@@ -343,9 +343,9 @@ impl App {
         }
     }
 
-    pub(super) fn compose_for_device(self: &Rc<Self>, target: Device) {
+    pub(super) fn compose_for_device(self: &Rc<Self>, target: Device, files: Vec<gio::File>) {
         if self.can_compose() {
-            Review::open(self, Some(target), vec![], false);
+            Review::open(self, Some(target), files, false);
         }
     }
 

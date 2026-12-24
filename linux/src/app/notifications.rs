@@ -1,8 +1,11 @@
-use super::{i18n::text, App};
+use super::{
+    i18n::{format, text},
+    App,
+};
 use adw::prelude::*;
 use gtk::{gio, glib};
 use std::rc::Rc;
-use vnidrop_gnome::notifications::Target;
+use vnidrop_gnome::{background::Answer, notifications::Target};
 
 impl App {
     pub(super) fn setup_notifications(self: &Rc<Self>) {
@@ -23,6 +26,7 @@ impl App {
             app.refresh();
         });
         self.application.add_action(&action);
+        self.setup_answers();
         let weak = Rc::downgrade(self);
         self.window.connect_visible_dialog_notify(move |_| {
             let weak = weak.clone();
@@ -61,7 +65,10 @@ impl App {
             self.application.withdraw_notification(&id);
         }
         for notice in send {
-            let notification = gio::Notification::new(&text(notice.title));
+            let notification = gio::Notification::new(&match &notice.device {
+                Some(device) => format(notice.title, &[("device", device)]),
+                None => text(notice.title),
+            });
             notification.set_body(Some(&notice.body));
             notification.set_icon(&gio::ThemedIcon::new("com.vnidrop.VniDrop"));
             notification.set_priority(if notice.pending {
@@ -72,6 +79,19 @@ impl App {
             let target = serde_json::to_string(&notice.target).unwrap().to_variant();
             notification
                 .set_default_action_and_target_value("app.notification-open", Some(&target));
+            if let Some(question) = &notice.question {
+                for (key, accepted) in [(question.accept_key(), true), ("button_refuse", false)] {
+                    let answer = Answer {
+                        question: question.clone(),
+                        accepted,
+                    };
+                    notification.add_button_with_target_value(
+                        &text(key),
+                        "app.notification-answer",
+                        Some(&serde_json::to_string(&answer).unwrap().to_variant()),
+                    );
+                }
+            }
             self.application
                 .send_notification(Some(&notice.id), &notification);
         }

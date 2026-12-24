@@ -1,11 +1,13 @@
 mod about;
 mod activity;
+mod background;
 mod composer;
 mod details;
 mod device_transfers;
 mod devices;
 mod diagnostics;
 mod dialogs;
+mod drop;
 mod history;
 mod i18n;
 mod navigation;
@@ -125,6 +127,10 @@ pub(super) struct App {
     receiver_progress: RefCell<Vec<(String, widgets::ProgressView)>>,
     banner_ticket: RefCell<Option<String>>,
     completions: RefCell<vnidrop_gnome::receiving::Completions>,
+    dock_percent: Cell<Option<u32>>,
+    background_status: RefCell<String>,
+    /// A notification was answered while the window was closed; a failure must open it.
+    answered_unseen: Cell<bool>,
 }
 
 pub fn run() -> glib::ExitCode {
@@ -291,6 +297,9 @@ impl App {
             prefs_devices_rendered: RefCell::new(String::new()),
             storage_controls: RefCell::new(None),
             completions: RefCell::new(Default::default()),
+            dock_percent: Cell::new(None),
+            background_status: RefCell::new(String::new()),
+            answered_unseen: Cell::new(false),
         });
         app.object::<adw::NavigationPage>("detail_page")
             .set_title(&text("transfer_details_title"));
@@ -327,41 +336,11 @@ impl App {
         let weak = Rc::downgrade(&app);
         app.window.connect_close_request(move |_| {
             if let Some(app) = weak.upgrade() {
-                app.request_close();
+                app.close_window();
             }
             glib::Propagation::Stop
         });
-        let drop_target = gtk::DropTarget::new(
-            gtk::gdk::FileList::static_type(),
-            gtk::gdk::DragAction::COPY,
-        );
-        let weak = Rc::downgrade(&app);
-        drop_target.connect_enter(move |_, _, _| {
-            let Some(app) = weak.upgrade().filter(|app| app.session.borrow().is_some()) else {
-                return gtk::gdk::DragAction::empty();
-            };
-            app.set_dropping(true);
-            gtk::gdk::DragAction::COPY
-        });
-        let weak = Rc::downgrade(&app);
-        drop_target.connect_leave(move |_| {
-            if let Some(app) = weak.upgrade() {
-                app.set_dropping(false);
-            }
-        });
-        let weak = Rc::downgrade(&app);
-        drop_target.connect_drop(move |_, value, _, _| {
-            let (Some(app), Ok(files)) = (weak.upgrade(), value.get::<gtk::gdk::FileList>()) else {
-                return false;
-            };
-            app.set_dropping(false);
-            if app.session.borrow().is_none() {
-                return false;
-            }
-            app.compose(files.files());
-            true
-        });
-        app.window.add_controller(drop_target);
+        app.connect_drops();
         let weak = Rc::downgrade(&app);
         app.window.connect_visible_dialog_notify(move |window| {
             if window.visible_dialog().is_none() {
@@ -643,6 +622,7 @@ impl App {
                         app.announce_received(&finished);
                         app.load_previews();
                         app.update_notifications();
+                        app.update_desktop_status();
                         app.open_notification_target();
                     }
                     Err(key) => app.error(key),
@@ -658,6 +638,9 @@ impl App {
         #[cfg(test)]
         eprintln!("GTK feedback: {key}");
         self.toasts.add_toast(adw::Toast::new(&text(key)));
+        if self.answered_unseen.replace(false) && !self.window.is_visible() {
+            self.window.present();
+        }
     }
 
     fn apply_appearance(&self) {
@@ -708,6 +691,10 @@ impl App {
                 .chain((!progress.is_empty()).then(|| progress.join("\n")))
                 .collect::<Vec<_>>()
                 .join("\n\n");
+            if active && !app.window.is_visible() {
+                // Quit can come from the desktop's list of background apps.
+                app.window.present();
+            }
             if active
                 && !dialogs::confirm_text(
                     &app.window,
@@ -732,6 +719,9 @@ impl App {
                 app.application.withdraw_notification(&id);
             }
             app.set_ready(false);
+            if app.dock_percent.take().is_some() {
+                app.set_dock_progress(None);
+            }
             let session = app.session.borrow_mut().take();
             if let Some(session) = session {
                 let _ = gio::spawn_blocking(move || session.close()).await;

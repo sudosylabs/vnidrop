@@ -298,6 +298,34 @@ impl App {
         folder.add_suffix(&choose);
         received.add(&folder);
         page.add(&received);
+
+        let background = adw::PreferencesGroup::new();
+        let keep_running = adw::SwitchRow::builder()
+            .title(text("linux_background_title"))
+            .subtitle(text("linux_background_description"))
+            .active(preferences.run_in_background)
+            .build();
+        background.add(&keep_running);
+        page.add(&background);
+        let weak = Rc::downgrade(self);
+        keep_running.connect_active_notify(move |row| {
+            let (Some(app), row) = (weak.upgrade(), row.clone()) else {
+                return;
+            };
+            glib::spawn_future_local(async move {
+                let on = row.is_active();
+                if on && !super::background::allowed().await {
+                    app.error("linux_background_denied");
+                    row.set_active(false);
+                    return;
+                }
+                // Switched off again while the desktop was asking.
+                if row.is_active() != on {
+                    return;
+                }
+                app.save_preferences(move |prefs| prefs.run_in_background = on);
+            });
+        });
         let save_folder = {
             let (weak, row, reset) = (Rc::downgrade(self), folder.clone(), reset.clone());
             Rc::new(move |path: std::path::PathBuf| {

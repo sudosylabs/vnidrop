@@ -12,7 +12,7 @@ use super::{
     App,
 };
 
-pub(super) const PORTAL: &str = "org.freedesktop.portal.Desktop";
+const PORTAL: &str = "org.freedesktop.portal.Desktop";
 pub(super) const PORTAL_PATH: &str = "/org/freedesktop/portal/desktop";
 const BACKGROUND: &str = "org.freedesktop.portal.Background";
 
@@ -27,12 +27,13 @@ pub(super) async fn allowed() -> bool {
         return true;
     }
     match gio::bus_get_future(gio::BusType::Session).await {
-        Ok(connection) => request(&connection).await,
+        Ok(connection) => request(&connection, PORTAL).await,
         Err(_) => false,
     }
 }
 
-pub(super) async fn request(connection: &gio::DBusConnection) -> bool {
+/// `portal` is the bus name to ask, so a test can answer without replacing the desktop's portal.
+pub(super) async fn request(connection: &gio::DBusConnection, portal: &str) -> bool {
     let Some(sender) = connection.unique_name() else {
         return false;
     };
@@ -44,7 +45,7 @@ pub(super) async fn request(connection: &gio::DBusConnection) -> bool {
     );
     let (reply, response) = async_channel::bounded(1);
     let _subscription = connection.subscribe_to_signal(
-        Some(PORTAL),
+        Some(portal),
         Some("org.freedesktop.portal.Request"),
         Some("Response"),
         Some(&path),
@@ -71,7 +72,7 @@ pub(super) async fn request(connection: &gio::DBusConnection) -> bool {
     ]);
     let asked = connection
         .call_future(
-            Some(PORTAL),
+            Some(portal),
             PORTAL_PATH,
             BACKGROUND,
             "RequestBackground",

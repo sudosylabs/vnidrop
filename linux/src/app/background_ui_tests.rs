@@ -1,5 +1,5 @@
 use super::*;
-use crate::app::background::{request, PORTAL, PORTAL_PATH};
+use crate::app::background::{request, PORTAL_PATH};
 use glib::{variant::ObjectPath, Variant};
 use vnidrop_gnome::{
     background::{Answer, Question},
@@ -38,13 +38,8 @@ fn open_session(profile: &std::path::Path) -> Arc<Session> {
 #[gtk::test]
 fn the_background_portal_answer_is_followed() {
     let connection = gio::bus_get_sync(gio::BusType::Session, None::<&gio::Cancellable>).unwrap();
-    let owner = gio::bus_own_name_on_connection(
-        &connection,
-        PORTAL,
-        gio::BusNameOwnerFlags::NONE,
-        |_, _| {},
-        |_, _| {},
-    );
+    // A desktop's real portal can own the portal name, so the stand-in answers at its own.
+    let portal = connection.unique_name().unwrap();
     let reply = Rc::new(Cell::new((0u32, true)));
     let asked = Rc::new(RefCell::new(String::new()));
     let (answer, reason) = (reply.clone(), asked.clone());
@@ -84,14 +79,15 @@ fn the_background_portal_answer_is_followed() {
     for (answer, expected) in [((0, true), true), ((0, false), false), ((1, true), false)] {
         reply.set(answer);
         let result = Rc::new(Cell::new(None));
-        let (done, connection) = (result.clone(), connection.clone());
-        glib::spawn_future_local(async move { done.set(Some(request(&connection).await)) });
+        let (done, connection, portal) = (result.clone(), connection.clone(), portal.clone());
+        glib::spawn_future_local(
+            async move { done.set(Some(request(&connection, &portal).await)) },
+        );
         until("portal answer", || result.get().is_some());
         assert_eq!(result.get(), Some(expected), "portal answered {answer:?}");
     }
     assert_eq!(*asked.borrow(), text("linux_background_portal_reason"));
     connection.unregister_object(registration).unwrap();
-    gio::bus_unown_name(owner);
 }
 
 #[gtk::test]

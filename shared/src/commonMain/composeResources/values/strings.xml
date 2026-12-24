@@ -76,13 +76,11 @@
     <string name="button_choose_folder">Choose folder</string>
     <string name="button_clear">Clear</string>
     <string name="button_close">Close</string>
-    <string name="button_create_new_transfer">New transfer</string>
     <string name="button_delete_transfer">Delete transfer</string>
     <string name="button_download_invitation">Save invitation</string>
     <string name="button_native_share">Share invitation</string>
     <string name="button_open_settings">Open Settings</string>
     <string name="button_receive">Receive</string>
-    <string name="button_receive_files">Receive</string>
     <string name="button_refuse">Decline</string>
     <string name="button_remove_file">Remove file</string>
     <string name="button_reset_default">Use default</string>
@@ -239,7 +237,6 @@
     <string name="send_transfer_created">Transfer created.</string>
     <string name="send_transfer_details_title">Transfer details</string>
     <string name="send_transfers_title">Your transfers</string>
-    <string name="settings_advanced_title">Advanced</string>
     <string name="settings_network_title">Network</string>
     <string name="settings_subtitle">Your name, where files are saved, appearance, and notifications.</string>
     <string name="settings_title">Settings</string>
@@ -413,15 +410,10 @@
     <string name="device_technical_details">Technical details</string>
     <string name="send_more_count">+ %1$d more</string>
     <string name="field_name">Name</string>
-    <string name="drop_target_title">Drop to send</string>
     <string name="button_open_invitation">Open invitation</string>
     <string name="button_send_files">Send files</string>
     <string name="button_send_folder">Send folder</string>
-    <string name="send_menu_files_description">Pick one or many from any folder or app</string>
-    <string name="send_menu_folder_description">Keeps the folder structure</string>
-    <string name="send_menu_saved_device">Send to a saved device</string>
     <string name="button_invite">Invite</string>
-    <string name="invite_title">Invite receivers</string>
     <string name="invite_pass_label">VniDrop invitation</string>
     <string name="invite_privacy_hint">An invitation works like a private link. Share it only with people you trust.</string>
     <string name="invite_open_details">Open transfer details</string>
@@ -434,10 +426,7 @@
     <string name="scanner_privacy_note">Only the code is read. Nothing from the camera is saved or sent.</string>
     <string name="button_scan_again">Scan again</string>
     <string name="receive_folder_named">folder “%1$s”</string>
-    <string name="button_change_folder">Change folder</string>
     <string name="receive_name_hint">The sender sees this name when you ask to receive.</string>
-    <string name="receive_no_overwrite_hint">Existing files are never replaced.</string>
-    <string name="receive_saving_to">Saving to</string>
     <string name="field_save_to">Save to</string>
     <string name="folder_unwritable_hint">This folder can’t be written to. Choose another folder to continue.</string>
     <string name="transfer_time_remaining">%1$s remaining</string>
@@ -445,7 +434,6 @@
     <string name="duration_minutes">%1$d min</string>
     <string name="duration_seconds">%1$d s</string>
     <string name="duration_minutes_seconds">%1$d min %2$d s</string>
-    <string name="receive_steps_title">Steps</string>
     <string name="common_done">Done</string>
     <string name="transfer_stopped_at">Stopped at %1$d%%</string>
     <string name="button_hide">Hide</string>
@@ -458,7 +446,6 @@
     <string name="receive_tip_keep_open">Keep VniDrop open on both devices.</string>
     <string name="receive_tip_matching_network">Both devices need the same network settings.</string>
     <string name="receive_tip_nothing_overwritten">Existing files weren’t replaced.</string>
-    <string name="button_try_again">Try again</string>
     <string name="startup_failed_title">VniDrop couldn’t start</string>
     <string name="startup_socket_hint">Quit other apps that may be using the network, then try again.</string>
     <string name="saved_devices_empty_approval_note">Saved devices still ask before every transfer.</string>
@@ -499,9 +486,6 @@
     <string name="transfers_empty_body">Files you send or receive appear here.</string>
     <string name="invitation_scan_hint">Scan with VniDrop on the other device</string>
     <string name="button_save_invitation_file">Save invitation</string>
-    <string name="transfer_no_requests_yet">No one has asked yet.</string>
-    <string name="access_section_title">Who can receive it</string>
-    <string name="access_ask_first">Ask first</string>
     <string name="access_anyone">Anyone</string>
     <string name="progress_waiting_receivers">Waiting for receivers</string>
     <string name="progress_waiting_receivers_hint">Share the invitation. You’ll approve each device before it receives.</string>

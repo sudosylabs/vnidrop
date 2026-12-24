@@ -76,13 +76,11 @@
     <string name="button_choose_folder">Map kiezen</string>
     <string name="button_clear">Wissen</string>
     <string name="button_close">Sluiten</string>
-    <string name="button_create_new_transfer">Nieuwe overdracht</string>
     <string name="button_delete_transfer">Overdracht verwijderen</string>
     <string name="button_download_invitation">Uitnodiging bewaren</string>
     <string name="button_native_share">Uitnodiging delen</string>
     <string name="button_open_settings">Instellingen openen</string>
     <string name="button_receive">Ontvangen</string>
-    <string name="button_receive_files">Ontvangen</string>
     <string name="button_refuse">Weigeren</string>
     <string name="button_remove_file">Bestand verwijderen</string>
     <string name="button_reset_default">Standaard gebruiken</string>
@@ -239,7 +237,6 @@
     <string name="send_transfer_created">Overdracht aangemaakt.</string>
     <string name="send_transfer_details_title">Overdrachtsdetails</string>
     <string name="send_transfers_title">Uw overdrachten</string>
-    <string name="settings_advanced_title">Geavanceerd</string>
     <string name="settings_network_title">Netwerk</string>
     <string name="settings_subtitle">Uw naam, waar bestanden worden bewaard, weergave en meldingen.</string>
     <string name="settings_title">Instellingen</string>
@@ -413,15 +410,10 @@
     <string name="device_technical_details">Technische details</string>
     <string name="send_more_count">+ %1$d meer</string>
     <string name="field_name">Naam</string>
-    <string name="drop_target_title">Neerzetten om te versturen</string>
     <string name="button_open_invitation">Uitnodiging openen</string>
     <string name="button_send_files">Bestanden versturen</string>
     <string name="button_send_folder">Map versturen</string>
-    <string name="send_menu_files_description">Kies er een of meer uit een map of app</string>
-    <string name="send_menu_folder_description">Behoudt de mapstructuur</string>
-    <string name="send_menu_saved_device">Naar een bewaard apparaat versturen</string>
     <string name="button_invite">Uitnodigen</string>
-    <string name="invite_title">Ontvangers uitnodigen</string>
     <string name="invite_pass_label">VniDrop-uitnodiging</string>
     <string name="invite_privacy_hint">Een uitnodiging werkt als een privélink. Deel hem alleen met mensen die je vertrouwt.</string>
     <string name="invite_open_details">Overdrachtdetails openen</string>
@@ -434,10 +426,7 @@
     <string name="scanner_privacy_note">Alleen de code wordt gelezen. Niets van de camera wordt opgeslagen of verstuurd.</string>
     <string name="button_scan_again">Opnieuw scannen</string>
     <string name="receive_folder_named">map ‘%1$s’</string>
-    <string name="button_change_folder">Map wijzigen</string>
     <string name="receive_name_hint">De afzender ziet deze naam als u vraagt om te ontvangen.</string>
-    <string name="receive_no_overwrite_hint">Bestaande bestanden worden nooit vervangen.</string>
-    <string name="receive_saving_to">Opslaan in</string>
     <string name="field_save_to">Opslaan in</string>
     <string name="folder_unwritable_hint">Er kan niet naar deze map worden geschreven. Kies een andere map om door te gaan.</string>
     <string name="transfer_time_remaining">Nog %1$s</string>
@@ -445,7 +434,6 @@
     <string name="duration_minutes">%1$d min</string>
     <string name="duration_seconds">%1$d s</string>
     <string name="duration_minutes_seconds">%1$d min %2$d s</string>
-    <string name="receive_steps_title">Stappen</string>
     <string name="common_done">Klaar</string>
     <string name="transfer_stopped_at">Gestopt bij %1$d%%</string>
     <string name="button_hide">Verbergen</string>
@@ -458,7 +446,6 @@
     <string name="receive_tip_keep_open">Houd VniDrop open op beide apparaten.</string>
     <string name="receive_tip_matching_network">Beide apparaten hebben dezelfde netwerkinstellingen nodig.</string>
     <string name="receive_tip_nothing_overwritten">Bestaande bestanden zijn niet vervangen.</string>
-    <string name="button_try_again">Opnieuw proberen</string>
     <string name="startup_failed_title">VniDrop kon niet starten</string>
     <string name="startup_socket_hint">Sluit andere apps die het netwerk gebruiken en probeer het opnieuw.</string>
     <string name="saved_devices_empty_approval_note">Bewaarde apparaten vragen nog steeds vóór elke overdracht.</string>
@@ -499,9 +486,6 @@
     <string name="transfers_empty_body">Bestanden die u verstuurt of ontvangt, verschijnen hier.</string>
     <string name="invitation_scan_hint">Scan met VniDrop op het andere apparaat</string>
     <string name="button_save_invitation_file">Uitnodiging bewaren</string>
-    <string name="transfer_no_requests_yet">Nog niemand heeft erom gevraagd</string>
-    <string name="access_section_title">Wie het mag ontvangen</string>
-    <string name="access_ask_first">Eerst vragen</string>
     <string name="access_anyone">Iedereen</string>
     <string name="progress_waiting_receivers">Wachten op ontvangers</string>
     <string name="progress_waiting_receivers_hint">Deel de uitnodiging. U keurt elk apparaat goed voordat het ontvangt.</string>

@@ -17,7 +17,6 @@
   <data name="about_isnt_title" xml:space="preserve"><value>Was VniDrop nicht ist</value></data>
   <data name="about_license_label" xml:space="preserve"><value>Lizenz</value></data>
   <data name="about_privacy" xml:space="preserve"><value>Datenschutzrichtlinie</value></data>
-  <data name="about_privacy_capability" xml:space="preserve"><value>Jeder, der eine Einladung hat, kann sie nutzen. Teilen Sie den QR-Code oder die Einladungsdatei nur mit Personen, denen Sie vertrauen – besonders, wenn jeder empfangen kann.</value></data>
   <data name="about_privacy_deny" xml:space="preserve"><value>VniDrop teilt nur, was Sie teilen möchten, und lehnt Anfragen ab, die es nicht erkennt.</value></data>
   <data name="about_privacy_local" xml:space="preserve"><value>Empfangene Dateien werden auf Ihrem Gerät gespeichert und ersetzen nie eine vorhandene Datei.</value></data>
   <data name="about_privacy_policy_label" xml:space="preserve"><value>Datenschutzrichtlinie</value></data>
@@ -93,17 +92,14 @@
   <data name="button_clear" xml:space="preserve"><value>Löschen</value></data>
   <data name="button_close" xml:space="preserve"><value>Schließen</value></data>
   <data name="button_copy" xml:space="preserve"><value>Kopieren</value></data>
-  <data name="button_create_new_transfer" xml:space="preserve"><value>Neue Übertragung</value></data>
   <data name="button_delete_transfer" xml:space="preserve"><value>Übertragung löschen</value></data>
   <data name="button_details" xml:space="preserve"><value>Details</value></data>
   <data name="button_download_invitation" xml:space="preserve"><value>Einladung sichern</value></data>
   <data name="button_more_actions" xml:space="preserve"><value>Weitere Aktionen</value></data>
   <data name="button_native_share" xml:space="preserve"><value>Einladung teilen</value></data>
-  <data name="button_open_another_invitation" xml:space="preserve"><value>Andere Einladung öffnen</value></data>
   <data name="button_open_app" xml:space="preserve"><value>VniDrop öffnen</value></data>
   <data name="button_open_settings" xml:space="preserve"><value>Einstellungen öffnen</value></data>
   <data name="button_receive" xml:space="preserve"><value>Empfangen</value></data>
-  <data name="button_receive_files" xml:space="preserve"><value>Empfangen</value></data>
   <data name="button_refuse" xml:space="preserve"><value>Ablehnen</value></data>
   <data name="button_remove" xml:space="preserve"><value>Entfernen</value></data>
   <data name="button_remove_file" xml:space="preserve"><value>Datei entfernen</value></data>
@@ -263,11 +259,9 @@
   <data name="receive_method_scan_description" xml:space="preserve"><value>Scannen Sie mit der Kamera den Code auf dem Bildschirm des Absenders.</value></data>
   <data name="receive_name_hint" xml:space="preserve"><value>Der Absender sieht diesen Namen, wenn Sie um Empfang bitten.</value></data>
   <data name="receive_new_subtitle" xml:space="preserve"><value>Dateien, die Sie auf diesem Gerät empfangen haben.</value></data>
-  <data name="receive_no_overwrite_hint" xml:space="preserve"><value>Vorhandene Dateien werden nie ersetzt.</value></data>
   <data name="receive_open_files_failed" xml:space="preserve"><value>VniDrop konnte in „Dateien“ nicht geöffnet werden.</value></data>
   <data name="receive_review_title" xml:space="preserve"><value>Prüfen</value></data>
   <data name="receive_saved_to" xml:space="preserve"><value>Gespeichert in {location}</value></data>
-  <data name="receive_saving_to" xml:space="preserve"><value>Speichern in</value></data>
   <data name="receive_tip_nothing_overwritten" xml:space="preserve"><value>Vorhandene Dateien wurden nicht ersetzt.</value></data>
   <data name="receive_title" xml:space="preserve"><value>Empfangen</value></data>
   <data name="receive_unknown_transfer" xml:space="preserve"><value>VniDrop-Übertragung</value></data>
@@ -378,7 +372,6 @@
   <data name="send_transfer_created" xml:space="preserve"><value>Übertragung erstellt.</value></data>
   <data name="send_transfer_details_title" xml:space="preserve"><value>Übertragungsdetails</value></data>
   <data name="send_transfers_title" xml:space="preserve"><value>Ihre Übertragungen</value></data>
-  <data name="settings_advanced_title" xml:space="preserve"><value>Erweitert</value></data>
   <data name="settings_app_theme" xml:space="preserve"><value>App-Design</value></data>
   <data name="settings_display_name_description" xml:space="preserve"><value>Wird Geräten angezeigt, an die Sie senden</value></data>
   <data name="settings_group_appearance_alerts" xml:space="preserve"><value>Darstellung und Hinweise</value></data>
@@ -426,7 +419,6 @@
   <data name="storage_free_up_space" xml:space="preserve"><value>Speicher freigeben</value></data>
   <data name="storage_free_up_space_caption" xml:space="preserve"><value>Entfernt temporäre Dateien früherer Übertragungen. Ihre Übertragungen und empfangenen Dateien bleiben erhalten.</value></data>
   <data name="storage_received_files" xml:space="preserve"><value>Empfangene Dateien</value></data>
-  <data name="storage_received_files_description" xml:space="preserve"><value>Bleiben beim Löschen des Verlaufs erhalten</value></data>
   <data name="storage_refresh" xml:space="preserve"><value>Aktualisieren</value></data>
   <data name="storage_temporary" xml:space="preserve"><value>Temporäre Dateien</value></data>
   <data name="storage_temporary_description" xml:space="preserve"><value>Reste früherer Übertragungen</value></data>
@@ -435,7 +427,6 @@
   <data name="storage_total_on_device" xml:space="preserve"><value>{size} auf diesem Gerät</value></data>
   <data name="storage_transfer_cache_cleared" xml:space="preserve"><value>Übertragungscache geleert</value></data>
   <data name="storage_transfer_data" xml:space="preserve"><value>Übertragungsdaten</value></data>
-  <data name="storage_transfer_data_description" xml:space="preserve"><value>Verlauf und zwischengespeicherte Inhalte aktiver Freigaben</value></data>
   <data name="storage_transfers_deleted" xml:space="preserve"><value>Alle Übertragungen gelöscht</value></data>
   <data name="storage_unavailable" xml:space="preserve"><value>Die Speichernutzung ist noch nicht verfügbar</value></data>
   <data name="storage_usage_accessibility" xml:space="preserve"><value>Empfangene Dateien {received}, Übertragungsdaten {transferData}, temporäre Dateien {temporary}</value></data>
@@ -541,23 +532,18 @@
   <data name="windows_invitation_file_type" xml:space="preserve"><value>VniDrop-Einladung (.vnd)</value></data>
   <data name="windows_keep_open" xml:space="preserve"><value>Lassen Sie VniDrop geöffnet, während andere diese Übertragung empfangen.</value></data>
   <data name="windows_keep_running_tray" xml:space="preserve"><value>Stattdessen im Infobereich weiterlaufen lassen</value></data>
-  <data name="windows_metadata_file_count" xml:space="preserve"><value>Anzahl der Dateien</value></data>
-  <data name="windows_metadata_transfer_size" xml:space="preserve"><value>Übertragungsgröße</value></data>
   <data name="windows_name_required" xml:space="preserve"><value>Geben Sie einen Anzeigenamen ein.</value></data>
   <data name="windows_network_busy" xml:space="preserve"><value>Beenden Sie aktive Übertragungen und Freigaben, bevor Sie das Netzwerk ändern oder den Cache leeren.</value></data>
   <data name="windows_no_blocked_devices" xml:space="preserve"><value>Keine blockierten Geräte. Blockierte Geräte können Ihnen keine Dateien direkt senden.</value></data>
   <data name="windows_off" xml:space="preserve"><value>Aus</value></data>
   <data name="windows_on" xml:space="preserve"><value>Ein</value></data>
   <data name="windows_on_this_pc" xml:space="preserve"><value>auf diesem PC</value></data>
-  <data name="windows_open_folder" xml:space="preserve"><value>Ordner öffnen</value></data>
   <data name="windows_open_invitation_body" xml:space="preserve"><value>Ziehen Sie die Einladungsdatei, die der Absender gespeichert oder mit Ihnen geteilt hat, in dieses Fenster oder wählen Sie sie aus.</value></data>
   <data name="windows_open_invitation_title" xml:space="preserve"><value>Einladung öffnen</value></data>
   <data name="windows_operation_failed" xml:space="preserve"><value>Diese Aktion konnte nicht abgeschlossen werden. Versuchen Sie es erneut.</value></data>
   <data name="windows_preferences_invalid" xml:space="preserve"><value>Die gespeicherten Einstellungen konnten nicht gelesen werden. VniDrop hat sie unverändert gelassen. Stellen Sie die Einstellungsdatei vor dem Neustart wieder her.</value></data>
   <data name="windows_preferences_invalid_title" xml:space="preserve"><value>Ihre gespeicherten Einstellungen konnten nicht gelesen werden</value></data>
   <data name="windows_qr_unavailable" xml:space="preserve"><value>Für diese Einladung ist kein QR-Code verfügbar. Verwenden Sie stattdessen Teilen oder Speichern.</value></data>
-  <data name="windows_receive_drop_hint" xml:space="preserve"><value>Ein Doppelklick auf eine .vnd-Datei im Datei-Explorer öffnet sie ebenfalls hier.</value></data>
-  <data name="windows_receive_drop_title" xml:space="preserve"><value>.vnd-Einladung öffnen oder ablegen</value></data>
   <data name="windows_receive_empty" xml:space="preserve"><value>Öffnen Sie eine .vnd-Einladung oder ziehen Sie sie hierher, um Dateien von einem anderen Gerät zu empfangen.</value></data>
   <data name="windows_receive_from_title" xml:space="preserve"><value>Von {device} empfangen?</value></data>
   <data name="windows_receivers" xml:space="preserve"><value>Empfänger</value></data>

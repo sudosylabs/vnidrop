@@ -76,13 +76,11 @@
     <string name="button_choose_folder">Elegir carpeta</string>
     <string name="button_clear">Borrar</string>
     <string name="button_close">Cerrar</string>
-    <string name="button_create_new_transfer">Nueva transferencia</string>
     <string name="button_delete_transfer">Eliminar transferencia</string>
     <string name="button_download_invitation">Guardar invitación</string>
     <string name="button_native_share">Compartir invitación</string>
     <string name="button_open_settings">Abrir Ajustes</string>
     <string name="button_receive">Recibir</string>
-    <string name="button_receive_files">Recibir</string>
     <string name="button_refuse">Rechazar</string>
     <string name="button_remove_file">Quitar archivo</string>
     <string name="button_reset_default">Usar predeterminado</string>
@@ -239,7 +237,6 @@
     <string name="send_transfer_created">Transferencia creada.</string>
     <string name="send_transfer_details_title">Detalles de la transferencia</string>
     <string name="send_transfers_title">Sus transferencias</string>
-    <string name="settings_advanced_title">Avanzado</string>
     <string name="settings_network_title">Red</string>
     <string name="settings_subtitle">Su nombre, dónde se guardan los archivos, la apariencia y las notificaciones.</string>
     <string name="settings_title">Ajustes</string>
@@ -413,15 +410,10 @@
     <string name="device_technical_details">Detalles técnicos</string>
     <string name="send_more_count">+ %1$d más</string>
     <string name="field_name">Nombre</string>
-    <string name="drop_target_title">Suelte para enviar</string>
     <string name="button_open_invitation">Abrir invitación</string>
     <string name="button_send_files">Enviar archivos</string>
     <string name="button_send_folder">Enviar carpeta</string>
-    <string name="send_menu_files_description">Elige uno o varios de cualquier carpeta o aplicación</string>
-    <string name="send_menu_folder_description">Mantiene la estructura de carpetas</string>
-    <string name="send_menu_saved_device">Enviar a un dispositivo guardado</string>
     <string name="button_invite">Invitar</string>
-    <string name="invite_title">Invitar a receptores</string>
     <string name="invite_pass_label">Invitación de VniDrop</string>
     <string name="invite_privacy_hint">Una invitación funciona como un enlace privado. Compártela solo con personas de confianza.</string>
     <string name="invite_open_details">Abrir detalles de la transferencia</string>
@@ -434,10 +426,7 @@
     <string name="scanner_privacy_note">Solo se lee el código. No se guarda ni se envía nada de la cámara.</string>
     <string name="button_scan_again">Escanear de nuevo</string>
     <string name="receive_folder_named">carpeta «%1$s»</string>
-    <string name="button_change_folder">Cambiar carpeta</string>
     <string name="receive_name_hint">El remitente ve este nombre cuando usted pide recibir.</string>
-    <string name="receive_no_overwrite_hint">Los archivos existentes nunca se reemplazan.</string>
-    <string name="receive_saving_to">Guardando en</string>
     <string name="field_save_to">Guardar en</string>
     <string name="folder_unwritable_hint">No se puede escribir en esta carpeta. Elige otra carpeta para continuar.</string>
     <string name="transfer_time_remaining">Quedan %1$s</string>
@@ -445,7 +434,6 @@
     <string name="duration_minutes">%1$d min</string>
     <string name="duration_seconds">%1$d s</string>
     <string name="duration_minutes_seconds">%1$d min %2$d s</string>
-    <string name="receive_steps_title">Pasos</string>
     <string name="common_done">Listo</string>
     <string name="transfer_stopped_at">Detenido al %1$d %%</string>
     <string name="button_hide">Ocultar</string>
@@ -458,7 +446,6 @@
     <string name="receive_tip_keep_open">Mantén VniDrop abierto en ambos dispositivos.</string>
     <string name="receive_tip_matching_network">Ambos dispositivos necesitan los mismos ajustes de red.</string>
     <string name="receive_tip_nothing_overwritten">No se reemplazaron los archivos existentes.</string>
-    <string name="button_try_again">Volver a intentarlo</string>
     <string name="startup_failed_title">VniDrop no pudo iniciarse</string>
     <string name="startup_socket_hint">Cierra otras aplicaciones que usen la red e inténtalo de nuevo.</string>
     <string name="saved_devices_empty_approval_note">Los dispositivos guardados siguen pidiendo permiso antes de cada transferencia.</string>
@@ -499,9 +486,6 @@
     <string name="transfers_empty_body">Los archivos que envíe o reciba aparecen aquí.</string>
     <string name="invitation_scan_hint">Escanéalo con VniDrop en el otro dispositivo</string>
     <string name="button_save_invitation_file">Guardar invitación</string>
-    <string name="transfer_no_requests_yet">Nadie lo ha pedido todavía</string>
-    <string name="access_section_title">Quién puede recibirlo</string>
-    <string name="access_ask_first">Preguntar antes</string>
     <string name="access_anyone">Cualquiera</string>
     <string name="progress_waiting_receivers">Esperando destinatarios</string>
     <string name="progress_waiting_receivers_hint">Comparta la invitación. Aprobará cada dispositivo antes de que reciba.</string>

@@ -17,7 +17,6 @@
   <data name="about_isnt_title" xml:space="preserve"><value>Чем VniDrop не является</value></data>
   <data name="about_license_label" xml:space="preserve"><value>Лицензия</value></data>
   <data name="about_privacy" xml:space="preserve"><value>Политика конфиденциальности</value></data>
-  <data name="about_privacy_capability" xml:space="preserve"><value>Любой, у кого есть приглашение, может им воспользоваться. Делитесь QR-кодом или файлом приглашения только с теми, кому доверяете, особенно если получать может любой.</value></data>
   <data name="about_privacy_deny" xml:space="preserve"><value>VniDrop делится только тем, что вы выбрали, и отклоняет незнакомые запросы.</value></data>
   <data name="about_privacy_local" xml:space="preserve"><value>Полученные файлы сохраняются на устройстве и никогда не заменяют существующий файл.</value></data>
   <data name="about_privacy_policy_label" xml:space="preserve"><value>Политика конфиденциальности</value></data>
@@ -93,17 +92,14 @@
   <data name="button_clear" xml:space="preserve"><value>Очистить</value></data>
   <data name="button_close" xml:space="preserve"><value>Закрыть</value></data>
   <data name="button_copy" xml:space="preserve"><value>Копировать</value></data>
-  <data name="button_create_new_transfer" xml:space="preserve"><value>Новая передача</value></data>
   <data name="button_delete_transfer" xml:space="preserve"><value>Удалить передачу</value></data>
   <data name="button_details" xml:space="preserve"><value>Подробности</value></data>
   <data name="button_download_invitation" xml:space="preserve"><value>Сохранить приглашение</value></data>
   <data name="button_more_actions" xml:space="preserve"><value>Другие действия</value></data>
   <data name="button_native_share" xml:space="preserve"><value>Поделиться приглашением</value></data>
-  <data name="button_open_another_invitation" xml:space="preserve"><value>Открыть другое приглашение</value></data>
   <data name="button_open_app" xml:space="preserve"><value>Открыть VniDrop</value></data>
   <data name="button_open_settings" xml:space="preserve"><value>Открыть Настройки</value></data>
   <data name="button_receive" xml:space="preserve"><value>Получить</value></data>
-  <data name="button_receive_files" xml:space="preserve"><value>Получить</value></data>
   <data name="button_refuse" xml:space="preserve"><value>Отклонить</value></data>
   <data name="button_remove" xml:space="preserve"><value>Удалить</value></data>
   <data name="button_remove_file" xml:space="preserve"><value>Удалить файл</value></data>
@@ -263,11 +259,9 @@
   <data name="receive_method_scan_description" xml:space="preserve"><value>Отсканируйте камерой код на экране отправителя.</value></data>
   <data name="receive_name_hint" xml:space="preserve"><value>Отправитель видит это имя, когда вы запрашиваете получение.</value></data>
   <data name="receive_new_subtitle" xml:space="preserve"><value>Файлы, полученные на этом устройстве.</value></data>
-  <data name="receive_no_overwrite_hint" xml:space="preserve"><value>Существующие файлы никогда не заменяются.</value></data>
   <data name="receive_open_files_failed" xml:space="preserve"><value>Не удалось открыть VniDrop в Файлах.</value></data>
   <data name="receive_review_title" xml:space="preserve"><value>Проверка</value></data>
   <data name="receive_saved_to" xml:space="preserve"><value>Сохранено в {location}</value></data>
-  <data name="receive_saving_to" xml:space="preserve"><value>Сохранение в</value></data>
   <data name="receive_tip_nothing_overwritten" xml:space="preserve"><value>Существующие файлы не были заменены.</value></data>
   <data name="receive_title" xml:space="preserve"><value>Получить</value></data>
   <data name="receive_unknown_transfer" xml:space="preserve"><value>Передача VniDrop</value></data>
@@ -378,7 +372,6 @@
   <data name="send_transfer_created" xml:space="preserve"><value>Передача создана.</value></data>
   <data name="send_transfer_details_title" xml:space="preserve"><value>Сведения о передаче</value></data>
   <data name="send_transfers_title" xml:space="preserve"><value>Ваши передачи</value></data>
-  <data name="settings_advanced_title" xml:space="preserve"><value>Дополнительно</value></data>
   <data name="settings_app_theme" xml:space="preserve"><value>Тема приложения</value></data>
   <data name="settings_display_name_description" xml:space="preserve"><value>Видно устройствам, которым Вы отправляете</value></data>
   <data name="settings_group_appearance_alerts" xml:space="preserve"><value>Оформление и оповещения</value></data>
@@ -426,7 +419,6 @@
   <data name="storage_free_up_space" xml:space="preserve"><value>Освободить место</value></data>
   <data name="storage_free_up_space_caption" xml:space="preserve"><value>Удаляет временные файлы, оставшиеся от прошлых передач. Ваши передачи и полученные файлы сохраняются.</value></data>
   <data name="storage_received_files" xml:space="preserve"><value>Полученные файлы</value></data>
-  <data name="storage_received_files_description" xml:space="preserve"><value>Сохраняются при очистке истории</value></data>
   <data name="storage_refresh" xml:space="preserve"><value>Обновить</value></data>
   <data name="storage_temporary" xml:space="preserve"><value>Временные файлы</value></data>
   <data name="storage_temporary_description" xml:space="preserve"><value>Остатки прошлых передач</value></data>
@@ -435,7 +427,6 @@
   <data name="storage_total_on_device" xml:space="preserve"><value>{size} на этом устройстве</value></data>
   <data name="storage_transfer_cache_cleared" xml:space="preserve"><value>Кэш передач очищен</value></data>
   <data name="storage_transfer_data" xml:space="preserve"><value>Данные передачи</value></data>
-  <data name="storage_transfer_data_description" xml:space="preserve"><value>История и кэш активных раздач</value></data>
   <data name="storage_transfers_deleted" xml:space="preserve"><value>Все передачи удалены</value></data>
   <data name="storage_unavailable" xml:space="preserve"><value>Данные об использовании хранилища пока недоступны</value></data>
   <data name="storage_usage_accessibility" xml:space="preserve"><value>Полученные файлы {received}, данные передач {transferData}, временные файлы {temporary}</value></data>
@@ -541,23 +532,18 @@
   <data name="windows_invitation_file_type" xml:space="preserve"><value>Приглашение VniDrop (.vnd)</value></data>
   <data name="windows_keep_open" xml:space="preserve"><value>Не закрывайте VniDrop, пока другие получают эту передачу.</value></data>
   <data name="windows_keep_running_tray" xml:space="preserve"><value>Продолжить работу в области уведомлений</value></data>
-  <data name="windows_metadata_file_count" xml:space="preserve"><value>Количество файлов</value></data>
-  <data name="windows_metadata_transfer_size" xml:space="preserve"><value>Размер передачи</value></data>
   <data name="windows_name_required" xml:space="preserve"><value>Введите отображаемое имя.</value></data>
   <data name="windows_network_busy" xml:space="preserve"><value>Завершите активные передачи и остановите раздачу, прежде чем менять сеть или очищать кэш.</value></data>
   <data name="windows_no_blocked_devices" xml:space="preserve"><value>Нет заблокированных устройств. Заблокированные устройства не могут отправлять вам файлы напрямую.</value></data>
   <data name="windows_off" xml:space="preserve"><value>Выключены</value></data>
   <data name="windows_on" xml:space="preserve"><value>Включены</value></data>
   <data name="windows_on_this_pc" xml:space="preserve"><value>на этом компьютере</value></data>
-  <data name="windows_open_folder" xml:space="preserve"><value>Открыть папку</value></data>
   <data name="windows_open_invitation_body" xml:space="preserve"><value>Перетащите в это окно файл приглашения, который отправитель сохранил или прислал вам, или выберите его.</value></data>
   <data name="windows_open_invitation_title" xml:space="preserve"><value>Откройте приглашение</value></data>
   <data name="windows_operation_failed" xml:space="preserve"><value>Не удалось выполнить действие. Повторите попытку.</value></data>
   <data name="windows_preferences_invalid" xml:space="preserve"><value>Не удалось прочитать сохранённые настройки. VniDrop сохранил их без изменений. Восстановите файл настроек перед повторным запуском.</value></data>
   <data name="windows_preferences_invalid_title" xml:space="preserve"><value>Не удалось прочитать сохранённые настройки</value></data>
   <data name="windows_qr_unavailable" xml:space="preserve"><value>QR-код недоступен для этого приглашения. Используйте «Поделиться» или «Сохранить».</value></data>
-  <data name="windows_receive_drop_hint" xml:space="preserve"><value>Двойной щелчок по файлу .vnd в Проводнике тоже открывает его здесь.</value></data>
-  <data name="windows_receive_drop_title" xml:space="preserve"><value>Откройте или перетащите приглашение .vnd</value></data>
   <data name="windows_receive_empty" xml:space="preserve"><value>Откройте или перетащите приглашение .vnd, чтобы получить файлы с другого устройства.</value></data>
   <data name="windows_receive_from_title" xml:space="preserve"><value>Получить от {device}?</value></data>
   <data name="windows_receivers" xml:space="preserve"><value>Получатели</value></data>

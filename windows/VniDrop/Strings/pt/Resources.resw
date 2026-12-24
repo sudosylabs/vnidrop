@@ -17,7 +17,6 @@
   <data name="about_isnt_title" xml:space="preserve"><value>O que o VniDrop não é</value></data>
   <data name="about_license_label" xml:space="preserve"><value>Licença</value></data>
   <data name="about_privacy" xml:space="preserve"><value>Política de privacidade</value></data>
-  <data name="about_privacy_capability" xml:space="preserve"><value>Qualquer pessoa que tenha um convite pode usá-lo. Partilhe o código QR ou o ficheiro de convite apenas com pessoas de confiança, sobretudo quando qualquer pessoa pode receber.</value></data>
   <data name="about_privacy_deny" xml:space="preserve"><value>O VniDrop partilha apenas o que escolher partilhar e recusa pedidos que não reconhece.</value></data>
   <data name="about_privacy_local" xml:space="preserve"><value>Os ficheiros recebidos são guardados no seu dispositivo e nunca substituem um ficheiro existente.</value></data>
   <data name="about_privacy_policy_label" xml:space="preserve"><value>Política de privacidade</value></data>
@@ -93,17 +92,14 @@
   <data name="button_clear" xml:space="preserve"><value>Limpar</value></data>
   <data name="button_close" xml:space="preserve"><value>Fechar</value></data>
   <data name="button_copy" xml:space="preserve"><value>Copiar</value></data>
-  <data name="button_create_new_transfer" xml:space="preserve"><value>Nova transferência</value></data>
   <data name="button_delete_transfer" xml:space="preserve"><value>Eliminar transferência</value></data>
   <data name="button_details" xml:space="preserve"><value>Detalhes</value></data>
   <data name="button_download_invitation" xml:space="preserve"><value>Guardar convite</value></data>
   <data name="button_more_actions" xml:space="preserve"><value>Mais ações</value></data>
   <data name="button_native_share" xml:space="preserve"><value>Partilhar convite</value></data>
-  <data name="button_open_another_invitation" xml:space="preserve"><value>Abrir outro convite</value></data>
   <data name="button_open_app" xml:space="preserve"><value>Abrir o VniDrop</value></data>
   <data name="button_open_settings" xml:space="preserve"><value>Abrir Definições</value></data>
   <data name="button_receive" xml:space="preserve"><value>Receber</value></data>
-  <data name="button_receive_files" xml:space="preserve"><value>Receber</value></data>
   <data name="button_refuse" xml:space="preserve"><value>Recusar</value></data>
   <data name="button_remove" xml:space="preserve"><value>Remover</value></data>
   <data name="button_remove_file" xml:space="preserve"><value>Remover ficheiro</value></data>
@@ -263,11 +259,9 @@
   <data name="receive_method_scan_description" xml:space="preserve"><value>Use a câmara para ler o código no ecrã do remetente.</value></data>
   <data name="receive_name_hint" xml:space="preserve"><value>O remetente vê este nome quando pede para receber.</value></data>
   <data name="receive_new_subtitle" xml:space="preserve"><value>Ficheiros que recebeu neste dispositivo.</value></data>
-  <data name="receive_no_overwrite_hint" xml:space="preserve"><value>Os ficheiros existentes nunca são substituídos.</value></data>
   <data name="receive_open_files_failed" xml:space="preserve"><value>Não foi possível abrir o VniDrop em Ficheiros.</value></data>
   <data name="receive_review_title" xml:space="preserve"><value>Rever</value></data>
   <data name="receive_saved_to" xml:space="preserve"><value>Guardado em {location}</value></data>
-  <data name="receive_saving_to" xml:space="preserve"><value>A guardar em</value></data>
   <data name="receive_tip_nothing_overwritten" xml:space="preserve"><value>Os ficheiros existentes não foram substituídos.</value></data>
   <data name="receive_title" xml:space="preserve"><value>Receber</value></data>
   <data name="receive_unknown_transfer" xml:space="preserve"><value>Transferência VniDrop</value></data>
@@ -378,7 +372,6 @@
   <data name="send_transfer_created" xml:space="preserve"><value>Transferência criada.</value></data>
   <data name="send_transfer_details_title" xml:space="preserve"><value>Detalhes da transferência</value></data>
   <data name="send_transfers_title" xml:space="preserve"><value>As suas transferências</value></data>
-  <data name="settings_advanced_title" xml:space="preserve"><value>Avançado</value></data>
   <data name="settings_app_theme" xml:space="preserve"><value>Tema da aplicação</value></data>
   <data name="settings_display_name_description" xml:space="preserve"><value>Mostrado aos dispositivos para os quais envia</value></data>
   <data name="settings_group_appearance_alerts" xml:space="preserve"><value>Aparência e alertas</value></data>
@@ -426,7 +419,6 @@
   <data name="storage_free_up_space" xml:space="preserve"><value>Libertar espaço</value></data>
   <data name="storage_free_up_space_caption" xml:space="preserve"><value>Remove ficheiros temporários deixados por transferências anteriores. As suas transferências e ficheiros recebidos são mantidos.</value></data>
   <data name="storage_received_files" xml:space="preserve"><value>Ficheiros recebidos</value></data>
-  <data name="storage_received_files_description" xml:space="preserve"><value>Mantidos quando limpa o histórico</value></data>
   <data name="storage_refresh" xml:space="preserve"><value>Atualizar</value></data>
   <data name="storage_temporary" xml:space="preserve"><value>Ficheiros temporários</value></data>
   <data name="storage_temporary_description" xml:space="preserve"><value>Restos de transferências anteriores</value></data>
@@ -435,7 +427,6 @@
   <data name="storage_total_on_device" xml:space="preserve"><value>{size} neste dispositivo</value></data>
   <data name="storage_transfer_cache_cleared" xml:space="preserve"><value>Cache de transferências limpa</value></data>
   <data name="storage_transfer_data" xml:space="preserve"><value>Dados de transferência</value></data>
-  <data name="storage_transfer_data_description" xml:space="preserve"><value>Histórico e conteúdo em cache das partilhas ativas</value></data>
   <data name="storage_transfers_deleted" xml:space="preserve"><value>Todas as transferências eliminadas</value></data>
   <data name="storage_unavailable" xml:space="preserve"><value>A utilização do armazenamento ainda não está disponível</value></data>
   <data name="storage_usage_accessibility" xml:space="preserve"><value>Ficheiros recebidos {received}, dados de transferência {transferData}, ficheiros temporários {temporary}</value></data>
@@ -541,23 +532,18 @@
   <data name="windows_invitation_file_type" xml:space="preserve"><value>Convite VniDrop (.vnd)</value></data>
   <data name="windows_keep_open" xml:space="preserve"><value>Mantenha o VniDrop aberto enquanto os destinatários recebem esta transferência.</value></data>
   <data name="windows_keep_running_tray" xml:space="preserve"><value>Continuar antes na área de notificação</value></data>
-  <data name="windows_metadata_file_count" xml:space="preserve"><value>Número de ficheiros</value></data>
-  <data name="windows_metadata_transfer_size" xml:space="preserve"><value>Tamanho da transferência</value></data>
   <data name="windows_name_required" xml:space="preserve"><value>Introduza um nome de apresentação.</value></data>
   <data name="windows_network_busy" xml:space="preserve"><value>Conclua as transferências ativas e pare a partilha antes de alterar a rede ou limpar a cache.</value></data>
   <data name="windows_no_blocked_devices" xml:space="preserve"><value>Sem dispositivos bloqueados. Os dispositivos que bloquear não lhe podem enviar ficheiros diretamente.</value></data>
   <data name="windows_off" xml:space="preserve"><value>Desativadas</value></data>
   <data name="windows_on" xml:space="preserve"><value>Ativadas</value></data>
   <data name="windows_on_this_pc" xml:space="preserve"><value>neste PC</value></data>
-  <data name="windows_open_folder" xml:space="preserve"><value>Abrir pasta</value></data>
   <data name="windows_open_invitation_body" xml:space="preserve"><value>Largue nesta janela o ficheiro de convite que o remetente guardou ou partilhou consigo, ou escolha-o.</value></data>
   <data name="windows_open_invitation_title" xml:space="preserve"><value>Abrir um convite</value></data>
   <data name="windows_operation_failed" xml:space="preserve"><value>Não foi possível concluir esta ação. Tente novamente.</value></data>
   <data name="windows_preferences_invalid" xml:space="preserve"><value>Não foi possível ler as preferências guardadas. O VniDrop manteve-as inalteradas. Restaure o ficheiro de preferências antes de reiniciar.</value></data>
   <data name="windows_preferences_invalid_title" xml:space="preserve"><value>Não foi possível ler as preferências guardadas</value></data>
   <data name="windows_qr_unavailable" xml:space="preserve"><value>O código QR não está disponível para este convite. Utilize Partilhar ou Guardar.</value></data>
-  <data name="windows_receive_drop_hint" xml:space="preserve"><value>Fazer duplo clique num ficheiro .vnd no Explorador de Ficheiros também o abre aqui.</value></data>
-  <data name="windows_receive_drop_title" xml:space="preserve"><value>Abra ou largue um convite .vnd</value></data>
   <data name="windows_receive_empty" xml:space="preserve"><value>Abra ou arraste um convite .vnd para receber ficheiros de outro dispositivo.</value></data>
   <data name="windows_receive_from_title" xml:space="preserve"><value>Receber de {device}?</value></data>
   <data name="windows_receivers" xml:space="preserve"><value>Destinatários</value></data>

@@ -14,6 +14,7 @@ public enum PreferenceWriteScope
     RelayUrls = 1 << 5,
     DiagnosticsInstallId = 1 << 6,
     NotificationTopics = 1 << 7,
+    KeepRunning = 1 << 8,
 }
 
 public sealed class PreferenceWriteTracker

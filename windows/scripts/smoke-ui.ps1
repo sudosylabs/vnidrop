@@ -8,6 +8,7 @@ using System;
 using System.Runtime.InteropServices;
 public static class VniDropSmokeInput {
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
     [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);
@@ -206,6 +207,9 @@ try {
         Assert-PageHeading
         if ($page[0] -eq 'NotificationsRow') {
             Wait-Until { try { Assert-HeaderAlignment; return $true } catch { return $false } } 'Notification header is misaligned in the compact window.'
+            # Windows never offers notifications to an elevated app, such as on a hosted runner.
+            $elevated = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+            if (!$elevated -and !(Control 'Notifications').Current.IsEnabled) { throw 'Windows refused to register VniDrop for notifications.' }
         }
         Invoke-Control 'PART_BackButton'
         Wait-Until { (Control 'PreferencesRow') -and $null -eq (Control $page[1]) } 'Settings did not return to its root.'
@@ -269,6 +273,22 @@ try {
     Wait-Until { $send = Control 'HomeSend'; $send -and $send.Current.IsEnabled } 'Reopened app did not become ready.'
     Set-TestWindowOrigin
     Open-Settings
+    $window = $appProcess.MainWindowHandle
+    Show-Control 'KeepRunningSwitch'
+    (Control 'KeepRunningSwitch').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+    Wait-Until { (Get-Content -Raw -LiteralPath (Join-Path $profile 'windows-preferences.json') | ConvertFrom-Json).KeepRunning } 'Keep running was not saved.'
+    [VniDropSmokeInput]::Close($window)
+    Wait-Until { ![VniDropSmokeInput]::IsWindowVisible($window) } 'Closing did not hide the window while VniDrop keeps running.'
+    $appProcess.Refresh()
+    if ($appProcess.HasExited) { throw 'VniDrop quit instead of staying in the notification area.' }
+    $second = Start-Process -FilePath $Executable -ArgumentList $arguments -PassThru
+    Wait-Until { $second.Refresh(); $second.HasExited } 'Launching again did not return to the running VniDrop.'
+    Wait-Until { [VniDropSmokeInput]::IsWindowVisible($window) } 'Launching again did not reopen the closed window.'
+    Wait-Until { $appProcess.Refresh(); $appProcess.MainWindowHandle -eq $window } 'The reopened window is not the main window.'
+    Show-Control 'KeepRunningSwitch'
+    Wait-Until { (Control 'KeepRunningSwitch').Current.IsEnabled } 'The keep running switch did not return.'
+    (Control 'KeepRunningSwitch').GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+    Wait-Until { !(Get-Content -Raw -LiteralPath (Join-Path $profile 'windows-preferences.json') | ConvertFrom-Json).KeepRunning } 'Keep running was not switched off.'
     Invoke-Control 'PreferencesRow'
     Wait-Until { Control 'DisplayNameTextBox' } 'Preferences did not reopen for the close-flush check.'
     Set-ControlValue 'DisplayNameTextBox' 'Close flush smoke test'
@@ -276,7 +296,7 @@ try {
     Wait-Until { $appProcess.Refresh(); $appProcess.HasExited } 'Native app did not shut down cleanly.'
     $closedUsername = (Get-Content -Raw -LiteralPath (Join-Path $profile 'windows-preferences.json') | ConvertFrom-Json).Username
     if ($closedUsername -ne 'Close flush smoke test') { throw "Pending settings were lost during shutdown: $closedUsername" }
-    Write-Output 'PASS: native startup, resources, compact Home, empty devices, History from Home and Ctrl+H, settings headings and header alignment, row values, shortcut tooltips and Alt+Left, navigation, modal transfer flow, settings autosave and both close-flush paths, single instance, file activation, and shutdown.'
+    Write-Output 'PASS: native startup, resources, compact Home, empty devices, History from Home and Ctrl+H, settings headings and header alignment, row values, shortcut tooltips and Alt+Left, navigation, modal transfer flow, settings autosave and both close-flush paths, single instance, file activation, keep running with the window closed, and shutdown.'
     Write-Output "QA profile: $profile"
 } catch {
     Write-Output ("FAIL: " + $_.ScriptStackTrace)

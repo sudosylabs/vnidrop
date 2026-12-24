@@ -25,6 +25,12 @@ public sealed class DialogService(FrameworkElement owner)
 
     public void HideActive() => activeDialog?.Hide();
 
+    /// <summary>Closes a question that was settled elsewhere, such as from its notification.</summary>
+    public void HideSettled()
+    {
+        if (activeRequest?.CanShow is { } stillNeeded && !stillNeeded()) HideActive();
+    }
+
     public Task WaitForIdleAsync()
     {
         if (!pumpRunning && activeRequest is null && pending.Count == 0)

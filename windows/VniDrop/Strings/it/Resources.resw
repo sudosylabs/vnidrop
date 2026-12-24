@@ -165,6 +165,7 @@
   <data name="invite_privacy_hint" xml:space="preserve"><value>Un invito funziona come un link privato. Condividilo solo con persone fidate.</value></data>
   <data name="ios_no_receivers" xml:space="preserve"><value>Nessuno l’ha ancora chiesto. I destinatari compaiono qui quando aprono l’invito.</value></data>
   <data name="linux_about" xml:space="preserve"><value>Informazioni su VniDrop</value></data>
+  <data name="linux_background_description" xml:space="preserve"><value>Continua a condividere e ricevere dopo la chiusura della finestra</value></data>
   <data name="linux_device_attention" xml:space="preserve"><value>Dispositivi da esaminare · {count}</value></data>
   <data name="linux_review_requests" xml:space="preserve"><value>Esamina</value></data>
   <data name="linux_today" xml:space="preserve"><value>oggi</value></data>
@@ -178,6 +179,7 @@
   <data name="mac_time_left" xml:space="preserve"><value>Circa {time} rimanenti</value></data>
   <data name="mac_wants_to_receive" xml:space="preserve"><value>Vuole ricevere</value></data>
   <data name="macos_action_stop" xml:space="preserve"><value>Interrompi</value></data>
+  <data name="macos_keep_available" xml:space="preserve"><value>Continua dopo la chiusura della finestra</value></data>
   <data name="metadata_files" xml:space="preserve"><value>File</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Dimensione</value></data>
   <data name="metadata_status" xml:space="preserve"><value>Stato</value></data>

@@ -30,6 +30,31 @@
         <Border Style="{StaticResource VniDropCardStyle}">
           <c:SettingsRow x:Name="PreferencesRow" AutomationProperties.AutomationId="PreferencesRow" Glyph="&#xE77B;" Title="{x:Bind p:Strings.Get('preferences_title')}" ShowChevron="True" Click="OpenPreferences" />
         </Border>
+        <Border Style="{StaticResource VniDropCardStyle}" Padding="16,12">
+          <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="24" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <FontIcon Glyph="&#xE7E8;" Style="{StaticResource VniDropRowContentIconStyle}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="{x:Bind p:Strings.Get('macos_keep_available')}" Style="{StaticResource VniDropRowContentTitleStyle}" AutomationProperties.AccessibilityView="Raw" />
+              <TextBlock x:Name="KeepRunningDescription" Text="{x:Bind p:Strings.Get('linux_background_description')}" Style="{StaticResource VniDropRowContentDescriptionStyle}" AutomationProperties.AccessibilityView="Raw" />
+            </StackPanel>
+            <ToggleSwitch
+                x:Name="KeepRunning"
+                Grid.Column="2"
+                MinWidth="0"
+                VerticalAlignment="Center"
+                OnContent=""
+                OffContent=""
+                AutomationProperties.AutomationId="KeepRunningSwitch"
+                AutomationProperties.Name="{x:Bind p:Strings.Get('macos_keep_available')}"
+                AutomationProperties.HelpText="{x:Bind p:Strings.Get('linux_background_description')}"
+                Toggled="KeepRunningChanged" />
+          </Grid>
+        </Border>
 
         <TextBlock Text="{x:Bind p:Strings.Get('settings_group_appearance_alerts')}" Style="{StaticResource VniDropSectionTitleStyle}" />
         <Border Style="{StaticResource VniDropCardStyle}">

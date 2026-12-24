@@ -10,6 +10,8 @@ namespace VniDrop.Views;
 
 public sealed partial class SettingsPage : Page
 {
+    private bool rendering;
+
     public SettingsPage()
     {
         InitializeComponent();
@@ -22,6 +24,7 @@ public sealed partial class SettingsPage : Page
         base.OnNavigatedTo(e);
         var preferences = App.Window.Model.Preferences;
         PreferencesRow.Value = preferences.Username;
+        ShowKeepRunning();
         AppearanceRow.Value = Strings.Get(preferences.Theme switch
         {
             "Light" => "appearance_light_mode",
@@ -45,6 +48,30 @@ public sealed partial class SettingsPage : Page
                 snapshot.BlockedDevices.Length > 0 ? Strings.Plural("blocked_devices_count", (ulong)snapshot.BlockedDevices.Length) : null,
             }.Where(part => part is not null));
         AboutRow.Description = Strings.Format("about_version_license", ("version", typeof(SettingsPage).Assembly.GetName().Version?.ToString(3) ?? Strings.Get("value_unavailable")), ("license", "Apache 2.0"));
+    }
+
+    private void ShowKeepRunning()
+    {
+        rendering = true;
+        KeepRunning.IsOn = App.Window.Model.Preferences.KeepRunning;
+        rendering = false;
+    }
+
+    private async void KeepRunningChanged(object sender, RoutedEventArgs e)
+    {
+        if (rendering) return;
+        KeepRunning.IsEnabled = false;
+        try
+        {
+            await App.Window.Model.SavePreferencesAsync(
+                App.Window.Model.Preferences with { KeepRunning = KeepRunning.IsOn }, failureReportedByCaller: true);
+        }
+        catch (Exception ex)
+        {
+            App.Window.Model.Report(ex);
+            ShowKeepRunning();
+        }
+        finally { KeepRunning.IsEnabled = true; }
     }
 
     private void OpenPreferences(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.PreferencesPage));

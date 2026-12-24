@@ -12662,9 +12662,10 @@
       }
     },
     "macos_keep_available": {
-      "context": "macOS settings — keeps sharing running after the main window closes.",
+      "context": "macOS and Windows settings — keeps sharing running after the main window closes.",
       "targets": [
-        "apple"
+        "apple",
+        "windows"
       ],
       "translations": {
         "en": "Keep running after closing the window",
@@ -12778,9 +12779,10 @@
       }
     },
     "linux_background_description": {
-      "context": "Linux preferences — subtitle of the Run in Background switch.",
+      "context": "Linux and Windows preferences — subtitle of the switch that keeps VniDrop running after its window closes.",
       "targets": [
-        "linux"
+        "linux",
+        "windows"
       ],
       "translations": {
         "en": "Keep sharing and receiving after the window is closed",

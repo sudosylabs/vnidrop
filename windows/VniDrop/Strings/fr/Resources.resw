@@ -165,6 +165,7 @@
   <data name="invite_privacy_hint" xml:space="preserve"><value>Une invitation fonctionne comme un lien privé. Ne la partagez qu’avec des personnes de confiance.</value></data>
   <data name="ios_no_receivers" xml:space="preserve"><value>Personne n’a encore demandé. Les destinataires apparaissent ici lorsqu’ils ouvrent l’invitation.</value></data>
   <data name="linux_about" xml:space="preserve"><value>À propos de VniDrop</value></data>
+  <data name="linux_background_description" xml:space="preserve"><value>Continuer à partager et recevoir après la fermeture de la fenêtre</value></data>
   <data name="linux_device_attention" xml:space="preserve"><value>Appareils à examiner · {count}</value></data>
   <data name="linux_review_requests" xml:space="preserve"><value>Examiner</value></data>
   <data name="linux_today" xml:space="preserve"><value>aujourd’hui</value></data>
@@ -178,6 +179,7 @@
   <data name="mac_time_left" xml:space="preserve"><value>Environ {time} restantes</value></data>
   <data name="mac_wants_to_receive" xml:space="preserve"><value>Souhaite recevoir</value></data>
   <data name="macos_action_stop" xml:space="preserve"><value>Arrêter</value></data>
+  <data name="macos_keep_available" xml:space="preserve"><value>Continuer après la fermeture de la fenêtre</value></data>
   <data name="metadata_files" xml:space="preserve"><value>Fichiers</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Taille</value></data>
   <data name="metadata_status" xml:space="preserve"><value>Statut</value></data>

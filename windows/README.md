@@ -215,10 +215,20 @@ preparation cancellation, invitation
 review/import/export/copy, QR display, approval dialogs, cancellation, saved-device
 management and targeted transfers, settings, relay configuration, cache management,
 identity recovery, and local Windows notifications when supported by the host.
-Per-receiver progress and activity timelines are implemented. Closing the app
-confirms and stops active sharing. Transfers continue while the app remains open;
-notification-area background operation and desktop camera QR scanning are outside
-the Windows release scope.
+Per-receiver progress and activity timelines are implemented. Desktop camera QR
+scanning is outside the Windows release scope.
+
+VniDrop has an icon in the notification area whenever it runs. Closing the window
+quits by default; with active transfers it asks first and offers to keep running
+from that icon. **Settings > Keep running after closing the window** makes closing
+always do so. If the icon cannot be shown, closing quits, so a hidden window can
+always be reached. Launching VniDrop again also reopens it.
+
+Receiving shows its progress on the taskbar button and, after two seconds behind
+other windows, in one notification. Sending has no known total, so the taskbar
+shows activity without an amount. Requests, saved-device offers and pairing
+requests can be answered from their notification. An answer counts only while the
+question is still open; otherwise the button opens the window.
 
 The Windows Store and EXE release workflow now builds the native app, preserving
 the existing Store and MSI upgrade identities and registering `.vnd` at installation.

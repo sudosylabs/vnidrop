@@ -17,7 +17,12 @@ public partial class App : Application
     {
         var options = LaunchOptions.Parse(Environment.GetCommandLineArgs().Skip(1));
         var dispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
-        NativeNotifications.Register(() => dispatcher.TryEnqueue(() => Window?.Activate()));
+        NativeNotifications.Register(answer => dispatcher.TryEnqueue(async () =>
+        {
+            if (Window is null) return;
+            if (answer is null) Window.BringToFront();
+            else await Window.AnswerNotificationAsync(answer);
+        }));
         // The SDK deserializes notification arguments using an event created by
         // Register; reading them after failed/unsupported registration can fail fast.
         var activation = options.ReadActivation(NativeNotifications.Available, () => AppInstance.GetCurrent().GetActivatedEventArgs());
@@ -32,7 +37,7 @@ public partial class App : Application
         {
             var paths = AppActivation.Invitations(redirected);
             if (Window is null) { foreach (var path in paths) pendingInvitations.Enqueue(path); return; }
-            Window.Activate();
+            Window.BringToFront();
             foreach (var path in paths) await Window.OpenInvitationAsync(path);
         });
         var invitations = options.Invitations.Concat(AppActivation.Invitations(activation)).Concat(pendingInvitations).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();

@@ -14,6 +14,8 @@ public sealed record AppPreferences
     public string Theme { get; init; } = "System";
     public bool Notifications { get; init; }
     public NotificationTopics NotificationTopics { get; init; } = NotificationTopics.All;
+    /// <summary>Closing the window leaves VniDrop running in the notification area.</summary>
+    public bool KeepRunning { get; init; }
     public CoreRelayMode RelayMode { get; init; } = CoreRelayMode.Automatic;
     public string[] RelayUrls { get; init; } = [];
     public string DiagnosticsInstallId { get; init; } = "";

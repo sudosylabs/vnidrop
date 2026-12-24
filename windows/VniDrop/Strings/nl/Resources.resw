@@ -165,6 +165,7 @@
   <data name="invite_privacy_hint" xml:space="preserve"><value>Een uitnodiging werkt als een privélink. Deel hem alleen met mensen die je vertrouwt.</value></data>
   <data name="ios_no_receivers" xml:space="preserve"><value>Nog niemand heeft het gevraagd. Ontvangers verschijnen hier zodra ze de uitnodiging openen.</value></data>
   <data name="linux_about" xml:space="preserve"><value>Over VniDrop</value></data>
+  <data name="linux_background_description" xml:space="preserve"><value>Blijf delen en ontvangen nadat het venster is gesloten</value></data>
   <data name="linux_device_attention" xml:space="preserve"><value>Te beoordelen apparaten · {count}</value></data>
   <data name="linux_review_requests" xml:space="preserve"><value>Bekijken</value></data>
   <data name="linux_today" xml:space="preserve"><value>vandaag</value></data>
@@ -178,6 +179,7 @@
   <data name="mac_time_left" xml:space="preserve"><value>Nog ongeveer {time}</value></data>
   <data name="mac_wants_to_receive" xml:space="preserve"><value>Wil ontvangen</value></data>
   <data name="macos_action_stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="macos_keep_available" xml:space="preserve"><value>Blijven draaien na sluiten van venster</value></data>
   <data name="metadata_files" xml:space="preserve"><value>Bestanden</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Grootte</value></data>
   <data name="metadata_status" xml:space="preserve"><value>Status</value></data>

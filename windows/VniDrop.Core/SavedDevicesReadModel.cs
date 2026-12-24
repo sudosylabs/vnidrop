@@ -67,6 +67,8 @@ public sealed record SavedDeviceNotificationFact(
     string Id,
     string State,
     SavedDeviceNotificationKind? Kind,
+    NotificationQuestion? Question,
+    string QuestionId,
     string? TransferName,
     string? DeviceName,
     bool Pending);
@@ -205,6 +207,8 @@ public static class SavedDevicesReadModel
     public static string? BodyKey(SavedDeviceNotificationKind? kind) =>
         kind is { } value ? BodyKey(value) : null;
 
+    public static string TransferNoticeId(string transferId) => "targeted:" + transferId;
+
     public static bool RememberNotice(bool pending, bool shown) => shown || !pending;
 
     private static SavedDeviceTransferAction[] Actions(TargetedTransferRole role, TargetedTransferState state)
@@ -266,6 +270,8 @@ public static class SavedDevicesReadModel
                 "offer:" + offer.transferId,
                 "pending",
                 SavedDeviceNotificationKind.TargetedOffer,
+                NotificationQuestion.SavedDeviceOffer,
+                offer.transferId,
                 offer.transferName,
                 displayNames.GetValueOrDefault(offer.senderEndpointId),
                 Pending: true));
@@ -279,17 +285,23 @@ public static class SavedDevicesReadModel
                 relationship.state == DeviceRelationshipState.PendingIncoming
                     ? SavedDeviceNotificationKind.PairingRequest
                     : null,
+                relationship.state == DeviceRelationshipState.PendingIncoming
+                    ? NotificationQuestion.PairingRequest
+                    : null,
+                relationship.remoteEndpointId,
                 null,
-                displayNames.GetValueOrDefault(relationship.remoteEndpointId),
+                displayNames.GetValueOrDefault(relationship.remoteEndpointId) ?? relationship.remoteDisplayName,
                 Pending: relationship.state == DeviceRelationshipState.PendingIncoming));
         }
 
         foreach (var transfer in targetedTransfers)
         {
             notices.Add(new SavedDeviceNotificationFact(
-                "targeted:" + transfer.Id,
+                TransferNoticeId(transfer.Id),
                 transfer.State.ToString(),
                 OutcomeKind(transfer.Direction, transfer.State),
+                null,
+                transfer.Id,
                 transfer.TransferName,
                 transfer.PeerDisplayName,
                 Pending: false));

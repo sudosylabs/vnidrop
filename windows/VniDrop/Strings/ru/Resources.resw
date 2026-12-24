@@ -165,6 +165,7 @@
   <data name="invite_privacy_hint" xml:space="preserve"><value>Приглашение работает как личная ссылка. Делитесь им только с теми, кому доверяете.</value></data>
   <data name="ios_no_receivers" xml:space="preserve"><value>Пока никто не запросил. Получатели появятся здесь, когда откроют приглашение.</value></data>
   <data name="linux_about" xml:space="preserve"><value>О VniDrop</value></data>
+  <data name="linux_background_description" xml:space="preserve"><value>Продолжать отправку и получение после закрытия окна</value></data>
   <data name="linux_device_attention" xml:space="preserve"><value>Устройства для проверки · {count}</value></data>
   <data name="linux_review_requests" xml:space="preserve"><value>Просмотреть</value></data>
   <data name="linux_today" xml:space="preserve"><value>сегодня</value></data>
@@ -178,6 +179,7 @@
   <data name="mac_time_left" xml:space="preserve"><value>Осталось около {time}</value></data>
   <data name="mac_wants_to_receive" xml:space="preserve"><value>Хочет получить</value></data>
   <data name="macos_action_stop" xml:space="preserve"><value>Остановить</value></data>
+  <data name="macos_keep_available" xml:space="preserve"><value>Работать после закрытия окна</value></data>
   <data name="metadata_files" xml:space="preserve"><value>Файлы</value></data>
   <data name="metadata_size" xml:space="preserve"><value>Размер</value></data>
   <data name="metadata_status" xml:space="preserve"><value>Статус</value></data>

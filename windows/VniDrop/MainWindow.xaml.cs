@@ -24,26 +24,39 @@ public sealed partial class MainWindow : Window
     private bool closing;
     private bool canClose;
     private readonly ExternalInvitationQueue invitations;
-    private readonly NativeNotifications notifications = new();
+    private readonly NativeNotifications notifications;
+    private readonly ShellIntegration shell;
     private bool active;
+    /// <summary>The window is closed, and VniDrop runs from the notification area.</summary>
+    private bool inBackground;
     public NativeShare NativeShare { get; }
     public DialogService Dialogs { get; }
 
     public MainWindow(string profile, string[] invitations)
     {
         App.Window = this;
-        Model = new(profile); this.invitations = new(invitations);
+        Model = new(profile); notifications = new(profile); this.invitations = new(invitations);
         InitializeComponent();
         Model.PropertyChanged += ModelPropertyChanged;
         Dialogs = new(Root);
         NativeShare = new(this);
         // One compact window: the width is fixed, the height follows the page up to 880 epx.
-        windowScale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+        var handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        windowScale = GetDpiForWindow(handle) / 96.0;
         ApplyWindowLimits(windowScale);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(CompactWindowSize.For(windowScale).Width, CompactWindowSize.InitialHeight(windowScale)));
         if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter) presenter.IsMaximizable = false;
         Root.Loaded += (_, _) => Root.XamlRoot.Changed += (_, _) => FollowDisplayScale();
-        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets/app-icon.ico"));
+        var icon = Path.Combine(AppContext.BaseDirectory, "Assets/app-icon.ico");
+        AppWindow.SetIcon(icon);
+        // The shell calls back inside a window message; dialogs and navigation wait for the next turn.
+        shell = new(
+            handle,
+            icon,
+            open: () => DispatcherQueue.TryEnqueue(BringToFront),
+            quit: () => DispatcherQueue.TryEnqueue(async () => await QuitAsync()),
+            status: () => (ActivityStatus, Model.HasRequests ? Strings.Get("windows_review_requests") : null));
+        Closed += (_, _) => shell.Dispose();
         SystemBackdrop = new MicaBackdrop();
         ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.PreferredHeightOption = Microsoft.UI.Windowing.TitleBarHeightOption.Tall;
@@ -276,10 +289,81 @@ public sealed partial class MainWindow : Window
 
     private async void OnUpdated()
     {
-        if (Model.Snapshot is { } snapshot) notifications.Update(snapshot, Model.Preferences.Notifications && !active, Model.Preferences.NotificationTopics);
-        if (Model.Ready && !checkingRequests && !closing) await CheckRequestsAsync();
+        if (Model.Snapshot is { } snapshot)
+        {
+            var receives = Model.RunningReceives();
+            notifications.Update(snapshot, receives, Model.Preferences.Notifications, background: !active, Model.Preferences.NotificationTopics);
+            shell.SetStatus(ActivityStatus);
+            shell.SetProgress(TransferActivity.Taskbar(receives, TransferActivity.IsSending(snapshot, Model.SenderProgress, VnidropMethods.ReceiverProgressKey)));
+        }
+        Dialogs.HideSettled();
+        // A closed window cannot show a question; it asks when the window opens again.
+        if (Model.Ready && !checkingRequests && !closing && !inBackground) await CheckRequestsAsync();
         await DrainInvitationsAsync();
     }
+
+    private string? ActivityStatus => Model.HasActiveTransfers
+        ? Strings.Plural("background_active_transfers", (ulong)Model.ActiveTransfers) : null;
+
+    /// <summary>Opens the window from the notification area, the taskbar or behind other windows.</summary>
+    public void BringToFront()
+    {
+        var returning = inBackground;
+        inBackground = false;
+        if (returning) AppWindow.Show();
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } presenter)
+            presenter.Restore();
+        Activate();
+        ShellIntegration.BringToForeground(WinRT.Interop.WindowNative.GetWindowHandle(this));
+        if (returning) OnUpdated();
+    }
+
+    private void ContinueInBackground()
+    {
+        inBackground = true;
+        active = false;
+        AppWindow.Hide();
+        OnUpdated();
+    }
+
+    /// <summary>Answers the question a notification asked, without opening the window unless something is wrong.</summary>
+    public async Task AnswerNotificationAsync(NotificationAnswer answer)
+    {
+        if (closing) return;
+        if (!Model.Ready || Model.Snapshot is not { } snapshot || !answer.IsPending(snapshot))
+        {
+            BringToFront();
+            return;
+        }
+        var answered = answer.Question switch
+        {
+            NotificationQuestion.ReceiverRequest => await RespondToRequestAsync(answer.Id, answer.Accepted),
+            NotificationQuestion.SavedDeviceOffer => await RespondToOfferAsync(answer.Id, answer.Accepted),
+            NotificationQuestion.PairingRequest => await RespondToPairingAsync(answer.Id, answer.Accepted),
+            _ => throw new ArgumentOutOfRangeException(nameof(answer)),
+        };
+        if (!answered) BringToFront();
+    }
+
+    private Task<bool> RespondToRequestAsync(string requestId, bool accepted) =>
+        Model.PerformAsync(() => Model.Session.RunAsync(core => core.RespondReceiverRequest(requestId, accepted, null)));
+
+    private Task<bool> RespondToOfferAsync(string transferId, bool accepted) => Model.PerformAsync(async () =>
+    {
+        var response = await Model.Session.RunAsync(core => core.RespondToTargetedOffer(transferId, accepted));
+        if (response is TargetedOfferResponse.Approved approved)
+            Model.StartTargetedReceive(approved.transferId, resume: false);
+    });
+
+    private async Task<bool> RespondToPairingAsync(string peerEndpointId, bool accepted)
+    {
+        var applied = false;
+        if (!await Model.PerformAsync(async () => applied = await Model.Session.RunAsync(core =>
+            core.RespondToDevicePairing(peerEndpointId, accepted)))) return false;
+        if (!applied) Model.Report("pairing_response_unsuccessful");
+        return applied;
+    }
+
     private async Task CheckRequestsAsync()
     {
         checkingRequests = true;
@@ -320,8 +404,7 @@ public sealed partial class MainWindow : Window
                         return;
                     }
 
-                    var success = await Model.PerformAsync(() => Model.Session.RunAsync(core =>
-                        core.RespondReceiverRequest(request.Value.id, result == ContentDialogResult.Primary, null)));
+                    var success = await RespondToRequestAsync(request.Value.id, result == ContentDialogResult.Primary);
                     if (!success)
                     {
                         shownRequests.Remove(key);
@@ -353,12 +436,7 @@ public sealed partial class MainWindow : Window
                         return;
                     }
 
-                    var success = await Model.PerformAsync(async () =>
-                    {
-                        var response = await Model.Session.RunAsync(c => c.RespondToTargetedOffer(offer.transferId, result == ContentDialogResult.Primary));
-                        if (response is TargetedOfferResponse.Approved approved)
-                            Model.StartTargetedReceive(approved.transferId, resume: false);
-                    });
+                    var success = await RespondToOfferAsync(offer.transferId, result == ContentDialogResult.Primary);
                     if (!success)
                     {
                         shownRequests.Remove(key);
@@ -569,16 +647,25 @@ public sealed partial class MainWindow : Window
     {
         if (canClose) return;
         args.Cancel = true;
+        if (Model.Ready && !closing && Model.Preferences.KeepRunning && shell.IconVisible) { ContinueInBackground(); return; }
         if (Dialogs.HasActiveDialog) { Dialogs.HideActive(); return; }
         if (ContentFrame.Content is DraftPage { IsBusy: true } draft) { draft.CancelPreparation(); return; }
-        if (closing) return;
+        await QuitAsync();
+    }
+
+    private async Task QuitAsync()
+    {
+        if (closing || canClose) return;
         closing = true;
         var preferenceWritesPaused = false;
+        var keepRunning = false;
         UpdateInteractionState();
         try
         {
+            // Quit in the notification area can find a dialog open.
+            Dialogs.HideActive();
             await Dialogs.WaitForIdleAsync();
-            if (ContentFrame.Content is PreferencesPage preferences && !await preferences.FlushAsync()) return;
+            if (ContentFrame.Content is PreferencesPage preferences && !await preferences.FlushAsync()) { ShowProblem(); return; }
             Model.PausePreferenceWrites();
             preferenceWritesPaused = true;
             await Model.FlushPreferenceWritesAsync();
@@ -586,18 +673,50 @@ public sealed partial class MainWindow : Window
             if (Model.Ready)
             {
                 var facts = await Model.Session.RunAsync(c => c.RuntimeObligationFacts());
-                if (facts.activeInvitationTransfers + facts.activeTargetedTransfers + facts.invitationProviderAvailability + facts.targetedProviderAvailability + facts.targetedPreparations > 0 &&
-                    await DialogAsync(Strings.Get("windows_close_title"), Strings.Get("windows_close_body"), Strings.Get("button_close"), intent: DialogIntent.Destructive) != ContentDialogResult.Primary) return;
+                if (facts.activeInvitationTransfers + facts.activeTargetedTransfers + facts.invitationProviderAvailability + facts.targetedProviderAvailability + facts.targetedPreparations > 0)
+                {
+                    // Quit was chosen with the window closed: it is already running there.
+                    var offerBackground = !inBackground && shell.IconVisible;
+                    if (inBackground) BringToFront();
+                    var content = CloseContent(offerBackground, () => { keepRunning = true; Dialogs.HideActive(); });
+                    if (await DialogAsync(Strings.Get("windows_close_title"), content, Strings.Get("button_close"), intent: DialogIntent.Destructive) != ContentDialogResult.Primary) return;
+                }
             }
-            refreshTimer.Stop(); NativeShare.Dispose(); await Model.Session.DisposeAsync();
+            refreshTimer.Stop(); NativeShare.Dispose();
+            await notifications.WithdrawAsync();
+            await Model.Session.DisposeAsync();
             canClose = true; Close();
         }
-        catch (Exception ex) { Model.Report(ex); }
+        catch (Exception ex) { Model.Report(ex); ShowProblem(); }
         finally
         {
             if (!canClose && preferenceWritesPaused) Model.ResumePreferenceWrites();
             closing = false;
             if (!canClose) UpdateInteractionState();
         }
+        if (keepRunning) ContinueInBackground();
+    }
+
+    // A problem that stops Quit is reported in the window.
+    private void ShowProblem()
+    {
+        if (inBackground) BringToFront();
+    }
+
+    private static StackPanel CloseContent(bool offerBackground, Action continueInBackground)
+    {
+        var content = new StackPanel { Spacing = 16, MaxWidth = 520 };
+        content.Children.Add(new TextBlock { Text = Strings.Get("windows_close_body"), TextWrapping = TextWrapping.Wrap });
+        if (!offerBackground) return content;
+        var background = new Button
+        {
+            Content = new TextBlock { Text = Strings.Get("windows_keep_running_tray"), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center },
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Style = (Style)Application.Current.Resources["VniDropSecondaryButtonStyle"],
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(background, "KeepRunningButton");
+        background.Click += (_, _) => continueInBackground();
+        content.Children.Add(background);
+        return content;
     }
 }

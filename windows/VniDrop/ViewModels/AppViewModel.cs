@@ -219,6 +219,11 @@ public sealed class AppViewModel : ObservableModel
     /// <summary>The provider's live requests; activity for receivers, never their share of a transfer.</summary>
     public SenderProgress[] SenderProgress { get; private set; } = [];
 
+    public IReadOnlyList<RunningReceive> RunningReceives() => Snapshot is { } snapshot
+        ? TransferActivity.Receives(snapshot, transfer => TransferPresentation.Progress(
+            EventsForTransfer(transfer.transferId), transfer.transferId, transfer.direction, transfer.totalSize))
+        : [];
+
     public CoreEvent[] EventsForTransfer(ulong transferId, bool includeEndpointEvents = false) =>
         transferEvents.ForTransfer(transferId, includeEndpointEvents);
 
@@ -372,6 +377,7 @@ public sealed class AppViewModel : ObservableModel
                 Theme = HasScope(scope, PreferenceWriteScope.Theme) ? requested.Theme : current.Theme,
                 Notifications = HasScope(scope, PreferenceWriteScope.Notifications) ? requested.Notifications : current.Notifications,
                 NotificationTopics = HasScope(scope, PreferenceWriteScope.NotificationTopics) ? requested.NotificationTopics : current.NotificationTopics,
+                KeepRunning = HasScope(scope, PreferenceWriteScope.KeepRunning) ? requested.KeepRunning : current.KeepRunning,
                 RelayMode = HasScope(scope, PreferenceWriteScope.RelayMode) ? requested.RelayMode : current.RelayMode,
                 RelayUrls = HasScope(scope, PreferenceWriteScope.RelayUrls) ? requested.RelayUrls : current.RelayUrls,
                 DiagnosticsInstallId = HasScope(scope, PreferenceWriteScope.DiagnosticsInstallId)
@@ -394,6 +400,7 @@ public sealed class AppViewModel : ObservableModel
         if (current.Theme != requested.Theme) scope |= PreferenceWriteScope.Theme;
         if (current.Notifications != requested.Notifications) scope |= PreferenceWriteScope.Notifications;
         if (current.NotificationTopics != requested.NotificationTopics) scope |= PreferenceWriteScope.NotificationTopics;
+        if (current.KeepRunning != requested.KeepRunning) scope |= PreferenceWriteScope.KeepRunning;
         if (current.RelayMode != requested.RelayMode) scope |= PreferenceWriteScope.RelayMode;
         if (!current.RelayUrls.SequenceEqual(requested.RelayUrls)) scope |= PreferenceWriteScope.RelayUrls;
         if (current.DiagnosticsInstallId != requested.DiagnosticsInstallId) scope |= PreferenceWriteScope.DiagnosticsInstallId;

@@ -271,6 +271,18 @@ pub(super) fn settings_restart_and_preview_workflow(root: &std::path::Path) {
     until("cache snapshot settled", || app.busy.get() == 0);
     app.show_about();
     let about = app.window.visible_dialog().unwrap();
+    let about_shows = |icon: &str| {
+        super::descendant::<gtk::Image>(&about, &|i| i.icon_name().as_deref() == Some(icon))
+            .is_some()
+    };
+    assert!(about_shows("vnidrop-mark") || about_shows("vnidrop-mark-dark"));
+    assert!(!about_shows("com.vnidrop.VniDrop"));
+    // An unknown name silently becomes a coloured or broken-image icon.
+    let theme = gtk::IconTheme::for_display(&WidgetExt::display(&app.window));
+    let missing = super::descendant::<gtk::Image>(&about, &|i| {
+        i.icon_name().is_some_and(|name| !theme.has_icon(&name))
+    });
+    assert_eq!(missing.and_then(|i| i.icon_name()), None);
     capture(&app.window, "about-narrow");
     activate_button(&about, "about_bug_report");
     until("About opens report", || {

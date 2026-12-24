@@ -49,6 +49,8 @@ fn main() {
     println!("cargo:rerun-if-changed=../assets/linux/done-symbolic.svg");
     println!("cargo:rerun-if-changed=../assets/linux/arrow-up-symbolic.svg");
     println!("cargo:rerun-if-changed=../assets/linux/arrow-down-symbolic.svg");
+    println!("cargo:rerun-if-changed=../assets/linux/code-symbolic.svg");
+    println!("cargo:rerun-if-changed=../assets/linux/bug-symbolic.svg");
     if env::var_os("CARGO_FEATURE_GUI").is_none()
         || env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("linux")
     {

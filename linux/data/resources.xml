@@ -9,5 +9,8 @@
     <!-- Adwaita's go-up and go-down are chevrons; transfer direction needs arrows. -->
     <file alias="scalable/actions/vnidrop-arrow-up-symbolic.svg">arrow-up-symbolic.svg</file>
     <file alias="scalable/actions/vnidrop-arrow-down-symbolic.svg">arrow-down-symbolic.svg</file>
+    <!-- Neither Adwaita nor Yaru has a symbolic icon for these. -->
+    <file alias="scalable/actions/vnidrop-code-symbolic.svg">code-symbolic.svg</file>
+    <file alias="scalable/actions/vnidrop-bug-symbolic.svg">bug-symbolic.svg</file>
   </gresource>
 </gresources>

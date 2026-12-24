@@ -1,4 +1,8 @@
-use super::{i18n::text, widgets::icon_button, App};
+use super::{
+    i18n::text,
+    widgets::{follow_brand_mark, icon_button},
+    App,
+};
 use adw::prelude::*;
 use gtk::glib;
 use std::{cell::Cell, rc::Rc};
@@ -14,7 +18,8 @@ impl App {
         let page = adw::PreferencesPage::new();
         let intro = adw::PreferencesGroup::new();
         let header = gtk::Box::new(gtk::Orientation::Vertical, 12);
-        let icon = gtk::Image::from_icon_name("com.vnidrop.VniDrop");
+        let icon = gtk::Image::new();
+        follow_brand_mark(&icon, "icon-name");
         icon.set_pixel_size(80);
         header.append(&icon);
         let name = gtk::Label::new(Some("VniDrop"));
@@ -37,7 +42,7 @@ impl App {
                     ("mail-send-symbolic", "about_is_direct"),
                     ("security-high-symbolic", "about_is_in_control"),
                     ("channel-secure-symbolic", "about_is_encrypted"),
-                    ("text-x-script-symbolic", "about_is_open"),
+                    ("vnidrop-code-symbolic", "about_is_open"),
                 ],
             ),
             (
@@ -107,19 +112,19 @@ impl App {
             if let Some(app) = weak.upgrade() {
                 let license = adw::AboutDialog::builder()
                     .application_name("VniDrop")
-                    .application_icon("com.vnidrop.VniDrop")
                     .version(version)
                     .developer_name("Sudosy Labs")
                     .license_type(gtk::License::Apache20)
                     .website("https://github.com/sudosylabs/vnidrop")
                     .build();
+                follow_brand_mark(&license, "application-icon");
                 super::dialogs::present(&license, &app.window);
             }
         });
         info.add(&license);
         page.add(&info);
         let actions = adw::PreferencesGroup::new();
-        let report = icon_button("about_bug_report", "tools-report-bug-symbolic");
+        let report = icon_button("about_bug_report", "vnidrop-bug-symbolic");
         actions.add(&report);
         page.add(&actions);
         let reporting = Rc::new(Cell::new(false));

@@ -1,4 +1,5 @@
 use adw::prelude::*;
+use gtk::glib;
 
 use super::i18n::text;
 
@@ -384,4 +385,20 @@ impl StatusProgress {
         self.bar
             .update_property(&[gtk::accessible::Property::Label(&self.bytes.label())]);
     }
+}
+
+/// Shows the bare mark for the current light or dark style. The app icon's name would
+/// show the installed package's icon, which can be another version's.
+pub(super) fn follow_brand_mark(target: &impl IsA<glib::Object>, icon_property: &str) {
+    adw::StyleManager::default()
+        .bind_property("dark", target, icon_property)
+        .transform_to(|_, dark: bool| {
+            Some(if dark {
+                "vnidrop-mark-dark"
+            } else {
+                "vnidrop-mark"
+            })
+        })
+        .sync_create()
+        .build();
 }

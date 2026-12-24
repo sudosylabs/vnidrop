@@ -15,6 +15,7 @@ use vnidrop_gnome::{
 use super::{
     devices::{decisions, device_name},
     i18n::{format, text},
+    widgets::follow_brand_mark,
     App,
 };
 
@@ -503,18 +504,7 @@ impl App {
             hero.add_css_class("compact");
         } else {
             let mark = gtk::Image::new();
-            self.application
-                .style_manager()
-                .bind_property("dark", &mark, "icon-name")
-                .transform_to(|_, dark: bool| {
-                    Some(if dark {
-                        "vnidrop-mark-dark"
-                    } else {
-                        "vnidrop-mark"
-                    })
-                })
-                .sync_create()
-                .build();
+            follow_brand_mark(&mark, "icon-name");
             mark.set_pixel_size(72);
             mark.set_margin_bottom(12);
             hero.append(&mark);

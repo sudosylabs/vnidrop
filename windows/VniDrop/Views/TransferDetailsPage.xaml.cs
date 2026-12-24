@@ -204,9 +204,7 @@ public sealed partial class TransferDetailsPage : Page
             trailing = new FontIcon
             {
                 Glyph = "",
-                FontSize = 16,
-                VerticalAlignment = VerticalAlignment.Center,
-                Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["SystemFillColorSuccessBrush"],
+                Style = (Style)Application.Current.Resources["VniDropSuccessIconStyle"],
             };
         }
         if (trailing is FrameworkElement element)

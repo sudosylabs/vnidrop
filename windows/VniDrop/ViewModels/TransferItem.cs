@@ -19,7 +19,6 @@ public sealed class TransferItem : ObservableModel
     public string FileCount => Transfer.fileCount.ToString("N0");
     public string TransferSize => Strings.Size(Transfer.totalSize);
     public string Access => Strings.Get(Transfer.accessMode == TransferAccessMode.ApprovalRequired ? "send_access_approval" : "send_access_anyone");
-    public string CatalogDetail => Direction == InvitationDirection.Send ? Summary + " · " + Access : Summary;
     public InvitationStatus LifecycleStatus => current.Status;
     public string Status => Strings.Get(LifecycleStatus switch
     {

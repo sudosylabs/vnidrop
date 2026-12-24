@@ -4,24 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:c="using:VniDrop.Controls"
     xmlns:p="using:VniDrop.Platform">
-  <Grid x:Name="Root" Padding="{StaticResource VniDropPagePaddingCompact}">
-    <VisualStateManager.VisualStateGroups>
-      <VisualStateGroup>
-        <VisualState x:Name="Compact">
-          <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers>
-          <VisualState.Setters><Setter Target="Root.Padding" Value="{StaticResource VniDropPagePaddingCompact}" /></VisualState.Setters>
-        </VisualState>
-        <VisualState x:Name="Medium">
-          <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="640" /></VisualState.StateTriggers>
-          <VisualState.Setters><Setter Target="Root.Padding" Value="{StaticResource VniDropPagePaddingMedium}" /></VisualState.Setters>
-        </VisualState>
-        <VisualState x:Name="Wide">
-          <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="1000" /></VisualState.StateTriggers>
-          <VisualState.Setters><Setter Target="Root.Padding" Value="{StaticResource VniDropPagePadding}" /></VisualState.Setters>
-        </VisualState>
-      </VisualStateGroup>
-    </VisualStateManager.VisualStateGroups>
-
+  <Grid x:Name="Root" Padding="{StaticResource VniDropTaskPagePadding}">
     <ScrollViewer Style="{StaticResource VniDropPageScrollStyle}">
       <StackPanel x:Name="ContentColumn" MaxWidth="880" HorizontalAlignment="Left" Spacing="4">
         <c:PageHeader Title="{x:Bind p:Strings.Get('settings_title')}" Margin="0,0,0,16" />

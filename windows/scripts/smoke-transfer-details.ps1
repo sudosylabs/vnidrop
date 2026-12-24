@@ -32,6 +32,26 @@ function Control([string]$Id) {
 function Invoke-Control([string]$Id) {
     (Control $Id).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
+# Home's Active rows are buttons named "<transfer>, <status>".
+function Home-Row([string]$Transfer) {
+    $script:root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+        [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)) |
+        Where-Object { $_.Current.IsEnabled -and $_.Current.Name.StartsWith("$Transfer,") } | Select-Object -First 1
+}
+# A label wider than its button is centred, so it starts left of the icon's reserved space and the icon is cut.
+function Assert-ButtonLabels {
+    foreach ($id in @('SaveInvitationButton', 'ShareTransferButton')) {
+        $button = Control $id
+        $label = $button.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+            [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text))
+        $bounds = $button.Current.BoundingRectangle
+        $text = $label.Current.BoundingRectangle
+        # 12 padding, 20 icon and 8 gap before the label.
+        if ($text.Left - $bounds.Left -lt 40 * $scale - 1 -or $bounds.Right - $text.Right -lt 12 * $scale - 1) {
+            throw "The label of $id does not fit: button=$bounds label=$text"
+        }
+    }
+}
 # The window keeps its fixed 440 epx width; only the height changes.
 function Resize-Window([int]$Height) {
     [TransferDetailsInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int](440 * $scale), [int]($Height * $scale), 0x0040) | Out-Null
@@ -48,6 +68,7 @@ function Assert-Summary {
     if ($summaryBounds.Left -le $qr.Right -or $summaryBounds.Top -lt $qr.Top -or $summaryBounds.Bottom -gt $qr.Bottom) {
         throw "The summary must sit beside the QR code: qr=$qr summary=$summaryBounds"
     }
+    Assert-ButtonLabels
     $stop = (Control 'StopTransferButton').Current.BoundingRectangle
     $close = (Control 'ClosePageButton').Current.BoundingRectangle
     if ([Math]::Abs($stop.Top - $close.Top) -gt 1 -or [Math]::Abs($stop.Width - $close.Width) -gt 1 -or $stop.Right -ge $close.Left -or
@@ -59,15 +80,10 @@ try {
     $appProcess = Start-Process -FilePath $Executable -ArgumentList @('--profile', ('"' + $ProfileDirectory + '"')) -PassThru
     Wait-Until { $appProcess.Refresh(); if ($appProcess.HasExited) { throw 'The fixture profile must not already be open.' }; $appProcess.MainWindowHandle -ne [IntPtr]::Zero } 'Native window did not open.'
     $script:root = [System.Windows.Automation.AutomationElement]::FromHandle($appProcess.MainWindowHandle)
-    Wait-Until { $active = Control 'ActiveTransfersButton'; $active -and $active.Current.IsEnabled } 'Home did not show the active transfer.'
+    Wait-Until { Home-Row 'Layout review' } 'Home did not list the active transfer.'
     $scale = [TransferDetailsInput]::GetDpiForWindow($appProcess.MainWindowHandle) / 96.0
     Resize-Window 760
-    Invoke-Control 'ActiveTransfersButton'
-    Wait-Until { (Control 'Transfers') -and (Control 'NameText') } 'Transfer list did not load.'
-    $list = Control 'Transfers'
-    $item = $list.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-        [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem))
-    $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    (Home-Row 'Layout review').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Wait-Until { Control 'FileCountText' } 'Transfer details did not open.'
     Wait-Until { try { Assert-Summary; return $true } catch { $script:layoutFailure = $_.Exception.Message; return $false } } 'Transfer summary is misaligned in the compact window.'
     Invoke-Control 'Close'

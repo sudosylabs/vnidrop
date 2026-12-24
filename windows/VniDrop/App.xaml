@@ -72,9 +72,6 @@
         <Setter Property="Margin" Value="2" />
       </Style>
 
-      <Thickness x:Key="VniDropPagePadding">36,28,36,24</Thickness>
-      <Thickness x:Key="VniDropPagePaddingMedium">24,20,24,24</Thickness>
-      <Thickness x:Key="VniDropPagePaddingCompact">16,16,16,20</Thickness>
       <Thickness x:Key="VniDropRowPadding">16,12</Thickness>
       <CornerRadius x:Key="VniDropControlCornerRadius">4</CornerRadius>
       <CornerRadius x:Key="VniDropCardCornerRadius">8</CornerRadius>
@@ -177,6 +174,29 @@
         <Setter Property="MinHeight" Value="20" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="NoWrap" />
+      </Style>
+      <!-- For a button in a narrow column: a horizontal StackPanel never wraps, so a long translation is cut at both ends. -->
+      <Style x:Key="VniDropWrappingButtonContentStyle" TargetType="Grid">
+        <Setter Property="ColumnSpacing" Value="8" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
+      <Style x:Key="VniDropWrappingButtonTextStyle" TargetType="TextBlock" BasedOn="{StaticResource VniDropButtonContentTextStyle}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
+      <!-- Code-behind applies these styles instead of looking up a brush: Application.Resources answers with the
+           Windows theme's brush, which is wrong when the app theme is set to the other one. -->
+      <Style x:Key="VniDropChevronIconStyle" TargetType="FontIcon">
+        <Setter Property="Glyph" Value="&#xE76C;" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+      </Style>
+      <Style x:Key="VniDropSuccessIconStyle" TargetType="FontIcon">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{ThemeResource SystemFillColorSuccessBrush}" />
       </Style>
       <Style x:Key="VniDropRowContentIconStyle" TargetType="FontIcon">
         <Setter Property="Width" Value="24" />

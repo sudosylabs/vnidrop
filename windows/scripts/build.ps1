@@ -55,7 +55,7 @@ try {
     & $dotnet @arguments
     if ($LASTEXITCODE) { throw 'Native Windows build failed' }
     if ($Publish) {
-        foreach ($asset in @('VniDrop.exe', 'vnidrop_native.dll', 'Microsoft.WindowsAppRuntime.Insights.Resource.dll', 'VniDrop.pri', 'App.xbf', 'MainWindow.xbf', 'Views/TransfersPage.xbf')) {
+        foreach ($asset in @('VniDrop.exe', 'vnidrop_native.dll', 'Microsoft.WindowsAppRuntime.Insights.Resource.dll', 'VniDrop.pri', 'App.xbf', 'MainWindow.xbf', 'Views/HomePage.xbf')) {
             if (!(Test-Path -LiteralPath (Join-Path $repo "build/windows/publish/$asset"))) { throw "Published app is missing $asset" }
         }
     }

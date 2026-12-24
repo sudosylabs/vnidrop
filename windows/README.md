@@ -147,15 +147,15 @@ single-instance redirection, `.vnd` activation, invalid invitation feedback,
 and shutdown. It leaves its isolated profile under `build/windows/smoke`.
 
 For Saved devices, create an isolated paired-device profile with a completed
-direct transfer, then launch the app against its `sender` directory:
+and an active direct transfer, then launch the app against its `sender` directory:
 
 ```powershell
 dotnet run --project windows/scripts/fixtures/SavedDevices/SavedDevices.csproj -- build/windows/saved-devices-fixture
 pwsh windows/scripts/build.ps1 -SkipCore -Run -ProfileDirectory build/windows/saved-devices-fixture/sender
 ```
 
-At wide, medium, and narrow widths, open the saved device and check that direct
-transfers appear in its details and completed transfers have no progress bar.
+Check that Home lists the active transfer under Active and that it opens the saved
+device. Its details must list both transfers, with no progress bar on the completed one.
 Check Back navigation and cancel the Forget/Block confirmations. The bridge suite
 verifies that online Forget/Block updates both peers' saved-device snapshots;
 remote revocation remains best effort when the other peer is unreachable.
@@ -174,8 +174,9 @@ dotnet run --project windows/scripts/fixtures/TransferDetails/TransferDetails.cs
 powershell.exe -NoProfile -File windows/scripts/smoke-transfer-details.ps1 -Executable windows/VniDrop/bin/Debug/net10.0-windows10.0.26100.0/win-x64/VniDrop.exe -ProfileDirectory build/windows/details-fixture/sender
 ```
 
-These checks cover separate metadata, action alignment at 1200/800/500 effective
-pixels, and internal history scrolling with fixed dialog controls after resizing.
+These checks open the transfer from Home, then cover metadata, button labels that fit
+beside their icons and footer alignment at 760 and 520 effective pixels. Run them with
+the French display language, whose labels are the longest.
 
 For manual acceptance, create an approval-required share through the file picker,
 export its `.vnd` invitation, receive it on a second device, approve the request,

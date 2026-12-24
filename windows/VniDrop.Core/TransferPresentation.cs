@@ -9,21 +9,24 @@ public sealed record TransferProgress(double? Fraction, string LabelKey, string?
 
 public static class TransferPresentation
 {
-    public static string StopActionKey(InvitationDirection direction) =>
-        direction == InvitationDirection.Send ? "send_stop_sharing" : "button_cancel_receive";
-
     public static bool ShowsTargetedProgress(TargetedTransferState state, ulong totalSize) =>
         totalSize > 0 && state is TargetedTransferState.Connecting
             or TargetedTransferState.Transferring or TargetedTransferState.Interrupted;
 
     public static int ActiveCount(IEnumerable<InvitationTransfer> transfers, IEnumerable<TargetedTransfer> targeted) =>
         transfers.Count(transfer => transfer.Status is InvitationStatus.Importing or InvitationStatus.Sharing or InvitationStatus.Receiving)
-        + targeted.Count(transfer => transfer.state is TargetedTransferState.Preparing
+        + ActiveTargeted(targeted).Count;
+
+    /// <summary>The saved-device transfers Home lists under Active, the same ones the notification area counts.
+    /// An interrupted transfer waits for Resume on its device's page.</summary>
+    public static IReadOnlyList<TargetedTransfer> ActiveTargeted(IEnumerable<TargetedTransfer> transfers) => transfers
+        .Where(transfer => transfer.state is TargetedTransferState.Preparing
             or TargetedTransferState.Offering
             or TargetedTransferState.AwaitingApproval
             or TargetedTransferState.Approved
             or TargetedTransferState.Connecting
-            or TargetedTransferState.Transferring);
+            or TargetedTransferState.Transferring)
+        .ToArray();
 
     public static (int Interrupted, int AwaitingApproval) DeviceAttention(IEnumerable<TargetedTransfer> transfers) =>
         transfers.Aggregate((Interrupted: 0, AwaitingApproval: 0), (counts, transfer) => transfer.state switch

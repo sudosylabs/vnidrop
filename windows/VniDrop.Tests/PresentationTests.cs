@@ -47,14 +47,6 @@ public class PresentationTests
         Assert.Equal(new ulong[] { 1, 2, 1, 2 }, queries);
     }
 
-    [Theory]
-    [InlineData(InvitationDirection.Send, "send_stop_sharing")]
-    [InlineData(InvitationDirection.Receive, "button_cancel_receive")]
-    public void StopActionLabelMatchesTransferDirection(InvitationDirection direction, string expectedKey)
-    {
-        Assert.Equal(expectedKey, TransferPresentation.StopActionKey(direction));
-    }
-
     [Fact]
     public void TargetedProgressOnlyAppearsDuringByteWorkOrInterruption()
     {
@@ -329,6 +321,17 @@ public class PresentationTests
             .ToArray();
         Assert.Equal(3 + 6, TransferPresentation.ActiveCount(transfers, targeted));
         Assert.Equal(0, TransferPresentation.ActiveCount([], []));
+    }
+
+    [Fact]
+    public void HomeListsSavedDeviceTransfersOnlyWhileTheyRun()
+    {
+        var targeted = Enum.GetValues<TargetedTransferState>()
+            .Select(state => Targeted(state.ToString(), state))
+            .ToArray();
+        Assert.Equal(
+            ["Approved", "AwaitingApproval", "Connecting", "Offering", "Preparing", "Transferring"],
+            TransferPresentation.ActiveTargeted(targeted).Select(transfer => transfer.id).Order(StringComparer.Ordinal));
     }
 
     [Fact]

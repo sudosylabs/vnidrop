@@ -3758,8 +3758,7 @@
         "ru": "Выберите файлы для отправки, решите, кто может их получить, затем поделитесь QR-кодом или приглашением."
       },
       "targets": [
-        "apple",
-        "windows"
+        "apple"
       ]
     },
     "send_invitation_body": {
@@ -9166,8 +9165,7 @@
       "context": "Transfers home — empty state title before any transfer exists.",
       "targets": [
         "kmp",
-        "apple",
-        "windows"
+        "apple"
       ],
       "translations": {
         "en": "No transfers",
@@ -9324,60 +9322,6 @@
       "targetTranslations": {
         "apple": {
           "en": "Needs Your Approval"
-        }
-      }
-    },
-    "transfers_active_count": {
-      "context": "Windows title bar — indicator of how many transfers are running. {count} = active transfers.",
-      "targets": [
-        "windows"
-      ],
-      "args": [
-        {
-          "name": "count",
-          "type": "int"
-        }
-      ],
-      "plural": {
-        "en": {
-          "one": "{count} active",
-          "other": "{count} active"
-        },
-        "fr": {
-          "one": "{count} actif",
-          "other": "{count} actifs"
-        },
-        "es": {
-          "one": "{count} activa",
-          "other": "{count} activas"
-        },
-        "it": {
-          "one": "{count} attivo",
-          "other": "{count} attivi"
-        },
-        "de": {
-          "one": "{count} aktiv",
-          "other": "{count} aktiv"
-        },
-        "pt": {
-          "one": "{count} ativa",
-          "other": "{count} ativas"
-        },
-        "pl": {
-          "one": "{count} aktywny",
-          "few": "{count} aktywne",
-          "many": "{count} aktywnych",
-          "other": "{count} aktywnego"
-        },
-        "nl": {
-          "one": "{count} actief",
-          "other": "{count} actief"
-        },
-        "ru": {
-          "one": "{count} активная",
-          "few": "{count} активные",
-          "many": "{count} активных",
-          "other": "{count} активной"
         }
       }
     },
@@ -9991,8 +9935,7 @@
       "context": "Drop overlay title while files are dragged over the window.",
       "targets": [
         "kmp",
-        "apple",
-        "windows"
+        "apple"
       ],
       "translations": {
         "en": "Drop to send",
@@ -10014,8 +9957,7 @@
     "drop_target_body": {
       "context": "Drop overlay body under the dragged file count and size.",
       "targets": [
-        "apple",
-        "windows"
+        "apple"
       ],
       "translations": {
         "en": "Next, you’ll choose a name and who can receive it.",
@@ -10135,8 +10077,7 @@
       "context": "Button or menu command that opens a .vnd invitation file.",
       "targets": [
         "kmp",
-        "apple",
-        "windows"
+        "apple"
       ],
       "translations": {
         "en": "Open invitation",
@@ -10159,8 +10100,7 @@
       "context": "Primary button or menu command that starts sending files.",
       "targets": [
         "kmp",
-        "apple",
-        "windows"
+        "apple"
       ],
       "translations": {
         "en": "Send files",
@@ -10183,8 +10123,7 @@
       "context": "Menu command that starts sending one folder.",
       "targets": [
         "kmp",
-        "apple",
-        "windows"
+        "apple"
       ],
       "translations": {
         "en": "Send folder",
@@ -10201,23 +10140,6 @@
         "apple": {
           "en": "Send Folder"
         }
-      }
-    },
-    "send_more_options": {
-      "context": "Windows — accessibility label of the split button arrow next to Send files.",
-      "targets": [
-        "windows"
-      ],
-      "translations": {
-        "en": "More send options",
-        "fr": "Plus d’options d’envoi",
-        "es": "Más opciones de envío",
-        "it": "Altre opzioni di invio",
-        "de": "Weitere Sendeoptionen",
-        "pt": "Mais opções de envio",
-        "pl": "Więcej opcji wysyłania",
-        "nl": "Meer verzendopties",
-        "ru": "Другие параметры отправки"
       }
     },
     "send_menu_files_description": {
@@ -12123,7 +12045,8 @@
     "saved_devices_unknown": {
       "context": "Windows blocked devices — name shown when a blocked device has no name.",
       "targets": [
-        "windows", "linux"
+        "windows",
+        "linux"
       ],
       "translations": {
         "en": "Unknown device",

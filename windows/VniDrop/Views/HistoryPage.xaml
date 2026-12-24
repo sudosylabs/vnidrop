@@ -5,7 +5,7 @@
     xmlns:controls="using:VniDrop.Controls"
     xmlns:p="using:VniDrop.Platform"
     xmlns:vm="using:VniDrop.ViewModels">
-  <Grid Padding="{StaticResource VniDropPagePaddingCompact}" RowSpacing="12">
+  <Grid Padding="{StaticResource VniDropTaskPagePadding}" RowSpacing="12">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />

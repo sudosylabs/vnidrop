@@ -101,7 +101,6 @@
   <data name="button_native_share" xml:space="preserve"><value>Share invitation</value></data>
   <data name="button_open_another_invitation" xml:space="preserve"><value>Open another invitation</value></data>
   <data name="button_open_app" xml:space="preserve"><value>Open VniDrop</value></data>
-  <data name="button_open_invitation" xml:space="preserve"><value>Open invitation</value></data>
   <data name="button_open_settings" xml:space="preserve"><value>Open Settings</value></data>
   <data name="button_receive" xml:space="preserve"><value>Receive</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Receive</value></data>
@@ -110,8 +109,6 @@
   <data name="button_remove_file" xml:space="preserve"><value>Remove file</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>Use default</value></data>
   <data name="button_retry" xml:space="preserve"><value>Try again</value></data>
-  <data name="button_send_files" xml:space="preserve"><value>Send files</value></data>
-  <data name="button_send_folder" xml:space="preserve"><value>Send folder</value></data>
   <data name="button_share_file" xml:space="preserve"><value>Share</value></data>
   <data name="button_sharing_file" xml:space="preserve"><value>Preparing…</value></data>
   <data name="button_show_in_files" xml:space="preserve"><value>Show in Files</value></data>
@@ -121,8 +118,6 @@
   <data name="device_model_title" xml:space="preserve"><value>Device model</value></data>
   <data name="device_name_title" xml:space="preserve"><value>Device name</value></data>
   <data name="device_technical_details" xml:space="preserve"><value>Technical details</value></data>
-  <data name="drop_target_body" xml:space="preserve"><value>Next, you’ll choose a name and who can receive it.</value></data>
-  <data name="drop_target_title" xml:space="preserve"><value>Drop to send</value></data>
   <data name="duration_minutes" xml:space="preserve"><value>{minutes} min</value></data>
   <data name="duration_minutes_seconds" xml:space="preserve"><value>{minutes} min {seconds} s</value></data>
   <data name="duration_seconds" xml:space="preserve"><value>{seconds} s</value></data>
@@ -367,12 +362,10 @@
   <data name="send_choose_file_body" xml:space="preserve"><value>Choose files or a folder. You’ll review them before anything is shared.</value></data>
   <data name="send_choose_file_title" xml:space="preserve"><value>Choose what to send</value></data>
   <data name="send_default_transfer_name" xml:space="preserve"><value>{count} files</value></data>
-  <data name="send_empty_body" xml:space="preserve"><value>Choose files to send, decide who can receive them, then share the QR code or invitation.</value></data>
   <data name="send_empty_title" xml:space="preserve"><value>Nothing sent</value></data>
   <data name="send_file_size_unknown" xml:space="preserve"><value>Size unknown</value></data>
   <data name="send_folder_label" xml:space="preserve"><value>Folder</value></data>
   <data name="send_more_count" xml:space="preserve"><value>+ {count} more</value></data>
-  <data name="send_more_options" xml:space="preserve"><value>More send options</value></data>
   <data name="send_new_transfer_description" xml:space="preserve"><value>Choose files to send</value></data>
   <data name="send_new_transfer_title" xml:space="preserve"><value>New transfer</value></data>
   <data name="send_review_title" xml:space="preserve"><value>Review</value></data>
@@ -501,15 +494,10 @@
   <data name="transfer_share_title" xml:space="preserve"><value>Share</value></data>
   <data name="transfer_stopped_at" xml:space="preserve"><value>Stopped at {percent}%</value></data>
   <data name="transfer_time_remaining" xml:space="preserve"><value>{time} remaining</value></data>
-  <data name="transfers_active_count_few" xml:space="preserve"><value>{count} active</value></data>
-  <data name="transfers_active_count_many" xml:space="preserve"><value>{count} active</value></data>
-  <data name="transfers_active_count_one" xml:space="preserve"><value>{count} active</value></data>
-  <data name="transfers_active_count_other" xml:space="preserve"><value>{count} active</value></data>
   <data name="transfers_active_sentence_few" xml:space="preserve"><value>{count} transfers are active.</value></data>
   <data name="transfers_active_sentence_many" xml:space="preserve"><value>{count} transfers are active.</value></data>
   <data name="transfers_active_sentence_one" xml:space="preserve"><value>{count} transfer is active.</value></data>
   <data name="transfers_active_sentence_other" xml:space="preserve"><value>{count} transfers are active.</value></data>
-  <data name="transfers_empty_title" xml:space="preserve"><value>No transfers</value></data>
   <data name="transfers_section_active" xml:space="preserve"><value>Active</value></data>
   <data name="transfers_section_earlier" xml:space="preserve"><value>Earlier</value></data>
   <data name="tray_quit" xml:space="preserve"><value>Quit VniDrop</value></data>

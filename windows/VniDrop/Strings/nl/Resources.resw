@@ -101,7 +101,6 @@
   <data name="button_native_share" xml:space="preserve"><value>Uitnodiging delen</value></data>
   <data name="button_open_another_invitation" xml:space="preserve"><value>Andere uitnodiging openen</value></data>
   <data name="button_open_app" xml:space="preserve"><value>VniDrop openen</value></data>
-  <data name="button_open_invitation" xml:space="preserve"><value>Uitnodiging openen</value></data>
   <data name="button_open_settings" xml:space="preserve"><value>Instellingen openen</value></data>
   <data name="button_receive" xml:space="preserve"><value>Ontvangen</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Ontvangen</value></data>
@@ -110,8 +109,6 @@
   <data name="button_remove_file" xml:space="preserve"><value>Bestand verwijderen</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>Standaard gebruiken</value></data>
   <data name="button_retry" xml:space="preserve"><value>Opnieuw proberen</value></data>
-  <data name="button_send_files" xml:space="preserve"><value>Bestanden versturen</value></data>
-  <data name="button_send_folder" xml:space="preserve"><value>Map versturen</value></data>
   <data name="button_share_file" xml:space="preserve"><value>Delen</value></data>
   <data name="button_sharing_file" xml:space="preserve"><value>Voorbereiden…</value></data>
   <data name="button_show_in_files" xml:space="preserve"><value>Toon in Bestanden</value></data>
@@ -121,8 +118,6 @@
   <data name="device_model_title" xml:space="preserve"><value>Apparaatmodel</value></data>
   <data name="device_name_title" xml:space="preserve"><value>Apparaatnaam</value></data>
   <data name="device_technical_details" xml:space="preserve"><value>Technische details</value></data>
-  <data name="drop_target_body" xml:space="preserve"><value>Daarna kiest u een naam en wie het mag ontvangen.</value></data>
-  <data name="drop_target_title" xml:space="preserve"><value>Neerzetten om te versturen</value></data>
   <data name="duration_minutes" xml:space="preserve"><value>{minutes} min</value></data>
   <data name="duration_minutes_seconds" xml:space="preserve"><value>{minutes} min {seconds} s</value></data>
   <data name="duration_seconds" xml:space="preserve"><value>{seconds} s</value></data>
@@ -367,12 +362,10 @@
   <data name="send_choose_file_body" xml:space="preserve"><value>Kies bestanden of een map. U controleert ze voordat er iets wordt gedeeld.</value></data>
   <data name="send_choose_file_title" xml:space="preserve"><value>Kiezen wat u verstuurt</value></data>
   <data name="send_default_transfer_name" xml:space="preserve"><value>{count} bestanden</value></data>
-  <data name="send_empty_body" xml:space="preserve"><value>Kies bestanden om te versturen, bepaal wie ze mag ontvangen en deel dan de QR-code of uitnodiging.</value></data>
   <data name="send_empty_title" xml:space="preserve"><value>Niets verstuurd</value></data>
   <data name="send_file_size_unknown" xml:space="preserve"><value>Grootte onbekend</value></data>
   <data name="send_folder_label" xml:space="preserve"><value>Map</value></data>
   <data name="send_more_count" xml:space="preserve"><value>+ {count} meer</value></data>
-  <data name="send_more_options" xml:space="preserve"><value>Meer verzendopties</value></data>
   <data name="send_new_transfer_description" xml:space="preserve"><value>Kies bestanden om te versturen</value></data>
   <data name="send_new_transfer_title" xml:space="preserve"><value>Nieuwe overdracht</value></data>
   <data name="send_review_title" xml:space="preserve"><value>Controleren</value></data>
@@ -501,15 +494,10 @@
   <data name="transfer_share_title" xml:space="preserve"><value>Delen</value></data>
   <data name="transfer_stopped_at" xml:space="preserve"><value>Gestopt bij {percent}%</value></data>
   <data name="transfer_time_remaining" xml:space="preserve"><value>Nog {time}</value></data>
-  <data name="transfers_active_count_few" xml:space="preserve"><value>{count} actief</value></data>
-  <data name="transfers_active_count_many" xml:space="preserve"><value>{count} actief</value></data>
-  <data name="transfers_active_count_one" xml:space="preserve"><value>{count} actief</value></data>
-  <data name="transfers_active_count_other" xml:space="preserve"><value>{count} actief</value></data>
   <data name="transfers_active_sentence_few" xml:space="preserve"><value>{count} overdrachten zijn actief.</value></data>
   <data name="transfers_active_sentence_many" xml:space="preserve"><value>{count} overdrachten zijn actief.</value></data>
   <data name="transfers_active_sentence_one" xml:space="preserve"><value>{count} overdracht is actief.</value></data>
   <data name="transfers_active_sentence_other" xml:space="preserve"><value>{count} overdrachten zijn actief.</value></data>
-  <data name="transfers_empty_title" xml:space="preserve"><value>Geen overdrachten</value></data>
   <data name="transfers_section_active" xml:space="preserve"><value>Actief</value></data>
   <data name="transfers_section_earlier" xml:space="preserve"><value>Eerder</value></data>
   <data name="tray_quit" xml:space="preserve"><value>VniDrop afsluiten</value></data>

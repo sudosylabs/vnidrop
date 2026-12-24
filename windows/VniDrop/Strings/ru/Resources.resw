@@ -101,7 +101,6 @@
   <data name="button_native_share" xml:space="preserve"><value>Поделиться приглашением</value></data>
   <data name="button_open_another_invitation" xml:space="preserve"><value>Открыть другое приглашение</value></data>
   <data name="button_open_app" xml:space="preserve"><value>Открыть VniDrop</value></data>
-  <data name="button_open_invitation" xml:space="preserve"><value>Открыть приглашение</value></data>
   <data name="button_open_settings" xml:space="preserve"><value>Открыть Настройки</value></data>
   <data name="button_receive" xml:space="preserve"><value>Получить</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Получить</value></data>
@@ -110,8 +109,6 @@
   <data name="button_remove_file" xml:space="preserve"><value>Удалить файл</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>По умолчанию</value></data>
   <data name="button_retry" xml:space="preserve"><value>Повторить</value></data>
-  <data name="button_send_files" xml:space="preserve"><value>Отправить файлы</value></data>
-  <data name="button_send_folder" xml:space="preserve"><value>Отправить папку</value></data>
   <data name="button_share_file" xml:space="preserve"><value>Поделиться</value></data>
   <data name="button_sharing_file" xml:space="preserve"><value>Подготовка…</value></data>
   <data name="button_show_in_files" xml:space="preserve"><value>Показать в Файлах</value></data>
@@ -121,8 +118,6 @@
   <data name="device_model_title" xml:space="preserve"><value>Модель устройства</value></data>
   <data name="device_name_title" xml:space="preserve"><value>Имя устройства</value></data>
   <data name="device_technical_details" xml:space="preserve"><value>Технические подробности</value></data>
-  <data name="drop_target_body" xml:space="preserve"><value>Затем вы выберете название и тех, кто сможет получить.</value></data>
-  <data name="drop_target_title" xml:space="preserve"><value>Перетащите для отправки</value></data>
   <data name="duration_minutes" xml:space="preserve"><value>{minutes} мин</value></data>
   <data name="duration_minutes_seconds" xml:space="preserve"><value>{minutes} мин {seconds} с</value></data>
   <data name="duration_seconds" xml:space="preserve"><value>{seconds} с</value></data>
@@ -367,12 +362,10 @@
   <data name="send_choose_file_body" xml:space="preserve"><value>Выберите файлы или папку. Вы проверите их, прежде чем чем-либо поделиться.</value></data>
   <data name="send_choose_file_title" xml:space="preserve"><value>Выберите, что отправить</value></data>
   <data name="send_default_transfer_name" xml:space="preserve"><value>Файлов: {count}</value></data>
-  <data name="send_empty_body" xml:space="preserve"><value>Выберите файлы для отправки, решите, кто может их получить, затем поделитесь QR-кодом или приглашением.</value></data>
   <data name="send_empty_title" xml:space="preserve"><value>Ничего не отправлено</value></data>
   <data name="send_file_size_unknown" xml:space="preserve"><value>Размер неизвестен</value></data>
   <data name="send_folder_label" xml:space="preserve"><value>Папка</value></data>
   <data name="send_more_count" xml:space="preserve"><value>+ ещё {count}</value></data>
-  <data name="send_more_options" xml:space="preserve"><value>Другие параметры отправки</value></data>
   <data name="send_new_transfer_description" xml:space="preserve"><value>Выберите файлы для отправки</value></data>
   <data name="send_new_transfer_title" xml:space="preserve"><value>Новая передача</value></data>
   <data name="send_review_title" xml:space="preserve"><value>Проверка</value></data>
@@ -501,15 +494,10 @@
   <data name="transfer_share_title" xml:space="preserve"><value>Поделиться</value></data>
   <data name="transfer_stopped_at" xml:space="preserve"><value>Остановлено на {percent}%</value></data>
   <data name="transfer_time_remaining" xml:space="preserve"><value>Осталось {time}</value></data>
-  <data name="transfers_active_count_few" xml:space="preserve"><value>{count} активные</value></data>
-  <data name="transfers_active_count_many" xml:space="preserve"><value>{count} активных</value></data>
-  <data name="transfers_active_count_one" xml:space="preserve"><value>{count} активная</value></data>
-  <data name="transfers_active_count_other" xml:space="preserve"><value>{count} активной</value></data>
   <data name="transfers_active_sentence_few" xml:space="preserve"><value>Активны {count} передачи.</value></data>
   <data name="transfers_active_sentence_many" xml:space="preserve"><value>Активны {count} передач.</value></data>
   <data name="transfers_active_sentence_one" xml:space="preserve"><value>Активна {count} передача.</value></data>
   <data name="transfers_active_sentence_other" xml:space="preserve"><value>Активны {count} передачи.</value></data>
-  <data name="transfers_empty_title" xml:space="preserve"><value>Нет передач</value></data>
   <data name="transfers_section_active" xml:space="preserve"><value>Активные</value></data>
   <data name="transfers_section_earlier" xml:space="preserve"><value>Ранее</value></data>
   <data name="tray_quit" xml:space="preserve"><value>Выйти из VniDrop</value></data>

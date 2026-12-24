@@ -182,14 +182,6 @@ public sealed partial class MainWindow : Window
     /// Home is the only root; every other page is pushed on top of it.
     public void ShowHome() => NavigateRoot(typeof(HomePage));
 
-    public void ShowTransfers()
-    {
-        ShowHome();
-        NavigateTo(typeof(TransfersPage));
-    }
-
-    private void ShowActiveTransfers(object sender, RoutedEventArgs e) => ShowTransfers();
-
     /// <summary>History sits one level above Home, so Back always returns there.</summary>
     public bool ShowHistory()
     {

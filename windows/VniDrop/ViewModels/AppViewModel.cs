@@ -48,11 +48,10 @@ public sealed class AppViewModel : ObservableModel
         private set
         {
             if (!Set(ref activeTransfers, value)) return;
-            Changed(nameof(HasActiveTransfers)); Changed(nameof(ActiveTransfersText));
+            Changed(nameof(HasActiveTransfers));
         }
     }
     public bool HasActiveTransfers => ActiveTransfers > 0;
-    public string ActiveTransfersText => Strings.Plural("transfers_active_count", (ulong)ActiveTransfers);
     private long lastRevision = -1;
     private readonly RefreshGate refreshGate = new();
 

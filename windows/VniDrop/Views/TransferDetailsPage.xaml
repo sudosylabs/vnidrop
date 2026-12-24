@@ -57,10 +57,14 @@
                   Style="{StaticResource VniDropSecondaryButtonStyle}"
                   HorizontalAlignment="Stretch"
                   Click="SaveInvitation">
-                <StackPanel Style="{StaticResource VniDropButtonContentPanelStyle}">
+                <Grid Style="{StaticResource VniDropWrappingButtonContentStyle}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
                   <FontIcon Glyph="&#xE74E;" Style="{StaticResource VniDropButtonContentIconStyle}" />
-                  <TextBlock Text="{x:Bind p:Strings.Get('windows_save_as_file')}" Style="{StaticResource VniDropButtonContentTextStyle}" />
-                </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{x:Bind p:Strings.Get('windows_save_as_file')}" Style="{StaticResource VniDropWrappingButtonTextStyle}" />
+                </Grid>
               </Button>
               <Button
                   x:Name="ShareButton"
@@ -68,10 +72,14 @@
                   Style="{StaticResource VniDropSecondaryButtonStyle}"
                   HorizontalAlignment="Stretch"
                   Click="Share">
-                <StackPanel Style="{StaticResource VniDropButtonContentPanelStyle}">
+                <Grid Style="{StaticResource VniDropWrappingButtonContentStyle}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
                   <FontIcon Glyph="&#xE72D;" Style="{StaticResource VniDropButtonContentIconStyle}" />
-                  <TextBlock Text="{x:Bind p:Strings.Get('button_share_file')}" Style="{StaticResource VniDropButtonContentTextStyle}" />
-                </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{x:Bind p:Strings.Get('button_share_file')}" Style="{StaticResource VniDropWrappingButtonTextStyle}" />
+                </Grid>
               </Button>
             </StackPanel>
           </StackPanel>

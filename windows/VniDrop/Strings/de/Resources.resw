@@ -101,7 +101,6 @@
   <data name="button_native_share" xml:space="preserve"><value>Einladung teilen</value></data>
   <data name="button_open_another_invitation" xml:space="preserve"><value>Andere Einladung öffnen</value></data>
   <data name="button_open_app" xml:space="preserve"><value>VniDrop öffnen</value></data>
-  <data name="button_open_invitation" xml:space="preserve"><value>Einladung öffnen</value></data>
   <data name="button_open_settings" xml:space="preserve"><value>Einstellungen öffnen</value></data>
   <data name="button_receive" xml:space="preserve"><value>Empfangen</value></data>
   <data name="button_receive_files" xml:space="preserve"><value>Empfangen</value></data>
@@ -110,8 +109,6 @@
   <data name="button_remove_file" xml:space="preserve"><value>Datei entfernen</value></data>
   <data name="button_reset_default" xml:space="preserve"><value>Standard verwenden</value></data>
   <data name="button_retry" xml:space="preserve"><value>Erneut versuchen</value></data>
-  <data name="button_send_files" xml:space="preserve"><value>Dateien senden</value></data>
-  <data name="button_send_folder" xml:space="preserve"><value>Ordner senden</value></data>
   <data name="button_share_file" xml:space="preserve"><value>Teilen</value></data>
   <data name="button_sharing_file" xml:space="preserve"><value>Wird vorbereitet…</value></data>
   <data name="button_show_in_files" xml:space="preserve"><value>In „Dateien“ anzeigen</value></data>
@@ -121,8 +118,6 @@
   <data name="device_model_title" xml:space="preserve"><value>Gerätemodell</value></data>
   <data name="device_name_title" xml:space="preserve"><value>Gerätename</value></data>
   <data name="device_technical_details" xml:space="preserve"><value>Technische Details</value></data>
-  <data name="drop_target_body" xml:space="preserve"><value>Als Nächstes wählen Sie einen Namen und wer es empfangen darf.</value></data>
-  <data name="drop_target_title" xml:space="preserve"><value>Zum Senden ablegen</value></data>
   <data name="duration_minutes" xml:space="preserve"><value>{minutes} Min.</value></data>
   <data name="duration_minutes_seconds" xml:space="preserve"><value>{minutes} Min. {seconds} s</value></data>
   <data name="duration_seconds" xml:space="preserve"><value>{seconds} s</value></data>
@@ -367,12 +362,10 @@
   <data name="send_choose_file_body" xml:space="preserve"><value>Wählen Sie Dateien oder einen Ordner. Sie prüfen sie, bevor etwas geteilt wird.</value></data>
   <data name="send_choose_file_title" xml:space="preserve"><value>Auswählen, was gesendet wird</value></data>
   <data name="send_default_transfer_name" xml:space="preserve"><value>{count} Dateien</value></data>
-  <data name="send_empty_body" xml:space="preserve"><value>Wählen Sie Dateien zum Senden, legen Sie fest, wer sie empfangen darf, und teilen Sie dann den QR-Code oder die Einladung.</value></data>
   <data name="send_empty_title" xml:space="preserve"><value>Nichts gesendet</value></data>
   <data name="send_file_size_unknown" xml:space="preserve"><value>Größe unbekannt</value></data>
   <data name="send_folder_label" xml:space="preserve"><value>Ordner</value></data>
   <data name="send_more_count" xml:space="preserve"><value>+ {count} weitere</value></data>
-  <data name="send_more_options" xml:space="preserve"><value>Weitere Sendeoptionen</value></data>
   <data name="send_new_transfer_description" xml:space="preserve"><value>Dateien zum Senden wählen</value></data>
   <data name="send_new_transfer_title" xml:space="preserve"><value>Neue Übertragung</value></data>
   <data name="send_review_title" xml:space="preserve"><value>Prüfen</value></data>
@@ -501,15 +494,10 @@
   <data name="transfer_share_title" xml:space="preserve"><value>Teilen</value></data>
   <data name="transfer_stopped_at" xml:space="preserve"><value>Bei {percent} % gestoppt</value></data>
   <data name="transfer_time_remaining" xml:space="preserve"><value>Noch {time}</value></data>
-  <data name="transfers_active_count_few" xml:space="preserve"><value>{count} aktiv</value></data>
-  <data name="transfers_active_count_many" xml:space="preserve"><value>{count} aktiv</value></data>
-  <data name="transfers_active_count_one" xml:space="preserve"><value>{count} aktiv</value></data>
-  <data name="transfers_active_count_other" xml:space="preserve"><value>{count} aktiv</value></data>
   <data name="transfers_active_sentence_few" xml:space="preserve"><value>{count} Übertragungen sind aktiv.</value></data>
   <data name="transfers_active_sentence_many" xml:space="preserve"><value>{count} Übertragungen sind aktiv.</value></data>
   <data name="transfers_active_sentence_one" xml:space="preserve"><value>{count} Übertragung ist aktiv.</value></data>
   <data name="transfers_active_sentence_other" xml:space="preserve"><value>{count} Übertragungen sind aktiv.</value></data>
-  <data name="transfers_empty_title" xml:space="preserve"><value>Keine Übertragungen</value></data>
   <data name="transfers_section_active" xml:space="preserve"><value>Aktiv</value></data>
   <data name="transfers_section_earlier" xml:space="preserve"><value>Früher</value></data>
   <data name="tray_quit" xml:space="preserve"><value>VniDrop beenden</value></data>

@@ -34,10 +34,10 @@ public sealed partial class HomePage : Page
 
     private void Update()
     {
-        var active = Model.Transfers.Where(item => item.CanStop).ToArray();
+        var active = ActiveTransfers();
         var devices = Model.Snapshot is { } snapshot ? HomeDevices.Recent(snapshot.Devices) : [];
         var attention = Model.Snapshot is { } current ? HomeAttention.Items(current) : [];
-        var next = string.Join("|", active.Select(item => $"{item.Transfer.transferId}:{item.Direction}:{item.Name}:{item.Status}:{item.ProgressText}"))
+        var next = string.Join("|", active.Select(item => $"{item.Key}:{item.Title}:{item.Detail}"))
             + "#" + string.Join("|", devices.Select(device => $"{device.endpointId}:{SavedDevicesReadModel.DisplayName(device)}:{device.lastAuthenticatedAt}"))
             + "#" + string.Join("|", attention.Select(item => $"{item.Key}:{item.Name}"));
         if (next == layout) return;
@@ -56,12 +56,11 @@ public sealed partial class HomePage : Page
         AttentionSection.Visibility = attention.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         KeyedViews.Synchronize(ActiveRows.Children, active,
-            item => $"transfer:{item.Direction}:{item.Transfer.transferId}", RowKey, item => Row($"transfer:{item.Direction}:{item.Transfer.transferId}"),
+            item => item.Key, RowKey, item => Row(item.Key),
             (row, item) =>
             {
-                opens[RowKey(row)!] = () => App.Window.ShowTransferDetails(item);
-                Fill((Button)row, item.Direction == InvitationDirection.Send ? "" : "", item.Name,
-                    item.ShowProgress && item.ProgressText.Length > 0 ? item.ProgressText : item.Status);
+                opens[RowKey(row)!] = item.Open;
+                Fill((Button)row, item.Glyph, item.Title, item.Detail);
             });
         ActiveSection.Visibility = active.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
@@ -77,6 +76,41 @@ public sealed partial class HomePage : Page
             });
         DevicesEmpty.Visibility = devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    private sealed record ActiveRow(string Key, string Glyph, string Title, string Detail, long CreatedAt, Action Open);
+
+    /// <summary>Everything running, newest first. A saved-device transfer opens its device, whose page owns Cancel.</summary>
+    private ActiveRow[] ActiveTransfers()
+    {
+        var invitations = Model.Transfers.Where(item => item.CanStop).Select(item => new ActiveRow(
+            $"transfer:{item.Direction}:{item.Transfer.transferId}",
+            DirectionGlyph(item.Direction == InvitationDirection.Send),
+            item.Name,
+            item.ShowProgress && item.ProgressText.Length > 0 ? item.ProgressText : item.Status,
+            item.Transfer.createdAt,
+            () => App.Window.ShowTransferDetails(item)));
+        if (Model.Snapshot is not { } snapshot) return [.. invitations];
+        var direct = TransferPresentation.ActiveTargeted(snapshot.TargetedTransfers).Select(transfer =>
+        {
+            var peer = SavedDevicesReadModel.PeerEndpointId(transfer);
+            var name = SavedDevicesReadModel.DisplayName(snapshot.Devices.FirstOrDefault(device => device.endpointId == peer))
+                ?? Strings.Get("saved_devices_unnamed");
+            var item = new DeviceTransferItem(transfer, name, mutationBusy: false, receiveRunning: false,
+                TransferPresentation.TargetedSenderActivityBytes(Model.SenderProgress, transfer.id, transfer.role, transfer.state));
+            var progress = transfer.state == TargetedTransferState.Transferring && item.ProgressVisibility == Visibility.Visible
+                ? (item.Progress / 100).ToString("P0") : item.Status;
+            return new ActiveRow(
+                "targeted:" + transfer.id,
+                DirectionGlyph(transfer.role == TargetedTransferRole.Sender),
+                item.Title,
+                Strings.Format("format_separated_pair", ("first", item.Direction), ("second", progress)),
+                transfer.createdAt,
+                () => App.Window.NavigateTo(typeof(DeviceDetailsPage), peer));
+        });
+        return [.. invitations.Concat(direct).OrderByDescending(row => row.CreatedAt)];
+    }
+
+    private static string DirectionGlyph(bool sending) => sending ? "\uE724" : "\uE896";
 
     private static string? RowKey(UIElement row) => (row as FrameworkElement)?.Tag as string;
 
@@ -107,7 +141,7 @@ public sealed partial class HomePage : Page
         content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 20, VerticalAlignment = VerticalAlignment.Center });
         Grid.SetColumn(text, 1);
         content.Children.Add(text);
-        var chevron = new FontIcon { Glyph = "", FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] };
+        var chevron = new FontIcon { Style = (Style)Application.Current.Resources["VniDropChevronIconStyle"] };
         Grid.SetColumn(chevron, 2);
         content.Children.Add(chevron);
         row.Content = content;

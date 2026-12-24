@@ -31,29 +31,6 @@
             Data="M13,30 H28 Q32,30 32,34 V55 C32,67 39,73 50,73 C61,73 68,67 68,55 V37 H84 Q89,37 89,42 V55 C89,77 73,91 50,91 C27,91 11,77 11,55 V32 Q11,30 13,30 Z M47,11 Q49,9 51,11 L62,22 Q64,24 63,27 L55,42 Q53,46 50,43 L38,32 Q36,30 38,27 Z"
             Fill="{ThemeResource AccentTextFillColorPrimaryBrush}" />
       </TitleBar.LeftHeader>
-      <TitleBar.RightHeader>
-        <Button
-            x:Name="ActiveTransfersButton"
-            Margin="0,0,8,0"
-            Padding="8,4"
-            Style="{StaticResource SubtleButtonStyle}"
-            Visibility="{x:Bind Model.HasActiveTransfers, Mode=OneWay}"
-            AutomationProperties.Name="{x:Bind Model.ActiveTransfersText, Mode=OneWay}"
-            Click="ShowActiveTransfers">
-          <StackPanel Orientation="Horizontal" Spacing="6">
-            <Ellipse
-                Width="8"
-                Height="8"
-                VerticalAlignment="Center"
-                Fill="{ThemeResource AccentFillColorDefaultBrush}" />
-            <TextBlock
-                Text="{x:Bind Model.ActiveTransfersText, Mode=OneWay}"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
-      </TitleBar.RightHeader>
     </TitleBar>
     <Grid Grid.Row="1">
       <Grid.RowDefinitions>

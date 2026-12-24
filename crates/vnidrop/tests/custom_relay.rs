@@ -151,13 +151,39 @@ fn strict_custom_relay_is_advertised_and_transfers_without_direct_ticket_address
 
 #[test]
 fn fallback_is_usable_while_the_relay_is_unreachable() {
-    let start = std::time::Instant::now();
     let node = TestNode::with_network_config(CoreNetworkConfig {
         mode: CoreRelayMode::CustomWithDirectFallback,
         relay_urls: vec!["http://127.0.0.1:9".into()],
     });
-    assert!(start.elapsed() < std::time::Duration::from_secs(5));
+    let started_at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
     assert_eq!(node.core.status().active_shares, 0);
+
+    // Startup time varies with the machine, so compare order instead: the relay
+    // is given up on only after the core was already usable.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let status = loop {
+        if let Some(event) = node
+            .sink
+            .events()
+            .into_iter()
+            .find(|event| event.kind == "relay-status")
+        {
+            break event;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the unreachable relay was never reported"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    };
+    assert!(status.data_json.contains("unreachable"));
+    assert!(
+        status.timestamp >= started_at,
+        "startup waited for the unreachable relay"
+    );
 }
 
 #[test]

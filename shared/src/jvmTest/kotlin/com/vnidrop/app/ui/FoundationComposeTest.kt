@@ -2,6 +2,8 @@ package com.vnidrop.app.ui
 
 import vnidrop.shared.generated.resources.storage_delete_transfers
 import vnidrop.shared.generated.resources.storage_clear_transfer_cache
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -83,7 +85,6 @@ import com.vnidrop.app.ui.shell.AppShell
 import com.vnidrop.app.ui.state.WindowClass
 import com.vnidrop.app.ui.theme.LocalVniDropColors
 import com.vnidrop.app.ui.theme.VniDropTheme
-import com.vnidrop.app.ui.theme.VniDropThemeTokens
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -527,13 +528,13 @@ class FoundationComposeTest {
 	@Test
 	fun nativeSnackbarUpdatesSurfaceAndControlsWithTheActiveTheme() = runComposeUiTest {
 		val dark = mutableStateOf(true)
-		var colors = VniDropThemeTokens.dark
+		lateinit var colors: ColorScheme
 		val controller = UiMessageController()
 		controller.tryShow(UiMessage(UiText.Dynamic("Saved successfully"), actionLabel = UiText.Dynamic("Undo")))
 		setContent {
 			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Android) {
 				VniDropTheme(isDarkTheme = dark.value) {
-					colors = LocalVniDropColors.current
+					colors = MaterialTheme.colorScheme
 					Box(Modifier.width(320.dp)) { VniDropSnackbarHost(controller) }
 				}
 			}
@@ -544,12 +545,12 @@ class FoundationComposeTest {
 			onNodeWithText("Saved successfully").assertIsDisplayed()
 			val surface = onNodeWithTag("android-snackbar").captureToImage().toPixelMap()
 			assertTrue((0 until surface.height).sumOf { y ->
-				(0 until surface.width).count { x -> surface[x, y].toArgb() == colors.backgroundDialog.toArgb() }
+				(0 until surface.width).count { x -> surface[x, y].toArgb() == colors.inverseSurface.toArgb() }
 			} > surface.width * surface.height / 3, "Snackbar background must follow the active theme (dark=$isDark)")
 			listOf(
-				onNodeWithText("Saved successfully") to colors.foregroundDefault,
-				onNodeWithText("Undo") to colors.brandLink,
-				onNodeWithContentDescription(Res.string.snackbar_dismiss.value) to colors.foregroundLighter,
+				onNodeWithText("Saved successfully") to colors.inverseOnSurface,
+				onNodeWithText("Undo") to colors.inversePrimary,
+				onNodeWithContentDescription(Res.string.snackbar_dismiss.value) to colors.inverseOnSurface,
 			).forEach { (node, expected) ->
 				val pixels = node.captureToImage().toPixelMap()
 				assertTrue((0 until pixels.height).any { y ->
@@ -579,6 +580,21 @@ class FoundationComposeTest {
 		onNodeWithContentDescription(Res.string.snackbar_dismiss.value).assertIsDisplayed()
 		val actionTop = onNodeWithText("Open Settings").getUnclippedBoundsInRoot().top
 		assertTrue(messageBottom <= actionTop)
+	}
+
+	@Test
+	fun nativeSnackbarKeepsAShortActionOnTheMessageLine() = runComposeUiTest {
+		val controller = UiMessageController()
+		controller.tryShow(UiMessage(UiText.Dynamic("Files received"), actionLabel = UiText.Dynamic("Open")))
+		setContent {
+			VniDropTheme(isDarkTheme = false) {
+				Box(Modifier.width(320.dp)) { VniDropSnackbarHost(controller) }
+			}
+		}
+
+		val message = onNodeWithText("Files received").getUnclippedBoundsInRoot()
+		val action = onNodeWithText("Open").getUnclippedBoundsInRoot()
+		assertTrue(action.top < message.bottom && message.top < action.bottom, "A short action belongs beside its message")
 	}
 
 	@Test

@@ -14,10 +14,10 @@ import com.vnidrop.app.ui.components.segmentItem
 import com.vnidrop.app.ui.components.AndroidBottomButtonHeight
 import com.vnidrop.app.ui.components.AndroidEmptyState
 import com.vnidrop.app.ui.components.AndroidListRow
+import com.vnidrop.app.ui.components.AndroidMenu
+import com.vnidrop.app.ui.components.AndroidMenuItem
 import com.vnidrop.app.ui.components.AndroidAvatar
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.border
@@ -41,8 +41,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -96,6 +94,7 @@ import com.vnidrop.app.ui.state.transferSizeSummary
 import com.vnidrop.app.ui.theme.LocalVniDropColors
 import com.vnidrop.app.ui.theme.VniDropThemeTokens
 import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import uniffi.vnidrop.DeviceFormFactor
 import uniffi.vnidrop.DevicePlatform
@@ -401,32 +400,42 @@ private fun DetailsOverflow(policy: ShareAccessPolicy?, onAccessPolicyChange: (S
 	var expanded by remember { mutableStateOf(false) }
 	Box {
 		IconButton(onClick = { expanded = true }) { PlatformIcon(AppIcon.MoreVertical, stringResource(Res.string.button_more_actions)) }
-		DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-			if (policy != null) {
-				listOf(ShareAccessPolicy.RequireApproval, ShareAccessPolicy.AnyoneWithTransfer).forEach { option ->
-					DropdownMenuItem(
-						text = { Text(stringResource(if (option == ShareAccessPolicy.RequireApproval) Res.string.send_access_approval else Res.string.send_access_anyone)) },
-						leadingIcon = { RadioButton(selected = policy == option, onClick = null) },
-						onClick = {
-							expanded = false
-							if (policy != option) onAccessPolicyChange(option)
-						},
-						modifier = Modifier.testTag("transfer-access-${option.name}"),
-					)
-				}
-				HorizontalDivider()
-			}
-			DropdownMenuItem(
-				text = { Text(stringResource(Res.string.button_delete_transfer), color = MaterialTheme.colorScheme.error) },
-				onClick = {
-					expanded = false
-					onDelete()
-				},
-				modifier = Modifier.testTag("transfer-delete-action"),
-			)
-		}
+		AndroidMenu(
+			expanded,
+			onDismiss = { expanded = false },
+			groups = listOf(
+				if (policy == null) emptyList() else listOf(
+					accessItem(ShareAccessPolicy.RequireApproval, Res.string.send_access_approval, AppIcon.ShieldCheck, policy, onAccessPolicyChange),
+					accessItem(ShareAccessPolicy.AnyoneWithTransfer, Res.string.send_access_anyone, AppIcon.People, policy, onAccessPolicyChange),
+				),
+				listOf(
+					AndroidMenuItem(
+						stringResource(Res.string.button_delete_transfer),
+						AppIcon.Delete,
+						destructive = true,
+						testTag = "transfer-delete-action",
+						onClick = onDelete,
+					),
+				),
+			),
+		)
 	}
 }
+
+@Composable
+private fun accessItem(
+	option: ShareAccessPolicy,
+	label: StringResource,
+	icon: AppIcon,
+	current: ShareAccessPolicy,
+	onChange: (ShareAccessPolicy) -> Unit,
+) = AndroidMenuItem(
+	stringResource(label),
+	icon,
+	selected = option == current,
+	testTag = "transfer-access-${option.name}",
+	onClick = { if (option != current) onChange(option) },
+)
 
 /**
  * What the sender's progress card shows. A percentage and bar only while bytes move:

@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -49,13 +47,12 @@ import androidx.compose.ui.unit.dp
 import com.vnidrop.app.core.Transfer
 import com.vnidrop.app.core.TransferStatus
 import com.vnidrop.app.feature.send.FileArtwork
+import com.vnidrop.app.ui.components.AndroidMenu
+import com.vnidrop.app.ui.components.AndroidMenuItem
 import com.vnidrop.app.ui.components.progressTrackColor
 import com.vnidrop.app.ui.components.segmentContainerColor
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
-
-/** A long-press action on a transfer row. */
-internal data class TransferRowAction(val label: String, val destructive: Boolean = false, val onClick: () -> Unit)
 
 /**
  * Android list row for both directions: a 40 dp thumbnail or file glyph, the name, one status line
@@ -75,7 +72,7 @@ internal fun AndroidTransferRow(
 	showProgress: Boolean = false,
 	progress: Float? = null,
 	percent: String? = null,
-	actions: List<TransferRowAction> = emptyList(),
+	actions: List<AndroidMenuItem> = emptyList(),
 	leading: (@Composable () -> Unit)? = null,
 ) {
 	val live = transfer.status.isLiveStatus()
@@ -135,19 +132,7 @@ internal fun AndroidTransferRow(
 					PlatformIcon(AppIcon.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
 				}
 			}
-			DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
-				actions.forEach { action ->
-					DropdownMenuItem(
-						text = {
-							Text(action.label, color = if (action.destructive) MaterialTheme.colorScheme.error else Color.Unspecified)
-						},
-						onClick = {
-							menuOpen = false
-							action.onClick()
-						},
-					)
-				}
-			}
+			AndroidMenu(menuOpen, onDismiss = { menuOpen = false }, groups = actions.partition { !it.destructive }.toList())
 		}
 	}
 }

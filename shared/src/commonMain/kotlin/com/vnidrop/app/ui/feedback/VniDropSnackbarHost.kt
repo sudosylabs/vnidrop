@@ -30,7 +30,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
@@ -68,16 +71,7 @@ fun VniDropSnackbarHost(
 	SnackbarHost(hostState = hostState, modifier = modifier) { data ->
 		val colors = LocalVniDropColors.current
 		if (LocalUiPlatform.current == UiPlatform.Android) {
-			Snackbar(
-				data,
-				actionOnNewLine = data.visuals.actionLabel != null,
-				modifier = Modifier.padding(12.dp).testTag("android-snackbar"),
-				containerColor = colors.backgroundDialog,
-				contentColor = colors.foregroundDefault,
-				actionColor = colors.brandLink,
-				actionContentColor = colors.brandLink,
-				dismissActionContentColor = colors.foregroundLighter,
-			)
+			AndroidSnackbar(data)
 			return@SnackbarHost
 		}
 		val accent = when (tone) {
@@ -97,6 +91,39 @@ fun VniDropSnackbarHost(
 		}
 	}
 }
+
+/**
+ * Material's snackbar with this app's 16 dp corners. The action shares the line with the message
+ * unless that would leave the message more than two lines.
+ */
+@Composable
+private fun AndroidSnackbar(data: SnackbarData) {
+	val message = data.visuals.message
+	val action = data.visuals.actionLabel
+	val typography = MaterialTheme.typography
+	val measurer = rememberTextMeasurer()
+	BoxWithConstraints(contentAlignment = Alignment.BottomCenter) {
+		val crowded = action != null && with(LocalDensity.current) {
+			val width = minOf(maxWidth - SnackbarMargin * 2, SnackbarMaxWidth)
+			val actionWidth = measurer.measure(action, typography.labelLarge).size.width.toDp() + ActionInsets
+			val messageWidth = (width - actionWidth - DismissWidth - MessageInset).coerceAtLeast(1.dp)
+			measurer.measure(message, typography.bodyMedium, constraints = Constraints(maxWidth = messageWidth.roundToPx())).lineCount > 2
+		}
+		// Snackbar(data) already keeps SnackbarMargin around itself.
+		Snackbar(
+			data,
+			modifier = Modifier.testTag("android-snackbar"),
+			actionOnNewLine = crowded,
+			shape = MaterialTheme.shapes.large,
+		)
+	}
+}
+
+private val SnackbarMargin = 12.dp
+private val SnackbarMaxWidth = 600.dp
+private val MessageInset = 16.dp
+private val ActionInsets = 32.dp
+private val DismissWidth = 48.dp
 
 @Composable
 private fun SnackbarContent(data: SnackbarData, actionColor: Color) {

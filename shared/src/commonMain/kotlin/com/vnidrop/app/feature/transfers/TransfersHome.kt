@@ -1,5 +1,6 @@
 package com.vnidrop.app.feature.transfers
 
+import com.vnidrop.app.ui.components.AndroidMenuItem
 import com.vnidrop.app.ui.components.androidFilledButtonColors
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -255,9 +256,9 @@ internal fun SentTransferRow(
 	}
 	val fraction = progress?.progress
 	val actions = buildList {
-		if (transfer.ticket != null && transfer.status.isLiveStatus()) add(TransferRowAction(stringResource(Res.string.transfer_share_title), onClick = onShare))
-		if (transfer.status == TransferStatus.Sharing) add(TransferRowAction(stringResource(Res.string.send_stop_sharing), destructive = true, onClick = onStopSharing))
-		add(TransferRowAction(stringResource(Res.string.button_delete_transfer), destructive = true, onClick = onDelete))
+		if (transfer.ticket != null && transfer.status.isLiveStatus()) add(AndroidMenuItem(stringResource(Res.string.transfer_share_title), AppIcon.Share, onClick = onShare))
+		if (transfer.status == TransferStatus.Sharing) add(AndroidMenuItem(stringResource(Res.string.send_stop_sharing), AppIcon.StopCircle, destructive = true, onClick = onStopSharing))
+		add(AndroidMenuItem(stringResource(Res.string.button_delete_transfer), AppIcon.Delete, destructive = true, onClick = onDelete))
 	}
 	AndroidTransferRow(
 		transfer = transfer,
@@ -308,7 +309,7 @@ internal fun ReceivedTransferRow(
 		progress = fraction,
 		percent = fraction?.let { percentLabel(it) },
 		actions = if (transfer.status.isTerminalReceiveHistory()) {
-			listOf(TransferRowAction(stringResource(Res.string.receive_delete_history_item), destructive = true, onClick = onDelete))
+			listOf(AndroidMenuItem(stringResource(Res.string.receive_delete_history_item), AppIcon.Delete, destructive = true, onClick = onDelete))
 		} else {
 			emptyList()
 		},

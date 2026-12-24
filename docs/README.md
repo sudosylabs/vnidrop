@@ -46,8 +46,6 @@ the pictures are hidden. `route-motion.ts` runs the direct and relay diagram.
   invitation code or anyone's own device names.
 - A desktop window is transparent outside its own rounded corners, with no shadow of its own. The
   page adds the outline and the shadow.
-- `windows-home.webp` is still a drawing of the design. Replace it with a capture of the Windows
-  app before this site is deployed.
 - `market-*.jpg` are photos by Daderot from Wikimedia Commons (DSC07022, DSC07025 and DSC07026),
   released under CC0.
 - Gabarito and Funnel Sans come from the `@fontsource` packages (SIL Open Font License 1.1) and

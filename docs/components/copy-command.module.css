@@ -1,50 +1,58 @@
-.copyBlock {
-  max-width: 42rem;
-}
-
-.copyCommand {
+.command {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 6px 6px 12px;
-  border: 1px solid var(--line);
-  background: var(--surface);
+  overflow: hidden;
+  align-items: stretch;
+  margin-top: 12px;
+  border-radius: var(--radius-control);
+  background: var(--tint);
 }
 
-.copyCommand code {
+.command code {
   flex: 1;
   min-width: 0;
+  padding: 15px 18px;
   overflow-x: auto;
-  color: var(--ink);
-  font-size: 13px;
-  line-height: 1.4;
+  scrollbar-width: none;
+  white-space: nowrap;
 }
 
-.copyCommand button {
+.command button {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 104px;
   border: 0;
-  background: transparent;
-  color: var(--ink-soft);
+  background: var(--ink);
+  color: #fff;
+  font-size: var(--text-small);
+  font-weight: 600;
 }
 
-.copyCommand button:hover,
-.copyCommand button:focus-visible {
-  color: var(--ink);
-  background: var(--paper-warm);
+/* The row clips its corners, so focus is drawn inside it. */
+.command :focus-visible {
+  border-radius: var(--radius-control);
+  outline-offset: -5px;
 }
 
-.copyCommand button:focus-visible {
-  outline-offset: 0;
+.command button:focus-visible {
+  outline-color: #fff;
 }
 
-.copyStatus {
-  min-height: 18px;
-  margin: 6px 0 0;
-  color: var(--ink-muted);
-  font-size: 12px;
+.command span {
+  display: inline-block;
+}
+
+.changed {
+  animation: arrive 0.2s ease-out;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+
+@media (max-width: 800px) {
+  .command button {
+    width: 88px;
+  }
 }

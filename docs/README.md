@@ -16,16 +16,40 @@ Open [http://localhost:3000](http://localhost:3000).
 - `app/globals.css` owns design tokens, resets, accessibility helpers, and shared primitives.
 - Route-specific styles stay in colocated `page.module.css` files; they are not imported by the root layout.
 - Shared modules under `components/` own matching `*.module.css` files.
-- The guide and privacy page share `components/document-page.module.css` and
+- The guide and privacy page share `components/document-page.tsx` and
   `components/document-toc.tsx` for document layout, typography, and section navigation.
 - `/guide/` covers installation, previews, transfers, saved devices, relay modes,
   troubleshooting, and the current native source builds.
-- `/download/` separates the current public release from previews.
-- `/og.png` is rendered at build time from the existing brand mark, local fonts,
-  and the macOS/iPhone screenshot in `public/shots/hero.png`. Page metadata
-  points at `/og.png?v=N` (`ogImageVersion` in `lib/release.ts`) so crawlers
+- `/download/` separates the current public release from previews. A script in the root layout
+  (`markPlatform` in `lib/platforms.ts`) marks the page with the visitor's platform before the
+  first paint, and CSS leads with that platform. Every platform stays on the page, so it also
+  works without JavaScript.
+- `/receive/` helps someone who was sent an invitation file or a QR code.
+- `/og.png` is rendered at build time from the brand lockup, the heading font, and a photo.
+  Page metadata points at `/og.png?v=N` (`ogImageVersion` in `lib/release.ts`) so crawlers
   fetch a new URL when the image changes. Bump that version whenever you edit
   the Open Graph artwork.
+
+### Home page motion
+
+`components/home/transfer-motion.ts` draws the opening scene from one number, the moment of the
+transfer. Scrolling moves it from 0 to 4.7, and whole numbers start the four steps. With reduced
+motion, or in a very tall or very short window, the page does not scroll through the scene and the
+step buttons jump between moments instead. Without JavaScript the headline and the steps remain and
+the pictures are hidden. `route-motion.ts` runs the direct and relay diagram.
+
+### Pictures and fonts
+
+`images/` holds the pictures the pages import.
+
+- App screens come from the real apps with sample names. Never add a capture that contains a real
+  invitation code or anyone's own device names.
+- `windows-home.webp` is still a drawing of the design. Replace it with a capture of the Windows
+  app before this site is deployed.
+- `market-*.jpg` are photos by Daderot from Wikimedia Commons (DSC07022, DSC07025 and DSC07026),
+  released under CC0.
+- Gabarito and Funnel Sans come from the `@fontsource` packages (SIL Open Font License 1.1) and
+  are served from this site.
 
 ## Checks
 
@@ -60,6 +84,8 @@ API error; check the fallback and retry at desktop and narrow mobile widths.
 
 Keep current source requirements distinct from published binaries: a release
 tag can predate the native Windows or Linux frontend even when master uses it.
+`lib/platforms.ts` lists what the published release needs, and the preview section
+lists what previews need. Update both when a release raises its requirements.
 
 The canonical production origin defaults to `https://vnidrop.sudosy.fr`. Set
 `NEXT_PUBLIC_SITE_URL` only when building for another origin so Open Graph and Twitter image URLs

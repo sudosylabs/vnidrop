@@ -1,0 +1,9 @@
+.lost {
+  padding-bottom: 136px;
+}
+
+@media (max-width: 800px) {
+  .lost {
+    padding-bottom: 70px;
+  }
+}

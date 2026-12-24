@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { githubPreviewUrl, loadLatestPreview, type PreviewRelease } from "@/lib/release";
-import { FileLink } from "./file-link";
-import styles from "./page.module.css";
+import { FileLink, FileList } from "./file-link";
+import styles from "./preview-downloads.module.css";
 
 type PreviewState =
   | { status: "loading" | "unavailable" | "empty" }
@@ -33,83 +33,89 @@ export function PreviewDownloads() {
     };
   }, [attempt]);
 
-  return (
-    <section id="preview" className={styles.previewSection} aria-labelledby="preview-heading">
-      <div className="page-shell">
-        <div className={styles.previewIntro}>
-          <div>
-            <p className={styles.downloadKicker}>For early testing</p>
-            <h2 id="preview-heading">Try a preview.</h2>
-          </div>
-          <div>
-            <p>Get the latest fixes before they reach the app stores. Previews are built in Release mode and may have unfinished changes.</p>
-            <p className={styles.previewLinks}>
-              <a className="text-link" href={githubPreviewUrl} rel="noreferrer">Browse preview releases</a>
-              <Link className="text-link" href="/guide/#previews">Installing and updating</Link>
-            </p>
-          </div>
-        </div>
+  function retry() {
+    setState({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }
 
-        {state.status === "ready" ? (
-          <>
-            <p className={styles.releaseIdentity}>
-              <span>Latest preview publication</span>
-              <strong>{state.release.version}-preview.{state.release.number}</strong>
-              <time dateTime={state.release.publishedAt}>{new Date(state.release.publishedAt).toISOString().slice(0, 10)}</time>
-            </p>
-            <ul className={styles.downloadList}>
-              <li>
-                <div className={styles.platformName}><h3>macOS</h3><span>macOS 26+</span></div>
-                <div className={styles.platformDetails}>
-                  <p>Signed and notarized DMG. The arm64 file is Apple Silicon and the x86_64 file is Intel. A preview replaces the installed direct app; later previews are downloaded here.</p>
-                  <p className={styles.downloadActions}>
-                    {state.release.dmg ? <FileLink asset={state.release.dmg} /> : <span>No Apple Silicon preview available.</span>}
-                    {state.release.dmgIntel ? <FileLink asset={state.release.dmgIntel} /> : null}
-                  </p>
-                </div>
-              </li>
-              <li>
-                <div className={styles.platformName}><h3>Windows</h3><span>x64 · Windows 11+</span></div>
-                <div className={styles.platformDetails}>
-                  <p>Native WinUI installer. Unsigned; SmartScreen may warn when you run it.</p>
-                  {state.release.windowsExe ? <FileLink asset={state.release.windowsExe} /> : <span>No preview download available.</span>}
-                </div>
-              </li>
-              <li>
-                <div className={styles.platformName}><h3>Linux</h3><span>x64 · GTK / libadwaita</span></div>
-                <div className={styles.platformDetails}>
-                  <p>DEB built for Ubuntu 26.04. RPM built for Fedora 44. Replaces the installed VniDrop package.</p>
-                  <p className={styles.downloadActions}>{state.release.deb ? <FileLink asset={state.release.deb} /> : <span>No preview download available.</span>}{state.release.rpm ? <FileLink asset={state.release.rpm} /> : <span>No preview download available.</span>}</p>
-                </div>
-              </li>
-              <li>
-                <div className={styles.platformName}><h3>Android</h3><span>Android 10+ · arm64 / x86_64</span></div>
-                <div className={styles.platformDetails}>
-                  <p>Signed with the preview key. Installs alongside the Play Store app with separate app data.</p>
-                  {state.release.apk ? <FileLink asset={state.release.apk} /> : <span>No preview download available.</span>}
-                </div>
-              </li>
-            </ul>
-            <p className={styles.downloadChecksums}>
-              <a className="text-link" href={state.release.checksumsUrl} rel="noreferrer">Preview SHA256 checksums</a>
-              {" · "}<a className="text-link" href={state.release.tagUrl} rel="noreferrer">Release notes</a>
-              {" · "}<a className="text-link" href={state.release.manifestUrl} rel="noreferrer">Build manifest</a>
-            </p>
-            <p className={styles.previewNote}>Desktop previews share your existing app data and keep the base product version. Moving between builds of the same version may require reinstalling. iOS previews are not included.</p>
-          </>
-        ) : (
-          <div className={styles.previewStatus} role="status">
-            {state.status === "loading" ? <p>Checking for a published preview…</p> : null}
-            {state.status === "empty" ? <p>No preview found among recent releases. Check GitHub for older previews, or use the current release downloads above.</p> : null}
-            {state.status === "unavailable" ? (
-              <>
-                <p>Preview downloads could not be loaded. You can still find them on GitHub.</p>
-                <button className="text-link" onClick={() => { setState({ status: "loading" }); setAttempt((value) => value + 1); }}>Try again</button>
-              </>
-            ) : null}
-          </div>
-        )}
+  return (
+    <section id="preview" className={`${styles.previews} pad`} aria-labelledby="preview-heading">
+      <div className="inner">
+        <h2 className="section-heading" id="preview-heading">Previews</h2>
+        <div className={styles.about}>
+          <p>
+            Try changes before they reach the stores. Previews may be unfinished. They exist for Windows, Mac, Linux
+            and Android, not for iPhone or iPad.
+          </p>
+          <p>
+            On a computer, a preview replaces the installed app and uses its data. On Android it installs next to the
+            normal app, with data of its own.
+          </p>
+          <p>
+            Previews need newer systems than the downloads above: Windows 11, macOS 26, Android 10, and Ubuntu 26.04 or
+            Fedora 44.
+          </p>
+          <p><Link href="/guide/#previews">Installing and updating previews</Link></p>
+        </div>
+        <div className={styles.state} role={state.status === "unavailable" ? "alert" : "status"}>
+          {state.status === "loading" ? (
+            <>
+              <h3>Looking for previews</h3>
+              <p>Asking GitHub for the latest one.</p>
+              <div className={styles.working}><i /></div>
+              <noscript><p><a href={githubPreviewUrl}>Previews on GitHub</a></p></noscript>
+            </>
+          ) : null}
+          {state.status === "empty" ? (
+            <>
+              <h3>No recent preview</h3>
+              <p>The downloads above are the latest version.</p>
+              <p><a href={githubPreviewUrl}>Look for older previews on GitHub</a></p>
+            </>
+          ) : null}
+          {state.status === "unavailable" ? (
+            <>
+              <h3>Couldn’t load previews</h3>
+              <p>GitHub didn’t answer. The downloads above still work.</p>
+              <div className="actions">
+                <button type="button" className="btn-quiet" onClick={retry}>Try again</button>
+                <a href={githubPreviewUrl}>Previews on GitHub</a>
+              </div>
+            </>
+          ) : null}
+          {state.status === "ready" ? <PreviewFiles release={state.release} /> : null}
+        </div>
       </div>
     </section>
+  );
+}
+
+function PreviewFiles({ release }: { release: PreviewRelease }) {
+  const label = `${release.version}-preview.${release.number}`;
+  const files = [
+    ["Windows", release.windowsExe],
+    ["Mac, Apple silicon", release.dmg],
+    ["Mac, Intel", release.dmgIntel],
+    ["Linux, DEB", release.deb],
+    ["Linux, RPM", release.rpm],
+    ["Android", release.apk],
+  ] as const;
+  const published = new Date(release.publishedAt).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+
+  return (
+    <>
+      <h3>{label}</h3>
+      <p className="soft">Published <time dateTime={release.publishedAt}>{published}</time></p>
+      <div className={styles.files}>
+        <FileList>
+          {files.map(([name, asset]) =>
+            asset ? <FileLink key={name} asset={asset} label={name} current={label} /> : null)}
+        </FileList>
+      </div>
+      <p>
+        <a href={release.checksumsUrl}>Checksums for {label}</a>, <a href={release.tagUrl}>release notes</a>,{" "}
+        <a href={release.manifestUrl}>build manifest</a>.
+      </p>
+    </>
   );
 }

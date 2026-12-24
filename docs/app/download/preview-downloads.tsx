@@ -59,7 +59,7 @@ export function PreviewDownloads() {
             </p>
             <ul className={styles.downloadList}>
               <li>
-                <div className={styles.platformName}><h3>macOS</h3><span>macOS 15+</span></div>
+                <div className={styles.platformName}><h3>macOS</h3><span>macOS 26+</span></div>
                 <div className={styles.platformDetails}>
                   <p>Signed and notarized DMG. The arm64 file is Apple Silicon and the x86_64 file is Intel. A preview replaces the installed direct app; later previews are downloaded here.</p>
                   <p className={styles.downloadActions}>
@@ -69,7 +69,7 @@ export function PreviewDownloads() {
                 </div>
               </li>
               <li>
-                <div className={styles.platformName}><h3>Windows</h3><span>x64 · Windows 10 2004+</span></div>
+                <div className={styles.platformName}><h3>Windows</h3><span>x64 · Windows 11+</span></div>
                 <div className={styles.platformDetails}>
                   <p>Native WinUI installer. Unsigned; SmartScreen may warn when you run it.</p>
                   {state.release.windowsExe ? <FileLink asset={state.release.windowsExe} /> : <span>No preview download available.</span>}
@@ -78,12 +78,12 @@ export function PreviewDownloads() {
               <li>
                 <div className={styles.platformName}><h3>Linux</h3><span>x64 · GTK / libadwaita</span></div>
                 <div className={styles.platformDetails}>
-                  <p>DEB for Ubuntu 24.04 or newer. RPM built for Fedora 43. Replaces the installed VniDrop package.</p>
+                  <p>DEB built for Ubuntu 26.04. RPM built for Fedora 44. Replaces the installed VniDrop package.</p>
                   <p className={styles.downloadActions}>{state.release.deb ? <FileLink asset={state.release.deb} /> : <span>No preview download available.</span>}{state.release.rpm ? <FileLink asset={state.release.rpm} /> : <span>No preview download available.</span>}</p>
                 </div>
               </li>
               <li>
-                <div className={styles.platformName}><h3>Android</h3><span>Android 7+ · arm64 / x86_64</span></div>
+                <div className={styles.platformName}><h3>Android</h3><span>Android 10+ · arm64 / x86_64</span></div>
                 <div className={styles.platformDetails}>
                   <p>Signed with the preview key. Installs alongside the Play Store app with separate app data.</p>
                   {state.release.apk ? <FileLink asset={state.release.apk} /> : <span>No preview download available.</span>}

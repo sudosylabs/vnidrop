@@ -586,7 +586,6 @@ impl CoreInner {
             // The server picks the first of its ALPNs the client offers, so the
             // current handshake must be registered before the legacy one.
             .accept(HandshakeService::ALPN, handshake.clone())
-            .accept(HandshakeService::PLATFORM_ALPN, handshake.platform_only())
             .accept(HandshakeService::LEGACY_ALPN, handshake.legacy())
             .accept(
                 RelationshipProtocol::ALPN,

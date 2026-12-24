@@ -28,7 +28,7 @@ The important handlers are:
 |---|---|
 | `iroh_blobs::ALPN` | Authorized blob transfer |
 | `/vnidrop/handshake/4` | Invitation metadata, approval, and receipt handshake, with each side's platform and form factor |
-| `/vnidrop/handshake/3`, `/vnidrop/handshake/2` | The same for older builds: platform only, then neither |
+| `/vnidrop/handshake/2` | The same for older builds, without platform or form factor |
 | Relationship protocol | Pairing and relationship-generation operations |
 | Targeted transfer protocol | Offer, consent, lifecycle coordination, and targeted authorization |
 

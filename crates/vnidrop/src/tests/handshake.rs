@@ -11,9 +11,8 @@ use crate::{
     approval::ApprovalService,
     event_hub::EventHub,
     handshake::{
-        legacy_request_for_test, platform_request_for_test, HandshakeResponse, HandshakeService,
-        LegacyHandshakeResponse, LegacyRequestTransfer, PlatformHandshakeResponse,
-        PlatformRequestTransfer,
+        legacy_request_for_test, HandshakeResponse, HandshakeService, LegacyHandshakeResponse,
+        LegacyRequestTransfer,
     },
     invitation::{Repository, TransferUpsert},
     persistence,
@@ -103,12 +102,10 @@ fn metadata() -> TransferMetadata {
 }
 
 /// The newest handshake a sender build speaks.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum SenderBuild {
     /// From before platforms: `/2` only.
     Legacy,
-    /// From before form factors: `/3` and `/2`.
-    Platform,
     Current,
 }
 
@@ -128,11 +125,8 @@ async fn test_endpoint() -> Endpoint {
 async fn serve(handshake: HandshakeService, build: SenderBuild) -> Router {
     let endpoint = test_endpoint().await;
     let mut builder = Router::builder(endpoint);
-    if build >= SenderBuild::Current {
+    if build == SenderBuild::Current {
         builder = builder.accept(HandshakeService::ALPN, handshake.clone());
-    }
-    if build >= SenderBuild::Platform {
-        builder = builder.accept(HandshakeService::PLATFORM_ALPN, handshake.platform_only());
     }
     builder
         .accept(HandshakeService::LEGACY_ALPN, handshake.legacy())
@@ -239,73 +233,6 @@ async fn receiver_without_platforms_is_still_approved() {
         "{response:?}"
     );
     assert_eq!(recorded_receiver(&repository).await, DeviceKind::default());
-    receiver.close().await;
-    sender.shutdown().await.unwrap();
-    hub.shutdown().await;
-}
-
-#[tokio::test]
-async fn new_receiver_keeps_the_platform_from_a_sender_without_form_factors() {
-    let temp = tempfile::tempdir().unwrap();
-    let (approval, repository, hub) = public_sender(temp.path()).await;
-    let sender = serve(HandshakeService::new(approval), SenderBuild::Platform).await;
-    let receiver = test_endpoint().await;
-
-    let response = HandshakeService::client(receiver.clone(), sender.endpoint().addr())
-        .request_transfer(&metadata(), Some("Pixel 9"), ANDROID_PHONE)
-        .await
-        .unwrap();
-
-    assert_eq!(
-        approved_sender(&response),
-        DeviceKind::new(DevicePlatform::Macos, DeviceFormFactor::Unknown)
-    );
-    assert_eq!(
-        recorded_receiver(&repository).await,
-        DeviceKind::new(DevicePlatform::Android, DeviceFormFactor::Unknown)
-    );
-    receiver.close().await;
-    sender.shutdown().await.unwrap();
-    hub.shutdown().await;
-}
-
-#[tokio::test]
-async fn receiver_without_form_factors_is_still_approved() {
-    let temp = tempfile::tempdir().unwrap();
-    let (approval, repository, hub) = public_sender(temp.path()).await;
-    let sender = serve(HandshakeService::new(approval), SenderBuild::Current).await;
-    let receiver = test_endpoint().await;
-
-    let response = platform_request_for_test(
-        &receiver,
-        sender.endpoint().addr(),
-        PlatformRequestTransfer {
-            transfer_id: TRANSFER_ID,
-            transfer_hash: TRANSFER_HASH.to_owned(),
-            transfer_name: "demo".to_owned(),
-            receiver_name: Some("Older phone".to_owned()),
-            receiver_device_name: None,
-            receiver_platform: DevicePlatform::Ios,
-            app_version: "1.0.0".to_owned(),
-        },
-    )
-    .await
-    .unwrap();
-
-    assert!(
-        matches!(
-            response,
-            PlatformHandshakeResponse::Approved {
-                sender_platform: DevicePlatform::Macos,
-                ..
-            }
-        ),
-        "{response:?}"
-    );
-    assert_eq!(
-        recorded_receiver(&repository).await,
-        DeviceKind::new(DevicePlatform::Ios, DeviceFormFactor::Unknown)
-    );
     receiver.close().await;
     sender.shutdown().await.unwrap();
     hub.shutdown().await;

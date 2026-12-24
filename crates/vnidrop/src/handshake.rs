@@ -20,9 +20,7 @@ use crate::api::{DeviceFormFactor, DeviceKind, DevicePlatform, TransferMetadata}
 enum HandshakeVersion {
     /// Carries each side's platform and form factor.
     Current,
-    /// Builds from before form factors: platform only.
-    Platform,
-    /// Builds from before platforms; still served so they can transfer.
+    /// Builds from before platforms and form factors; still served so they can transfer.
     Legacy,
 }
 
@@ -40,21 +38,12 @@ impl fmt::Debug for HandshakeService {
 
 impl HandshakeService {
     pub(crate) const ALPN: &'static [u8] = b"/vnidrop/handshake/4";
-    pub(crate) const PLATFORM_ALPN: &'static [u8] = b"/vnidrop/handshake/3";
     pub(crate) const LEGACY_ALPN: &'static [u8] = b"/vnidrop/handshake/2";
 
     pub(crate) fn new(approval: crate::approval::ApprovalService) -> Self {
         Self {
             approval,
             version: HandshakeVersion::Current,
-        }
-    }
-
-    /// The same service, answering peers that only speak [`Self::PLATFORM_ALPN`].
-    pub(crate) fn platform_only(&self) -> Self {
-        Self {
-            approval: self.approval.clone(),
-            version: HandshakeVersion::Platform,
         }
     }
 
@@ -123,38 +112,6 @@ impl HandshakeService {
         Ok(())
     }
 
-    async fn accept_platform(&self, connection: &Connection) -> Result<(), AcceptError> {
-        let remote_endpoint_id = connection.remote_id().to_string();
-        while let Some(message) = read_request::<PlatformHandshakeProtocol>(connection).await? {
-            match message {
-                PlatformHandshakeMessage::RequestTransfer(message) => {
-                    let WithChannels { inner, tx, .. } = message;
-                    let response = self
-                        .handle_request(remote_endpoint_id.clone(), inner.into(), connection)
-                        .await;
-                    let _ = tx.send(response.into()).await;
-                }
-                PlatformHandshakeMessage::ReportDelivery(message) => {
-                    let WithChannels { inner, tx, .. } = message;
-                    let response = self
-                        .approval
-                        .complete_delivery(remote_endpoint_id.clone(), inner)
-                        .await;
-                    let _ = tx.send(response).await;
-                }
-                PlatformHandshakeMessage::ReportDeliveryFailure(message) => {
-                    let WithChannels { inner, tx, .. } = message;
-                    let response = self
-                        .approval
-                        .fail_delivery(remote_endpoint_id.clone(), inner)
-                        .await;
-                    let _ = tx.send(response).await;
-                }
-            }
-        }
-        Ok(())
-    }
-
     async fn accept_legacy(&self, connection: &Connection) -> Result<(), AcceptError> {
         let remote_endpoint_id = connection.remote_id().to_string();
         while let Some(message) = read_request::<LegacyHandshakeProtocol>(connection).await? {
@@ -192,7 +149,6 @@ impl ProtocolHandler for HandshakeService {
     async fn accept(&self, connection: Connection) -> Result<(), AcceptError> {
         match self.version {
             HandshakeVersion::Current => self.accept_current(&connection).await?,
-            HandshakeVersion::Platform => self.accept_platform(&connection).await?,
             HandshakeVersion::Legacy => self.accept_legacy(&connection).await?,
         }
         connection.closed().await;
@@ -211,7 +167,6 @@ pub(crate) struct HandshakeClient {
 
 enum NegotiatedClient {
     Current(Client<HandshakeProtocol>),
-    Platform(Client<PlatformHandshakeProtocol>),
     Legacy(Client<LegacyHandshakeProtocol>),
 }
 
@@ -230,10 +185,8 @@ impl HandshakeClient {
                     .connect_with_opts(
                         self.addr.clone(),
                         HandshakeService::ALPN,
-                        ConnectOptions::new().with_additional_alpns(vec![
-                            HandshakeService::PLATFORM_ALPN.to_vec(),
-                            HandshakeService::LEGACY_ALPN.to_vec(),
-                        ]),
+                        ConnectOptions::new()
+                            .with_additional_alpns(vec![HandshakeService::LEGACY_ALPN.to_vec()]),
                     )
                     .await
                     .context("connect to sender")?
@@ -247,8 +200,6 @@ impl HandshakeClient {
         let alpn = connection.alpn();
         Ok(if alpn == HandshakeService::LEGACY_ALPN {
             NegotiatedClient::Legacy(Client::boxed(connection))
-        } else if alpn == HandshakeService::PLATFORM_ALPN {
-            NegotiatedClient::Platform(Client::boxed(connection))
         } else {
             NegotiatedClient::Current(Client::boxed(connection))
         })
@@ -272,10 +223,6 @@ impl HandshakeClient {
         };
         Ok(match self.negotiated().await? {
             NegotiatedClient::Current(client) => client.rpc(request).await?,
-            NegotiatedClient::Platform(client) => client
-                .rpc(PlatformRequestTransfer::from(request))
-                .await?
-                .into(),
             NegotiatedClient::Legacy(client) => client
                 .rpc(LegacyRequestTransfer::from(request))
                 .await?
@@ -289,7 +236,6 @@ impl HandshakeClient {
     ) -> Result<DeliveryReceiptResponse> {
         Ok(match self.negotiated().await? {
             NegotiatedClient::Current(client) => client.rpc(receipt).await?,
-            NegotiatedClient::Platform(client) => client.rpc(receipt).await?,
             NegotiatedClient::Legacy(client) => client.rpc(receipt).await?,
         })
     }
@@ -300,7 +246,6 @@ impl HandshakeClient {
     ) -> Result<DeliveryReceiptResponse> {
         Ok(match self.negotiated().await? {
             NegotiatedClient::Current(client) => client.rpc(receipt).await?,
-            NegotiatedClient::Platform(client) => client.rpc(receipt).await?,
             NegotiatedClient::Legacy(client) => client.rpc(receipt).await?,
         })
     }
@@ -365,7 +310,8 @@ enum HandshakeProtocol {
     ReportDeliveryFailure(DeliveryFailureReceipt),
 }
 
-/// `/vnidrop/handshake/2` request: [`RequestTransfer`] without the platform.
+/// `/vnidrop/handshake/2` request: [`RequestTransfer`] without the platform
+/// and form factor.
 /// Frozen: it must match what shipped builds send, byte for byte.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct LegacyRequestTransfer {
@@ -377,7 +323,8 @@ pub(crate) struct LegacyRequestTransfer {
     pub(crate) app_version: String,
 }
 
-/// `/vnidrop/handshake/2` reply: [`HandshakeResponse`] without the platform.
+/// `/vnidrop/handshake/2` reply: [`HandshakeResponse`] without the platform
+/// and form factor.
 /// Frozen, like [`LegacyRequestTransfer`].
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub(crate) enum LegacyHandshakeResponse {
@@ -462,119 +409,6 @@ impl From<LegacyHandshakeResponse> for HandshakeResponse {
     }
 }
 
-/// `/vnidrop/handshake/3` request: [`RequestTransfer`] without the form
-/// factor. Frozen: it must match what shipped builds send, byte for byte.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct PlatformRequestTransfer {
-    pub(crate) transfer_id: u64,
-    pub(crate) transfer_hash: String,
-    pub(crate) transfer_name: String,
-    pub(crate) receiver_name: Option<String>,
-    pub(crate) receiver_device_name: Option<String>,
-    pub(crate) receiver_platform: DevicePlatform,
-    pub(crate) app_version: String,
-}
-
-/// `/vnidrop/handshake/3` reply: [`HandshakeResponse`] without the form
-/// factor. Frozen, like [`PlatformRequestTransfer`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub(crate) enum PlatformHandshakeResponse {
-    Approved {
-        request_id: String,
-        token: String,
-        expires_at: i64,
-        sender_name: Option<String>,
-        sender_platform: DevicePlatform,
-    },
-    Denied {
-        reason: String,
-    },
-}
-
-impl From<PlatformRequestTransfer> for RequestTransfer {
-    fn from(request: PlatformRequestTransfer) -> Self {
-        Self {
-            transfer_id: request.transfer_id,
-            transfer_hash: request.transfer_hash,
-            transfer_name: request.transfer_name,
-            receiver_name: request.receiver_name,
-            receiver_device_name: request.receiver_device_name,
-            receiver_platform: request.receiver_platform,
-            app_version: request.app_version,
-            receiver_form_factor: DeviceFormFactor::Unknown,
-        }
-    }
-}
-
-impl From<RequestTransfer> for PlatformRequestTransfer {
-    fn from(request: RequestTransfer) -> Self {
-        Self {
-            transfer_id: request.transfer_id,
-            transfer_hash: request.transfer_hash,
-            transfer_name: request.transfer_name,
-            receiver_name: request.receiver_name,
-            receiver_device_name: request.receiver_device_name,
-            receiver_platform: request.receiver_platform,
-            app_version: request.app_version,
-        }
-    }
-}
-
-impl From<HandshakeResponse> for PlatformHandshakeResponse {
-    fn from(response: HandshakeResponse) -> Self {
-        match response {
-            HandshakeResponse::Approved {
-                request_id,
-                token,
-                expires_at,
-                sender_name,
-                sender_platform,
-                sender_form_factor: _,
-            } => Self::Approved {
-                request_id,
-                token,
-                expires_at,
-                sender_name,
-                sender_platform,
-            },
-            HandshakeResponse::Denied { reason } => Self::Denied { reason },
-        }
-    }
-}
-
-impl From<PlatformHandshakeResponse> for HandshakeResponse {
-    fn from(response: PlatformHandshakeResponse) -> Self {
-        match response {
-            PlatformHandshakeResponse::Approved {
-                request_id,
-                token,
-                expires_at,
-                sender_name,
-                sender_platform,
-            } => Self::Approved {
-                request_id,
-                token,
-                expires_at,
-                sender_name,
-                sender_platform,
-                sender_form_factor: DeviceFormFactor::Unknown,
-            },
-            PlatformHandshakeResponse::Denied { reason } => Self::Denied { reason },
-        }
-    }
-}
-
-#[rpc_requests(message = PlatformHandshakeMessage)]
-#[derive(Debug, Serialize, Deserialize)]
-enum PlatformHandshakeProtocol {
-    #[rpc(tx=oneshot::Sender<PlatformHandshakeResponse>)]
-    RequestTransfer(PlatformRequestTransfer),
-    #[rpc(tx=oneshot::Sender<DeliveryReceiptResponse>)]
-    ReportDelivery(DeliveryReceipt),
-    #[rpc(tx=oneshot::Sender<DeliveryReceiptResponse>)]
-    ReportDeliveryFailure(DeliveryFailureReceipt),
-}
-
 #[rpc_requests(message = LegacyHandshakeMessage)]
 #[derive(Debug, Serialize, Deserialize)]
 enum LegacyHandshakeProtocol {
@@ -597,19 +431,5 @@ pub(crate) async fn legacy_request_for_test(
         .connect(addr, HandshakeService::LEGACY_ALPN)
         .await?;
     let client = Client::<LegacyHandshakeProtocol>::boxed(connection);
-    Ok(client.rpc(request).await?)
-}
-
-/// Speaks only `/vnidrop/handshake/3`, as a build from before form factors does.
-#[cfg(test)]
-pub(crate) async fn platform_request_for_test(
-    endpoint: &Endpoint,
-    addr: EndpointAddr,
-    request: PlatformRequestTransfer,
-) -> Result<PlatformHandshakeResponse> {
-    let connection = endpoint
-        .connect(addr, HandshakeService::PLATFORM_ALPN)
-        .await?;
-    let client = Client::<PlatformHandshakeProtocol>::boxed(connection);
     Ok(client.rpc(request).await?)
 }

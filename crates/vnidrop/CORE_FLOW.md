@@ -30,7 +30,7 @@ bytes through Kotlin memory.
 
 1. `receive(ticket, output_dir, receiver_name)` parses and validates the ticket.
 2. VniDrop tickets first connect to the handshake ALPN
-   `/vnidrop/handshake/4` (offering `/3` and `/2` for older senders) and send
+   `/vnidrop/handshake/4` (offering `/2` for older senders) and send
    `RequestTransfer` metadata, including this device's platform and form
    factor, to the sender.
 3. If approved, the receiver connects to the blobs ALPN, downloads the

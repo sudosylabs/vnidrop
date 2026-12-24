@@ -22,13 +22,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -81,21 +77,18 @@ import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.button_delete_transfer
 import vnidrop.shared.generated.resources.button_details
-import vnidrop.shared.generated.resources.button_more_actions
 import vnidrop.shared.generated.resources.button_open_invitation
 import vnidrop.shared.generated.resources.button_send_files
 import vnidrop.shared.generated.resources.button_send_folder
 import vnidrop.shared.generated.resources.nav_receive
 import vnidrop.shared.generated.resources.progress_share_ready
 import vnidrop.shared.generated.resources.progress_sending_to_count
-import vnidrop.shared.generated.resources.receive_clear_history
 import vnidrop.shared.generated.resources.receive_delete_history_item
 import vnidrop.shared.generated.resources.receive_method_scan
 import vnidrop.shared.generated.resources.receive_unknown_transfer
 import vnidrop.shared.generated.resources.send_new_transfer_title
 import vnidrop.shared.generated.resources.send_stop_sharing
 import vnidrop.shared.generated.resources.status_received
-import vnidrop.shared.generated.resources.transfer_file_count
 import vnidrop.shared.generated.resources.transfer_interrupted_body
 import vnidrop.shared.generated.resources.transfer_interrupted_title
 import vnidrop.shared.generated.resources.transfer_nearby_device
@@ -446,42 +439,5 @@ private fun TransfersActionMenu(
 				)
 			}
 		}
-	}
-}
-
-/** Top-bar actions for the Transfers destination: scan, and an overflow when it has an item. */
-@Composable
-internal fun TransfersTopBarActions(transfers: List<Transfer>, onScanQrCode: () -> Unit, onClearReceiveHistory: () -> Unit) {
-	IconButton(onClick = onScanQrCode) {
-		PlatformIcon(AppIcon.QrCode, stringResource(Res.string.receive_method_scan))
-	}
-	val canClearHistory = transfers.any { it.direction == TransferDirection.Receive && it.status.isTerminalReceiveHistory() }
-	if (!canClearHistory) return
-	var expanded by remember { mutableStateOf(false) }
-	Box {
-		IconButton(onClick = { expanded = true }) {
-			PlatformIcon(AppIcon.MoreVertical, stringResource(Res.string.button_more_actions))
-		}
-		DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-			DropdownMenuItem(
-				text = { Text(stringResource(Res.string.receive_clear_history)) },
-				onClick = {
-					expanded = false
-					onClearReceiveHistory()
-				},
-			)
-		}
-	}
-}
-
-/** Navigation-rail action on wide windows, where the FAB sits in the rail header. */
-@Composable
-internal fun TransfersRailAction(onSend: () -> Unit) {
-	FloatingActionButton(
-		onClick = onSend,
-		containerColor = MaterialTheme.colorScheme.primaryContainer,
-		contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-	) {
-		PlatformIcon(AppIcon.Add, stringResource(Res.string.button_send_files))
 	}
 }

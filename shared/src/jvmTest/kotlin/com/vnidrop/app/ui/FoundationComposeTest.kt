@@ -73,7 +73,6 @@ import com.vnidrop.app.feature.settings.SettingsSection
 import com.vnidrop.app.feature.settings.SettingsState
 import com.vnidrop.app.feature.settings.StorageBreakdown
 import com.vnidrop.app.feature.transfers.TransfersHome
-import com.vnidrop.app.feature.transfers.TransfersTopBarActions
 import com.vnidrop.app.notifications.NotificationPermission
 import com.vnidrop.app.ui.feedback.UiMessage
 import com.vnidrop.app.ui.feedback.UiMessageController
@@ -113,7 +112,6 @@ import vnidrop.shared.generated.resources.button_close
 import vnidrop.shared.generated.resources.button_copy
 import vnidrop.shared.generated.resources.button_delete
 import vnidrop.shared.generated.resources.button_download_invitation
-import vnidrop.shared.generated.resources.button_more_actions
 import vnidrop.shared.generated.resources.button_open_settings
 import vnidrop.shared.generated.resources.device_name_title
 import vnidrop.shared.generated.resources.nav_receive
@@ -126,7 +124,6 @@ import vnidrop.shared.generated.resources.notifications_local_title
 import vnidrop.shared.generated.resources.notifications_request_prompt
 import vnidrop.shared.generated.resources.notifications_title
 import vnidrop.shared.generated.resources.receive_choose_method_title
-import vnidrop.shared.generated.resources.receive_clear_history
 import vnidrop.shared.generated.resources.receive_clear_history_description
 import vnidrop.shared.generated.resources.receive_clear_history_title
 import vnidrop.shared.generated.resources.receive_delete_history_description
@@ -1016,9 +1013,6 @@ class FoundationComposeTest {
 		setContent {
 			VniDropTheme(isDarkTheme = false) {
 				Column {
-					Row(Modifier.testTag("top-bar")) {
-						TransfersTopBarActions(core.transfers, onScanQrCode = {}) { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.All) }
-					}
 					Home(core.transfers, onDeleteReceived = { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.Transfer(it)) })
 				}
 				Overlays(core, state.value, actions, onDismissHistoryDelete = { state.value = state.value.copy(historyDeleteTarget = null) })
@@ -1034,22 +1028,11 @@ class FoundationComposeTest {
 				itemText.substring(range.start, range.end) == "Holiday photos"
 		})
 		onNodeWithText(Res.string.button_cancel.value).performClick()
-		onNodeWithContentDescription(Res.string.button_more_actions.value).performClick()
-		onNodeWithText(Res.string.receive_clear_history.value).performClick()
+		runOnIdle { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.All) }
 		onNodeWithText(Res.string.receive_clear_history_title.value).assertIsDisplayed()
 		onNodeWithText(Res.string.receive_clear_history_description.value).assertIsDisplayed()
 		onAllNodesWithText(Res.string.button_close.value).assertCountEquals(0)
 		onAllNodesWithContentDescription(Res.string.button_close.value).assertCountEquals(0)
-	}
-
-	@Test
-	fun transfersOverflowIsHiddenWithoutClearableHistory() = runComposeUiTest {
-		setContent {
-			VniDropTheme(isDarkTheme = false) {
-				Row { TransfersTopBarActions(listOf(outgoingTransfer(), receivedTransfer().copy(status = TransferStatus.Receiving)), onScanQrCode = {}) {} }
-			}
-		}
-		onAllNodesWithContentDescription(Res.string.button_more_actions.value).assertCountEquals(0)
 	}
 
 	@Test

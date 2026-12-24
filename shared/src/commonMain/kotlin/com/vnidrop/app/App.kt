@@ -361,7 +361,6 @@ fun App(
 									}
 								}
 							},
-							railHeader = {},
 							snackbarHost = {
 								if (!draftOpen && !receiveState.isAcquisitionOpen) VniDropSnackbarHost(graph.messages)
 							},

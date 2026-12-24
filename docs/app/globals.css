@@ -1,5 +1,5 @@
 /* Text: 16 small, 18 body, 22 lead, 28 sub-heading, 40 heading, 56 section, 72 page title.
-   Corners: 4 pictures, 8 inner parts, 14 controls and windows, 20 cards.
+   Corners: 4 pictures, 8 inner parts, 14 controls, 20 cards.
    --stage is the transfer's own ground, so only the home scene and the sharing image use it. */
 :root {
   --ink: #20102e;
@@ -206,11 +206,10 @@ code {
   font-weight: 600;
 }
 
-/* A captured desktop window. */
+/* A captured desktop window. Each system rounds its windows differently, so the picture carries the
+   corners and the outline and shadow follow them. */
 .window {
-  overflow: hidden;
-  border-radius: var(--radius-part);
-  box-shadow: 0 0 0 1px rgb(32 16 46 / 14%), 0 24px 40px -24px rgb(32 16 46 / 40%);
+  filter: drop-shadow(0 0 0.75px rgb(32 16 46 / 55%)) drop-shadow(0 16px 18px rgb(32 16 46 / 16%));
 }
 
 .window img {

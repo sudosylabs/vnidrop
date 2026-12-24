@@ -44,6 +44,8 @@ the pictures are hidden. `route-motion.ts` runs the direct and relay diagram.
 
 - App screens come from the real apps with sample names. Never add a capture that contains a real
   invitation code or anyone's own device names.
+- A desktop window is transparent outside its own rounded corners, with no shadow of its own. The
+  page adds the outline and the shadow.
 - `windows-home.webp` is still a drawing of the design. Replace it with a capture of the Windows
   app before this site is deployed.
 - `market-*.jpg` are photos by Daderot from Wikimedia Commons (DSC07022, DSC07025 and DSC07026),

@@ -11,7 +11,18 @@ mkdir -p "$stub_bin" "$state_dir"
 
 cat >"$stub_bin/dbus-run-session" <<'EOF'
 #!/usr/bin/env bash
-exit 90
+set -euo pipefail
+
+# Services started by the bus inherit this environment, so it must already be private.
+for directory in "${XDG_RUNTIME_DIR:-}" "${XDG_DATA_HOME:-}" "${XDG_CONFIG_HOME:-}"; do
+  if [[ "$directory" != "$RUNNER_TEMP"/vnidrop-secret-service.*/* || ! -d "$directory" ]]; then
+    printf 'the bus would start the keyring in the developer profile: %s\n' "$directory" >&2
+    exit 90
+  fi
+done
+[[ "$1" == "--" ]]
+shift
+"$@"
 EOF
 
 cat >"$stub_bin/gnome-keyring-daemon" <<'EOF'
@@ -72,6 +83,7 @@ cat >"$stub_bin/vnidrop-test-command" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 touch "$VNIDROP_SECRET_SERVICE_TEST_STATE/command-ran"
+exit "${1:-0}"
 EOF
 
 chmod +x "$stub_bin"/*
@@ -85,11 +97,13 @@ run_wrapper() {
 
   PATH="$stub_bin:$PATH" \
     RUNNER_TEMP="$test_root" \
-    VNIDROP_CI_SECRET_SERVICE_SESSION=1 \
     VNIDROP_SECRET_SERVICE_TEST_STATE="$state_dir" \
     GNOME_KEYRING_CONTROL=/run/user/1001/keyring \
     GNOME_KEYRING_PID=12345 \
-    "$ROOT/make/with-secret-service.sh" vnidrop-test-command
+    XDG_RUNTIME_DIR="$test_root/developer" \
+    XDG_DATA_HOME="$test_root/developer" \
+    XDG_CONFIG_HOME="$test_root/developer" \
+    "$ROOT/make/with-secret-service.sh" vnidrop-test-command "$@" || return
 
   test -f "$state_dir/probe-stored"
   test -f "$state_dir/probe-cleared"
@@ -98,3 +112,15 @@ run_wrapper() {
 
 run_wrapper
 run_wrapper
+
+status=0
+run_wrapper 7 || status=$?
+if ((status != 7)); then
+  printf 'the wrapped command failed with 7, but the wrapper returned %s\n' "$status" >&2
+  exit 1
+fi
+
+if compgen -G "$test_root/vnidrop-secret-service.*" >/dev/null; then
+  printf 'the wrapper left its private profile behind\n' >&2
+  exit 1
+fi

@@ -24,6 +24,13 @@ struct VniDropApp: App {
 		_session = StateObject(wrappedValue: AppSession(
 			dependencies: makeAppDependencies(externalInvitations: invitations)
 		))
+		#if os(iOS)
+		// The fill of an alert's default button. The accent asset it would otherwise use is a
+		// light purple in dark mode, too light for the button's white label.
+		UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = UIColor {
+			UIColor(($0.userInterfaceStyle == .dark ? VniDropColors.dark : .light).accentFilled)
+		}
+		#endif
 	}
 
 	var body: some Scene {

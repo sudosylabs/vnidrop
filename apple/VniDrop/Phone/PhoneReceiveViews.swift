@@ -237,8 +237,9 @@ struct PhoneReceivingView: View {
 						.monospacedDigit()
 					}
 				}
+				// Keeps the standard insets: the list clips rows to its rounded corners even with
+				// a clear background, so text near the edge loses part of its first letter.
 				.listRowBackground(Color.clear)
-				.listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 8, trailing: 4))
 				fileSection
 			}
 			.listStyle(.insetGrouped)

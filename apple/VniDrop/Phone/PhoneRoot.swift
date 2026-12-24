@@ -182,11 +182,12 @@ private struct PhoneApprovalAlert: ViewModifier {
 	@ObservedObject var approvals: ApprovalCoordinator
 	@ObservedObject var sendModel: SendModel
 	let isActive: Bool
+	@Environment(\.vniColors) private var colors
 
 	private var request: PendingApproval? { isActive ? approvals.state.current : nil }
 
 	func body(content: Content) -> some View {
-		content.alert(
+		content.tint(colors.accent).alert(
 			Text(title),
 			isPresented: Binding(get: { request != nil }, set: { _ in }),
 			presenting: request
@@ -200,6 +201,9 @@ private struct PhoneApprovalAlert: ViewModifier {
 		} message: { _ in
 			Text(String(localized: L10n.Ios.allowBody))
 		}
+		// Under our tint the system draws Approve's label black, or in the color of its own
+		// fill; without one it is white. `VniDropApp` sets the fill it sits on.
+		.tint(nil)
 	}
 
 	private var title: String {

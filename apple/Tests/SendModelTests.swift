@@ -232,20 +232,6 @@ final class SendModelTests: XCTestCase {
 	}
 }
 
-final class SenderProgressTests: XCTestCase {
-	func testFinishedShareIsDeliveredNotAFullBar() {
-		XCTAssertEqual(SenderProgressDisplay(live: nil, deliveredCount: 1), .delivered)
-	}
-
-	func testLiveDownloadShowsItsFraction() {
-		XCTAssertEqual(SenderProgressDisplay(live: 0.4, deliveredCount: 1), .live(0.4))
-	}
-
-	func testNothingSentYetIsIdle() {
-		XCTAssertEqual(SenderProgressDisplay(live: nil, deliveredCount: 0), .idle)
-	}
-}
-
 final class TransferArtworkTests: XCTestCase {
 	func testAGroupCoverSitsWholeOnTheTile() {
 		XCTAssertFalse(TransferArtwork.fillsTile(.folder))

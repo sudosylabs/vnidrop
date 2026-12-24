@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Native SwiftUI button styles. The accent comes from the app-wide `.tint`.
-
 /// `.borderedProminent` on the filled accent. The dark text accent is a light
 /// purple that a white label would fail contrast on, so fills use their own token.
 ///
@@ -46,51 +44,5 @@ extension View {
 	/// The primary action of a toolbar or sheet; see `GlassProminentButtonModifier`.
 	func glassProminentButtonStyle() -> some View {
 		modifier(GlassProminentButtonModifier())
-	}
-}
-
-/// Full-width filled button. Apply `.fixedSize()` at the call site to shrink it
-/// to its content.
-struct PrimaryButton: View {
-	let title: String
-	let action: () -> Void
-	var enabled: Bool = true
-
-	var body: some View {
-		Button(action: action) {
-			Text(title).frame(maxWidth: .infinity).frame(minHeight: 22)
-		}
-		.prominentButtonStyle()
-		.controlSize(.large)
-		.disabled(!enabled)
-	}
-}
-
-/// Full-width bordered (secondary) button.
-struct SecondaryButton: View {
-	let title: String
-	let action: () -> Void
-	var enabled: Bool = true
-
-	var body: some View {
-		Button(action: action) {
-			Text(title).frame(maxWidth: .infinity).frame(minHeight: 22)
-		}
-		.buttonStyle(.bordered)
-		.controlSize(.large)
-		.disabled(!enabled)
-	}
-}
-
-/// Borderless tinted text button.
-struct QuietButton: View {
-	let title: String
-	let action: () -> Void
-	var enabled: Bool = true
-
-	var body: some View {
-		Button(title, action: action)
-			.buttonStyle(.borderless)
-			.disabled(!enabled)
 	}
 }

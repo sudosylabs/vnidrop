@@ -2,27 +2,6 @@
 import AppKit
 import SwiftUI
 
-/// The selected transfer's commands for the Transfer menu, published by the
-/// transfer list; a nil action is a command that does not apply to it.
-struct TransferMenuActions {
-	var showDetails: (() -> Void)?
-	var showInvitation: (() -> Void)?
-	var showInFinder: (() -> Void)?
-	var stopSharing: (() -> Void)?
-	var delete: (() -> Void)?
-}
-
-private struct TransferMenuActionsKey: FocusedValueKey {
-	typealias Value = TransferMenuActions
-}
-
-extension FocusedValues {
-	var transferMenuActions: TransferMenuActions? {
-		get { self[TransferMenuActionsKey.self] }
-		set { self[TransferMenuActionsKey.self] = newValue }
-	}
-}
-
 /// The menu bar's commands, as on the canvas: the File menu holds both ways to
 /// start, and Help holds Report a Problem….
 struct MacCommands: Commands {

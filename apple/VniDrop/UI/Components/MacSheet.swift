@@ -71,16 +71,4 @@ extension MacSheet where Icon == EmptyView {
 	}
 }
 
-/// The header icon most sheets use: a symbol in the accent colour.
-struct MacSheetSymbol: View {
-	let symbol: SFSymbol
-
-	var body: some View {
-		Image(systemSymbol: symbol)
-			.font(.system(size: 30, weight: .regular))
-			.foregroundStyle(.tint)
-			.frame(height: 36)
-			.accessibilityHidden(true)
-	}
-}
 #endif

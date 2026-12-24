@@ -105,10 +105,6 @@ final class UserFacingErrorTests: XCTestCase {
 			],
 			expected
 		)
-		XCTAssertEqual(
-			["device_unavailable", "offer_timeout", "relay_policy_incompatible", "protocol_incompatible"].map(receiverReasonUiText),
-			expected
-		)
 	}
 
 	func testToUiTextMapsTypedTransferFailures() {

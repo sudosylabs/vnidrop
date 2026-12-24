@@ -1,7 +1,6 @@
 import Foundation
 import UniformTypeIdentifiers
 
-let vniDropInvitationMimeType = "application/vnd.vnidrop.transfer"
 let vniDropInvitationExtension = "vnd"
 
 /// The invitation type the app exports in Info.plist. Pickers list only this,

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -294,6 +295,8 @@ class AndroidSendFlowTest {
 		waitUntil(timeoutMillis = 5_000) {
 			onAllNodesWithContentDescription(Res.string.transfer_qr_accessibility.value).fetchSemanticsNodes().isNotEmpty()
 		}
+		// Extra padding here shrinks a dense code until cameras struggle with it.
+		onNodeWithContentDescription(Res.string.transfer_qr_accessibility.value).assertWidthIsAtLeast(216.dp)
 		onNodeWithText(Res.string.invitation_scan_hint.value).assertIsDisplayed()
 		onNodeWithTag("android-transfer-details").performScrollToNode(hasText(Res.string.android_no_one_asked.value))
 		onAllNodesWithText(Res.string.send_access_anyone_warning.value).assertCountEquals(0)

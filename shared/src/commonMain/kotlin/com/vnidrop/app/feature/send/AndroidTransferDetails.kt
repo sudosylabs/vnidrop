@@ -211,7 +211,8 @@ private fun Invitation(
 			Modifier.size(240.dp)
 				.background(VniDropThemeTokens.qrBacking, RoundedCornerShape(28.dp))
 				.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(28.dp))
-				.padding(36.dp),
+				// The bitmap already carries the quiet zone scanners need, so this only clears the corners.
+				.padding(12.dp),
 			contentAlignment = Alignment.Center,
 		) {
 			when (val qr = rememberTransferQr(ticket, qrBitmap, onQrRendered)) {

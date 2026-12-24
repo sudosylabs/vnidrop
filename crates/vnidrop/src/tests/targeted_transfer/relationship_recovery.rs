@@ -125,11 +125,7 @@ fn fresh_pairing_uses_the_newest_mutual_invitation_after_asymmetric_dismissal() 
         .request_saved_device_pairing(bob_id.clone())
         .unwrap());
     assert_eq!(bob.core().list_device_relationships().unwrap().len(), 1);
-    assert!(bob
-        .core()
-        .respond_to_device_pairing(alice_id, true)
-        .unwrap());
-    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+    accept_pairing(&bob.core(), &alice.core());
     assert!(alice
         .core()
         .list_pairing_eligibilities()
@@ -171,11 +167,7 @@ fn offline_pairing_retains_a_retry_until_the_peer_acknowledges() {
         .list_pairing_eligibilities()
         .unwrap()
         .is_empty());
-    assert!(bob
-        .core()
-        .respond_to_device_pairing(alice_id, true)
-        .unwrap());
-    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+    accept_pairing(&bob.core(), &alice.core());
 }
 
 #[test]
@@ -207,11 +199,7 @@ fn a_retry_stays_on_its_session_but_rejection_frees_the_newer_invitation() {
         .core()
         .request_saved_device_pairing(bob_id.clone())
         .unwrap());
-    assert!(bob
-        .core()
-        .respond_to_device_pairing(alice_id, true)
-        .unwrap());
-    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
+    accept_pairing(&bob.core(), &alice.core());
     verify_both_directions(&alice, &bob);
 }
 

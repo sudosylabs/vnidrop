@@ -4,6 +4,9 @@
 //! [`AndroidSecureSecretStore`] backed by an in-process Keystore fake so the
 //! contract can run on host CI without a device or product UI.
 
+use super::pairing_support::{
+    accept_pairing, wait_for_eligibility, wait_for_receiver_request, wait_for_relationship,
+};
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
@@ -311,25 +314,6 @@ fn share_path(core: &VnidropCore, source: &Path, transfer_id: u64) -> crate::Sha
     .unwrap()
 }
 
-fn wait_for_receiver_request(sender: &VnidropCore, transfer_id: u64) -> crate::ReceiverRequest {
-    let started = Instant::now();
-    loop {
-        if let Some(request) = sender
-            .list_receiver_requests(transfer_id)
-            .unwrap()
-            .into_iter()
-            .find(|request| request.status == "requested")
-        {
-            return request;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(15),
-            "timed out waiting for receiver request"
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    }
-}
-
 fn complete_invitation_transfer(
     sender: &AndroidContractNode,
     receiver: &AndroidContractNode,
@@ -363,47 +347,7 @@ fn complete_invitation_transfer(
     {
         return;
     }
-    let started = Instant::now();
-    let peer = receiver.core().status().endpoint_id.clone();
-    loop {
-        if sender
-            .core()
-            .list_pairing_eligibilities()
-            .unwrap()
-            .iter()
-            .any(|entry| entry.peer_endpoint_id == peer)
-        {
-            break;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(10),
-            "eligibility never appeared"
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    }
-}
-
-fn wait_for_relationship(
-    core: &VnidropCore,
-    peer: &str,
-    state: DeviceRelationshipState,
-) -> crate::DeviceRelationship {
-    let started = Instant::now();
-    loop {
-        if let Some(relationship) = core
-            .list_device_relationships()
-            .unwrap()
-            .into_iter()
-            .find(|entry| entry.remote_endpoint_id == peer && entry.state == state)
-        {
-            return relationship;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(15),
-            "relationship {peer} never reached {state:?}"
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    }
+    wait_for_eligibility(&sender.core(), &receiver.core().status().endpoint_id);
 }
 
 fn establish_saved(alice: &AndroidContractNode, bob: &AndroidContractNode, transfer_id: u64) {
@@ -419,12 +363,7 @@ fn establish_saved(alice: &AndroidContractNode, bob: &AndroidContractNode, trans
         &alice_id,
         DeviceRelationshipState::PendingIncoming,
     );
-    assert!(bob
-        .core()
-        .respond_to_device_pairing(alice_id.clone(), true)
-        .unwrap());
-    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
-    wait_for_relationship(&bob.core(), &alice_id, DeviceRelationshipState::Saved);
+    accept_pairing(&bob.core(), &alice.core());
 }
 
 fn wait_for_pending_offer(core: &VnidropCore) -> crate::PendingTargetedOffer {

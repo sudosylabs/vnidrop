@@ -1,3 +1,6 @@
+use super::pairing_support::{
+    accept_pairing, wait_for_eligibility, wait_for_receiver_request, wait_for_relationship,
+};
 use std::{
     path::Path,
     str::FromStr,
@@ -119,25 +122,6 @@ fn share_path(core: &VnidropCore, source: &Path, transfer_id: u64) -> crate::Sha
     .unwrap()
 }
 
-fn wait_for_receiver_request(sender: &VnidropCore, transfer_id: u64) -> crate::ReceiverRequest {
-    let started = Instant::now();
-    loop {
-        if let Some(request) = sender
-            .list_receiver_requests(transfer_id)
-            .unwrap()
-            .into_iter()
-            .find(|request| request.status == "requested")
-        {
-            return request;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(15),
-            "timed out waiting for receiver request"
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    }
-}
-
 fn complete_transfer(sender: &ProtectedNode, receiver: &ProtectedNode, transfer_id: u64) {
     let source_dir = tempfile::tempdir().unwrap();
     let output_dir = tempfile::tempdir().unwrap();
@@ -157,47 +141,7 @@ fn complete_transfer(sender: &ProtectedNode, receiver: &ProtectedNode, transfer_
         .unwrap();
     handle.join().unwrap().unwrap();
 
-    let started = Instant::now();
-    let peer = receiver.core().status().endpoint_id.clone();
-    loop {
-        if sender
-            .core()
-            .list_pairing_eligibilities()
-            .unwrap()
-            .iter()
-            .any(|entry| entry.peer_endpoint_id == peer)
-        {
-            break;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(10),
-            "eligibility never appeared"
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    }
-}
-
-fn wait_for_relationship(
-    core: &VnidropCore,
-    peer: &str,
-    state: DeviceRelationshipState,
-) -> crate::DeviceRelationship {
-    let started = Instant::now();
-    loop {
-        if let Some(relationship) = core
-            .list_device_relationships()
-            .unwrap()
-            .into_iter()
-            .find(|entry| entry.remote_endpoint_id == peer && entry.state == state)
-        {
-            return relationship;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(15),
-            "relationship {peer} never reached {state:?}"
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    }
+    wait_for_eligibility(&sender.core(), &receiver.core().status().endpoint_id);
 }
 
 fn establish_saved(alice: &ProtectedNode, bob: &ProtectedNode, transfer_id: u64) {
@@ -213,12 +157,7 @@ fn establish_saved(alice: &ProtectedNode, bob: &ProtectedNode, transfer_id: u64)
         &alice_id,
         DeviceRelationshipState::PendingIncoming,
     );
-    assert!(bob
-        .core()
-        .respond_to_device_pairing(alice_id.clone(), true)
-        .unwrap());
-    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
-    wait_for_relationship(&bob.core(), &alice_id, DeviceRelationshipState::Saved);
+    accept_pairing(&bob.core(), &alice.core());
 }
 
 fn wait_for_pending_offer(core: &VnidropCore) -> PendingTargetedOffer {
@@ -1007,12 +946,7 @@ fn one_sided_remember_never_saves_the_other_device() {
         .unwrap());
     assert_bob_waits("fresh pairing");
 
-    assert!(bob
-        .core()
-        .respond_to_device_pairing(alice_id.clone(), true)
-        .unwrap());
-    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
-    wait_for_relationship(&bob.core(), &alice_id, DeviceRelationshipState::Saved);
+    accept_pairing(&bob.core(), &alice.core());
 
     alice.core().forget_saved_device(bob_id.clone()).unwrap();
     let started = Instant::now();
@@ -4058,11 +3992,7 @@ fn pairing_can_resume_after_both_devices_restart_following_a_timeout() {
         DeviceRelationshipState::PendingIncoming,
     );
     assert_eq!(incoming.generation, pending.generation);
-    bob.core()
-        .respond_to_device_pairing(alice_id.clone(), true)
-        .unwrap();
-    wait_for_relationship(&alice.core(), &bob_id, DeviceRelationshipState::Saved);
-    wait_for_relationship(&bob.core(), &alice_id, DeviceRelationshipState::Saved);
+    accept_pairing(&bob.core(), &alice.core());
     assert!(alice
         .core()
         .list_pairing_eligibilities()

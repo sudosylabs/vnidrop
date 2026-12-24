@@ -22,6 +22,8 @@ mod limits_tests;
 mod network_config_tests;
 #[path = "tests/pairing_eligibility.rs"]
 mod pairing_eligibility_tests;
+#[path = "tests/pairing_support.rs"]
+mod pairing_support;
 #[path = "tests/persistence.rs"]
 mod persistence_tests;
 #[cfg(unix)]

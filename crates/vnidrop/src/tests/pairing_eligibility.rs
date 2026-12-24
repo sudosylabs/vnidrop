@@ -1,7 +1,8 @@
+use super::pairing_support::{wait_for_eligibility, wait_for_receiver_request};
 use std::{
     path::Path,
     sync::{Arc, Mutex},
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use crate::{
@@ -76,25 +77,6 @@ fn share_path(core: &VnidropCore, source: &Path, transfer_id: u64) -> crate::Sha
     .unwrap()
 }
 
-fn wait_for_receiver_request(sender: &VnidropCore, transfer_id: u64) -> crate::ReceiverRequest {
-    let started = Instant::now();
-    loop {
-        if let Some(request) = sender
-            .list_receiver_requests(transfer_id)
-            .unwrap()
-            .into_iter()
-            .find(|request| request.status == "requested")
-        {
-            return request;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(15),
-            "timed out waiting for receiver request"
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    }
-}
-
 fn receive_with_response(
     sender: &VnidropCore,
     transfer_id: u64,
@@ -116,25 +98,6 @@ fn receive_with_response(
         )
         .unwrap();
     handle.join().unwrap()
-}
-
-fn wait_for_eligibility(core: &VnidropCore, peer_endpoint_id: &str) {
-    let started = Instant::now();
-    loop {
-        let found = core
-            .list_pairing_eligibilities()
-            .unwrap()
-            .into_iter()
-            .any(|entry| entry.peer_endpoint_id == peer_endpoint_id);
-        if found {
-            return;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(10),
-            "eligibility for {peer_endpoint_id} never appeared"
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    }
 }
 
 #[test]

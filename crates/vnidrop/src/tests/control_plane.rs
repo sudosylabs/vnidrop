@@ -1,5 +1,8 @@
 //! Control-plane hardening: offer bounds, cooldowns, saved-device cap, redaction.
 
+use super::pairing_support::{
+    accept_pairing, wait_for_eligibility, wait_for_receiver_request, wait_for_relationship,
+};
 use std::{
     path::Path,
     sync::{Arc, Mutex},
@@ -736,25 +739,6 @@ fn share_path(
     .unwrap()
 }
 
-fn wait_for_receiver_request(sender: &VnidropCore, transfer_id: u64) -> crate::ReceiverRequest {
-    let started = std::time::Instant::now();
-    loop {
-        if let Some(request) = sender
-            .list_receiver_requests(transfer_id)
-            .unwrap()
-            .into_iter()
-            .find(|request| request.status == "requested")
-        {
-            return request;
-        }
-        assert!(
-            started.elapsed() < std::time::Duration::from_secs(15),
-            "timed out waiting for receiver request"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(25));
-    }
-}
-
 fn complete_transfer(sender: &ProtectedNode, receiver: &ProtectedNode, transfer_id: u64) {
     let source_dir = tempfile::tempdir().unwrap();
     let output_dir = tempfile::tempdir().unwrap();
@@ -774,24 +758,7 @@ fn complete_transfer(sender: &ProtectedNode, receiver: &ProtectedNode, transfer_
         .unwrap();
     handle.join().unwrap().unwrap();
 
-    let started = std::time::Instant::now();
-    let peer = receiver.core().status().endpoint_id.clone();
-    loop {
-        if sender
-            .core()
-            .list_pairing_eligibilities()
-            .unwrap()
-            .iter()
-            .any(|entry| entry.peer_endpoint_id == peer)
-        {
-            break;
-        }
-        assert!(
-            started.elapsed() < std::time::Duration::from_secs(15),
-            "eligibility never appeared"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(25));
-    }
+    wait_for_eligibility(&sender.core(), &receiver.core().status().endpoint_id);
 }
 
 fn establish_saved(alice: &ProtectedNode, bob: &ProtectedNode, transfer_id: u64) {
@@ -801,43 +768,12 @@ fn establish_saved(alice: &ProtectedNode, bob: &ProtectedNode, transfer_id: u64)
         .core()
         .request_saved_device_pairing(bob_id.clone())
         .unwrap());
-    let started = std::time::Instant::now();
-    loop {
-        let pending = bob
-            .core()
-            .list_device_relationships()
-            .unwrap()
-            .into_iter()
-            .find(|entry| {
-                entry.remote_endpoint_id == alice.core().status().endpoint_id
-                    && entry.state == DeviceRelationshipState::PendingIncoming
-            });
-        if pending.is_some() {
-            break;
-        }
-        assert!(
-            started.elapsed() < std::time::Duration::from_secs(15),
-            "pairing prompt never arrived"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(25));
-    }
-    assert!(bob
-        .core()
-        .respond_to_device_pairing(alice.core().status().endpoint_id.clone(), true)
-        .unwrap());
-    let started = std::time::Instant::now();
-    loop {
-        if alice.core().list_saved_devices().unwrap().len() == 1
-            && bob.core().list_saved_devices().unwrap().len() == 1
-        {
-            break;
-        }
-        assert!(
-            started.elapsed() < std::time::Duration::from_secs(15),
-            "saved relationship never activated"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(25));
-    }
+    wait_for_relationship(
+        &bob.core(),
+        &alice.core().status().endpoint_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    accept_pairing(&bob.core(), &alice.core());
 }
 
 #[test]

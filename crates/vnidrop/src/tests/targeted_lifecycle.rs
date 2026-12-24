@@ -1,3 +1,6 @@
+use super::pairing_support::{
+    accept_pairing, wait_for_eligibility, wait_for_receiver_request, wait_for_relationship,
+};
 use std::{
     path::Path,
     str::FromStr,
@@ -195,22 +198,6 @@ fn source(path: &Path) -> ShareSource {
     }
 }
 
-fn wait_for_request(core: &VnidropCore, transfer_id: u64) -> crate::ReceiverRequest {
-    let started = Instant::now();
-    loop {
-        if let Some(request) = core
-            .list_receiver_requests(transfer_id)
-            .unwrap()
-            .into_iter()
-            .find(|request| request.status == "requested")
-        {
-            return request;
-        }
-        assert!(started.elapsed() < Duration::from_secs(15));
-        std::thread::sleep(Duration::from_millis(25));
-    }
-}
-
 fn establish_saved(sender: &ProtectedNode, receiver: &ProtectedNode, transfer_id: u64) {
     let source_dir = tempfile::tempdir().unwrap();
     let output_dir = tempfile::tempdir().unwrap();
@@ -233,7 +220,7 @@ fn establish_saved(sender: &ProtectedNode, receiver: &ProtectedNode, transfer_id
     let receive = std::thread::spawn(move || {
         receiver_core.receive(share.ticket, output, Some("receiver".to_string()))
     });
-    let request = wait_for_request(&sender.core(), transfer_id);
+    let request = wait_for_receiver_request(&sender.core(), transfer_id);
     sender
         .core()
         .respond_receiver_request(request.id, true, None)
@@ -242,52 +229,17 @@ fn establish_saved(sender: &ProtectedNode, receiver: &ProtectedNode, transfer_id
 
     let sender_id = sender.core().status().endpoint_id;
     let receiver_id = receiver.core().status().endpoint_id;
-    let started = Instant::now();
-    while !sender
-        .core()
-        .list_pairing_eligibilities()
-        .unwrap()
-        .iter()
-        .any(|entry| entry.peer_endpoint_id == receiver_id)
-    {
-        assert!(started.elapsed() < Duration::from_secs(10));
-        std::thread::sleep(Duration::from_millis(25));
-    }
+    wait_for_eligibility(&sender.core(), &receiver_id);
     assert!(sender
         .core()
         .request_saved_device_pairing(receiver_id.clone())
         .unwrap());
-    let started = Instant::now();
-    while !receiver
-        .core()
-        .list_device_relationships()
-        .unwrap()
-        .iter()
-        .any(|row| {
-            row.remote_endpoint_id == sender_id
-                && row.state == DeviceRelationshipState::PendingIncoming
-        })
-    {
-        assert!(started.elapsed() < Duration::from_secs(15));
-        std::thread::sleep(Duration::from_millis(25));
-    }
-    receiver
-        .core()
-        .respond_to_device_pairing(sender_id.clone(), true)
-        .unwrap();
-    for (node, peer) in [(sender, receiver_id), (receiver, sender_id)] {
-        let started = Instant::now();
-        while !node
-            .core()
-            .list_saved_devices()
-            .unwrap()
-            .iter()
-            .any(|device| device.endpoint_id == peer)
-        {
-            assert!(started.elapsed() < Duration::from_secs(15));
-            std::thread::sleep(Duration::from_millis(25));
-        }
-    }
+    wait_for_relationship(
+        &receiver.core(),
+        &sender_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    accept_pairing(&receiver.core(), &sender.core());
 }
 
 fn wait_for_offer(core: &VnidropCore, events: &RecordingSink) -> PendingTargetedOffer {

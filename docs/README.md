@@ -57,9 +57,10 @@ the pictures are hidden. `route-motion.ts` runs the direct and relay diagram.
 make check-docs
 ```
 
-The production build is written to `out/` and can be hosted by any static web server. The GitHub
-Pages workflow publishes that directory after relevant changes reach `master` and after a release
-is published through the normal release workflow. The release deployment runs after the GitHub Release exists so the download page can
+The production build is written to `out/` and can be hosted by any static web server. Merging to
+`master` checks the site but does not publish it, because its pages describe the released app. The
+GitHub Pages workflow publishes when the normal release workflow publishes a release. To publish a
+correction between releases, run **Actions → Docs website → Run workflow → master**. The release deployment runs after the GitHub Release exists so the download page can
 fetch `release-manifest.json`. Its per-platform `downloads` index preserves older
 versions when a release updates only selected platforms. Each download uses its
 original tag and checksum file; legacy manifests remain supported.

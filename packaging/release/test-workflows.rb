@@ -107,6 +107,24 @@ class ReleaseWorkflowsTest < Minitest::Test
     assert_includes publish, "--draft=false --latest"
   end
 
+  def test_website_goes_live_only_with_a_release_or_a_manual_run
+    docs = workflow("docs")
+    assert_equal ["master"], docs.fetch(true).fetch("push").fetch("branches")
+    assert docs.fetch(true).key?("workflow_dispatch")
+    jobs = docs.fetch("jobs")
+    # A called workflow sees its caller's event, and releases are only started by hand.
+    manual = "github.event_name == 'workflow_dispatch'"
+    assert_equal manual, jobs.fetch("deploy").fetch("if")
+    assert_equal manual, step(jobs.fetch("quality"), "Upload GitHub Pages artifact").fetch("if")
+    release = workflow("release")
+    assert_equal ["workflow_dispatch"], release.fetch(true).keys
+    website = release.fetch("jobs").fetch("deploy-docs")
+    assert_equal "./.github/workflows/docs.yml", website.fetch("uses")
+    assert_equal ["publish-github"], website.fetch("needs")
+    refute website.key?("if")
+    refute workflow("preview-release").fetch("jobs").values.any? { |job| job["uses"]&.end_with?("docs.yml") }
+  end
+
   def test_preview_options_leave_normal_release_defaults_intact
     apple = workflow("apple-release")
     assert_equal false, apple.fetch(true).fetch("workflow_call").fetch("inputs").fetch("preview").fetch("default")

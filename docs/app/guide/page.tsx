@@ -117,7 +117,11 @@ export default function GuidePage() {
         <dl>
           <div>
             <dt>Automatic</dt>
-            <dd>Public relays and discovery, with direct connections whenever possible.</dd>
+            <dd>
+              The default. It uses the public relays and discovery run by Iroh, the open source networking
+              library VniDrop is built on, with direct connections whenever possible.{" "}
+              <a href="https://docs.iroh.computer/">Iroh documentation</a>
+            </dd>
           </div>
           <div>
             <dt>Strict custom</dt>

@@ -37,7 +37,8 @@ export default function PrivacyPage() {
           the official project. For an official release, VniDrop’s data controller is the
           individual publisher named in the applicable app-store listing. In this policy,
           “VniDrop,” “we,” and “us” also include the maintainers acting on that publisher’s
-          behalf. The publisher can be reached at support@sudosy.fr.
+          behalf. The publisher can be reached at{" "}
+          <a href="mailto:support@sudosy.fr">support@sudosy.fr</a>.
         </p>
         <p>
           VniDrop is open-source software. A build distributed or operated by someone else
@@ -318,13 +319,10 @@ export default function PrivacyPage() {
       <section id="contact">
         <h2>Contact</h2>
         <p>
-          For a privacy question, rights request, or support request, email
-          support@sudosy.fr. Do not put an invitation, file content, credentials, or other
+          For a privacy question, rights request, or support request, email{" "}
+          <a href="mailto:support@sudosy.fr">support@sudosy.fr</a>. Do not put an invitation, file content, credentials, or other
           sensitive information in a public issue.
         </p>
-        <a href="mailto:support@sudosy.fr">
-          Email support@sudosy.fr
-        </a>
       </section>
     </DocumentPage>
   );

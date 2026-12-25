@@ -78,7 +78,7 @@ export function TransferScene({ header, children }: { header: ReactNode; childre
           <div className={styles.request} data-part="request">
             <Image src={approveRequest} alt="" loading="eager" unoptimized />
           </div>
-          {samplePhotos.map((photo) => <Photo key={photo.src} photo={photo} part="copy" sealed />)}
+          {samplePhotos.map((photo) => <Photo key={photo.src} photo={photo} part="copy" sealed="mark" />)}
         </div>
 
         <div className={`${styles.footer} pad`} data-part="steps">

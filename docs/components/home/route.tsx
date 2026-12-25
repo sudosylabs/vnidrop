@@ -60,18 +60,19 @@ export function Route() {
           </div>
           <span className={styles.relay} data-part="relay">Relay</span>
           <div className={styles.file} data-part="file">
-            <Photo photo={file} part="moving" sealed />
+            <Photo photo={file} part="moving" sealed="lock" />
           </div>
         </div>
         <div className={styles.text} aria-live="polite">
           {relay ? (
             <p key="relay">
-              When there is no direct route, a relay passes the data on. It can’t read your files and doesn’t store
-              them. <Link href="/privacy/#transfers">What a relay can see</Link>
+              When there is no direct route, a relay passes the encrypted data on. It can’t read your files and
+              doesn’t store them. <Link href="/privacy/#transfers">What a relay can see</Link>
             </p>
           ) : (
             <p key="direct">
               When the two devices can reach each other, files go directly, on the same network or across the internet.
+              They are encrypted on the way.
             </p>
           )}
         </div>

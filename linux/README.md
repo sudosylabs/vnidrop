@@ -188,6 +188,10 @@ linux/packaging/flatpak/build.sh
 flatpak install --user build/flatpak/vnidrop.flatpak
 ```
 
+The manifest compiles third-party crates in a module of their own, so a rebuild
+after a source change compiles only ours. A new workspace member needs its
+`Cargo.toml` listed in that module's sources.
+
 The sandbox has network access, Wayland with X11 fallback, and only
 `~/Downloads/VniDrop` from the host. Notifications and file choosers use portals.
 The default profile `~/.vnidrop` is persisted inside `~/.var/app/com.vnidrop.VniDrop`,

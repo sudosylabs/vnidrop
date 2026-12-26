@@ -41,7 +41,7 @@ permissions:
 
 concurrency:
   group: apple-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-test:
@@ -71,6 +71,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: apple-debug-${{ hashFiles('Cargo.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -94,17 +95,8 @@ jobs:
           VNIDROP_REQUIRE_DIAGNOSTICS: "1"
         run: make check-apple
 
-      - name: Build direct-download macOS target (Sparkle, unsigned)
-        # Keeps the VniDropDirect (.dmg/Sparkle) target compiling; signing and
-        # notarization happen only in apple-release.yml on a tag.
-        env:
-          VNIDROP_DIAGNOSTICS_ENDPOINT: https://diagnostics.example.test
-          VNIDROP_DIAGNOSTICS_INGEST_KEY: apple-ci-fixture
-          VNIDROP_REQUIRE_DIAGNOSTICS: "1"
-        run: make build-apple-macos-direct
-
-  intel-direct:
-    name: Intel macOS direct target
+  macos-direct:
+    name: Direct macOS apps (Intel and Apple Silicon)
     runs-on: macos-26
     timeout-minutes: 90
     env:
@@ -130,6 +122,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: apple-intel-${{ hashFiles('Cargo.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Install tooling
         run: brew install xcodegen swiftlint
@@ -143,3 +136,17 @@ jobs:
           VNIDROP_DIAGNOSTICS_INGEST_KEY: apple-ci-fixture
           VNIDROP_REQUIRE_DIAGNOSTICS: "1"
         run: make build-apple-macos-direct-intel
+
+      - name: Build direct-download macOS target (Sparkle, unsigned)
+        # Keeps the VniDropDirect (.dmg/Sparkle) target compiling; signing and
+        # notarization happen only in apple-release.yml. The core settings match the
+        # Intel step above, whose core already holds both architectures.
+        env:
+          APPLE_PROFILE: release
+          VNIDROP_APPLE_INTEL: "1"
+          VNIDROP_APPLE_IOS: "0"
+          VNIDROP_APPLE_SIMULATOR: "0"
+          VNIDROP_DIAGNOSTICS_ENDPOINT: https://diagnostics.example.test
+          VNIDROP_DIAGNOSTICS_INGEST_KEY: apple-ci-fixture
+          VNIDROP_REQUIRE_DIAGNOSTICS: "1"
+        run: make build-apple-macos-direct

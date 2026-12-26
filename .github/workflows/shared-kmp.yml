@@ -51,7 +51,7 @@ permissions:
 
 concurrency:
   group: shared-kmp-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   jvm-test:
@@ -85,6 +85,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: android-debug-${{ hashFiles('Cargo.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3

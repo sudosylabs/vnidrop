@@ -13,6 +13,21 @@ on:
       - "crates/vnidrop/**"
       - "Cargo.toml"
       - "Cargo.lock"
+  # Checks a merge like a pull request does, and saves the caches pull requests reuse.
+  push:
+    branches:
+      - master
+    paths:
+      - ".github/workflows/windows-store.yml"
+      - "packaging/windows/**"
+      - "packaging/version/**"
+      - "version.properties"
+      - "assets/windows/**"
+      - "windows/**"
+      - "localization/**"
+      - "crates/vnidrop/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
   workflow_call:
     inputs:
       source_ref:
@@ -81,6 +96,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: windows-release-${{ hashFiles('Cargo.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Cache C# binding generator
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -99,9 +115,9 @@ jobs:
       - name: Test and publish native Release app
         shell: pwsh
         env:
-          VNIDROP_DIAGNOSTICS_ENDPOINT: ${{ github.event_name != 'pull_request' && vars.VNIDROP_DIAGNOSTICS_ENDPOINT || '' }}
-          VNIDROP_DIAGNOSTICS_INGEST_KEY: ${{ github.event_name != 'pull_request' && secrets.VNIDROP_DIAGNOSTICS_INGEST_KEY || '' }}
-          VNIDROP_DIAGNOSTICS_REQUIRED: ${{ github.event_name != 'pull_request' && '1' || '0' }}
+          VNIDROP_DIAGNOSTICS_ENDPOINT: ${{ github.event_name == 'workflow_dispatch' && vars.VNIDROP_DIAGNOSTICS_ENDPOINT || '' }}
+          VNIDROP_DIAGNOSTICS_INGEST_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.VNIDROP_DIAGNOSTICS_INGEST_KEY || '' }}
+          VNIDROP_DIAGNOSTICS_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: |
           ./windows/scripts/build.ps1 -Configuration Release -Test -Publish
 
@@ -172,7 +188,7 @@ jobs:
           retention-days: 7
 
       - name: Upload Windows artifacts
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: vnidrop-${{ steps.version.outputs.app }}-windows-x64

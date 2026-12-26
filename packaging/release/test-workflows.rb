@@ -78,10 +78,37 @@ class ReleaseWorkflowsTest < Minitest::Test
     keys = caches.map { |name, entry| [name, entry.fetch("with").fetch("shared-key")] }
     # The action ignores the root manifest, where a profile change invalidates every crate.
     keys.each { |name, key| assert key.end_with?("-${{ hashFiles('Cargo.toml') }}"), "#{name}: #{key}" }
+    # Storage is limited, and a pull request's copy is useless to every other branch.
+    assert_equal ["${{ github.ref == 'refs/heads/master' }}"],
+      caches.map { |_, entry| entry.fetch("with")["save-if"] }.uniq
     # The first job to finish saves a shared key, so debug and release builds need their own.
     # Both Apple release workflows build the same release core.
     shared = keys.group_by(&:last).select { |_, uses| uses.length > 1 }.values.flatten(1).map(&:first)
     assert_equal %w[apple-appstore apple-release], shared.sort
+  end
+
+  def test_every_cache_used_by_pull_requests_is_saved_on_master
+    Dir[File.join(ROOT, ".github/workflows/*.yml")].each do |path|
+      next unless File.read(path, encoding: "UTF-8").match?(/rust-cache@|flatpak-builder@/)
+      name = File.basename(path, ".yml")
+      triggers = workflow(name).fetch(true)
+      next unless triggers.key?("pull_request")
+      push = triggers.fetch("push") { flunk("#{name} never saves the caches its pull requests need") }
+      assert_equal ["master"], push.fetch("branches"), name
+      assert_equal triggers.fetch("pull_request").fetch("paths"), push.fetch("paths"), name
+      assert_equal "${{ github.event_name == 'pull_request' }}",
+        workflow(name).fetch("concurrency").fetch("cancel-in-progress"), name
+    end
+    flatpak = step(workflow("linux-packages").fetch("jobs").fetch("build-flatpak"), "Build Flatpak bundle").fetch("with")
+    assert_equal "${{ github.ref == 'refs/heads/master' }}", flatpak.fetch("save-cache")
+  end
+
+  def test_package_checks_on_master_do_not_act_like_a_release
+    # A called workflow sees its caller's event, and releases are only started by hand.
+    %w[linux-packages windows-store].each do |name|
+      assert workflow(name).fetch(true).key?("push")
+      refute_includes File.read(File.join(ROOT, ".github/workflows/#{name}.yml"), encoding: "UTF-8"), "event_name != 'pull_request'"
+    end
   end
 
   def test_preview_is_manual_and_only_publishes_direct_packages

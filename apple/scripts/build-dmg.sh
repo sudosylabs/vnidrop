@@ -75,7 +75,7 @@ echo "==> Regenerating Xcode project"
 "$VERSION_CONFIG_GENERATOR" all
 # AppConfig.swift is gitignored codegen — a clean CI checkout has none.
 "$APP_CONFIG_GENERATOR"
-( cd "$APPLE_DIR" && xcodegen generate >/dev/null )
+bash "$APPLE_DIR/scripts/generate-project.sh" >/dev/null
 
 rm -rf "$BUILD_DIR" && mkdir -p "$BUILD_DIR" "$DIST_DIR"
 
@@ -94,7 +94,7 @@ build_direct_dmg() {
 
 	rm -rf "$work" && mkdir -p "$work"
 	echo "==> Archiving $SCHEME ($CONFIG, $arch)"
-	xcodebuild -quiet archive \
+	xcodebuild -quiet archive -onlyUsePackageVersionsFromResolvedFile \
 		-project "$PROJECT" \
 		-scheme "$SCHEME" \
 		-configuration "$CONFIG" \

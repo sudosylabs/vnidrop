@@ -11,7 +11,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -53,7 +52,6 @@ internal actual fun AndroidMainNavigation(
 	onBack: (() -> Unit)?,
 	onSelected: (AppDestination) -> Unit,
 	topBarActions: @Composable RowScope.() -> Unit,
-	railHeader: @Composable ColumnScope.() -> Unit,
 	snackbarHost: @Composable () -> Unit,
 	content: @Composable (AppDestination) -> Unit,
 ) {
@@ -71,7 +69,7 @@ internal actual fun AndroidMainNavigation(
 		val rail = maxWidth >= 600.dp
 		Row(Modifier.fillMaxSize()) {
 			AnimatedVisibility(rail && showNavigation, enter = expandHorizontally(spatial) + fadeIn(effects), exit = shrinkHorizontally(spatial) + fadeOut(effects)) {
-				AppSidebarNavigation(selected, NavigationStyle.AndroidRail, onSelected, railHeader = railHeader)
+				AppSidebarNavigation(selected, NavigationStyle.AndroidRail, onSelected)
 			}
 			Scaffold(
 				modifier = Modifier.weight(1f).then(if (onBack == null) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),

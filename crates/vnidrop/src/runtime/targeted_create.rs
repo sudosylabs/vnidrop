@@ -15,6 +15,7 @@ use crate::{
         saved_device_capabilities, ShareSource, TargetedTransfer, TargetedTransferState,
         TransferAccessMode,
     },
+    device_relationship::DescriptionProtocol,
     error::VnidropError,
     targeted_transfer::{
         protocol::{
@@ -85,18 +86,8 @@ impl CoreInner {
         let sender_endpoint_id = self.endpoint.id().to_string();
         let now = now_ms();
 
-        if sources.is_empty() {
-            return Err(VnidropError::invalid_input(anyhow::anyhow!(
-                "at least one source is required"
-            )));
-        }
-        if sources.len() as u64 > self.limits.max_sources {
-            return Err(VnidropError::invalid_input(anyhow::anyhow!(
-                "source count {} exceeds limit {}",
-                sources.len(),
-                self.limits.max_sources
-            )));
-        }
+        crate::filesystem::validate_selection(&sources, &self.limits)
+            .map_err(VnidropError::invalid_input)?;
         self.limits
             .validate_metadata_text("transfer name", transfer_name.as_deref())
             .map_err(VnidropError::invalid_input)?;
@@ -133,11 +124,10 @@ impl CoreInner {
             )
             .await
             .map_err(VnidropError::transfer)?;
-        self.register_share_hashes(
-            protocol_transfer_id,
+        self.share_index.lock().await.register(
+            super::provider::ShareOwner::targeted(protocol_transfer_id, &transfer_uuid),
             std::iter::once(import.root_hash).chain(import.member_hashes.iter().copied()),
-        )
-        .await;
+        );
         self.access_policy
             .set_mode(protocol_transfer_id, TransferAccessMode::ApprovalRequired)
             .await;
@@ -232,7 +222,7 @@ impl CoreInner {
                 return Err(error);
             }
         };
-        let client = TargetedTransferProtocol::client(self.endpoint.clone(), addr);
+        let client = TargetedTransferProtocol::client(self.endpoint.clone(), addr.clone());
         let challenge =
             match tokio::time::timeout(self.connection_timeout(), client.request_challenge()).await
             {
@@ -357,6 +347,26 @@ impl CoreInner {
                 )));
             }
         };
+
+        // Any answer came over the receiver's authenticated connection.
+        if let Err(error) = self
+            .device_relationships
+            .record_seen(&receiver_endpoint_id)
+            .await
+        {
+            tracing::debug!(error = %error, "could not record last seen for saved peer");
+        }
+        // Off the transfer's path: it must never delay or fail the transfer.
+        let endpoint = self.endpoint.clone();
+        let relationships = self.device_relationships.clone();
+        let local = self.local_platform.kind();
+        tokio::spawn(async move {
+            if let Err(error) =
+                DescriptionProtocol::exchange(&endpoint, addr, local, &relationships).await
+            {
+                tracing::debug!(%error, "saved peer did not describe itself");
+            }
+        });
 
         match response {
             WireOfferResponse::Accepted => {}

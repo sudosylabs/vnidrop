@@ -1,5 +1,8 @@
 package com.vnidrop.app.support
 
+import kotlinx.coroutines.flow.Flow
+import com.vnidrop.app.notifications.OngoingTransferNotice
+import com.vnidrop.app.notifications.NotificationAction
 import com.vnidrop.app.core.CoreGateway
 import com.vnidrop.app.core.CoreSignal
 import com.vnidrop.app.core.CoreState
@@ -18,6 +21,7 @@ import com.vnidrop.app.core.ReceiverRequestModel
 import com.vnidrop.app.core.RelaySettings
 import com.vnidrop.app.core.RuntimeObligationFactsModel
 import com.vnidrop.app.core.SavedDeviceModel
+import com.vnidrop.app.core.SenderProgressModel
 import com.vnidrop.app.core.Share
 import com.vnidrop.app.core.ShareAccessPolicy
 import com.vnidrop.app.core.TargetedOfferResponseModel
@@ -38,6 +42,7 @@ import com.vnidrop.app.ui.theme.ThemeMode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import uniffi.vnidrop.ReceiveOutputSink
@@ -88,6 +93,14 @@ class FakeCoreGateway : CoreGateway {
 	override suspend fun initialize(appDataDir: String, relaySettings: RelaySettings): Result<Unit> {
 		initializedRelaySettings += relaySettings
 		return initializeHandler(relaySettings).onSuccess {
+			mutableState.value = mutableState.value.copy(isInitialized = true)
+		}
+	}
+	var resetIdentityResult: Result<Unit> = Result.success(Unit)
+	var resetIdentityCount = 0
+	override suspend fun resetUnrecoverableIdentity(appDataDir: String, relaySettings: RelaySettings): Result<Unit> {
+		resetIdentityCount += 1
+		return resetIdentityResult.onSuccess {
 			mutableState.value = mutableState.value.copy(isInitialized = true)
 		}
 	}
@@ -172,7 +185,8 @@ class FakeCoreGateway : CoreGateway {
 		clearTransferCacheCount += 1
 		return clearTransferCacheResult
 	}
-	override suspend fun receivedArtifacts(): Result<List<ReceivedArtifactModel>> = Result.success(emptyList())
+	var receivedArtifactsResult: Result<List<ReceivedArtifactModel>> = Result.success(emptyList())
+	override suspend fun receivedArtifacts(): Result<List<ReceivedArtifactModel>> = receivedArtifactsResult
 	override suspend fun cancel(transferId: ULong): Result<Unit> {
 		cancelledTransfers += transferId
 		return Result.success(Unit)
@@ -207,6 +221,13 @@ class FakeCoreGateway : CoreGateway {
 			)
 		}
 		return clearReceiveHistoryResult
+	}
+	var senderProgress: List<SenderProgressModel> = emptyList()
+	var senderProgressReads = 0
+	override suspend fun refreshSenderProgress(): Result<Unit> {
+		senderProgressReads++
+		mutableState.update { it.copy(senderProgress = senderProgress) }
+		return Result.success(Unit)
 	}
 	override suspend fun receiverRequests(transferId: ULong) =
 		receiverRequestsHandler?.invoke(transferId) ?: Result.success(requests[transferId].orEmpty())
@@ -434,6 +455,16 @@ class FakePreferencesRepository(
 	override suspend fun setDynamicColors(enabled: Boolean) { mutablePreferences.value = mutablePreferences.value.copy(useDynamicColors = enabled) }
 	override suspend fun setThemeMode(mode: ThemeMode) { mutablePreferences.value = mutablePreferences.value.copy(themeMode = mode) }
 	override suspend fun setNotificationsEnabled(enabled: Boolean) { mutablePreferences.value = mutablePreferences.value.copy(notificationsEnabled = enabled) }
+	override suspend fun setNotificationTopic(topic: com.vnidrop.app.preferences.NotificationTopic, enabled: Boolean) {
+		val topics = mutablePreferences.value.notificationTopics
+		mutablePreferences.value = mutablePreferences.value.copy(
+			notificationTopics = when (topic) {
+				com.vnidrop.app.preferences.NotificationTopic.Requests -> topics.copy(requests = enabled)
+				com.vnidrop.app.preferences.NotificationTopic.Devices -> topics.copy(devices = enabled)
+				com.vnidrop.app.preferences.NotificationTopic.Finished -> topics.copy(finished = enabled)
+			},
+		)
+	}
 	override suspend fun setRelaySettings(settings: RelaySettings) {
 		mutablePreferences.value = mutablePreferences.value.copy(relaySettings = settings)
 	}
@@ -462,6 +493,10 @@ class FakeNotificationService(
 	override suspend fun publish(notification: LocalNotification): Result<Unit> = Result.success(Unit).also { published += notification }
 	override suspend fun cancel(id: String) { cancelled += id }
 	override suspend fun cancelAll() { cancelAllCount += 1 }
+	val mutableActions = MutableSharedFlow<NotificationAction>(extraBufferCapacity = 8)
+	override val actions: Flow<NotificationAction> = mutableActions
+	val ongoing = mutableListOf<OngoingTransferNotice?>()
+	override fun showOngoingTransfer(notice: OngoingTransferNotice?) { ongoing += notice }
 }
 
 class FakeFileSystemService(
@@ -478,6 +513,13 @@ class FakeFileSystemService(
 	var reclaimTemporaryStorageCount = 0
 	var revealFolderResult: Result<Unit> = Result.success(Unit)
 	val revealedFolders = mutableListOf<ReceiveFolder>()
+	var canOpenFiles = false
+	val openedArtifacts = mutableListOf<List<ReceivedArtifactModel>>()
+	override val canOpenReceivedFiles: Boolean get() = canOpenFiles
+	override suspend fun openReceivedFiles(artifacts: List<ReceivedArtifactModel>): Result<Unit> {
+		openedArtifacts += artifacts
+		return Result.success(Unit)
+	}
 	val validatedFolders = mutableListOf<ReceiveFolder>()
 	override val supportsCustomReceiveFolders: Boolean get() = supportsCustomFolders
 	override fun defaultReceiveFolder() = folder

@@ -1,206 +1,101 @@
 import Image from "next/image";
 import Link from "next/link";
-import { githubRepoUrl } from "@/lib/release";
+import { Device, Screen } from "@/components/device";
+import { Route } from "@/components/home/route";
+import { TransferScene } from "@/components/home/transfer-scene";
+import { SiteHeader } from "@/components/site-header";
+import androidHome from "@/images/android-home.webp";
+import iphoneSavedDevice from "@/images/iphone-saved-device.webp";
+import macHome from "@/images/mac-home.webp";
+import { platforms } from "@/lib/platforms";
+import { channelName, githubRepoUrl, loadLatestRelease } from "@/lib/release";
 import styles from "./page.module.css";
 
-const traits = [
-  {
-    title: "Every platform in the room",
-    text: "Android, iOS, macOS, Windows, and Linux can meet without joining the same ecosystem.",
-  },
-  {
-    title: "No hosted copy",
-    text: "Files move over an authenticated, encrypted connection. A relay can route bytes but never stores the transfer.",
-  },
-  {
-    title: "Approval by default",
-    text: "Senders approve invitation downloads by default. Recipients accept offers sent to saved devices. You can cancel a transfer or stop sharing.",
-  },
-];
+export default async function HomePage() {
+  const release = await loadLatestRelease();
 
-const steps = [
-  {
-    src: "/shots/choose-what-to-share.png",
-    width: 1320,
-    height: 2868,
-    alt: "Native iPhone new-transfer sheet with options to choose files or a folder.",
-    title: "Choose what to send",
-    text: "Files, a batch, or a folder. The original folder structure stays intact.",
-  },
-  {
-    src: "/shots/share-securely.png",
-    width: 851,
-    height: 1848,
-    alt: "Native iPhone share sheet with a QR code for the transfer invitation.",
-    title: "Introduce the devices",
-    text: "Share a .vnd invitation, or use QR where supported. The other device opens it in VniDrop.",
-  },
-  {
-    src: "/shots/choose-receivers.png",
-    width: 1320,
-    height: 2868,
-    alt: "Receive request on iPhone, with Approve and Refuse actions.",
-    title: "They still decide",
-    text: "An invitation asks you to approve each receiver. A Saved device still has to accept. Nothing auto-receives.",
-  },
-];
-
-const questions = [
-  {
-    q: "Do I need an account?",
-    a: "No. There is no signup and no login. Devices meet with an invitation, or you send to a Saved device.",
-  },
-  {
-    q: "Does a copy sit on a server?",
-    a: "No. Bytes stream between the two devices. If they cannot reach each other directly, a relay forwards the connection. It does not keep the files.",
-  },
-  {
-    q: "What is a Saved device?",
-    a: "After a transfer, both sides can choose to remember the other. Later you can send to that device without a new invitation. They still confirm every time.",
-  },
-  {
-    q: "Which platforms?",
-    a: "Android, iOS, macOS, Windows, and Linux. iPhone, iPad, and Mac are on the App Store. Windows has Store and direct downloads. macOS, Linux, and Android also have GitHub downloads.",
-  },
-  {
-    q: "Can I try changes before a store release?",
-    a: "Yes, when a preview is published. Previews use Release builds for macOS, Windows, Linux, and Android and skip store submission. Choose the preview section on the download page for early testing.",
-  },
-  {
-    q: "Can I choose which relays to use?",
-    a: "Yes. Network settings offer automatic connections, custom HTTPS relays, or direct-only connections. The guide explains each mode and how to apply changes safely.",
-  },
-];
-
-const platforms = [
-  { href: "/download/#macos", label: "macOS" },
-  { href: "/download/#ios", label: "iOS" },
-  { href: "/download/#windows", label: "Windows" },
-  { href: "/download/#linux", label: "Linux" },
-  { href: "/download/#android", label: "Android" },
-];
-
-export default function HomePage() {
   return (
-    <main id="main-content">
-      <section className={styles.hero}>
-        <div className={`${styles.heroInner} page-shell`}>
-          <div className={styles.heroCopy}>
-            <h1>Send files from this device to that one.</h1>
-            <p className={styles.heroLead}>
-              Move a file, a folder, or a whole batch across Android, iOS, macOS, Windows, and Linux.
-              No account. No hosted copy. Approval by default.
-            </p>
-            <p className={styles.heroActions}>
-              <Link className="btn btn-primary" href="/download/">
-                Choose your download
-              </Link>
-              <a className="text-link" href="#how-it-works">
-                See the handoff
-              </a>
-            </p>
-            <p className={styles.heroPlatforms}>Open source · Apache 2.0 · Early development</p>
+    <main>
+      <TransferScene header={<SiteHeader />}>
+        <p className="lead">
+          VniDrop sends files and folders between phones and computers. They go from one device to the other, and no
+          copy is left on a server.
+        </p>
+        <div className={styles.start}>
+          <div className="actions">
+            <Link className="btn" href="/download/">Get VniDrop</Link>
+            <Link href="/receive/">Open an invitation</Link>
           </div>
-          <figure className={styles.heroFigure}>
-            <Image
-              src="/shots/hero.png"
-              width={1402}
-              height={1122}
-              sizes="(max-width: 800px) calc(100vw - 32px), (max-width: 1200px) 58vw, 650px"
-              alt="VniDrop on macOS reviewing a transfer, and on iPhone choosing how to connect: a .vnd file or a QR code."
-              priority
-              unoptimized
-            />
-          </figure>
+          <p>Free and open source. {channelName(release.channel)} {release.version}.</p>
         </div>
-      </section>
+      </TransferScene>
 
-      <section className={styles.traits} aria-labelledby="traits-heading">
-        <div className="page-shell">
-          <h2 id="traits-heading">Built for a handoff, not a cloud.</h2>
-          <ul className={styles.traitsGrid}>
-            {traits.map((trait) => (
-              <li key={trait.title}>
-                <h3>{trait.title}</h3>
-                <p>{trait.text}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <Route />
 
-      <section id="how-it-works" className={styles.how}>
-        <div className="page-shell">
-          <div className={styles.howIntro}>
-            <h2>How a transfer works</h2>
-            <p className={styles.sectionLead}>
-              An invitation introduces devices that have never met. A Saved device is one you both
-              chose to remember after a transfer.
-            </p>
-          </div>
-          <ol className={styles.howList}>
-            {steps.map((step) => (
-              <li key={step.title} className={styles.howRow}>
-                <div className={styles.howCopy}>
-                  <h3>{step.title}</h3>
-                  <p>{step.text}</p>
-                </div>
-                <figure className={styles.shotPhone}>
-                  <Image
-                    src={step.src}
-                    width={step.width}
-                    height={step.height}
-                    sizes="(max-width: 800px) 240px, 280px"
-                    alt={step.alt}
-                    unoptimized
-                  />
-                </figure>
-              </li>
-            ))}
-          </ol>
-          <Link className="text-link" href="/guide/">Read the guide for installation, saved devices, and troubleshooting →</Link>
-        </div>
-      </section>
-
-      <section className={styles.faq} aria-labelledby="faq-heading">
-        <div className={`${styles.faqInner} page-shell`}>
-          <h2 id="faq-heading">Questions</h2>
-          <dl className={styles.faqList}>
-            {questions.map((item) => (
-              <div key={item.q}>
-                <dt>{item.q}</dt>
-                <dd>{item.a}</dd>
-              </div>
-            ))}
+      <section className={`${styles.facts} pad`} aria-labelledby="facts-heading">
+        <div className="inner">
+          <h2 className="section-heading" id="facts-heading">What to expect</h2>
+          <dl className="rows">
+            <div><dt>Account</dt><dd>None. There is nothing to sign up for.</dd></div>
+            <div><dt>Encryption</dt><dd>End to end on every connection, including through a relay.</dd></div>
+            <div><dt>Analytics</dt><dd>None. A bug report is sent only when you submit one.</dd></div>
+            <div>
+              <dt>Being online</dt>
+              <dd>Both devices have to be online. VniDrop has no inbox where files could wait.</dd>
+            </div>
+            <div>
+              <dt>Source code</dt>
+              <dd>Open, under the Apache 2.0 license. <a href={githubRepoUrl}>Read it on GitHub</a></dd>
+            </div>
+            <div><dt>Status</dt><dd>Beta. Details may still change between versions.</dd></div>
           </dl>
         </div>
       </section>
 
-      <section className={styles.get}>
-        <div className={`${styles.getInner} page-shell`}>
+      <section className={`${styles.saved} pad`} aria-labelledby="saved-heading">
+        <div className="inner">
+          <Device model="iphone">
+            <Screen>
+              <Image
+                src={iphoneSavedDevice}
+                alt="A saved device called Pixel 9 in VniDrop on an iPhone, with a Send Files button."
+                unoptimized
+              />
+            </Screen>
+          </Device>
           <div>
-            <h2>Make the next handoff.</h2>
+            <h2 className="section-heading" id="saved-heading">Send to a saved device</h2>
             <p>
-              App Store for iPhone, iPad, and Mac. Direct downloads for macOS, Windows, Linux, and
-              Android, plus a preview channel for early testing.
+              After a transfer, you can both save the other device. Next time, pick it from your list and send. You
+              don’t need a new invitation.
             </p>
-            <ul className={styles.osList}>
+            <p>The receiver still approves every transfer. You can forget or block a device at any time.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className={`${styles.get} pad`} aria-labelledby="get-heading">
+        <div className="inner">
+          <div>
+            <h2 className="section-heading" id="get-heading">Get VniDrop</h2>
+            <p>Both devices need it. They don’t have to match.</p>
+            <ul>
               {platforms.map((platform) => (
-                <li key={platform.label}>
-                  <Link href={platform.href}>{platform.label}</Link>
+                <li key={platform.id}>
+                  <Link href={`/download/#${platform.id}`}>
+                    <b>{platform.name}</b>
+                    <span>{platform.needs}</span>
+                  </Link>
                 </li>
               ))}
             </ul>
           </div>
-          <p className={styles.getActions}>
-            <Link className="btn btn-primary" href="/download/">
-              Choose a build
-            </Link>
-            <a className="text-link" href={githubRepoUrl} target="_blank" rel="noreferrer">
-              Source on GitHub
-            </a>
-            <Link className="text-link" href="/download/#preview">Try a preview</Link>
-          </p>
+          <div className={styles.pair}>
+            <div className="window"><Image src={macHome} alt="VniDrop on a Mac" unoptimized /></div>
+            <Device model="pixel">
+              <Screen><Image src={androidHome} alt="VniDrop on an Android phone" unoptimized /></Screen>
+            </Device>
+          </div>
         </div>
       </section>
     </main>

@@ -1,5 +1,9 @@
 package com.vnidrop.app.feature.approvals
 
+import com.vnidrop.app.notifications.LocalNotification
+import com.vnidrop.app.notifications.NotificationAction
+import com.vnidrop.app.notifications.LocalNotificationAction
+import com.vnidrop.app.preferences.NotificationTopics
 import com.vnidrop.app.core.CoreSignal
 import com.vnidrop.app.core.CoreState
 import com.vnidrop.app.core.ReceiverRequestModel
@@ -101,6 +105,97 @@ class ApprovalCoordinatorTest {
 	}
 
 	@Test
+	fun requestsTopicOffKeepsApprovalsInTheAppOnly() = runTest {
+		val core = FakeCoreGateway()
+		core.requests[1UL] = listOf(request("only", 10))
+		core.mutableState.value = CoreState(isInitialized = true, transfers = listOf(activeTransfer()))
+		val notifications = FakeNotificationService()
+		val coordinator = ApprovalCoordinator(
+			core,
+			preferences(enabled = true, topics = NotificationTopics(requests = false)),
+			notifications,
+			AppVisibility(initiallyForeground = false),
+			UiMessageController(),
+			backgroundScope,
+			FakeNotificationTextFormatter,
+		)
+
+		runCurrent()
+		core.mutableSignals.emit(CoreSignal.ApprovalChanged(1UL))
+		advanceUntilIdle()
+		assertEquals(listOf("only"), coordinator.state.value.pending.map(PendingApproval::id))
+		assertTrue(notifications.published.isEmpty())
+	}
+
+	@Test
+	fun notificationOffersDenyAndAllowThatAnswerTheRequest() = runTest {
+		val core = FakeCoreGateway()
+		core.requests[1UL] = listOf(request("only", 10))
+		core.mutableState.value = CoreState(isInitialized = true, transfers = listOf(activeTransfer()))
+		val notifications = FakeNotificationService()
+		ApprovalCoordinator(
+			core,
+			preferences(enabled = true),
+			notifications,
+			AppVisibility(initiallyForeground = false),
+			UiMessageController(),
+			backgroundScope,
+			FakeNotificationTextFormatter,
+		)
+		runCurrent()
+		core.mutableSignals.emit(CoreSignal.ApprovalChanged(1UL))
+		advanceUntilIdle()
+		assertEquals(
+			listOf(
+				LocalNotification(
+					id = "approval-only",
+					title = "Peer wants to receive Photos",
+					body = "1 files, 1 B · ID 3f9a2c71…",
+					actions = listOf(
+						LocalNotificationAction("Deny", NotificationAction.Deny("only")),
+						LocalNotificationAction("Allow", NotificationAction.Approve("only")),
+					),
+					lockScreenTitle = "A device wants to receive files",
+				),
+			),
+			notifications.published,
+		)
+
+		notifications.mutableActions.emit(NotificationAction.Approve("only"))
+		runCurrent()
+		assertEquals(listOf(Triple("only", true, null as String?)), core.responses)
+	}
+
+	@Test
+	fun aNotificationForARequestThatIsNoLongerPendingIsOnlyRemoved() = runTest {
+		val core = FakeCoreGateway()
+		core.requests[1UL] = listOf(request("current", 10))
+		core.mutableState.value = CoreState(isInitialized = true, transfers = listOf(activeTransfer()))
+		val notifications = FakeNotificationService()
+		ApprovalCoordinator(
+			core,
+			preferences(enabled = true),
+			notifications,
+			AppVisibility(initiallyForeground = false),
+			UiMessageController(),
+			backgroundScope,
+			FakeNotificationTextFormatter,
+		)
+		runCurrent()
+		core.mutableSignals.emit(CoreSignal.ApprovalChanged(1UL))
+		advanceUntilIdle()
+
+		// Left over from an expired request, or from before the app was restarted.
+		notifications.mutableActions.emit(NotificationAction.Approve("expired"))
+		runCurrent()
+		notifications.mutableActions.emit(NotificationAction.Deny("expired"))
+		runCurrent()
+
+		assertTrue(core.responses.isEmpty(), "nothing is answered for a request that is not pending")
+		assertEquals(listOf("approval-expired", "approval-expired"), notifications.cancelled)
+	}
+
+	@Test
 	fun failedResponseKeepsRequestVisible() = runTest {
 		val core = FakeCoreGateway().apply {
 			requests[1UL] = listOf(request("request", 10))
@@ -129,7 +224,7 @@ class ApprovalCoordinatorTest {
 	private fun request(id: String, requestedAt: Long) = ReceiverRequestModel(
 		id = id,
 		transferId = 1UL,
-		remoteEndpointId = "endpoint",
+		remoteEndpointId = "3f9a2c71e8b54d0a",
 		transferName = "Photos",
 		receiverName = "Peer",
 		receiverDeviceName = "Phone",
@@ -157,12 +252,13 @@ class ApprovalCoordinatorTest {
 		updatedAt = 1L,
 	)
 
-	private fun preferences(enabled: Boolean) = FakePreferencesRepository(
+	private fun preferences(enabled: Boolean, topics: NotificationTopics = NotificationTopics()) = FakePreferencesRepository(
 		AppPreferences(
 			username = "Sender",
 			receiveFolder = ReceiveFolder(ReceiveFolderKind.FileSystemPath, "/tmp", "tmp"),
 			themeMode = ThemeMode.System,
 			notificationsEnabled = enabled,
+			notificationTopics = topics,
 		),
 	)
 }

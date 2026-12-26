@@ -1,5 +1,13 @@
 package com.vnidrop.app.feature.saveddevices
 
+import kotlin.test.assertTrue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,6 +38,8 @@ import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import vnidrop.shared.generated.resources.android_forget_device
+import vnidrop.shared.generated.resources.field_name
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.button_details
 import vnidrop.shared.generated.resources.offer_accept
@@ -41,6 +51,7 @@ import vnidrop.shared.generated.resources.saved_devices_accept_pairing_action
 import vnidrop.shared.generated.resources.saved_devices_forget_action
 import vnidrop.shared.generated.resources.saved_devices_forget_confirm_title
 import vnidrop.shared.generated.resources.saved_devices_label_action
+import vnidrop.shared.generated.resources.button_retry
 import vnidrop.shared.generated.resources.saved_devices_pending_outgoing
 import vnidrop.shared.generated.resources.saved_devices_remember_action
 import vnidrop.shared.generated.resources.saved_devices_transfer_cancel
@@ -48,6 +59,9 @@ import vnidrop.shared.generated.resources.saved_devices_transfer_delete
 import vnidrop.shared.generated.resources.saved_devices_transfer_resume
 import vnidrop.shared.generated.resources.status_pending
 import vnidrop.shared.generated.resources.transfer_interrupted_title
+import vnidrop.shared.generated.resources.windows_blocked_devices
+import vnidrop.shared.generated.resources.windows_no_blocked_devices
+import vnidrop.shared.generated.resources.windows_unblock
 
 @OptIn(ExperimentalTestApi::class)
 class AndroidSavedDevicesTest {
@@ -80,6 +94,80 @@ class AndroidSavedDevicesTest {
 	}
 
 	@Test
+	fun retryUsesThePendingPeerWithoutOfferingAnotherRememberDecision() = runComposeUiTest {
+		val snapshot = SavedDevicesReadModel().derive(
+			SavedDevicesReadInputs(
+				eligibilities = listOf(eligibility("tablet", "Tablet")),
+				relationships = listOf(relationship("tablet", DeviceRelationshipStateModel.PendingOutgoing)),
+			),
+		)
+		setContent {
+			Android {
+				Screen(
+					SavedDevicesState(
+						isLoading = false,
+						eligibilities = snapshot.eligibilities,
+						pendingRelationships = snapshot.pendingRelationships,
+						retryPeerIds = snapshot.retryPeerIds,
+					),
+				)
+			}
+		}
+		onAllNodesWithText(Res.string.saved_devices_remember_action.value).assertCountEquals(0)
+		onNodeWithText(Res.string.button_retry.value).performClick()
+		runOnIdle { assertEquals(listOf("remember:tablet"), calls) }
+	}
+
+	@Test
+	fun severalSessionsForOnePeerRenderOneDecisionThroughTheReadModel() = runComposeUiTest {
+		val snapshot = SavedDevicesReadModel().derive(
+			SavedDevicesReadInputs(
+				eligibilities = listOf(
+					PairingEligibilityModel("ipad", "Market day", "s1", 1u, 1, 9),
+					PairingEligibilityModel("ipad", "Market day", "s2", 1u, 2, 9),
+					PairingEligibilityModel("mac", "Site laptop", "s3", 1u, 3, 9),
+				),
+				relationships = listOf(relationship("mac", DeviceRelationshipStateModel.PendingIncoming)),
+			),
+		)
+		setContent {
+			Android {
+				Screen(
+					SavedDevicesState(
+						isLoading = false,
+						eligibilities = snapshot.eligibilities,
+						pendingRelationships = snapshot.pendingRelationships,
+					),
+				)
+			}
+		}
+		onAllNodesWithText(Res.string.saved_devices_remember_action.value).assertCountEquals(1)
+		onAllNodesWithText(Res.string.saved_devices_accept_pairing_action.value).assertCountEquals(1)
+		onNodeWithText("Site laptop").assertExists()
+	}
+
+	@Test
+	fun blockedDevicesAreListedByIdWithUnblock() = runComposeUiTest {
+		val peer = "a".repeat(64)
+		setContent { Android { Screen(SavedDevicesState(isLoading = false, blockedPeerIds = listOf(peer))) } }
+		onNodeWithText(Res.string.windows_blocked_devices.value).assertExists()
+		onNodeWithText(peer).assertExists()
+		onNodeWithText(Res.string.windows_unblock.value).performClick()
+		runOnIdle { assertEquals(listOf("unblock:$peer"), calls) }
+	}
+
+	@Test
+	fun noBlockedDevicesIsOnlyClaimedAfterASuccessfulRead() = runComposeUiTest {
+		val state = mutableStateOf(SavedDevicesState(isLoading = false, loadFailed = true, savedDevices = listOf(device("laptop", "Site laptop"))))
+		setContent { Android { Screen(state.value) } }
+		onNodeWithText(Res.string.windows_no_blocked_devices.value).assertDoesNotExist()
+		state.value = state.value.copy(loadFailed = false)
+		waitForIdle()
+		onNodeWithTag("android-saved-devices").performScrollToNode(hasText(Res.string.windows_no_blocked_devices.value))
+		onNodeWithText(Res.string.windows_no_blocked_devices.value).assertExists()
+	}
+
+	@Test
 	fun detailsOfferLabelForgetAndOneTonalActionPerTransfer() = runComposeUiTest {
 		val state = mutableStateOf(
 			SavedDevicesState(
@@ -95,11 +183,15 @@ class AndroidSavedDevicesTest {
 
 		// Another screen (the home card's Details) asks for the device; it opens once.
 		runOnIdle { state.value = state.value.copy(requestedPeerId = "laptop") }
-		onNodeWithText(Res.string.saved_devices_label_action.value).performClick()
+		onNodeWithText(Res.string.field_name.value).performClick()
+		onNodeWithTag("android-saved-device-details").performScrollToNode(hasText(Res.string.saved_devices_transfer_resume.value))
 		onNodeWithText(Res.string.saved_devices_transfer_resume.value).performClick()
+		onNodeWithTag("android-saved-device-details").performScrollToNode(hasText(Res.string.saved_devices_transfer_cancel.value))
 		onNodeWithText(Res.string.saved_devices_transfer_cancel.value).performClick()
+		onNodeWithTag("android-saved-device-details").performScrollToNode(hasText(Res.string.saved_devices_transfer_delete.value))
 		onNodeWithText(Res.string.saved_devices_transfer_delete.value).performClick()
-		onNodeWithText(Res.string.saved_devices_forget_action.value).performClick()
+		onNodeWithTag("android-saved-device-details").performScrollToNode(hasText(Res.string.android_forget_device.value))
+		onNodeWithText(Res.string.android_forget_device.value).performClick()
 		onNodeWithText(Res.string.saved_devices_forget_confirm_title.value).assertExists()
 		runOnIdle { assertEquals(listOf("shown", "label:laptop", "t1:Resume", "t1:Cancel", "t2:Delete"), calls) }
 	}
@@ -131,6 +223,21 @@ class AndroidSavedDevicesTest {
 		onNodeWithText(Res.string.pairing_decline.value).performSemanticsAction(SemanticsActions.OnClick)
 		onNodeWithText(Res.string.pairing_accept.value).performSemanticsAction(SemanticsActions.OnClick)
 		runOnIdle { assertEquals(listOf("decline:offer", "receive:offer", "not-now", "remember"), calls) }
+	}
+
+	@Test
+	fun aDecisionKeepsItsButtonsUnderTheNameSoNarrowPhonesDoNotBreakIt() = runComposeUiTest {
+		setContent {
+			Android {
+				Box(Modifier.width(360.dp)) {
+					Screen(SavedDevicesState(isLoading = false, eligibilities = listOf(eligibility("ipad", "Kitchen iPad"))))
+				}
+			}
+		}
+		val name = onNodeWithText("Kitchen iPad").getUnclippedBoundsInRoot()
+		val remember = onNodeWithText(Res.string.saved_devices_remember_action.value).getUnclippedBoundsInRoot()
+		assertTrue(name.bottom - name.top < 30.dp, "the name keeps one line: $name")
+		assertTrue(remember.top >= name.bottom && remember.left >= name.left, "Remember sits under the name: $name $remember")
 	}
 
 	@Test
@@ -175,6 +282,7 @@ class AndroidSavedDevicesTest {
 		onOpenLabel = { calls += "label:$it" },
 		onForget = { calls += "forget:$it" },
 		onBlock = {},
+		onUnblock = { calls += "unblock:$it" },
 		onTransferAction = { id, action -> calls += "$id:$action" },
 		onLabelDraftChanged = {},
 		onSaveLabel = {},

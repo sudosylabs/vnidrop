@@ -47,14 +47,6 @@ public class PresentationTests
         Assert.Equal(new ulong[] { 1, 2, 1, 2 }, queries);
     }
 
-    [Theory]
-    [InlineData(InvitationDirection.Send, "send_stop_sharing")]
-    [InlineData(InvitationDirection.Receive, "button_cancel_receive")]
-    public void StopActionLabelMatchesTransferDirection(InvitationDirection direction, string expectedKey)
-    {
-        Assert.Equal(expectedKey, TransferPresentation.StopActionKey(direction));
-    }
-
     [Fact]
     public void TargetedProgressOnlyAppearsDuringByteWorkOrInterruption()
     {
@@ -67,17 +59,48 @@ public class PresentationTests
     }
 
     [Fact]
+    public void PendingDeviceNamePrefersSavedThenEligibleThenRequestName()
+    {
+        CoreSnapshot Snapshot(SavedDevice[] devices, PairingEligibilitySummary[] eligible) =>
+            new(null!, null!, [], devices, [], eligible, [], [], [], []);
+
+        Assert.Equal("Site laptop", DeviceNames.For(Snapshot([], []), "peer", "Site laptop"));
+        Assert.Equal("peer", DeviceNames.For(Snapshot([], []), "peer", null));
+        Assert.Equal("Market stall", DeviceNames.For(
+            Snapshot([], [new PairingEligibilitySummary("peer", "Market stall", DevicePlatform.Android, DeviceFormFactor.Unknown, "session", 1, 1, 2)]),
+            "peer",
+            "Site laptop"));
+        Assert.Equal("Office", DeviceNames.For(
+            Snapshot([new SavedDevice("peer", "Office", "Site laptop", DevicePlatform.Linux, DeviceFormFactor.Unknown, 1, 1)], []),
+            "peer",
+            "Site laptop"));
+    }
+
+    [Fact]
+    public void IncomingPairingPromptNamesThePeerFromItsRequestWhenNoEligibilityRemains()
+    {
+        var relationships = new[]
+        {
+            new DeviceRelationship("peer", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20, "Site laptop", DevicePlatform.Linux, DeviceFormFactor.Unknown),
+        };
+
+        var prompt = PairingPromptPolicy.Next(relationships, [], new HashSet<string>());
+
+        Assert.Equal(new PairingPromptCandidate(PairingPromptKind.IncomingRequest, "peer", "Site laptop", "pairing:peer:1"), prompt);
+    }
+
+    [Fact]
     public void PairingPromptsPrioritizeIncomingRequestsAndKeepDismissedEligibilityPending()
     {
         var relationships = new[]
         {
-            new DeviceRelationship("older", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20),
-            new DeviceRelationship("newer", DeviceRelationshipState.PendingIncoming, 3, 1, 10, 30),
+            new DeviceRelationship("older", DeviceRelationshipState.PendingIncoming, 1, 1, 10, 20, null, DevicePlatform.Unknown, DeviceFormFactor.Unknown),
+            new DeviceRelationship("newer", DeviceRelationshipState.PendingIncoming, 3, 1, 10, 30, null, DevicePlatform.Unknown, DeviceFormFactor.Unknown),
         };
         var eligibilities = new[]
         {
-            new PairingEligibilitySummary("eligible", "Phone", "session", 1, 40, 100),
-            new PairingEligibilitySummary("newer", "Laptop", "incoming-session", 1, 25, 100),
+            new PairingEligibilitySummary("eligible", "Phone", DevicePlatform.Unknown, DeviceFormFactor.Unknown, "session", 1, 40, 100),
+            new PairingEligibilitySummary("newer", "Laptop", DevicePlatform.Unknown, DeviceFormFactor.Unknown, "incoming-session", 1, 25, 100),
         };
 
         var incoming = PairingPromptPolicy.Next(relationships, eligibilities, new HashSet<string>());
@@ -98,8 +121,8 @@ public class PresentationTests
 
         var onlyEligibility = PairingPromptPolicy.Next([], eligibilities, new HashSet<string>
         {
-            "eligibility:eligible:session",
-            "eligibility:newer:incoming-session",
+            "eligibility:eligible",
+            "eligibility:newer",
         });
         Assert.Null(onlyEligibility);
         Assert.True(PairingPromptPolicy.HasPending([], [], [], eligibilities));
@@ -154,14 +177,22 @@ public class PresentationTests
     }
 
     [Fact]
-    public void TypedReceiverMatchesItsRedactedProviderProgress()
+    public void SenderActivityIsOnlyThatReceiversLiveRequestsOnThatShare()
     {
-        const string receiver = "fixture-receiver";
-        var progress = Event("transfer", "progress", System.Text.Json.JsonSerializer.Serialize(new {
-            endpoint_id = VnidropMethods.ReceiverProgressKey(receiver), offset = 25
-        })) with { direction = "send" };
-        Assert.Equal(.25, TransferPresentation.ReceiverProgress([progress], 7, receiver, 100)?.Fraction);
-        Assert.Null(TransferPresentation.ReceiverProgress([progress], 7, "other-receiver", 100));
+        static SenderProgress Sample(TransferIdentity transfer, string receiver, ulong request, ulong bytes) =>
+            new(transfer, receiver, 1, request, bytes);
+        var samples = new[]
+        {
+            Sample(new TransferIdentity.Invitation(7), "key-a", 1, 40),
+            Sample(new TransferIdentity.Invitation(7), "key-a", 2, 5),
+            Sample(new TransferIdentity.Invitation(7), "key-b", 1, 90),
+            Sample(new TransferIdentity.Invitation(8), "key-a", 1, 70),
+            // A targeted transfer is a different identity even with a similar-looking ID.
+            Sample(new TransferIdentity.Targeted("7"), "key-a", 1, 60),
+        };
+        Assert.Equal(45UL, TransferPresentation.SenderActivityBytes(samples, 7, "key-a"));
+        Assert.Null(TransferPresentation.SenderActivityBytes(samples, 7, "key-c"));
+        Assert.Null(TransferPresentation.SenderActivityBytes([], 7, "key-a"));
     }
 
     [Fact]
@@ -236,6 +267,20 @@ public class PresentationTests
     }
 
     [Fact]
+    public void HistoryListsFinishedTransfersInBothDirectionsNewestFirst()
+    {
+        static InvitationTransfer At(ulong id, string direction, string status, long updated) => new(new StoredTransfer(
+            id.ToString(), id, null, direction, status, "Transfer", null, null, 1, 1, TransferAccessMode.ApprovalRequired, 0, updated));
+        var all = new[]
+        {
+            At(1, "send", "done", 10), At(2, "send", "sharing", 99), At(3, "receive", "failed", 30),
+            At(4, "receive", "receiving", 98), At(5, "send", "stopped", 20), At(6, "receive", "cancelled", 40),
+            At(7, "send", "importing", 97), At(8, "send", "cancelled", 5), At(9, "sideways", "done", 50),
+        };
+        Assert.Equal([6UL, 3UL, 5UL, 1UL, 8UL], TransferPresentation.History(all).Select(transfer => transfer.Value.transferId));
+    }
+
+    [Fact]
     public void BulkHistoryDeletionKeepsOngoingTransfers()
     {
         var ordinary = new[]
@@ -276,6 +321,17 @@ public class PresentationTests
             .ToArray();
         Assert.Equal(3 + 6, TransferPresentation.ActiveCount(transfers, targeted));
         Assert.Equal(0, TransferPresentation.ActiveCount([], []));
+    }
+
+    [Fact]
+    public void HomeListsSavedDeviceTransfersOnlyWhileTheyRun()
+    {
+        var targeted = Enum.GetValues<TargetedTransferState>()
+            .Select(state => Targeted(state.ToString(), state))
+            .ToArray();
+        Assert.Equal(
+            ["Approved", "AwaitingApproval", "Connecting", "Offering", "Preparing", "Transferring"],
+            TransferPresentation.ActiveTargeted(targeted).Select(transfer => transfer.id).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -363,6 +419,22 @@ public class PresentationTests
         await Assert.ThrowsAsync<IOException>(tracker.FlushAsync);
 
         await tracker.Track(Task.CompletedTask, PreferenceWriteScope.Username);
+        await tracker.FlushAsync();
+    }
+
+    [Fact]
+    public async Task AFailureTheCallerReportedDoesNotRefuseClosing()
+    {
+        var tracker = new PreferenceWriteTracker();
+        var relay = PreferenceWriteScope.RelayMode | PreferenceWriteScope.RelayUrls;
+
+        await Assert.ThrowsAsync<IOException>(() => tracker.Track(
+            Task.FromException(new IOException("relay restart failed")),
+            relay,
+            failureReportedByCaller: true));
+
+        // Closing waits for writes but no longer rethrows one the person already saw.
+        await tracker.FlushAsync();
         await tracker.FlushAsync();
     }
 
@@ -482,6 +554,22 @@ public class PresentationTests
         bool expected)
     {
         Assert.Equal(expected, WindowInteractionPolicy.AllowsNavigation(ready, maintaining, closing));
+    }
+
+    [Theory]
+    [InlineData(true, false, false, false, true)]
+    [InlineData(false, false, false, false, false)]
+    [InlineData(true, true, false, false, false)]
+    [InlineData(true, false, true, false, false)]
+    [InlineData(true, false, false, true, false)]
+    public void HistoryShortcutNeverInterruptsWork(
+        bool navigable,
+        bool dialogOpen,
+        bool receiving,
+        bool preparingShare,
+        bool expected)
+    {
+        Assert.Equal(expected, WindowInteractionPolicy.AllowsHistoryShortcut(navigable, dialogOpen, receiving, preparingShare));
     }
 
     [Theory]

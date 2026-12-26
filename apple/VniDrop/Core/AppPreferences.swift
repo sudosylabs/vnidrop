@@ -123,6 +123,7 @@ struct AppPreferences: Equatable {
 	var themeMode: ThemeMode
 	var diagnosticsInstallId: String
 	var relayConfiguration: RelayConfiguration
+	var disabledNotificationTopics: Set<NotificationTopic> = []
 }
 
 struct AppPreferencesDefaults {
@@ -147,6 +148,7 @@ final class AppPreferencesRepository: ObservableObject {
 		static let themeMode = "theme_mode"
 		static let diagnosticsInstallId = "diagnostics_install_id"
 		static let relayConfiguration = "relay_configuration"
+		static func notificationTopic(_ topic: NotificationTopic) -> String { "notify_\(topic.rawValue)" }
 			}
 
 	init(defaults: UserDefaults = .standard, fallback: AppPreferencesDefaults) {
@@ -165,8 +167,21 @@ final class AppPreferencesRepository: ObservableObject {
 			receiveFolder: folder,
 			themeMode: themeMode,
 			diagnosticsInstallId: installId,
-			relayConfiguration: resolveRelayConfiguration(defaults)
+			relayConfiguration: resolveRelayConfiguration(defaults),
+			disabledNotificationTopics: Set(NotificationTopic.allCases.filter {
+				!isNotificationTopicEnabled($0, defaults: defaults)
+			})
 		)
+	}
+
+	/// Every topic is on until the person turns it off.
+	nonisolated static func isNotificationTopicEnabled(_ topic: NotificationTopic, defaults: UserDefaults) -> Bool {
+		defaults.object(forKey: Key.notificationTopic(topic)) as? Bool ?? true
+	}
+
+	func setNotificationTopic(_ topic: NotificationTopic, enabled: Bool) {
+		defaults.set(enabled, forKey: Key.notificationTopic(topic))
+		reload()
 	}
 
 	private static func resolveRelayConfiguration(_ defaults: UserDefaults) -> RelayConfiguration {

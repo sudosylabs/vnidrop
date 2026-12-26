@@ -59,7 +59,7 @@ fn file_descriptor_source_duplicates_and_streams() {
     }])
     .unwrap();
 
-    let mut imported = files.into_iter().next().unwrap().source.open().unwrap();
+    let mut imported = files.into_iter().next().unwrap().source.open(None).unwrap();
     let mut content = String::new();
     imported.read_to_string(&mut content).unwrap();
     assert_eq!(content, "fd-backed import");
@@ -159,23 +159,66 @@ fn directory_sources_preserve_safe_relative_names() {
 }
 
 #[test]
-fn atomic_output_commits_without_overwriting() {
+fn atomic_output_takes_a_numbered_name_instead_of_overwriting() {
     let output = tempfile::tempdir().unwrap();
-    let (pending, mut file) = AtomicOutputFile::create(output.path(), "nested/file.txt").unwrap();
-    std::io::Write::write_all(&mut file, b"complete").unwrap();
-    file.sync_all().unwrap();
-    drop(file);
-    pending.commit().unwrap();
+    for (content, expected) in [
+        (&b"first"[..], "nested/file.txt"),
+        (&b"second"[..], "nested/file 2.txt"),
+        (&b"third"[..], "nested/file 3.txt"),
+    ] {
+        let (pending, mut file) =
+            AtomicOutputFile::create(output.path(), "nested/file.txt").unwrap();
+        std::io::Write::write_all(&mut file, content).unwrap();
+        drop(file);
+        assert_eq!(pending.commit().unwrap(), output.path().join(expected));
+    }
 
     assert_eq!(
         std::fs::read(output.path().join("nested/file.txt")).unwrap(),
-        b"complete"
+        b"first"
     );
-    assert!(AtomicOutputFile::create(output.path(), "nested/file.txt").is_err());
     assert_eq!(
-        std::fs::read(output.path().join("nested/file.txt")).unwrap(),
-        b"complete"
+        std::fs::read(output.path().join("nested/file 2.txt")).unwrap(),
+        b"second"
     );
+}
+
+#[test]
+fn atomic_output_fails_once_every_numbered_name_is_taken() {
+    let output = tempfile::tempdir().unwrap();
+    std::fs::write(output.path().join("full.txt"), b"held").unwrap();
+    for attempt in 2..=1000 {
+        std::fs::write(output.path().join(format!("full {attempt}.txt")), b"held").unwrap();
+    }
+
+    let (pending, file) = AtomicOutputFile::create(output.path(), "full.txt").unwrap();
+    drop(file);
+    let error = pending.commit().unwrap_err();
+
+    assert!(error
+        .downcast_ref::<std::io::Error>()
+        .is_some_and(|error| error.kind() == std::io::ErrorKind::AlreadyExists));
+    assert!(!output.path().join("full 1001.txt").exists());
+}
+
+#[test]
+fn numbered_output_names_keep_the_extension() {
+    use crate::filesystem::numbered_output_path;
+    use std::path::Path;
+
+    let cases = [
+        ("dir/photo.jpg", 1, "dir/photo.jpg"),
+        ("dir/photo.jpg", 2, "dir/photo 2.jpg"),
+        ("README", 3, "README 3"),
+        ("archive.tar.gz", 2, "archive.tar 2.gz"),
+        (".env", 2, ".env 2"),
+    ];
+    for (path, attempt, expected) in cases {
+        assert_eq!(
+            numbered_output_path(Path::new(path), attempt),
+            Path::new(expected)
+        );
+    }
 }
 
 #[test]
@@ -236,8 +279,19 @@ fn atomic_output_never_replaces_symlink_destination() {
     std::fs::write(outside.path(), b"outside").unwrap();
     symlink(outside.path(), output.path().join("target.txt")).unwrap();
 
-    assert!(AtomicOutputFile::create(output.path(), "target.txt").is_err());
+    let (pending, mut file) = AtomicOutputFile::create(output.path(), "target.txt").unwrap();
+    std::io::Write::write_all(&mut file, b"received").unwrap();
+    drop(file);
+
+    assert_eq!(
+        pending.commit().unwrap(),
+        output.path().join("target 2.txt")
+    );
     assert_eq!(std::fs::read(outside.path()).unwrap(), b"outside");
+    assert!(std::fs::symlink_metadata(output.path().join("target.txt"))
+        .unwrap()
+        .file_type()
+        .is_symlink());
 }
 
 #[test]
@@ -391,4 +445,128 @@ fn generated_relative_paths_never_accept_traversal_components() {
     }
     assert!(validated_relative_string(".").is_err());
     assert!(validated_relative_string("/absolute").is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn one_tree_can_exceed_the_picker_limit_without_opening_all_documents() {
+    use std::{
+        os::fd::IntoRawFd,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    struct Documents(AtomicUsize);
+    impl crate::AndroidDocuments for Documents {
+        fn open_file(&self, _: String) -> Result<i32, crate::VnidropError> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(tempfile::tempfile().unwrap().into_raw_fd())
+        }
+    }
+    let documents = Documents(AtomicUsize::new(0));
+    let collect = |limit| {
+        crate::filesystem::collect_import_files_with_cancellation(
+            (0..129)
+                .map(|i| ShareSource {
+                    kind: SourceKind::AndroidContentUri,
+                    value: format!("content://doc/{i}"),
+                    display_name: Some(format!("Folder/item{i}")),
+                    is_directory: false,
+                })
+                .collect(),
+            &CoreLimits {
+                max_sources: 1,
+                max_collection_files: limit,
+                ..Default::default()
+            },
+            Some(&documents),
+            &|| Ok(()),
+        )
+    };
+    assert!(collect(128).is_err());
+    let mut files = collect(129).unwrap();
+    assert_eq!(files.len(), 129);
+    assert_eq!(documents.0.load(Ordering::SeqCst), 0);
+    let last = files.pop().unwrap();
+    assert_eq!(last.collection_name, "Folder/item128");
+    last.source.open(Some(&documents)).unwrap();
+    assert_eq!(documents.0.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn destination_check_leaves_no_files_and_preserves_existing_content() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("owned");
+    std::fs::write(&path, b"preserve").unwrap();
+    crate::filesystem::prepare_destination(dir.path())
+        .await
+        .unwrap();
+    assert!(crate::filesystem::prepare_destination(&path).await.is_err());
+    assert_eq!(std::fs::read(path).unwrap(), b"preserve");
+    assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn directory_import_does_not_silently_drop_links() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("ordinary"), b"keep").unwrap();
+    std::os::unix::fs::symlink("ordinary", dir.path().join("alias")).unwrap();
+    let error = collect_import_files(vec![ShareSource {
+        kind: SourceKind::Path,
+        value: dir.path().to_string_lossy().into_owned(),
+        display_name: None,
+        is_directory: true,
+    }])
+    .unwrap_err();
+    assert!(error.to_string().contains("unsupported entry"));
+}
+
+#[tokio::test]
+async fn failed_writer_reports_storage_error_after_channel_closes() {
+    use crate::filesystem::{wait_for_writer, write_stream_to_blocking_writer};
+    use std::io::{self, Write};
+    struct Full;
+    impl Write for Full {
+        fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+            Err(io::Error::from(io::ErrorKind::StorageFull))
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+    let (tx, rx) = async_channel::bounded(1);
+    let writer = std::thread::spawn(move || write_stream_to_blocking_writer(Full, rx));
+    tx.send(bytes::Bytes::from_static(b"payload"))
+        .await
+        .unwrap();
+    tx.closed().await;
+    assert!(tx.send(bytes::Bytes::new()).await.is_err());
+    let result = wait_for_writer(writer).await.unwrap();
+    assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::StorageFull));
+}
+
+#[test]
+fn windows_destination_validation_catches_reserved_components() {
+    use crate::filesystem::validate_windows_destination;
+    for name in [
+        "aux.dat",
+        "ok/cOn.txt",
+        "NUL .pdf",
+        "x:stream",
+        "COM1",
+        "LPT².log",
+        "x?",
+        "a./b",
+        "foo ",
+    ] {
+        assert!(validate_windows_destination(name).is_err(), "{name}");
+    }
+    for name in [
+        "AUXILIARY",
+        "COM10",
+        "report 2026.pdf",
+        "ok/name.txt",
+        "LPT",
+    ] {
+        validate_windows_destination(name).unwrap();
+    }
 }

@@ -1,0 +1,46 @@
+.group {
+  position: relative;
+  display: inline-flex;
+  padding: 5px;
+  border-radius: var(--radius-control);
+  background: #f1e9fc;
+}
+
+.group button {
+  position: relative;
+  z-index: 1;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-part);
+  background: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.group button[aria-pressed="true"] {
+  color: #fff;
+}
+
+.marker {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  border-radius: var(--radius-part);
+  background: var(--ink);
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Until the marker is placed, the choice carries the fill itself. */
+.group:has(.marker:not([style])) button[aria-pressed="true"] {
+  background: var(--ink);
+}
+
+/* The marker's fill disappears in forced colors, so the choice is outlined there. */
+@media (forced-colors: active) {
+  .group button[aria-pressed="true"] {
+    color: ButtonText;
+    outline: 2px solid Highlight;
+  }
+}

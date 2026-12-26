@@ -6,11 +6,13 @@ import XCTest
 final class ProgressDerivationTests: XCTestCase {
 
 	func testFormatBytes() {
-		XCTAssertEqual(formatBytes(0), "0 B")
-		XCTAssertEqual(formatBytes(1023), "1023 B")
-		XCTAssertEqual(formatBytes(1024), "1.0 KB")
-		XCTAssertEqual(formatBytes(1536), "1.5 KB")
-		XCTAssertEqual(formatBytes(1024 * 1024), "1.0 MB")
+		// One format for every size on screen, so a list and an inspector agree.
+		let english = Locale(identifier: "en_US")
+		XCTAssertEqual(formatBytes(0, locale: english), "0 bytes")
+		XCTAssertEqual(formatBytes(27, locale: english), "27 bytes")
+		XCTAssertEqual(formatBytes(7_500, locale: english), "8 kB")
+		XCTAssertEqual(formatBytes(1_500_000, locale: english), "1.5 MB")
+		XCTAssertEqual(formatBytes(1_500_000, locale: Locale(identifier: "pt_PT")), "1,5 MB")
 	}
 
 	func testWindowClassThresholds() {
@@ -44,22 +46,31 @@ final class ProgressDerivationTests: XCTestCase {
 		XCTAssertEqual(progress?.progress, 0.3)
 	}
 
-	func testReceiverCompletionAfterProgressIsTerminal() {
-		let events = [
-			receiverEvent(kind: "completed", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\"}"),
-			receiverEvent(kind: "progress", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"end_offset\":100}"),
-			receiverEvent(kind: "started", json: "{\"connection_id\":1,\"request_id\":1,\"endpoint_id\":\"peer-a\",\"size\":100}"),
-		]
+	func testAwaitingSenderApprovalUntilGrantedOrDownloading() {
+		let requested = event(phase: "handshake", kind: "approval-requesting", json: "{}")
+		XCTAssertTrue(isAwaitingSenderApproval(events: [requested], transferId: 1))
+		let granted = event(phase: "handshake", kind: "approval-granted", json: "{}")
+		XCTAssertFalse(isAwaitingSenderApproval(events: [granted, requested], transferId: 1))
+		let downloading = event(phase: "download", kind: "progress", json: "{\"downloaded\":1,\"total_size\":2}")
+		XCTAssertFalse(isAwaitingSenderApproval(events: [downloading, granted, requested], transferId: 1))
+		XCTAssertFalse(isAwaitingSenderApproval(events: [requested], transferId: 2))
+	}
 
-		let progress = progressForReceiver(
-			events: events,
-			transferId: 1,
-			remoteEndpointId: "peer-a",
-			totalSizeHint: 100
-		)
-		XCTAssertEqual(progress?.kind, .completed)
-		XCTAssertEqual(progress?.labelKey, L10n.Progress.completed)
-		XCTAssertEqual(progress?.progress, 1)
+	func testSenderActivityIsOnlyThatReceiversLiveRequestsOnThatShare() {
+		func sample(_ transfer: TransferIdentityModel, _ key: String, _ request: UInt64, _ bytes: UInt64) -> SenderProgressModel {
+			SenderProgressModel(transfer: transfer, receiverKey: key, requestId: request, requestPayloadBytes: bytes)
+		}
+		let samples = [
+			sample(.invitation(id: 7), "key-a", 1, 40),
+			sample(.invitation(id: 7), "key-a", 2, 5),
+			sample(.invitation(id: 7), "key-b", 1, 90),
+			sample(.invitation(id: 8), "key-a", 1, 70),
+			// A targeted transfer is a different identity even with a similar-looking ID.
+			sample(.targeted(id: "7"), "key-a", 1, 60),
+		]
+		XCTAssertEqual(senderActivityBytes(samples: samples, transferId: 7, receiverKey: "key-a"), 45)
+		XCTAssertNil(senderActivityBytes(samples: samples, transferId: 7, receiverKey: "key-c"))
+		XCTAssertNil(senderActivityBytes(samples: [], transferId: 7, receiverKey: "key-a"))
 	}
 
 	func testStatusLabelKeys() {
@@ -73,9 +84,5 @@ final class ProgressDerivationTests: XCTestCase {
 			id: UUID().uuidString, revision: 1, timestamp: 0, scope: "transfer", transferId: 1,
 			direction: "send", phase: phase, kind: kind, dataJson: json
 		)
-	}
-
-	private func receiverEvent(kind: String, json: String) -> CoreEventModel {
-		event(phase: "transfer", kind: kind, json: json)
 	}
 }

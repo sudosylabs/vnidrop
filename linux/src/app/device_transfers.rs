@@ -8,7 +8,8 @@ use adw::prelude::*;
 use gtk::glib;
 use std::{cell::RefCell, collections::HashMap, path::PathBuf, rc::Rc};
 use vnidrop::{
-    TargetedOfferResponse, TargetedTransferRole as Role, TargetedTransferState as State,
+    TargetedOfferResponse, TargetedTransfer, TargetedTransferRole as Role,
+    TargetedTransferState as State,
 };
 use vnidrop_gnome::{
     progress::Progress,
@@ -23,6 +24,8 @@ pub(super) struct DeviceTransfers {
     rendered: RefCell<String>,
     pub approvals: RefCell<HashMap<String, gtk::Button>>,
     progress: RefCell<HashMap<String, ProgressView>>,
+    /// Outgoing rows whose status line follows live sender samples without a rebuild.
+    sending: RefCell<HashMap<String, adw::ActionRow>>,
 }
 
 #[derive(Clone, Copy)]
@@ -119,6 +122,20 @@ impl App {
         });
     }
 
+    /// An offer answered from its notification; an accepted one goes to the usual folder.
+    pub(super) fn answer_offer(self: &Rc<Self>, id: String, accepted: bool) {
+        let directory = self.preferences.borrow().receive_directory.clone();
+        self.targeted_command(
+            id,
+            if accepted {
+                Command::Accept
+            } else {
+                Command::Decline
+            },
+            directory,
+        );
+    }
+
     fn show_device_history(self: &Rc<Self>, peer: String) {
         if self.window.visible_dialog().is_some() {
             return;
@@ -135,7 +152,7 @@ impl App {
             }
         });
         self.targeted_history.replace(Some(panel));
-        dialog.present(Some(&self.window));
+        super::dialogs::present(&dialog, &self.window);
     }
 }
 
@@ -149,6 +166,7 @@ impl DeviceTransfers {
             rendered: RefCell::new(String::new()),
             approvals: RefCell::new(HashMap::new()),
             progress: RefCell::new(HashMap::new()),
+            sending: RefCell::new(HashMap::new()),
         })
     }
 
@@ -194,6 +212,11 @@ impl DeviceTransfers {
         ))
         .unwrap();
         if *self.rendered.borrow() == fingerprint {
+            for (id, row) in self.sending.borrow().iter() {
+                if let Some(transfer) = transfers.iter().find(|t| &t.id == id) {
+                    row.set_subtitle(&outgoing_subtitle(transfer, &snapshot.sender_progress));
+                }
+            }
             for transfer in &transfers {
                 if let Some(progress) = self.progress.borrow().get(&transfer.id) {
                     progress.update(Some(&Progress {
@@ -216,6 +239,7 @@ impl DeviceTransfers {
         }
         self.approvals.borrow_mut().clear();
         self.progress.borrow_mut().clear();
+        self.sending.borrow_mut().clear();
         let title = gtk::Label::builder()
             .label(text("saved_devices_transfers_title"))
             .xalign(0.0)
@@ -350,23 +374,28 @@ impl DeviceTransfers {
             card.add_css_class("card");
             let row = adw::ActionRow::builder()
                 .title(glib::markup_escape_text(&transfer.transfer_name))
-                .subtitle(format!(
-                    "{} · {}",
-                    text(if transfer.role == Role::Sender {
-                        "linux_outgoing"
-                    } else {
-                        "linux_incoming"
-                    }),
-                    text(targeted::status_key(transfer.state))
-                ))
+                .subtitle(if transfer.role == Role::Sender {
+                    outgoing_subtitle(transfer, &snapshot.sender_progress)
+                } else {
+                    format!(
+                        "{} · {}",
+                        text("linux_incoming"),
+                        text(targeted::status_key(transfer.state))
+                    )
+                })
                 .title_lines(2)
                 .subtitle_lines(2)
                 .build();
+            if transfer.role == Role::Sender {
+                self.sending
+                    .borrow_mut()
+                    .insert(transfer.id.clone(), row.clone());
+            }
             row.add_prefix(&gtk::Image::from_icon_name(
                 if transfer.role == Role::Sender {
-                    "go-up-symbolic"
+                    "vnidrop-arrow-up-symbolic"
                 } else {
-                    "go-down-symbolic"
+                    "vnidrop-arrow-down-symbolic"
                 },
             ));
             let rows = gtk::ListBox::builder()
@@ -494,4 +523,20 @@ impl DeviceTransfers {
             }
         }
     }
+}
+
+/// Outgoing · status. While connecting or transferring, Sending with the bytes of the requests in
+/// flight when the provider serves one. Never a fraction on this side: only the receiver verifies.
+fn outgoing_subtitle(transfer: &TargetedTransfer, samples: &[vnidrop::SenderProgress]) -> String {
+    let status = match targeted::sending_bytes(transfer, samples) {
+        Some(bytes) => format(
+            "format_separated_pair",
+            &[
+                ("first", &text("progress_sending")),
+                ("second", &glib::format_size(bytes)),
+            ],
+        ),
+        None => text(targeted::status_key(transfer.state)),
+    };
+    format!("{} · {}", text("linux_outgoing"), status)
 }

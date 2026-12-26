@@ -65,26 +65,26 @@
 
   <Grid
       x:Name="PageRoot"
-      Padding="{StaticResource VniDropPagePadding}">
+      Padding="{StaticResource VniDropTaskPagePadding}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
-    <controls:PageHeader Title="{x:Bind p:Strings.Get('nav_saved_devices')}">
-      <controls:PageHeader.Actions>
-        <Button
-            x:Name="BlockedDevicesButton"
-            Style="{StaticResource VniDropSecondaryButtonStyle}"
-            Content="{x:Bind p:Strings.Get('windows_blocked_devices')}"
-            Visibility="Collapsed"
-            Click="ShowBlockedDevices" />
-      </controls:PageHeader.Actions>
-    </controls:PageHeader>
-
+    <StackPanel Spacing="2">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <TextBlock Text="{x:Bind p:Strings.Get('settings_title')}" Style="{StaticResource VniDropCaptionTextStyle}" VerticalAlignment="Center" />
+        <FontIcon Glyph="&#xE76C;" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock
+          AutomationProperties.AutomationId="TitleText"
+          Text="{x:Bind p:Strings.Get('windows_saved_blocked_devices')}"
+          Style="{StaticResource VniDropInstructionStyle}"
+          AutomationProperties.HeadingLevel="Level1" />
+    </StackPanel>
     <Grid
         x:Name="BodyHost"
         Grid.Row="1"
-        Margin="0,16,0,0">
+        Margin="0,8,0,0">
       <Grid
           x:Name="BodyGrid"
           MaxWidth="{StaticResource VniDropPageMaxWidth}"
@@ -114,7 +114,8 @@
             <TextBlock
                 x:Name="SavedDevicesHeading"
                 Text="{x:Bind p:Strings.Get('saved_devices_list_title')}"
-                Style="{StaticResource VniDropSectionTitleStyle}" />
+                Style="{StaticResource VniDropSectionTitleStyle}"
+                Margin="0" />
             <controls:EmptyState
                 x:Name="SavedEmpty"
                 Glyph="&#xE975;"
@@ -191,8 +192,26 @@
                 </DataTemplate>
               </ListView.ItemTemplate>
             </ListView>
+            <TextBlock
+                Text="{x:Bind p:Strings.Get('saved_devices_approval_note')}"
+                Style="{StaticResource VniDropCaptionTextStyle}" />
           </StackPanel>
-
+          <StackPanel x:Name="BlockedSection" Spacing="10">
+            <TextBlock
+                Text="{x:Bind p:Strings.Get('windows_blocked_devices')}"
+                Style="{StaticResource VniDropSectionTitleStyle}"
+                Margin="0" />
+            <TextBlock
+                x:Name="BlockedEmpty"
+                Text="{x:Bind p:Strings.Get('windows_no_blocked_devices')}"
+                Style="{StaticResource VniDropCaptionTextStyle}" />
+            <Border x:Name="BlockedCard" Style="{StaticResource VniDropCardStyle}">
+              <ItemsControl
+                  x:Name="BlockedItems"
+                  Margin="0,0,0,-1"
+                  ItemTemplate="{StaticResource DeviceActionRowTemplate}" />
+            </Border>
+          </StackPanel>
         </StackPanel>
       </ScrollViewer>
 

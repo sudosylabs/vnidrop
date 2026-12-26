@@ -9,7 +9,8 @@ use bytes::Bytes;
 use futures_lite::StreamExt as _;
 use iroh_blobs::{
     api::remote::GetProgressItem, format::collection::Collection,
-    get::request::get_hash_seq_and_sizes, ticket::BlobTicket, Hash,
+    get::request::get_hash_seq_and_sizes, protocol::ChunkRanges, protocol::GetRequest,
+    ticket::BlobTicket, Hash,
 };
 use serde_json::json;
 use tokio::sync::oneshot;
@@ -23,12 +24,12 @@ use super::{
 use crate::{
     access_policy::mode_to_storage,
     api::{
-        ReceiveOutputSink, ReceiveOutputSinkV2, ReceivedLocatorKind, TargetedOutputVerifier,
-        TransferAccessMode, TransferMetadata,
+        DeviceKind, ReceiveOutputSink, ReceiveOutputSinkV2, ReceivedLocatorKind,
+        TargetedOutputVerifier, TransferAccessMode, TransferFile, TransferMetadata,
     },
     error::VnidropError,
     filesystem::{
-        output_file_identity, safe_output_path, validated_relative_string, verify_published_output,
+        find_published_output, output_file_identity, safe_output_path, validated_relative_string,
         wait_for_writer, write_stream_to_blocking_writer, AtomicOutputFile,
     },
     handshake::{DeliveryReceipt, HandshakeResponse, HandshakeService},
@@ -186,12 +187,6 @@ impl CoreInner {
         );
 
         let receive = async {
-            let _permit = self
-                .transfer_slots
-                .acquire()
-                .await
-                .context("transfer limiter is closed")
-                .map_err(VnidropError::internal)?;
             self.receive_inner(
                 transfer_id,
                 parsed,
@@ -286,15 +281,18 @@ impl CoreInner {
         pending_delivery_receipt: Arc<Mutex<Option<DeliveryReceipt>>>,
     ) -> Result<()> {
         if let ReceiveTarget::Directory(output_dir) = &target {
-            tokio::fs::create_dir_all(output_dir)
+            crate::filesystem::prepare_destination(output_dir)
                 .await
                 .map_err(VnidropError::filesystem)?;
         }
         let sender_addr = parsed.blob_ticket.addr().clone();
 
         self.emit_transfer(transfer_id, "receive", "network", "connecting", json!({}));
+        self.device_relationships
+            .retry_revoke_on_contact(&sender_addr.id.to_string(), Some(sender_addr.clone()))
+            .await;
         // Every VniDrop ticket carries metadata and must complete the handshake.
-        let (delivery_receipt, authenticated_sender_name) = self
+        let (delivery_receipt, authenticated_sender) = self
             .request_transfer_approval(
                 transfer_id,
                 sender_addr.clone(),
@@ -305,6 +303,13 @@ impl CoreInner {
         *pending_delivery_receipt
             .lock()
             .expect("pending_delivery_receipt") = Some(delivery_receipt.clone());
+        // Waiting for the sender's decision consumes no data-transfer slot.
+        let _permit = self
+            .transfer_slots
+            .acquire()
+            .await
+            .context("transfer limiter is closed")
+            .map_err(VnidropError::internal)?;
         let connection = self
             .endpoint
             .connect(sender_addr.clone(), iroh_blobs::ALPN)
@@ -331,12 +336,52 @@ impl CoreInner {
         }
         let metadata_size = check_collection_metadata_size(&sizes, self.limits.max_path_bytes)?;
         let payload_size = total_size - metadata_size;
+        anyhow::ensure!(
+            total_files == parsed.metadata.file_count && payload_size == parsed.metadata.total_size,
+            "invitation count or size disagrees with the remote collection"
+        );
         if payload_size > self.limits.max_total_bytes {
             anyhow::bail!(
                 "remote collection size {payload_size} exceeds limit {}",
                 self.limits.max_total_bytes
             );
         }
+        // Protect both partial download state and the completed collection until
+        // every output has been published and recorded.
+        let download_tag = self.store.tags().temp_tag(hash_and_format).await?;
+        // Fetch only the hash sequence and the name list first, so the file list
+        // is durable before the payload starts. The full fetch reuses both blobs.
+        self.store
+            .remote()
+            .execute_get(
+                connection.clone(),
+                GetRequest::builder()
+                    .root(ChunkRanges::all())
+                    .child(0, ChunkRanges::all())
+                    .build(hash_and_format.hash),
+            )
+            .complete()
+            .await
+            .context("failed to get collection names")
+            .map_err(VnidropError::network)?;
+        let names = Collection::load(hash_and_format.hash, self.store.as_ref()).await?;
+        if let ReceiveTarget::Directory(directory) = &target {
+            for (name, _) in names.iter() {
+                safe_output_path(directory, name).map_err(VnidropError::filesystem)?;
+            }
+        }
+        let files = names
+            .iter()
+            .zip(&sizes[1..])
+            .map(|((name, _), size)| TransferFile {
+                relative_path: name.clone(),
+                size: *size,
+            })
+            .collect::<Vec<_>>();
+        self.repository
+            .record_transfer_files(transfer_id, &files)
+            .await
+            .map_err(VnidropError::repository)?;
         self.emit_transfer(
             transfer_id,
             "receive",
@@ -345,17 +390,18 @@ impl CoreInner {
             json!({ "total_files": total_files, "total_size": total_size }),
         );
 
-        // Protect both partial download state and the completed collection until
-        // every output has been published and recorded.
-        let download_tag = self.store.tags().temp_tag(hash_and_format).await?;
         let get = self.store.remote().fetch(connection, hash_and_format);
         let mut stream = get.stream();
+        let mut progress = crate::event_hub::ProgressSampler::default();
         loop {
             let Some(item) = stream.next().await else {
                 anyhow::bail!("download ended without completion");
             };
             match item {
                 GetProgressItem::Progress(downloaded) => {
+                    if !progress.due(downloaded == total_size) {
+                        continue;
+                    }
                     self.emit_transfer(
                         transfer_id,
                         "receive",
@@ -397,7 +443,8 @@ impl CoreInner {
             .pairing_eligibility
             .activate_after_completed_transfer(
                 &peer_endpoint_id,
-                authenticated_sender_name.as_deref(),
+                authenticated_sender.name.as_deref(),
+                authenticated_sender.kind,
                 &delivery_receipt.request_id,
                 &delivery_receipt.token,
             )
@@ -441,7 +488,7 @@ impl CoreInner {
         addr: iroh::EndpointAddr,
         metadata: &TransferMetadata,
         receiver_name: Option<&str>,
-    ) -> Result<(DeliveryReceipt, Option<String>)> {
+    ) -> Result<(DeliveryReceipt, AuthenticatedSender)> {
         self.emit_transfer(
             local_transfer_id,
             "receive",
@@ -455,7 +502,7 @@ impl CoreInner {
 
         let client = HandshakeService::client(self.endpoint.clone(), addr);
         match client
-            .request_transfer(metadata, receiver_name)
+            .request_transfer(metadata, receiver_name, self.local_platform.kind())
             .await
             .map_err(|error| {
                 VnidropError::network(anyhow::anyhow!("handshake request failed: {error}"))
@@ -465,6 +512,8 @@ impl CoreInner {
                 token,
                 expires_at,
                 sender_name,
+                sender_platform,
+                sender_form_factor,
             } => {
                 self.emit_transfer(
                     local_transfer_id,
@@ -482,7 +531,10 @@ impl CoreInner {
                         transfer_id: metadata.transfer_id,
                         token,
                     },
-                    sender_name,
+                    AuthenticatedSender {
+                        name: sender_name,
+                        kind: DeviceKind::new(sender_platform, sender_form_factor),
+                    },
                 ))
             }
             HandshakeResponse::Denied { reason } => Err(VnidropError::permission(anyhow::anyhow!(
@@ -491,4 +543,11 @@ impl CoreInner {
             .into()),
         }
     }
+}
+
+/// What the sender said about itself in its approval reply, over the
+/// authenticated connection: display hints, not identity.
+pub(super) struct AuthenticatedSender {
+    pub(super) name: Option<String>,
+    pub(super) kind: DeviceKind,
 }

@@ -5,7 +5,8 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/vnidrop-dmg-test.XXXXXX")"
 trap 'rm -rf "$scratch"' EXIT
 mkdir -p "$scratch/apple/scripts" "$scratch/packaging/version" "$scratch/bin"
-cp "$script_dir/../build-dmg.sh" "$scratch/apple/scripts/"
+cp "$script_dir/../build-dmg.sh" "$script_dir/../generate-project.sh" "$scratch/apple/scripts/"
+cp "$script_dir/../../Package.resolved" "$scratch/apple/"
 printf 'PRODUCT_BUNDLE_IDENTIFIER: com.vnidrop.app\n' > "$scratch/apple/project.yml"
 
 for tool in apple/scripts/build-core.sh apple/scripts/generate-appconfig.sh packaging/version/generate-apple-xcconfig.sh bin/xcodegen; do
@@ -63,5 +64,7 @@ if grep -F 'ARCHS=x86_64' "$scratch/calls" >/dev/null; then
 	echo 'Intel archive must not start after the Apple Silicon archive fails' >&2
 	exit 1
 fi
+cmp "$scratch/apple/Package.resolved" "$scratch/apple/VniDrop.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+grep -q -- '-onlyUsePackageVersionsFromResolvedFile' "$scratch/calls"
 [[ "$(cat "$scratch/intel")" == 1 ]]
 printf 'DMG archive failure tests passed.\n'

@@ -26,6 +26,11 @@ impl App {
             let Some(app) = weak.upgrade() else {
                 return;
             };
+            if page.tag().as_deref() == Some("receive") {
+                app.review_on_screen.set(false);
+                app.pump_invitations();
+                return;
+            }
             if page.tag().as_deref() != Some("detail") {
                 return;
             }
@@ -33,6 +38,7 @@ impl App {
             if let Some(view) = app.devices.borrow().as_ref() {
                 view.selected.replace(None);
             }
+            app.showing_devices.set(false);
             app.detail_fingerprint.borrow_mut().clear();
             if !app.navigating.get() {
                 app.render();
@@ -65,45 +71,35 @@ impl App {
         }
         if wanted {
             self.content_nav.push_by_tag("detail");
-            self.split.set_show_content(true);
         } else {
-            self.content_nav.pop_to_tag("home");
+            // A transfer opened from History closes back to History, as Back would.
+            let under = self
+                .content_nav
+                .previous_page(&self.object::<adw::NavigationPage>("detail_page"))
+                .and_then(|page| page.tag());
+            let back = if under.as_deref() == Some("history") {
+                "history"
+            } else {
+                "home"
+            };
+            self.content_nav.pop_to_tag(back);
         }
         self.navigating.set(false);
     }
 
-    pub(super) fn set_dropping(&self, dropping: bool) {
+    pub(super) fn set_dropping(self: &Rc<Self>, dropping: bool) {
         if self.dropping.replace(dropping) != dropping {
+            if dropping {
+                self.fill_drop_devices();
+            }
             self.update_home_stack();
         }
     }
 
-    /// The drop page replaces the list while files hover; the two never render together.
+    /// The drop page replaces Home while files hover; the two never render together.
     pub(super) fn update_home_stack(&self) {
-        let devices = self.showing_devices.get() && self.devices.borrow().is_some();
-        let empty = self
-            .snapshot
-            .borrow()
-            .as_ref()
-            .is_none_or(|snapshot| snapshot.transfers.is_empty());
         self.object::<gtk::Stack>("home_stack")
-            .set_visible_child_name(if devices {
-                "devices"
-            } else if self.dropping.get() {
-                "drop"
-            } else if empty {
-                "empty"
-            } else {
-                "list"
-            });
-        self.object::<adw::NavigationPage>("home_page")
-            .set_title(&text(if devices {
-                "nav_saved_devices"
-            } else {
-                "linux_transfers"
-            }));
-        self.object::<gtk::Button>("send").set_visible(!devices);
-        self.sync_sidebar_selection();
+            .set_visible_child_name(if self.dropping.get() { "drop" } else { "list" });
     }
 
     pub(super) fn review_transfer_request(self: &Rc<Self>) {
@@ -123,7 +119,6 @@ impl App {
         };
         self.selected.replace(Some((transfer_id, "send".into())));
         self.show_transfers();
-        self.split.set_show_content(true);
         self.reviewed_request.replace(Some(request_id.clone()));
         if let Some(button) = self.review_actions.borrow().get(&request_id) {
             self.focus_review(button);
@@ -161,9 +156,10 @@ impl App {
                 })
             })
         });
-        self.show_devices();
-        if let (Some(view), Some(target)) = (self.devices.borrow().clone(), target) {
-            view.show_device(self, target);
+        if let Some(target) = &target {
+            self.open_device(target);
+        }
+        if let (Some(view), Some(_)) = (self.devices.borrow().clone(), target) {
             if let Some(button) = view
                 .editor
                 .borrow()
@@ -197,12 +193,9 @@ impl App {
         let Some(id) = self.reviewed_request.borrow().clone() else {
             return;
         };
-        let Some(approve) = self.review_actions.borrow().get(&id).cloned() else {
+        if !self.review_actions.borrow().contains_key(&id) {
             return;
-        };
-        let Some(refuse) = approve.prev_sibling().and_downcast::<gtk::Button>() else {
-            return;
-        };
+        }
         let (request, position, count) = {
             let snapshot = self.snapshot.borrow();
             let Some(snapshot) = snapshot.as_ref() else {
@@ -232,9 +225,7 @@ impl App {
             .build();
         let extra = gtk::Box::new(gtk::Orientation::Vertical, 8);
         let identity = gtk::Label::builder()
-            .label(vnidrop_gnome::devices::grouped_id(
-                &request.remote_endpoint_id,
-            ))
+            .label(&request.remote_endpoint_id)
             .wrap(true)
             .wrap_mode(gtk::pango::WrapMode::WordChar)
             .justify(gtk::Justification::Center)
@@ -265,18 +256,27 @@ impl App {
         alert.set_response_appearance("approve", adw::ResponseAppearance::Suggested);
         alert.set_default_response(Some("approve"));
         alert.set_close_response("close");
-        let weak = Rc::downgrade(self);
-        alert.connect_response(None, move |_, response| match response {
-            "approve" => approve.emit_clicked(),
-            "refuse" => refuse.emit_clicked(),
-            _ => {
-                if let Some(app) = weak.upgrade() {
-                    app.focus_review(&approve);
+        let (weak, request_id) = (Rc::downgrade(self), request.id.clone());
+        alert.connect_response(None, move |_, response| {
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
+            match response {
+                "approve" | "refuse" => app.respond_to_receiver(
+                    request_id.clone(),
+                    device.clone(),
+                    response == "approve",
+                ),
+                _ => {
+                    let current = app.review_actions.borrow().get(&request_id).cloned();
+                    if let Some(button) = current {
+                        app.focus_review(&button);
+                    }
                 }
             }
         });
         // Presented synchronously so the Review action leaves the alert visible on return.
-        alert.present(Some(&self.window));
+        super::dialogs::present(&alert, &self.window);
     }
 
     pub(super) fn clear_review_highlight(&self) {

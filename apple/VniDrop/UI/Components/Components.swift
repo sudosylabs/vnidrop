@@ -19,31 +19,6 @@ extension VniDropColors {
 	}
 }
 
-/// Status word on a tinted chip.
-struct StatusPill: View {
-	@Environment(\.vniColors) private var colors
-	let label: String
-	var tone: PillTone = .neutral
-
-	var body: some View {
-		let style = colors.status(tone)
-		Text(label)
-			.font(.caption.weight(.semibold))
-			.foregroundStyle(style.foreground)
-			.lineLimit(1)
-			.padding(.horizontal, 8).padding(.vertical, 3)
-			.background(style.fill, in: shape)
-	}
-
-	private var shape: some Shape {
-		#if os(macOS)
-		RoundedRectangle(cornerRadius: 6)
-		#else
-		Capsule()
-		#endif
-	}
-}
-
 /// Status symbol on a tinted rounded tile, the leading element of a list row.
 struct StatusTile: View {
 	@Environment(\.vniColors) private var colors
@@ -65,46 +40,6 @@ struct StatusTile: View {
 			.frame(width: size, height: size)
 			.background(style.fill, in: RoundedRectangle(cornerRadius: size * 0.26))
 			.accessibilityHidden(true)
-	}
-}
-
-// MARK: - ProgressRow
-
-struct ProgressRow: View {
-	let labelKey: String.LocalizationValue
-	let progress: Double?
-	var detail: String? = nil
-	/// Pre-resolved label; when set it overrides `labelKey`.
-	var labelText: String? = nil
-
-	var body: some View {
-		VStack(alignment: .leading, spacing: 4) {
-			HStack {
-				label.font(.subheadline).lineLimit(1)
-				Spacer()
-				if let progress {
-					Text(verbatim: "\(Int(progress * 100))%").font(.caption).foregroundStyle(.secondary)
-				}
-			}
-			if let detail {
-				Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-			}
-			if let progress {
-				ProgressView(value: progress)
-			} else {
-				ProgressView().progressViewStyle(.linear)
-			}
-		}
-		.frame(maxWidth: .infinity)
-	}
-
-	@ViewBuilder
-	private var label: some View {
-		if let labelText {
-			Text(labelText)
-		} else {
-			Text(String(localized: labelKey))
-		}
 	}
 }
 
@@ -134,4 +69,3 @@ struct Field: View {
 		}
 	}
 }
-

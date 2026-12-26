@@ -3,5 +3,14 @@
   <gresource prefix="/com/vnidrop/VniDrop/icons">
     <file alias="scalable/apps/com.vnidrop.VniDrop.svg">app-icon.svg</file>
     <file alias="scalable/actions/qr-code-symbolic.svg">qr-code-symbolic.svg</file>
+    <file alias="scalable/apps/vnidrop-mark.svg">mark-light.svg</file>
+    <file alias="scalable/apps/vnidrop-mark-dark.svg">mark-dark.svg</file>
+    <file alias="scalable/status/emblem-ok-symbolic.svg">done-symbolic.svg</file>
+    <!-- Adwaita's go-up and go-down are chevrons; transfer direction needs arrows. -->
+    <file alias="scalable/actions/vnidrop-arrow-up-symbolic.svg">arrow-up-symbolic.svg</file>
+    <file alias="scalable/actions/vnidrop-arrow-down-symbolic.svg">arrow-down-symbolic.svg</file>
+    <!-- Neither Adwaita nor Yaru has a symbolic icon for these. -->
+    <file alias="scalable/actions/vnidrop-code-symbolic.svg">code-symbolic.svg</file>
+    <file alias="scalable/actions/vnidrop-bug-symbolic.svg">bug-symbolic.svg</file>
   </gresource>
 </gresources>

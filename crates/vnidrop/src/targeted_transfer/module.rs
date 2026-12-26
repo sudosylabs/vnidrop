@@ -1,6 +1,7 @@
 //! Durable lifecycle authority for Targeted transfers.
 
-use std::{future::Future, pin::Pin, sync::Arc};
+use futures::future::BoxFuture;
+use std::sync::Arc;
 
 use iroh::RelayUrl;
 
@@ -20,6 +21,7 @@ use crate::{
     util::now_ms,
 };
 
+use super::store_outbox::TerminalChange;
 use super::{
     authorization_custody::AuthorizationCustody,
     inbox::{TargetedOfferDecision, TargetedOfferInbox},
@@ -32,10 +34,11 @@ use super::{
     TargetedTransferStore,
 };
 
-pub(crate) type TargetedCleanupFuture =
-    Pin<Box<dyn Future<Output = Result<(), VnidropError>> + Send>>;
+pub(crate) trait TransferResources: Send + Sync {
+    fn revoke<'a>(&'a self, row: &'a TargetedTransferRow) -> BoxFuture<'a, ()>;
+    fn release_payload<'a>(&'a self, id: &'a str) -> BoxFuture<'a, Result<(), VnidropError>>;
+}
 
-pub(crate) type Cleanup = Arc<dyn Fn(TargetedTransferRow) -> TargetedCleanupFuture + Send + Sync>;
 pub(crate) type EmitLifecycle = Arc<dyn Fn(&str) + Send + Sync>;
 
 pub(crate) struct TargetedTransferModuleConfig {
@@ -48,7 +51,7 @@ pub(crate) struct TargetedTransferModuleConfig {
     pub(crate) custom_relay_urls: Vec<RelayUrl>,
     pub(crate) repository: Repository,
     pub(crate) custody: Option<Arc<SecretCustody>>,
-    pub(crate) cleanup: Cleanup,
+    pub(crate) resources: Arc<dyn TransferResources>,
     pub(crate) emit_lifecycle: EmitLifecycle,
 }
 
@@ -88,8 +91,25 @@ pub(crate) struct TargetedTransferModule {
     store: TargetedTransferStore,
     authorizations: AuthorizationCustody,
     protocol: Option<Arc<TargetedProtocolAuthority>>,
-    cleanup: Cleanup,
+    resources: Arc<dyn TransferResources>,
     emit_lifecycle: EmitLifecycle,
+}
+
+#[cfg(test)]
+impl TransferResources for std::sync::Mutex<Vec<String>> {
+    fn revoke<'a>(&'a self, _: &'a TargetedTransferRow) -> BoxFuture<'a, ()> {
+        Box::pin(async {})
+    }
+
+    fn release_payload<'a>(&'a self, id: &'a str) -> BoxFuture<'a, Result<(), VnidropError>> {
+        Box::pin(async move {
+            let mut cleaned = self.lock().expect("cleanup log");
+            if !cleaned.iter().any(|entry| entry == id) {
+                cleaned.push(id.to_owned());
+            }
+            Ok(())
+        })
+    }
 }
 
 impl TargetedTransferModule {
@@ -110,7 +130,7 @@ impl TargetedTransferModule {
                 relay_mode: config.relay_mode,
                 custom_relay_urls: config.custom_relay_urls,
             })),
-            cleanup: config.cleanup,
+            resources: config.resources,
             emit_lifecycle: config.emit_lifecycle,
         }
     }
@@ -129,16 +149,7 @@ impl TargetedTransferModule {
             ),
             store,
             protocol: None,
-            cleanup: Arc::new(move |row| {
-                let cleaned = cleaned.clone();
-                Box::pin(async move {
-                    let mut cleaned = cleaned.lock().expect("cleanup log");
-                    if !cleaned.contains(&row.id) {
-                        cleaned.push(row.id);
-                    }
-                    Ok(())
-                })
-            }),
+            resources: cleaned,
             emit_lifecycle: Arc::new(|_| {}),
         }
     }
@@ -282,44 +293,51 @@ impl TargetedTransferModule {
         &self,
         id: &str,
         state: TargetedTransferState,
-        clear_authorization: bool,
-    ) -> Result<bool, VnidropError> {
-        let changed = self
+        notify_peer: bool,
+    ) -> Result<TerminalChange, VnidropError> {
+        let change = self
             .store
-            .transition_terminal(id, state, clear_authorization)
+            .transition_terminal(id, state, notify_peer)
             .await?;
-        if changed {
+        if change != TerminalChange::Unchanged {
             (self.emit_lifecycle)(state_as_str(state));
         }
-        Ok(changed)
+        Ok(change)
+    }
+
+    async fn reclaim(&self, row: &TargetedTransferRow) -> Result<(), VnidropError> {
+        // Both are independently retryable. A failed unlink must not skip
+        // removal of the protected credential.
+        let payload = self.resources.release_payload(&row.id).await;
+        self.authorizations.remove(row).await?;
+        payload
+    }
+
+    async fn release(&self, row: &TargetedTransferRow) -> Result<(), VnidropError> {
+        self.resources.revoke(row).await;
+        self.reclaim(row).await
     }
 
     pub(crate) async fn terminate_local(
         &self,
         id: &str,
         state: TargetedTransferState,
-    ) -> Result<Option<(TargetedTransferRow, bool)>, VnidropError> {
+    ) -> Result<Option<(TargetedTransferRow, TerminalChange)>, VnidropError> {
         let Some(row) = self.store.get_row(id).await? else {
             self.protocol().inbox.discard(id).await;
             self.store.clear_accepted_offer_intent(id).await?;
             return Ok(None);
         };
-        let already_terminal = row.state == state;
-        if already_terminal
-            && row.authorization_secret_handle.is_none()
-            && row.blob_ticket.is_none()
-        {
-            self.protocol().inbox.discard(id).await;
-            return Ok(Some((row, false)));
-        }
-        let changed = if already_terminal {
-            false
-        } else {
-            self.transition_terminal(id, state, true).await?
-        };
+        let change = self.transition_terminal(id, state, true).await?;
         self.protocol().inbox.discard(id).await;
-        (self.cleanup)(row.clone()).await?;
-        Ok(Some((row, changed)))
+        // A no-op Cancel after completion must not consume the receipt or
+        // send a new notice. Repeated terminal commands can finish cleanup.
+        if (change != TerminalChange::Unchanged || row.state == state)
+            && !self.store.completion_pending(id).await?
+        {
+            self.release(&row).await?;
+        }
+        Ok(Some((row, change)))
     }
 
     pub(crate) async fn cancel_by_peer(&self, peer: &str) -> Result<Vec<String>, VnidropError> {
@@ -338,17 +356,24 @@ impl TargetedTransferModule {
                 rows.push(row);
             }
         }
-        let cancelled = self.cancel_by_peer(peer).await?;
-        for row in rows {
-            (self.cleanup)(row).await?;
+        // Deny every live stream before the first fallible cleanup.
+        for row in &rows {
+            self.resources.revoke(row).await;
         }
-        Ok(cancelled.len() as u64)
+        let cancelled = self.cancel_by_peer(peer).await?;
+        let mut failure = None;
+        for row in rows {
+            if let Err(error) = self.reclaim(&row).await {
+                failure.get_or_insert(error);
+            }
+        }
+        failure.map_or(Ok(cancelled.len() as u64), Err)
     }
 
     pub(crate) async fn recover_in_flight(&self) -> Result<Vec<String>, VnidropError> {
         for row in self.store.fail_sender_preapproval_on_restart().await? {
             (self.emit_lifecycle)("failed");
-            (self.cleanup)(row).await?;
+            self.release(&row).await?;
         }
         let ids = self.store.mark_interrupted_in_flight().await?;
         for _id in &ids {
@@ -376,7 +401,7 @@ impl TargetedTransferModule {
         }
         if self.store.abandon_sender_preapproval(id).await? {
             (self.emit_lifecycle)("abandoned");
-            (self.cleanup)(row).await?;
+            self.release(&row).await?;
             return Ok(TargetedPreparationStopOutcome::TransferAbandoned);
         }
 
@@ -396,8 +421,8 @@ impl TargetedTransferModule {
         let changed = self
             .transition_terminal(id, TargetedTransferState::Cancelled, true)
             .await?;
-        (self.cleanup)(current).await?;
-        Ok(if changed {
+        Ok(if changed == TerminalChange::Terminated {
+            self.release(&current).await?;
             TargetedPreparationStopOutcome::TransferCancelled
         } else {
             TargetedPreparationStopOutcome::AlreadyTerminal
@@ -430,8 +455,19 @@ impl TargetedTransferModule {
         if !remote_is_peer {
             return Ok(false);
         }
+        // An authenticated sender stop is definitive. A generic v3 rejection
+        // is not, since it also represents a temporary custody failure.
+        if row.role == TargetedTransferRole::Receiver
+            && matches!(
+                row.state,
+                TargetedTransferState::Completed | TargetedTransferState::Deleted
+            )
+        {
+            self.clear_pending_completion(transfer_id).await?;
+            return Ok(true);
+        }
         if row.state == TargetedTransferState::Cancelled {
-            (self.cleanup)(row).await?;
+            self.release(&row).await?;
             return Ok(true);
         }
         if matches!(
@@ -447,9 +483,9 @@ impl TargetedTransferModule {
             .store
             .transition_terminal(transfer_id, TargetedTransferState::Cancelled, false)
             .await?;
-        if changed {
+        if changed == TerminalChange::Terminated {
             (self.emit_lifecycle)("cancelled");
-            (self.cleanup)(row).await?;
+            self.release(&row).await?;
         }
         Ok(true)
     }
@@ -640,7 +676,32 @@ impl TargetedTransferModule {
     }
 
     pub(crate) async fn clear_pending_completion(&self, id: &str) -> Result<(), VnidropError> {
-        self.store.clear_pending_completion(id).await
+        self.store.clear_pending_completion(id).await?;
+        self.release_deleted_receipt(id).await
+    }
+
+    pub(crate) async fn expire_deliveries(&self, now: i64) -> Result<(), VnidropError> {
+        for id in self.store.expire_deliveries(now).await? {
+            if let Err(error) = self.release_deleted_receipt(&id).await {
+                tracing::warn!(%error, "expired receipt cleanup deferred to startup");
+            }
+        }
+        Ok(())
+    }
+
+    async fn release_deleted_receipt(&self, id: &str) -> Result<(), VnidropError> {
+        if let Some(row) = self.store.get_row(id).await? {
+            if row.state == TargetedTransferState::Deleted
+                && row.authorization_secret_handle.is_some()
+            {
+                self.release(&row).await?;
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) async fn completion_pending(&self, id: &str) -> Result<bool, VnidropError> {
+        self.store.completion_pending(id).await
     }
 
     pub(crate) async fn defer_pending_completion(

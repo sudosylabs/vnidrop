@@ -48,4 +48,30 @@ final class TransferNotificationTests: XCTestCase {
 		XCTAssertEqual(planned.map(\.id), ["receiver-failed-x"])
 		XCTAssertEqual(planned.first?.kind, .receiverFailed)
 	}
+
+	/// Receivers that finished before launch must not notify when the core's
+	/// start-up recovery events re-read the share; one finishing now must.
+	func testReceiversFinishedBeforeLaunchDoNotNotify() async {
+		let core = FakeCoreGateway()
+		let publisher = RecordingNotificationPublisher()
+		// iOS notifies only from the background.
+		let visibility = AppVisibility()
+		visibility.setForeground(false)
+		let coordinator = TransferNotificationCoordinator(
+			repository: core, notifications: publisher,
+			visibility: visibility, messages: UiMessageController()
+		)
+		core.requests[5] = [Fixtures.request(id: "old", requestedAt: 1, status: .completed)]
+		core.setState(CoreState(isInitialized: true, transfers: [Fixtures.transfer(id: 5, direction: .send, status: .sharing)]))
+		await waitUntil { core.receiverRequestQueries.count == 1 }
+
+		core.emit(.transfersChanged(transferId: 5, receiveStarted: false))
+		await waitUntil { core.receiverRequestQueries.count == 2 }
+		core.requests[5]?.append(Fixtures.request(id: "new", requestedAt: 2, status: .completed))
+		core.emit(.receiverHistoryChanged(transferId: 5))
+
+		await waitUntil { !publisher.published.isEmpty }
+		XCTAssertEqual(publisher.published.map(\.id), ["receiver-completed-new"])
+		withExtendedLifetime(coordinator) {}
+	}
 }

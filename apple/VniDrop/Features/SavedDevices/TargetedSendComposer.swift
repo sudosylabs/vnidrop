@@ -1,187 +1,125 @@
 import SwiftUI
 import SFSafeSymbols
+#if os(iOS)
+import PhotosUI
+#endif
 
-/// Source composition for a targeted send. Deliberately mirrors the invitation
-/// composer's file/folder/rename/replace/clear affordances — the two domains stay
-/// distinct after creation, but choosing what to send works the same way.
+#if os(iOS)
+/// The phone's send-to-device sheet, laid out like the New transfer composer:
+/// the files, the name, and the confirm action in the toolbar. The two domains
+/// stay distinct after creation, but choosing what to send works the same way.
 struct TargetedSendComposer: View {
 	@ObservedObject var model: SavedDevicesModel
 	let deviceName: String
+	let onClose: () -> Void
+
+	@State private var showsPhotos = false
+	@State private var photoItems: [PhotosPickerItem] = []
 
 	private var state: SavedDevicesState { model.state }
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 16) {
-			if state.sendFiles.isEmpty {
-				chooseStep
-			} else {
-				reviewStep
-			}
-		}
-		.padding(.horizontal, 20)
-		.padding(.vertical, 12)
-		.frame(maxWidth: .infinity, alignment: .leading)
-		.savedDeviceSendPickers(model: model)
-	}
-
-	private var chooseStep: some View {
-		VStack(alignment: .leading, spacing: 16) {
-			Text(String(localized: L10n.Send.chooseFileTitle))
-				.font(.title2)
-				.fontWeight(.semibold)
-			Text(recipientLine)
-				.font(.subheadline)
-				.foregroundStyle(.secondary)
-			VStack(spacing: 14) {
-				Image(systemSymbol: .doc)
-					.font(.system(size: 30))
-					.foregroundStyle(.tint)
-				PrimaryButton(
-					title: String(localized: L10n.Button.chooseFiles),
-					action: model.selectSendFiles
-				)
-				.fixedSize()
-				QuietButton(
-					title: String(localized: L10n.Button.chooseFolder),
-					action: model.selectSendFolder
-				)
-			}
-			.frame(maxWidth: .infinity)
-			.padding(28)
-			.background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 16))
-		}
-	}
-
-	private var reviewStep: some View {
-		VStack(alignment: .leading, spacing: 16) {
-			Text(String(localized: L10n.Send.reviewTitle))
-				.font(.title2)
-				.fontWeight(.semibold)
-			Text(recipientLine)
-				.font(.subheadline)
-				.foregroundStyle(.secondary)
-
-			ForEach(state.sendFiles) { file in
-				TargetedSourceCard(
-					file: file,
-					canRemove: state.sendFiles.count > 1 && !state.isCreatingSend,
-					onRemove: { model.removeSendFile(file.value) }
-				)
-			}
-
-			Field(
-				label: String(localized: L10n.Field.transferName),
-				value: Binding(
-					get: { state.sendTransferName },
-					set: { model.setSendTransferName($0) }
-				),
-				enabled: !state.isCreatingSend
-			)
-
-			// Every targeted transfer still needs the receiver to approve it;
-			// saying so here sets the right expectation before sending.
-			Label(
-				String(localized: L10n.Send.accessApprovalDescription),
-				systemSymbol: .checkmarkShield
-			)
-			.font(.caption)
-			.foregroundStyle(.secondary)
-
-			actions
-		}
-	}
-
-	private var actions: some View {
-		VStack(spacing: 10) {
-			if state.isCreatingSend {
-				// Reaching an unavailable device can take minutes, so the wait says
-				// so. Abandoning it lives on the toolbar's cancel item alone — a
-				// second button here would be the same action under a second name.
-				HStack(spacing: 10) {
-					ProgressView().controlSize(.small)
-					Text(String(localized: L10n.Saved.devicesSendWaiting))
-						.font(.subheadline)
-						.foregroundStyle(.secondary)
+		Form {
+			Section {
+				ForEach(state.sendFiles) { file in
+					SelectedFileRow(
+						file: file,
+						canRemove: state.sendFiles.count > 1 && !state.isCreatingSend,
+						onRemove: { model.removeSendFile(file.value) }
+					)
 				}
-				.frame(maxWidth: .infinity)
-				.padding(.vertical, 10)
-			} else {
-				PrimaryButton(
-					title: String(localized: L10n.Saved.devicesSendAction),
-					action: model.createTargetedTransfer,
-					enabled: state.canCreateTargetedTransfer
-				)
+				Menu {
+					PhoneSendSourceItems(
+						onPhotos: { showsPhotos = true },
+						onFiles: model.selectSendFiles,
+						onFolder: model.selectSendFolder
+					)
+				} label: {
+					// The whole row answers a tap, not only the label's text.
+					Label(String(localized: L10n.Button.addFiles), systemSymbol: .plus)
+						.frame(maxWidth: .infinity, alignment: .leading)
+						.contentShape(Rectangle())
+				}
+			} header: {
+				if !state.sendFiles.isEmpty { Text(selectionSummary) }
 			}
-			HStack(spacing: 10) {
-				sourceButton(
-					title: L10n.Button.changeFiles, symbol: .docBadgeArrowUp, action: model.selectSendFiles
-				)
-				sourceButton(
-					title: L10n.Button.chooseFolder, symbol: .folder, action: model.selectSendFolder
-				)
-				sourceButton(title: L10n.Button.clear, symbol: .xmark, action: model.clearSendFiles)
+			if !state.sendFiles.isEmpty {
+				Section {
+					TextField(
+						String(localized: L10n.Field.name),
+						text: Binding(get: { state.sendTransferName }, set: { model.setSendTransferName($0) })
+					)
+				} header: {
+					Text(String(localized: L10n.Field.name))
+				} footer: {
+					if state.isCreatingSend {
+						// Reaching an unavailable device can take minutes, so the wait says so.
+						Label {
+							Text(String(localized: L10n.Saved.devicesSendWaiting))
+						} icon: {
+							ProgressView().controlSize(.small)
+						}
+					} else {
+						Text(String(localized: L10n.Saved.devicesApprovalNote))
+					}
+				}
 			}
 		}
-	}
-
-	private func sourceButton(
-		title: String.LocalizationValue,
-		symbol: SFSymbol,
-		action: @escaping () -> Void
-	) -> some View {
-		Button(action: action) {
-			Label(String(localized: title), systemSymbol: symbol)
-				.lineLimit(1)
-				.minimumScaleFactor(0.85)
-				.frame(maxWidth: .infinity)
-				.frame(minHeight: 20)
-		}
-		.buttonStyle(.bordered)
-		.controlSize(.large)
-		.tint(.secondary)
+		.formStyle(.grouped)
+		.headerProminence(.increased)
 		.disabled(state.isCreatingSend)
-	}
-
-	private var recipientLine: String {
-		L10n.Saved.devicesTransferDirectionOutgoing(device: deviceName)
-	}
-}
-
-private struct TargetedSourceCard: View {
-	let file: PickedShareFile
-	let canRemove: Bool
-	let onRemove: () -> Void
-
-	var body: some View {
-		HStack(spacing: 12) {
-			Image(systemSymbol: file.isDirectory ? .folder : .doc)
-				.foregroundStyle(.secondary)
-				.frame(width: 44, height: 44)
-				.background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
-			VStack(alignment: .leading, spacing: 3) {
-				Text(file.displayName).lineLimit(1)
-				Text(subtitle).font(.caption).foregroundStyle(.secondary)
-			}
-			Spacer()
-			if canRemove {
-				Button(role: .destructive, action: onRemove) {
-					Image(systemSymbol: .trash)
+		// While preparing, a stray swipe must not abandon the send; Cancel does that on purpose.
+		.interactiveDismissDisabled(state.isCreatingSend)
+		.navigationTitle(Text(String(localized: L10n.Saved.devicesSendAction)))
+		.navigationSubtitle(L10n.Saved.devicesTransferDirectionOutgoing(device: deviceName))
+		.navigationBarTitleDisplayMode(.inline)
+		.toolbar {
+			ToolbarItem(placement: .cancellationAction) {
+				// Never disabled: a create in flight can take minutes against an
+				// unavailable device, and leaving then abandons the send.
+				Button(role: .cancel, action: onClose) {
+					Label(String(localized: state.isCreatingSend ? L10n.Button.cancel : L10n.Button.close),
+						  systemSymbol: .xmark)
 				}
-				.buttonStyle(.borderless)
-				.tint(.red)
+			}
+			ToolbarItem(placement: .confirmationAction) {
+				Button(role: .confirm, action: model.createTargetedTransfer) {
+					if state.isCreatingSend {
+						ProgressView()
+					} else {
+						Label(String(localized: L10n.Saved.devicesSendAction), systemSymbol: .arrowUp)
+					}
+				}
+				.disabled(!state.canCreateTargetedTransfer)
 			}
 		}
-		.padding(14)
-		.frame(maxWidth: .infinity)
-		.background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+		.savedDeviceSendPickers(model: model)
+		.photosPicker(isPresented: $showsPhotos, selection: $photoItems, matching: .any(of: [.images, .videos]))
+		.onChange(of: photoItems) { _, items in
+			guard !items.isEmpty else { return }
+			photoItems = []
+			let peerId = state.sendTargetPeerId
+			Task {
+				let pick = await PhonePhotoLoader.load(items)
+				guard model.state.sendTargetPeerId == peerId else { return }
+				model.addSendFiles(pick.files)
+				if pick.files.isEmpty {
+					model.onSendFilePickFailed("")
+				} else {
+					model.onPicksSkipped(pick.skipped)
+				}
+			}
+		}
 	}
 
-	private var subtitle: String {
-		if file.isDirectory { return String(localized: L10n.Send.folderLabel) }
-		if let size = file.sizeBytes { return formatBytes(size) }
-		return String(localized: L10n.Send.fileSizeUnknown)
+	private var selectionSummary: String {
+		let count = L10n.Transfer.fileCount(count: state.sendFiles.count)
+		let sizes = state.sendFiles.compactMap(\.sizeBytes)
+		guard !sizes.isEmpty else { return count }
+		return L10n.Format.separatedPair(first: count, second: formatBytes(sizes.reduce(0, +)))
 	}
 }
+#endif
 
 /// File/folder picker for targeted send. Attached to the composer so it presents
 /// from the composer's own sheet rather than the already-presenting root — the
@@ -191,6 +129,22 @@ private struct SavedDeviceSendPickers: ViewModifier {
 	@State private var selectionTask: Task<Void, Never>?
 
 	func body(content: Content) -> some View {
+		#if os(macOS)
+		let peer = model.state.sendTargetPeerId
+		content.modifier(ShareSourcePicker(
+			addingFiles: !model.state.sendFiles.isEmpty,
+			request: Binding(
+				get: { model.pendingFolderPick ? .folder : (model.pendingFilePick ? .files : nil) },
+				set: { model.pendingFolderPick = $0 == .folder; model.pendingFilePick = $0 == .files }
+			),
+			accept: { files in
+				guard let peer, model.state.sendTargetPeerId == peer, !model.state.isCreatingSend else { return false }
+				model.addSendFiles(files)
+				return true
+			},
+			onFailure: model.onSendFilePickFailed
+		))
+		#else
 		// One .fileImporter switched between files and folders: stacking two on a
 		// single view silently breaks, with the second shadowing the first.
 		content.fileImporter(
@@ -220,7 +174,7 @@ private struct SavedDeviceSendPickers: ViewModifier {
 					if files.isEmpty {
 						model.onSendFilePickFailed("")
 					} else {
-						model.onSendFilesPicked(files)
+						model.addSendFiles(files)
 					}
 					return true
 				}
@@ -229,6 +183,7 @@ private struct SavedDeviceSendPickers: ViewModifier {
 			}
 		}
 		.onDisappear { selectionTask?.cancel() }
+		#endif
 	}
 }
 

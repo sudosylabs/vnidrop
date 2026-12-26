@@ -1,5 +1,8 @@
 package com.vnidrop.app.feature.transfers
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -10,6 +13,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,8 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -45,13 +47,12 @@ import androidx.compose.ui.unit.dp
 import com.vnidrop.app.core.Transfer
 import com.vnidrop.app.core.TransferStatus
 import com.vnidrop.app.feature.send.FileArtwork
+import com.vnidrop.app.ui.components.AndroidMenu
+import com.vnidrop.app.ui.components.AndroidMenuItem
 import com.vnidrop.app.ui.components.progressTrackColor
 import com.vnidrop.app.ui.components.segmentContainerColor
 import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
-
-/** A long-press action on a transfer row. */
-internal data class TransferRowAction(val label: String, val destructive: Boolean = false, val onClick: () -> Unit)
 
 /**
  * Android list row for both directions: a 40 dp thumbnail or file glyph, the name, one status line
@@ -71,7 +72,8 @@ internal fun AndroidTransferRow(
 	showProgress: Boolean = false,
 	progress: Float? = null,
 	percent: String? = null,
-	actions: List<TransferRowAction> = emptyList(),
+	actions: List<AndroidMenuItem> = emptyList(),
+	leading: (@Composable () -> Unit)? = null,
 ) {
 	val live = transfer.status.isLiveStatus()
 	val failed = transfer.status == TransferStatus.Failed
@@ -97,6 +99,7 @@ internal fun AndroidTransferRow(
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.spacedBy(16.dp),
 			) {
+				leading?.invoke()
 				TransferThumbnail(transfer, name, thumbnailBytes)
 				Column(Modifier.weight(1f)) {
 					Text(
@@ -129,19 +132,7 @@ internal fun AndroidTransferRow(
 					PlatformIcon(AppIcon.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
 				}
 			}
-			DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
-				actions.forEach { action ->
-					DropdownMenuItem(
-						text = {
-							Text(action.label, color = if (action.destructive) MaterialTheme.colorScheme.error else Color.Unspecified)
-						},
-						onClick = {
-							menuOpen = false
-							action.onClick()
-						},
-					)
-				}
-			}
+			AndroidMenu(menuOpen, onDismiss = { menuOpen = false }, groups = actions.partition { !it.destructive }.toList())
 		}
 	}
 }
@@ -165,7 +156,9 @@ private fun RowProgress(progress: Float?) {
 
 @Composable
 private fun TransferThumbnail(transfer: Transfer, name: String, thumbnailBytes: ByteArray?) {
-	Box(Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+	// Without a preview the glyph sits on a tonal tile, so every row's artwork has the same footprint.
+	val tile = if (thumbnailBytes == null) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+	Box(Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(tile), contentAlignment = Alignment.Center) {
 		if (thumbnailBytes != null) {
 			FileArtwork(thumbnailBytes, Modifier.fillMaxSize())
 		} else {
@@ -173,8 +166,8 @@ private fun TransferThumbnail(transfer: Transfer, name: String, thumbnailBytes: 
 			PlatformIcon(
 				glyph,
 				contentDescription = null,
-				tint = if (glyph == AppIcon.FilePdf) PdfGlyphColor else MaterialTheme.colorScheme.onSurfaceVariant,
-				modifier = Modifier.size(36.dp),
+				tint = if (glyph == AppIcon.FilePdf) PdfGlyphColor else MaterialTheme.colorScheme.onSecondaryContainer,
+				modifier = Modifier.size(24.dp),
 			)
 		}
 	}
@@ -198,7 +191,8 @@ internal fun transferGlyph(transfer: Transfer, name: String): AppIcon {
 internal fun AnimatedDigits(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
 	val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
 	val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-	Row(modifier) {
+	// Each digit animates on its own, but the value is read once, as a whole.
+	Row(modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }) {
 		text.forEachIndexed { index, char ->
 			AnimatedContent(
 				targetState = char,

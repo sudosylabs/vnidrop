@@ -76,9 +76,9 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>VniDrop uses the camera to scan transfer QR codes.</string>
+	<string>VniDrop uses the camera to scan invitation QR codes.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>VniDrop needs local network access to send to other local devices if needed.</string>
+	<string>VniDrop uses the local network to connect directly to devices near you.</string>
 	<!-- iPadOS: a single scene only — no second window via Stage Manager / split
 	     view. Mirrors the single-window macOS behavior. -->
 	<key>UIApplicationSupportsMultipleScenes</key>

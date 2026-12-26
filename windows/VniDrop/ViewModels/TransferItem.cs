@@ -19,7 +19,6 @@ public sealed class TransferItem : ObservableModel
     public string FileCount => Transfer.fileCount.ToString("N0");
     public string TransferSize => Strings.Size(Transfer.totalSize);
     public string Access => Strings.Get(Transfer.accessMode == TransferAccessMode.ApprovalRequired ? "send_access_approval" : "send_access_anyone");
-    public string CatalogDetail => Direction == InvitationDirection.Send ? Summary + " · " + Access : Summary;
     public InvitationStatus LifecycleStatus => current.Status;
     public string Status => Strings.Get(LifecycleStatus switch
     {
@@ -52,6 +51,12 @@ public sealed class TransferItem : ObservableModel
     };
     public string Date => DateTimeOffset.FromUnixTimeMilliseconds(Transfer.createdAt).ToLocalTime().ToString("g");
     public string AutomationName => Name + ", " + Summary + ", " + Status;
+    /// <summary>The state History filters and orders by, through <see cref="TransferPresentation.History"/>.</summary>
+    public InvitationTransfer Invitation => current;
+    /// <summary>History leads each row with the direction, red when the transfer failed, as on iPhone and Mac.</summary>
+    public string DirectionGlyph => Direction == InvitationDirection.Send ? "\uE74A" : "\uE74B";
+    public Visibility FailedVisibility => LifecycleStatus == InvitationStatus.Failed ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility NotFailedVisibility => LifecycleStatus == InvitationStatus.Failed ? Visibility.Collapsed : Visibility.Visible;
     public bool CanShare => Direction == InvitationDirection.Send && LifecycleStatus == InvitationStatus.Sharing && Transfer.ticket is not null;
     public bool CanStop => LifecycleStatus is InvitationStatus.Sharing or InvitationStatus.Importing or InvitationStatus.Receiving;
     public bool CanDelete => Direction == InvitationDirection.Send || !CanStop;
@@ -71,7 +76,7 @@ public sealed class TransferItem : ObservableModel
     {
         current = transfer;
     }
-    public void Update(InvitationTransfer updated, IReadOnlyList<CoreEvent> events, IReadOnlyList<InvitationReceiver> requests)
+    public void Update(InvitationTransfer updated, IReadOnlyList<CoreEvent> events, IReadOnlyList<InvitationReceiver> requests, IReadOnlyList<SenderProgress> samples)
     {
         current = updated;
         var transfer = Transfer;
@@ -82,8 +87,10 @@ public sealed class TransferItem : ObservableModel
         ActivityCount = events.Count(e => e.transferId == transfer.transferId && TransferPresentation.ActivityKey(e) is not null);
         ReceiverSummary = pending + completed == 0 ? Strings.Get("transfer_receivers_description") :
             string.Join(" · ", new[] { pending > 0 ? Strings.Format("transfer_receivers_pending", ("count", pending)) : null, completed > 0 ? Strings.Format("transfer_receivers_completed_count", ("count", completed)) : null }.Where(s => s is not null));
+        // A share's amount is unknown to the sender: receivers it is sending to show indeterminate activity.
         var progress = LifecycleStatus == InvitationStatus.Sharing
-            ? receivers.Where(r => r.Status == ReceiverStatus.Accepted).Select(r => TransferPresentation.ReceiverProgress(events, transfer.transferId, r.Value.remoteEndpointId, transfer.totalSize)).FirstOrDefault(p => p?.LabelKey == "progress_sending")
+            ? receivers.Any(r => TransferPresentation.IsSending(r.Status, samples, r.Value.transferId, VnidropMethods.ReceiverProgressKey(r.Value.remoteEndpointId)))
+                ? new TransferProgress(null, "progress_sending") : null
             : TransferPresentation.Progress(events, transfer.transferId, transfer.direction, transfer.totalSize);
         ShowProgress = CanStop && (progress is not null || LifecycleStatus is InvitationStatus.Receiving or InvitationStatus.Importing);
         IsIndeterminate = progress?.Fraction is null;

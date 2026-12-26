@@ -145,6 +145,47 @@ impl Configuration {
         Ok(ack.id)
     }
 }
+/// The computer's maker and model from firmware, such as "LENOVO ThinkPad X1 Carbon".
+pub fn device_model() -> Option<String> {
+    let read = |name: &str| std::fs::read_to_string(format!("/sys/class/dmi/id/{name}")).ok();
+    model_name(
+        read("sys_vendor").as_deref(),
+        read("product_name").as_deref(),
+    )
+}
+
+// Firmware often ships placeholders instead of a real model.
+fn real(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|value| {
+        !value.is_empty()
+            && ![
+                "to be filled by o.e.m.",
+                "system product name",
+                "default string",
+                "none",
+            ]
+            .contains(&value.to_lowercase().as_str())
+    })
+}
+
+fn model_name(vendor: Option<&str>, product: Option<&str>) -> Option<String> {
+    let product = real(product)?;
+    Some(match real(vendor) {
+        Some(vendor)
+            if !product.to_lowercase().starts_with(
+                &vendor
+                    .split_whitespace()
+                    .next()
+                    .unwrap_or(vendor)
+                    .to_lowercase(),
+            ) =>
+        {
+            format!("{vendor} {product}")
+        }
+        _ => product.to_owned(),
+    })
+}
+
 pub fn version() -> &'static str {
     include_str!("../../version.properties")
         .lines()
@@ -296,3 +337,25 @@ mod privacy_tests {
 #[cfg(test)]
 #[path = "diagnostics_delivery_tests.rs"]
 mod delivery_tests;
+
+#[cfg(test)]
+mod model_tests {
+    use super::model_name;
+
+    #[test]
+    fn device_model_comes_from_firmware_and_skips_placeholders() {
+        assert_eq!(
+            model_name(Some("LENOVO\n"), Some("ThinkPad X1\n")).as_deref(),
+            Some("LENOVO ThinkPad X1")
+        );
+        assert_eq!(
+            model_name(Some("Dell Inc."), Some("Dell XPS 13")).as_deref(),
+            Some("Dell XPS 13")
+        );
+        assert_eq!(
+            model_name(Some("ASUS"), Some("To Be Filled By O.E.M.")),
+            None
+        );
+        assert_eq!(model_name(None, None), None);
+    }
+}

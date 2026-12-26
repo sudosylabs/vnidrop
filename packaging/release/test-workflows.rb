@@ -57,11 +57,84 @@ class ReleaseWorkflowsTest < Minitest::Test
   end
 
   def test_android_ci_retains_the_checks_moved_out_of_release_packaging
-    job = workflow("shared-kmp").fetch("jobs").fetch("jvm-test")
+    jobs = workflow("shared-kmp").fetch("jobs")
+    assert_equal "make test-android-host", step(jobs.fetch("android"), "Run Android host tests").fetch("run")
     assert_equal "./gradlew :androidApp:check --no-daemon --stacktrace",
-      step(job, "Check Android app and native libraries").fetch("run")
+      step(jobs.fetch("android"), "Check Android app and native libraries").fetch("run")
     assert_equal "python3 packaging/android/tests/test_diagnostics_config.py",
-      step(job, "Verify bug-report build configuration").fetch("run")
+      step(jobs.fetch("jvm-test"), "Verify bug-report build configuration").fetch("run")
+    assert_equal "python3 packaging/android/tests/test_preview_config.py",
+      step(jobs.fetch("jvm-test"), "Verify preview and store package identities").fetch("run")
+    assert_equal "make/with-secret-service.sh make check-shared",
+      step(jobs.fetch("jvm-test"), "Run shared JVM tests").fetch("run")
+  end
+
+  def test_rust_caches_can_be_reused
+    caches = Dir[File.join(ROOT, ".github/workflows/*.yml")].flat_map do |path|
+      YAML.load_file(path).fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }
+        .select { |entry| entry["uses"]&.start_with?("Swatinem/rust-cache@") }
+        .map { |entry| [File.basename(path, ".yml"), entry] }
+    end
+    refute_empty caches
+    # Older versions delete the build output of current Cargo before saving it.
+    assert_equal ["Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0"],
+      caches.map { |_, entry| entry.fetch("uses") }.uniq
+    keys = caches.map { |name, entry| [name, entry.fetch("with").fetch("shared-key")] }
+    # The action ignores the root manifest, where a profile change invalidates every crate.
+    keys.each { |name, key| assert key.end_with?("-${{ hashFiles('Cargo.toml') }}"), "#{name}: #{key}" }
+    # Storage is limited, and a pull request's copy is useless to every other branch.
+    assert_equal ["${{ github.ref == 'refs/heads/master' }}"],
+      caches.map { |_, entry| entry.fetch("with")["save-if"] }.uniq
+    # The first job to finish saves a shared key, so debug and release builds need their own.
+    # Both Apple release workflows build the same release core.
+    shared = keys.group_by(&:last).select { |_, uses| uses.length > 1 }.values.flatten(1).map(&:first)
+    assert_equal %w[apple-appstore apple-release], shared.sort
+  end
+
+  def test_the_simulator_starts_before_the_apple_app_is_built
+    steps = workflow("apple").fetch("jobs").fetch("build-test").fetch("steps").map { |entry| entry["name"] }
+    assert_operator steps.index("Start the test simulator"), :<, steps.index("Install Rust toolchain")
+    # Without the "&" the build would wait for the simulator again.
+    assert_match(/make start-apple-simulator .*&\z/,
+      step(workflow("apple").fetch("jobs").fetch("build-test"), "Start the test simulator").fetch("run"))
+  end
+
+  def test_every_cache_used_by_pull_requests_is_saved_on_master
+    Dir[File.join(ROOT, ".github/workflows/*.yml")].each do |path|
+      next unless File.read(path, encoding: "UTF-8").match?(/rust-cache@|flatpak-builder@/)
+      name = File.basename(path, ".yml")
+      triggers = workflow(name).fetch(true)
+      next unless triggers.key?("pull_request")
+      push = triggers.fetch("push") { flunk("#{name} never saves the caches its pull requests need") }
+      assert_equal ["master"], push.fetch("branches"), name
+      uncovered = triggers.fetch("pull_request").fetch("paths").reject do |path|
+        push.fetch("paths").any? { |saved| saved == path || (saved.end_with?("/**") && path.start_with?(saved.delete_suffix("**"))) }
+      end
+      assert_empty uncovered, "#{name} does not save its caches when these change on master"
+      assert_equal "${{ github.event_name == 'pull_request' }}",
+        workflow(name).fetch("concurrency").fetch("cancel-in-progress"), name
+    end
+    flatpak = step(workflow("linux-packages").fetch("jobs").fetch("build-flatpak"), "Build Flatpak bundle").fetch("with")
+    assert_equal "${{ github.ref == 'refs/heads/master' }}", flatpak.fetch("save-cache")
+  end
+
+  def test_app_changes_skip_packaging_only_where_another_check_builds_them
+    {"linux-packages" => ["linux-gnome", "linux/**"], "windows-store" => ["windows-native", "windows/**"]}.each do |packages, (native, app)|
+      triggers = workflow(packages).fetch(true)
+      [app, "crates/vnidrop/**", "localization/**"].each do |source|
+        refute_includes triggers.fetch("pull_request").fetch("paths"), source, packages
+        assert_includes triggers.fetch("push").fetch("paths"), source, packages
+        assert_includes workflow(native).fetch(true).fetch("pull_request").fetch("paths"), source, native
+      end
+    end
+  end
+
+  def test_package_checks_on_master_do_not_act_like_a_release
+    # A called workflow sees its caller's event, and releases are only started by hand.
+    %w[linux-packages windows-store].each do |name|
+      assert workflow(name).fetch(true).key?("push")
+      refute_includes File.read(File.join(ROOT, ".github/workflows/#{name}.yml"), encoding: "UTF-8"), "event_name != 'pull_request'"
+    end
   end
 
   def test_preview_is_manual_and_only_publishes_direct_packages
@@ -104,6 +177,24 @@ class ReleaseWorkflowsTest < Minitest::Test
     publish = step(jobs.fetch("publish-github"), "Create GitHub Release").fetch("run")
     assert_includes publish, "--verify-tag --draft"
     assert_includes publish, "--draft=false --latest"
+  end
+
+  def test_website_goes_live_only_with_a_release_or_a_manual_run
+    docs = workflow("docs")
+    assert_equal ["master"], docs.fetch(true).fetch("push").fetch("branches")
+    assert docs.fetch(true).key?("workflow_dispatch")
+    jobs = docs.fetch("jobs")
+    # A called workflow sees its caller's event, and releases are only started by hand.
+    manual = "github.event_name == 'workflow_dispatch'"
+    assert_equal manual, jobs.fetch("deploy").fetch("if")
+    assert_equal manual, step(jobs.fetch("quality"), "Upload GitHub Pages artifact").fetch("if")
+    release = workflow("release")
+    assert_equal ["workflow_dispatch"], release.fetch(true).keys
+    website = release.fetch("jobs").fetch("deploy-docs")
+    assert_equal "./.github/workflows/docs.yml", website.fetch("uses")
+    assert_equal ["publish-github"], website.fetch("needs")
+    refute website.key?("if")
+    refute workflow("preview-release").fetch("jobs").values.any? { |job| job["uses"]&.end_with?("docs.yml") }
   end
 
   def test_preview_options_leave_normal_release_defaults_intact

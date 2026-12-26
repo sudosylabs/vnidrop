@@ -17,6 +17,15 @@ struct DeviceInfo {
 	let batteryLevel: String?
 }
 
+/// The hardware model identifier, such as `iPhone18,1`. A simulator reports its
+/// host's CPU as the machine, so the simulated model comes from its environment.
+func hardwareModelIdentifier(machine: String, environment: [String: String]) -> String {
+	switch machine {
+	case "arm64", "x86_64", "i386": return environment["SIMULATOR_MODEL_IDENTIFIER"] ?? machine
+	default: return machine
+	}
+}
+
 @MainActor
 protocol DeviceInfoProvider {
 	func load() async -> DeviceInfo

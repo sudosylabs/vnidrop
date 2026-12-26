@@ -4,30 +4,39 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:c="using:VniDrop.Controls"
     xmlns:p="using:VniDrop.Platform">
-  <Grid x:Name="Root" Padding="{StaticResource VniDropPagePaddingCompact}">
-    <VisualStateManager.VisualStateGroups>
-      <VisualStateGroup>
-        <VisualState x:Name="Compact">
-          <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers>
-          <VisualState.Setters><Setter Target="Root.Padding" Value="{StaticResource VniDropPagePaddingCompact}" /></VisualState.Setters>
-        </VisualState>
-        <VisualState x:Name="Medium">
-          <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="640" /></VisualState.StateTriggers>
-          <VisualState.Setters><Setter Target="Root.Padding" Value="{StaticResource VniDropPagePaddingMedium}" /></VisualState.Setters>
-        </VisualState>
-        <VisualState x:Name="Wide">
-          <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="1000" /></VisualState.StateTriggers>
-          <VisualState.Setters><Setter Target="Root.Padding" Value="{StaticResource VniDropPagePadding}" /></VisualState.Setters>
-        </VisualState>
-      </VisualStateGroup>
-    </VisualStateManager.VisualStateGroups>
-
+  <Grid x:Name="Root" Padding="{StaticResource VniDropTaskPagePadding}">
     <ScrollViewer Style="{StaticResource VniDropPageScrollStyle}">
       <StackPanel x:Name="ContentColumn" MaxWidth="880" HorizontalAlignment="Left" Spacing="4">
         <c:PageHeader Title="{x:Bind p:Strings.Get('settings_title')}" Margin="0,0,0,16" />
 
+        <TextBlock Text="{x:Bind p:Strings.Get('settings_group_this_device')}" Style="{StaticResource VniDropSectionTitleStyle}" />
         <Border Style="{StaticResource VniDropCardStyle}">
           <c:SettingsRow x:Name="PreferencesRow" AutomationProperties.AutomationId="PreferencesRow" Glyph="&#xE77B;" Title="{x:Bind p:Strings.Get('preferences_title')}" ShowChevron="True" Click="OpenPreferences" />
+        </Border>
+        <Border Style="{StaticResource VniDropCardStyle}" Padding="16,12">
+          <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="24" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <FontIcon Glyph="&#xE7E8;" Style="{StaticResource VniDropRowContentIconStyle}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="{x:Bind p:Strings.Get('macos_keep_available')}" Style="{StaticResource VniDropRowContentTitleStyle}" AutomationProperties.AccessibilityView="Raw" />
+              <TextBlock x:Name="KeepRunningDescription" Text="{x:Bind p:Strings.Get('linux_background_description')}" Style="{StaticResource VniDropRowContentDescriptionStyle}" AutomationProperties.AccessibilityView="Raw" />
+            </StackPanel>
+            <ToggleSwitch
+                x:Name="KeepRunning"
+                Grid.Column="2"
+                MinWidth="0"
+                VerticalAlignment="Center"
+                OnContent=""
+                OffContent=""
+                AutomationProperties.AutomationId="KeepRunningSwitch"
+                AutomationProperties.Name="{x:Bind p:Strings.Get('macos_keep_available')}"
+                AutomationProperties.HelpText="{x:Bind p:Strings.Get('linux_background_description')}"
+                Toggled="KeepRunningChanged" />
+          </Grid>
         </Border>
 
         <TextBlock Text="{x:Bind p:Strings.Get('settings_group_appearance_alerts')}" Style="{StaticResource VniDropSectionTitleStyle}" />
@@ -38,18 +47,22 @@
           <c:SettingsRow x:Name="NotificationsRow" AutomationProperties.AutomationId="NotificationsRow" Glyph="&#xEA8F;" Title="{x:Bind p:Strings.Get('notifications_title')}" ShowChevron="True" Click="OpenNotifications" />
         </Border>
 
-        <TextBlock Text="{x:Bind p:Strings.Get('settings_advanced_title')}" Style="{StaticResource VniDropSectionTitleStyle}" />
+        <TextBlock Text="{x:Bind p:Strings.Get('settings_group_connection')}" Style="{StaticResource VniDropSectionTitleStyle}" />
+        <Border Style="{StaticResource VniDropCardStyle}">
+          <c:SettingsRow x:Name="DevicesRow" AutomationProperties.AutomationId="DevicesRow" Glyph="&#xE716;" Title="{x:Bind p:Strings.Get('windows_saved_blocked_devices')}" ShowChevron="True" Click="OpenDevices" />
+        </Border>
         <Border Style="{StaticResource VniDropCardStyle}">
           <c:SettingsRow x:Name="NetworkRow" AutomationProperties.AutomationId="NetworkRow" Glyph="&#xE968;" Title="{x:Bind p:Strings.Get('settings_network_title')}" ShowChevron="True" Click="OpenNetwork" />
         </Border>
         <Border Style="{StaticResource VniDropCardStyle}">
           <c:SettingsRow AutomationProperties.AutomationId="StorageRow" Glyph="&#xEDA2;" Title="{x:Bind p:Strings.Get('storage_title')}" ShowChevron="True" Click="OpenStorage" />
         </Border>
-        <Border Style="{StaticResource VniDropCardStyle}">
-          <c:SettingsRow AutomationProperties.AutomationId="BugReportRow" Glyph="&#xEBE8;" Title="{x:Bind p:Strings.Get('about_bug_report')}" ShowChevron="True" Click="OpenBugReport" />
-        </Border>
+        <TextBlock Text="{x:Bind p:Strings.Get('about_title')}" Style="{StaticResource VniDropSectionTitleStyle}" />
         <Border Style="{StaticResource VniDropCardStyle}">
           <c:SettingsRow x:Name="AboutRow" AutomationProperties.AutomationId="AboutRow" Glyph="&#xE946;" Title="{x:Bind p:Strings.Get('about_title')}" ShowChevron="True" Click="OpenAbout" />
+        </Border>
+        <Border Style="{StaticResource VniDropCardStyle}">
+          <c:SettingsRow AutomationProperties.AutomationId="BugReportRow" Glyph="&#xEBE8;" Title="{x:Bind p:Strings.Get('about_bug_report')}" ShowChevron="True" Click="OpenBugReport" />
         </Border>
       </StackPanel>
     </ScrollViewer>

@@ -10,6 +10,7 @@ namespace VniDrop.Views.Settings;
 public sealed partial class StoragePage : Page
 {
     private bool working;
+    private WindowsStorageUsage? usage;
 
     public StoragePage() => InitializeComponent();
 
@@ -20,14 +21,13 @@ public sealed partial class StoragePage : Page
     }
 
     private void Back(object sender, RoutedEventArgs e) => App.Window.GoBack();
-    private async void RefreshStorage(object sender, RoutedEventArgs e) => await LoadStorageAsync();
 
     private async Task LoadStorageAsync()
     {
         if (working) return;
         if (!App.Window.Model.Ready)
         {
-            StorageStatus.Text = Strings.Get("storage_unavailable");
+            ShowStatus("storage_unavailable");
             return;
         }
 
@@ -35,7 +35,7 @@ public sealed partial class StoragePage : Page
         SetActionsEnabled(false);
         StorageLoading.Visibility = Visibility.Visible;
         StorageLoading.IsActive = true;
-        StorageStatus.Text = Strings.Get("storage_calculating");
+        StorageStatus.Visibility = Visibility.Collapsed;
         try
         {
             var core = await App.Window.Model.Session.RunAsync(c => c.StorageUsage());
@@ -44,16 +44,17 @@ public sealed partial class StoragePage : Page
                 App.Window.Model.Session.ProfileDirectory,
                 core,
                 artifacts));
-            ReceivedUsage.Value = Strings.Size(storage.Received);
-            TransferUsage.Value = Strings.Size(storage.Transfer);
-            AppUsage.Value = Strings.Size(storage.AppData);
-            TemporaryUsage.Value = Strings.Size(storage.Temporary);
-            TotalUsage.Value = Strings.Size(storage.Total);
-            StorageStatus.Text = "";
+            usage = storage;
+            ReceivedUsage.Text = Strings.Size(storage.Received);
+            TransferUsage.Text = Strings.Size(storage.Transfer);
+            TemporaryUsage.Text = Strings.Size(storage.Temporary);
+            TotalUsage.Text = Strings.Size(storage.Total);
+            ShowBar(storage);
         }
         catch (Exception ex)
         {
-            StorageStatus.Text = Strings.Get("storage_unavailable");
+            usage = null;
+            ShowStatus("storage_unavailable");
             App.Window.Model.Report(ex);
         }
         finally
@@ -67,7 +68,7 @@ public sealed partial class StoragePage : Page
 
     private async void FreeSpace(object sender, RoutedEventArgs e)
     {
-        if (!BeginWork(FreeSpaceRow, "storage_cleaning")) return;
+        if (!BeginWork(FreeSpaceButton, "storage_cleaning")) return;
         try
         {
             var facts = await App.Window.Model.Session.RunAsync(c => c.RuntimeObligationFacts());
@@ -91,7 +92,7 @@ public sealed partial class StoragePage : Page
                 Strings.Get("storage_clear_transfer_cache_description"),
                 Strings.Get("storage_clear_transfer_cache"),
                 intent: DialogIntent.Destructive) != ContentDialogResult.Primary ||
-            !BeginWork(ClearCacheRow, "storage_clearing_transfer_cache")) return;
+            !BeginWork(ClearCacheButton, "storage_clearing_transfer_cache")) return;
         try { await App.Window.Model.ClearCacheAsync(); }
         catch (Exception ex) { App.Window.Model.Report(ex); }
         finally
@@ -108,7 +109,7 @@ public sealed partial class StoragePage : Page
                 Strings.Get("storage_delete_transfers_description"),
                 Strings.Get("storage_delete_transfers"),
                 intent: DialogIntent.Destructive) != ContentDialogResult.Primary ||
-            !BeginWork(DeleteAllRow, "storage_deleting")) return;
+            !BeginWork(DeleteAllButton, "storage_deleting")) return;
         try
         {
             var canReclaimCache = await App.Window.Model.Session.RunAsync(c => c.DeleteTerminalTransferHistory());
@@ -124,24 +125,45 @@ public sealed partial class StoragePage : Page
         }
     }
 
-    private bool BeginWork(VniDrop.Controls.SettingsRow activeRow, string statusKey)
+    private bool BeginWork(Button active, string statusKey)
     {
         if (working) return false;
         working = true;
         SetActionsEnabled(false);
-        activeRow.Title = Strings.Get(statusKey);
+        active.Content = Strings.Get(statusKey);
         return true;
     }
 
     private void EndWork()
     {
         working = false;
-        FreeSpaceRow.Title = Strings.Get("storage_free_up_space");
-        ClearCacheRow.Title = Strings.Get("storage_clear_transfer_cache");
-        DeleteAllRow.Title = Strings.Get("storage_delete_transfers");
+        FreeSpaceButton.Content = Strings.Get("storage_free_up_action");
+        ClearCacheButton.Content = Strings.Get("button_clear");
+        DeleteAllButton.Content = Strings.Get("windows_delete_ellipsis");
         SetActionsEnabled(true);
     }
 
-    private void SetActionsEnabled(bool enabled) =>
-        FreeSpaceRow.IsEnabled = ClearCacheRow.IsEnabled = DeleteAllRow.IsEnabled = RefreshButton.IsEnabled = enabled;
+    private void ShowStatus(string key)
+    {
+        StorageStatus.Text = Strings.Get(key);
+        StorageStatus.Visibility = Visibility.Visible;
+    }
+
+    private void ShowBar(WindowsStorageUsage storage)
+    {
+        var total = Math.Max(1d, storage.Total);
+        ReceivedColumn.Width = new GridLength(storage.Received / total, GridUnitType.Star);
+        TransferColumn.Width = new GridLength(storage.Transfer / total, GridUnitType.Star);
+        TemporaryColumn.Width = new GridLength(storage.Temporary / total, GridUnitType.Star);
+        RestColumn.Width = new GridLength(storage.AppData / total + (storage.Total == 0 ? 1 : 0), GridUnitType.Star);
+    }
+
+    // Clean-up stays disabled until there is something it would remove.
+    private void SetActionsEnabled(bool enabled)
+    {
+        var transfers = App.Window.Model.Snapshot?.Transfers.Length ?? 0;
+        FreeSpaceButton.IsEnabled = enabled && usage is not { Temporary: 0 };
+        ClearCacheButton.IsEnabled = enabled && usage is not { Transfer: 0 };
+        DeleteAllButton.IsEnabled = enabled && transfers > 0;
+    }
 }

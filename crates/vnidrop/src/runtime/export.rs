@@ -1,7 +1,4 @@
-use std::{
-    pin::Pin,
-    time::{Duration, Instant},
-};
+use std::pin::Pin;
 
 use anyhow::Result;
 use futures_lite::{Stream, StreamExt as _};
@@ -11,7 +8,6 @@ use serde_json::json;
 use super::CoreInner;
 
 const BATCH_BYTES: usize = 1024 * 1024;
-const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 
 pub(super) struct BufferedExport<'a, S> {
     stream: Pin<Box<S>>,
@@ -19,7 +15,7 @@ pub(super) struct BufferedExport<'a, S> {
     expected_size: u64,
     file_size: Option<u64>,
     exported: u64,
-    last_progress: Option<Instant>,
+    progress: crate::event_hub::ProgressSampler,
 }
 
 impl<'a, S: Stream<Item = ExportRangesItem>> BufferedExport<'a, S> {
@@ -30,7 +26,7 @@ impl<'a, S: Stream<Item = ExportRangesItem>> BufferedExport<'a, S> {
             expected_size,
             file_size: None,
             exported: 0,
-            last_progress: None,
+            progress: Default::default(),
         }
     }
 
@@ -96,14 +92,9 @@ impl<'a, S: Stream<Item = ExportRangesItem>> BufferedExport<'a, S> {
         total_files: u64,
         current_file_index: u64,
     ) {
-        if self.file_size != Some(self.exported)
-            && self
-                .last_progress
-                .is_some_and(|previous| previous.elapsed() < PROGRESS_INTERVAL)
-        {
+        if !self.progress.due(self.file_size == Some(self.exported)) {
             return;
         }
-        self.last_progress = Some(Instant::now());
         core.emit_transfer(
             transfer_id,
             "receive",

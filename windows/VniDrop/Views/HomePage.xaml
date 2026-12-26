@@ -1,0 +1,196 @@
+<Page
+    x:Class="VniDrop.Views.HomePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:p="using:VniDrop.Platform"
+    AllowDrop="True"
+    DragOver="DragOverFiles"
+    DragLeave="DragLeftFiles"
+    Drop="DropFiles">
+  <Page.Resources>
+    <SolidColorBrush x:Key="HomeAccentTintBrush" Color="{ThemeResource SystemAccentColor}" Opacity="0.12" />
+    <Style x:Key="HomeTileStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="VerticalContentAlignment" Value="Top" />
+      <Setter Property="MinHeight" Value="112" />
+      <Setter Property="Padding" Value="16" />
+      <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style x:Key="HomeTileIconStyle" TargetType="Border">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+    </Style>
+  </Page.Resources>
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <ScrollViewer>
+      <StackPanel Padding="24,16,24,12">
+        <Grid ColumnSpacing="8" Margin="0,8,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Button
+              x:Name="SendTile"
+              Style="{StaticResource HomeTileStyle}"
+              AutomationProperties.AutomationId="HomeSend"
+              AutomationProperties.Name="{x:Bind p:Strings.Get('nav_send')}"
+              AutomationProperties.HelpText="{x:Bind p:Strings.Get('windows_home_send_detail')}"
+              Click="SendClicked">
+            <StackPanel Spacing="2">
+              <Border Style="{StaticResource HomeTileIconStyle}">
+                <FontIcon Glyph="&#xE724;" FontSize="18" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+              </Border>
+              <TextBlock
+                  Margin="0,12,0,0"
+                  Text="{x:Bind p:Strings.Get('nav_send')}"
+                  Style="{StaticResource BodyStrongTextBlockStyle}"
+                  FontSize="16" />
+              <TextBlock
+                  Text="{x:Bind p:Strings.Get('windows_home_send_detail')}"
+                  Style="{StaticResource VniDropCaptionTextStyle}" />
+            </StackPanel>
+          </Button>
+          <Button
+              Grid.Column="1"
+              Style="{StaticResource HomeTileStyle}"
+              AutomationProperties.AutomationId="HomeReceive"
+              AutomationProperties.Name="{x:Bind p:Strings.Get('nav_receive')}"
+              AutomationProperties.HelpText="{x:Bind p:Strings.Get('windows_home_receive_detail')}"
+              Click="ReceiveClicked">
+            <StackPanel Spacing="2">
+              <Border Style="{StaticResource HomeTileIconStyle}">
+                <FontIcon Glyph="&#xE896;" FontSize="18" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+              </Border>
+              <TextBlock
+                  Margin="0,12,0,0"
+                  Text="{x:Bind p:Strings.Get('nav_receive')}"
+                  Style="{StaticResource BodyStrongTextBlockStyle}"
+                  FontSize="16" />
+              <TextBlock
+                  Text="{x:Bind p:Strings.Get('windows_home_receive_detail')}"
+                  Style="{StaticResource VniDropCaptionTextStyle}" />
+            </StackPanel>
+          </Button>
+        </Grid>
+
+        <StackPanel x:Name="AttentionSection" Visibility="Collapsed">
+          <TextBlock
+              Margin="0,20,0,8"
+              Text="{x:Bind p:Strings.Get('saved_devices_attention_title')}"
+              Style="{StaticResource BodyStrongTextBlockStyle}"
+              AutomationProperties.HeadingLevel="Level2" />
+          <StackPanel x:Name="AttentionRows" Spacing="4" />
+        </StackPanel>
+
+        <StackPanel x:Name="ActiveSection" Visibility="Collapsed">
+          <TextBlock
+              Margin="0,20,0,8"
+              Text="{x:Bind p:Strings.Get('transfers_section_active')}"
+              Style="{StaticResource BodyStrongTextBlockStyle}"
+              AutomationProperties.HeadingLevel="Level2" />
+          <StackPanel x:Name="ActiveRows" Spacing="4" />
+        </StackPanel>
+
+        <TextBlock
+            Margin="0,20,0,8"
+            Text="{x:Bind p:Strings.Get('saved_devices_list_title')}"
+            Style="{StaticResource BodyStrongTextBlockStyle}"
+            AutomationProperties.HeadingLevel="Level2" />
+        <StackPanel x:Name="DeviceRows" Spacing="4" />
+        <Border
+            x:Name="DevicesEmpty"
+            Padding="28,20,28,18"
+            Style="{StaticResource VniDropCardStyle}"
+            Visibility="Collapsed">
+          <StackPanel Spacing="3" HorizontalAlignment="Center">
+            <Border
+                Width="40"
+                Height="40"
+                Margin="0,0,0,6"
+                CornerRadius="20"
+                HorizontalAlignment="Center"
+                Background="{StaticResource HomeAccentTintBrush}">
+              <FontIcon Glyph="&#xE716;" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            </Border>
+            <TextBlock
+                AutomationProperties.AutomationId="HomeDevicesEmptyTitle"
+                Text="{x:Bind p:Strings.Get('saved_devices_empty_title')}"
+                Style="{StaticResource BodyStrongTextBlockStyle}"
+                HorizontalAlignment="Center" />
+            <TextBlock
+                Text="{x:Bind p:Strings.Get('android_no_saved_devices_body')}"
+                Style="{StaticResource VniDropCaptionTextStyle}"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+    <Grid Grid.Row="1" Padding="12,0,12,12">
+      <Button
+          Width="32"
+          Height="32"
+          Padding="0"
+          HorizontalAlignment="Left"
+          Style="{StaticResource SubtleButtonStyle}"
+          AutomationProperties.AutomationId="HomeSettings"
+          AutomationProperties.Name="{x:Bind p:Strings.Get('settings_title')}"
+          ToolTipService.ToolTip="{x:Bind p:Strings.Get('settings_title')}"
+          Click="SettingsClicked">
+        <FontIcon Glyph="&#xE713;" FontSize="16" />
+      </Button>
+      <Button
+          Width="32"
+          Height="32"
+          Padding="0"
+          HorizontalAlignment="Right"
+          Style="{StaticResource SubtleButtonStyle}"
+          AutomationProperties.AutomationId="HomeHistory"
+          AutomationProperties.Name="{x:Bind p:Strings.Get('receive_history_title')}"
+          ToolTipService.ToolTip="{x:Bind p:Strings.Get('receive_history_title')}"
+          Click="HistoryClicked">
+        <FontIcon Glyph="&#xE81C;" FontSize="16" />
+      </Button>
+      <TextBlock
+          Margin="44,0,44,8"
+          VerticalAlignment="Center"
+          Text="{x:Bind p:Strings.Get('windows_home_drop_tip')}"
+          Style="{StaticResource VniDropCaptionTextStyle}"
+          TextAlignment="Center"
+          TextWrapping="Wrap" />
+    </Grid>
+
+    <Border
+        x:Name="DropOverlay"
+        Grid.RowSpan="2"
+        Visibility="Collapsed"
+        BorderThickness="2"
+        BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+        Background="{StaticResource HomeAccentTintBrush}"
+        CornerRadius="0,0,8,8">
+      <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Border
+            Width="56"
+            Height="56"
+            CornerRadius="28"
+            Background="{ThemeResource AccentFillColorDefaultBrush}">
+          <FontIcon Glyph="&#xE896;" FontSize="24" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+        </Border>
+        <TextBlock
+            Text="{x:Bind p:Strings.Get('windows_drop_to_send')}"
+            Style="{StaticResource SubtitleTextBlockStyle}"
+            HorizontalAlignment="Center" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Page>

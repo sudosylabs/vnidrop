@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,21 +36,25 @@ actual fun rememberShareFilePicker(
 	val fallbackFolder = stringResource(Res.string.send_folder_label)
 	val fallbackFile = stringResource(Res.string.receive_unknown_transfer)
 	var loadingFiles by remember { mutableStateOf<Job?>(null) }
-	val filesLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+	val onUrisPicked: (List<Uri>) -> Unit = { uris ->
 		if (uris.isEmpty()) {
 			onFilesPicked(emptyList())
-			return@rememberLauncherForActivityResult
-		}
-		loadingFiles = scope.launch {
-			val result = withContext(Dispatchers.IO) {
-				runCatching { uris.map { uri -> context.pickedShareFile(uri, fallbackFile) } }
+		} else {
+			loadingFiles = scope.launch {
+				val result = withContext(Dispatchers.IO) {
+					runCatching { uris.map { uri -> context.pickedShareFile(uri, fallbackFile) } }
+				}
+				result.fold(
+					onSuccess = onFilesPicked,
+					onFailure = { onError(it.message ?: selectionFailed) },
+				)
 			}
-			result.fold(
-				onSuccess = onFilesPicked,
-				onFailure = { onError(it.message ?: selectionFailed) },
-			)
 		}
 	}
+	val filesLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), onUrisPicked)
+	// The system photo picker grants read access to what was picked; its URIs
+	// open as file descriptors like the document picker's.
+	val mediaLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(), onUrisPicked)
 	val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
 		if (uri == null) {
 			onFilesPicked(emptyList())
@@ -76,11 +81,16 @@ actual fun rememberShareFilePicker(
 			onFailure = { onError(it.message ?: selectionFailed) },
 		)
 	}
-	return remember(filesLauncher, folderLauncher) {
+	return remember(filesLauncher, folderLauncher, mediaLauncher) {
 		object : ShareFilePicker {
 			override fun pickFiles() {
 				loadingFiles?.cancel()
 				filesLauncher.launch(arrayOf("*/*"))
+			}
+
+			override fun pickMedia() {
+				loadingFiles?.cancel()
+				mediaLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
 			}
 
 			override fun pickFolder() {

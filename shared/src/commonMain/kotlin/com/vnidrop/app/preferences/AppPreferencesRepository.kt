@@ -33,7 +33,20 @@ data class AppPreferences(
 	val diagnosticsInstallId: String = "",
 	val relaySettings: RelaySettings = RelaySettings(),
 	val useDynamicColors: Boolean = false,
+	val notificationTopics: NotificationTopics = NotificationTopics(),
 )
+
+/** Which kinds of notification are shown while notifications are on; all by default. */
+data class NotificationTopics(
+	/** Receivers and devices waiting for this device's approval. */
+	val requests: Boolean = true,
+	/** Transfers that saved devices send directly. */
+	val devices: Boolean = true,
+	/** Completed and failed deliveries. */
+	val finished: Boolean = true,
+)
+
+enum class NotificationTopic { Requests, Devices, Finished }
 
 class AppPreferencesDefaults(
 	val username: String,
@@ -50,6 +63,7 @@ interface PreferencesRepository {
 	suspend fun setDynamicColors(enabled: Boolean)
 	suspend fun setThemeMode(mode: ThemeMode)
 	suspend fun setNotificationsEnabled(enabled: Boolean)
+	suspend fun setNotificationTopic(topic: NotificationTopic, enabled: Boolean)
 	suspend fun setRelaySettings(settings: RelaySettings)
 	/** Ensures a durable install id exists and returns it. */
 	suspend fun ensureDiagnosticsInstallId(): String
@@ -90,6 +104,11 @@ class AppPreferencesRepository(
 				themeMode = prefs[PreferenceKeys.ThemeMode]?.let { themeModeOrNull(it) } ?: defaults.themeMode,
 				notificationsEnabled = prefs[PreferenceKeys.NotificationsEnabled] ?: defaults.notificationsEnabled,
 				diagnosticsInstallId = prefs[PreferenceKeys.DiagnosticsInstallId].orEmpty(),
+				notificationTopics = NotificationTopics(
+					requests = prefs[PreferenceKeys.NotifyRequests] ?: true,
+					devices = prefs[PreferenceKeys.NotifyDevices] ?: true,
+					finished = prefs[PreferenceKeys.NotifyFinished] ?: true,
+				),
 				relaySettings = RelaySettings(
 					mode = relayMode,
 					relayUrls = relayUrls,
@@ -137,6 +156,18 @@ class AppPreferencesRepository(
 	override suspend fun setNotificationsEnabled(enabled: Boolean) {
 		dataStore.edit { prefs ->
 			prefs[PreferenceKeys.NotificationsEnabled] = enabled
+		}
+	}
+
+	override suspend fun setNotificationTopic(topic: NotificationTopic, enabled: Boolean) {
+		dataStore.edit { prefs ->
+			prefs[
+				when (topic) {
+					NotificationTopic.Requests -> PreferenceKeys.NotifyRequests
+					NotificationTopic.Devices -> PreferenceKeys.NotifyDevices
+					NotificationTopic.Finished -> PreferenceKeys.NotifyFinished
+				},
+			] = enabled
 		}
 	}
 
@@ -188,6 +219,9 @@ private object PreferenceKeys {
 	val DynamicColors = booleanPreferencesKey("dynamic_colors")
 	val ThemeMode = stringPreferencesKey("theme_mode")
 	val NotificationsEnabled = booleanPreferencesKey("notifications_enabled")
+	val NotifyRequests = booleanPreferencesKey("notify_requests")
+	val NotifyDevices = booleanPreferencesKey("notify_devices")
+	val NotifyFinished = booleanPreferencesKey("notify_finished")
 	val DiagnosticsInstallId = stringPreferencesKey("diagnostics_install_id")
 	val RelayMode = stringPreferencesKey("relay_mode")
 	val RelayUrls = stringPreferencesKey("relay_urls")

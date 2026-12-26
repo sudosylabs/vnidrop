@@ -124,7 +124,7 @@ public sealed record DeviceActionRowItem
 
     public string AutomationName => $"{Name}. {Detail}";
 
-    public static DeviceActionRowItem Pending(DeviceRelationship relationship, string name, bool isBusy)
+    public static DeviceActionRowItem Pending(DeviceRelationship relationship, string name, bool isBusy, bool canRetry)
     {
         var incoming = relationship.state == DeviceRelationshipState.PendingIncoming;
         return new DeviceActionRowItem(
@@ -135,8 +135,8 @@ public sealed record DeviceActionRowItem
                 ? Strings.Get("saved_devices_pending_incoming")
                 : Strings.Get("saved_devices_pending_outgoing"),
             "\uE8FA",
-            incoming ? DevicePageAction.AcceptPairing : DevicePageAction.None,
-            incoming ? Strings.Get("saved_devices_accept_pairing_action") : string.Empty,
+            incoming ? DevicePageAction.AcceptPairing : canRetry ? DevicePageAction.RequestPairing : DevicePageAction.None,
+            incoming ? Strings.Get("saved_devices_accept_pairing_action") : canRetry ? Strings.Get("button_retry") : string.Empty,
             incoming ? DevicePageAction.DeclinePairing : DevicePageAction.None,
             incoming ? Strings.Get("saved_devices_decline_action") : string.Empty,
             isBusy);
@@ -184,7 +184,8 @@ public sealed class DeviceTransferItem
         TargetedTransfer transfer,
         string peerName,
         bool mutationBusy,
-        bool receiveRunning)
+        bool receiveRunning,
+        ulong? sendingBytes = null)
     {
         Transfer = transfer;
         PeerName = peerName;
@@ -203,7 +204,9 @@ public sealed class DeviceTransferItem
             incoming ? "saved_devices_transfer_direction_incoming" : "saved_devices_transfer_direction_outgoing",
             ("device", peerName));
         Summary = $"{Strings.Format("saved_devices_transfer_files", ("count", transfer.fileCount), ("size", Strings.Size(transfer.totalSize)))} · {Direction}";
-        Status = Strings.Get(StatusKey(transfer.state));
+        Status = sendingBytes is { } bytes
+            ? Strings.Format("format_separated_pair", ("first", Strings.Get("progress_sending")), ("second", Strings.Size(bytes)))
+            : Strings.Get(StatusKey(transfer.state));
         StatusTone = Tone(transfer.state);
         StatusGlyph = Glyph(transfer.state, incoming);
         Progress = fact.ProgressFraction is { } fraction
@@ -331,5 +334,52 @@ public sealed class DeviceTransferItem
             TargetedTransferState.Declined or TargetedTransferState.Cancelled or TargetedTransferState.Deleted => "\uE711",
             _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
         };
+    }
+}
+
+/// The glyph, platform name and last-seen day shown for a saved device.
+public static class DeviceLabels
+{
+    public static string Glyph(DevicePlatform platform) => platform switch
+    {
+        DevicePlatform.Android or DevicePlatform.Ios => "",
+        DevicePlatform.Macos or DevicePlatform.Linux => "",
+        DevicePlatform.Windows => "",
+        DevicePlatform.Unknown => "\uE703",
+        _ => throw new ArgumentOutOfRangeException(nameof(platform)),
+    };
+
+    public static string? PlatformName(DevicePlatform platform) => platform switch
+    {
+        DevicePlatform.Android => "Android",
+        DevicePlatform.Ios => "iOS",
+        DevicePlatform.Macos => "macOS",
+        DevicePlatform.Linux => "Linux",
+        DevicePlatform.Windows => "Windows",
+        DevicePlatform.Unknown => null,
+        _ => throw new ArgumentOutOfRangeException(nameof(platform)),
+    };
+
+    public static string? LastSeen(long? milliseconds)
+    {
+        if (milliseconds is not { } value) return null;
+        var seen = DateTimeOffset.FromUnixTimeMilliseconds(value).LocalDateTime;
+        var day = HomeDevices.Day(seen, DateTime.Now) switch
+        {
+            LastSeenDay.Today => Strings.Get("linux_today"),
+            LastSeenDay.Yesterday => Strings.Get("linux_yesterday"),
+            LastSeenDay.Earlier => seen.ToString(seen.Year == DateTime.Now.Year ? "d MMM" : "d MMM yyyy"),
+            _ => throw new ArgumentOutOfRangeException(nameof(milliseconds)),
+        };
+        return Strings.Format("saved_devices_last_seen", ("time", day));
+    }
+
+    /// “Android · Last seen today”, or whichever part is known.
+    public static string Status(SavedDevice device)
+    {
+        var parts = new[] { PlatformName(device.remotePlatform), LastSeen(device.lastAuthenticatedAt) }.Where(part => part is not null).ToArray();
+        return parts.Length == 2
+            ? Strings.Format("format_separated_pair", ("first", parts[0]), ("second", parts[1]))
+            : parts.FirstOrDefault() ?? "";
     }
 }

@@ -1,57 +1,85 @@
 {
-  "fill" : {
-    "linear-gradient" : [
-      "extended-gray:1.00000,1.00000",
-      "srgb:0.84942,0.81480,0.95401,1.00000"
-    ]
-  },
-  "groups" : [
+  "fill-specializations": [
     {
-      "blend-mode" : "normal",
-      "blur-material" : null,
-      "layers" : [
-        {
-          "image-name" : "Mask.svg",
-          "name" : "Mask"
-        }
-      ],
-      "lighting" : "individual",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.6
-      },
-      "specular" : true,
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.8
+      "value": {
+        "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
       }
     },
     {
-      "layers" : [
-        {
-          "image-name" : "Drop.svg",
-          "name" : "Drop"
-        },
-        {
-          "image-name" : "U.svg",
-          "name" : "U"
-        }
-      ],
-      "lighting" : "combined",
-      "shadow" : {
-        "kind" : "layer-color",
-        "opacity" : 0.8
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.4
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0.18824,0.19216,0.20000,1.00000"
       }
     }
   ],
-  "supported-platforms" : {
-    "circles" : [
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "File.svg",
+          "name": "File",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.38431,0.14902,0.85098,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.77255,0.65882,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
+          "glass": true
+        },
+        {
+          "image-name": "Cradle.svg",
+          "name": "Cradle",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.38431,0.14902,0.85098,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.77255,0.65882,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
+          "glass": true
+        }
+      ],
+      "lighting": "individual",
+      "translucency": {
+        "enabled": true,
+        "value": 0.35
+      },
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.52
+      },
+      "specular": true
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
       "watchOS"
     ],
-    "squares" : "shared"
+    "squares": "shared"
   }
 }

@@ -59,10 +59,9 @@ private struct RootFilePicker: ViewModifier {
 	@State private var selectionTask: Task<Void, Never>?
 
 	private var request: RootFileRequest? {
-		RootFileRequest(
-			newTransfer: sendModel.pendingNewTransferPick,
-			receiveFolder: settingsModel.pendingReceiveFolderPick
-		)
+		// The receive folder is asked for from the sheet that wants it (the
+		// receive review or Settings): a picker can't present from under a sheet.
+		RootFileRequest(newTransfer: sendModel.pendingNewTransferPick, receiveFolder: false)
 	}
 
 	func body(content: Content) -> some View {
@@ -85,7 +84,6 @@ private struct RootFilePicker: ViewModifier {
 
 	private func clear() {
 		sendModel.pendingNewTransferPick = nil
-		settingsModel.pendingReceiveFolderPick = false
 	}
 
 	private func handleShareSource(_ result: Result<[URL], Error>, isDirectory: Bool) {
@@ -125,7 +123,8 @@ private struct RootFilePicker: ViewModifier {
 /// One `.fileImporter` for share sources, switched between files and a folder.
 /// Stacking two `.fileImporter` modifiers on one view silently breaks on
 /// iOS/macOS < 27: the second shadows the first.
-private struct ShareSourcePicker: ViewModifier {
+struct ShareSourcePicker: ViewModifier {
+	var addingFiles = false
 	let request: Binding<ShareSourceKind?>
 	/// Takes the staged files; false means they arrived too late and are discarded.
 	let accept: ([PickedShareFile]) -> Bool
@@ -133,6 +132,21 @@ private struct ShareSourcePicker: ViewModifier {
 	@State private var selectionTask: Task<Void, Never>?
 
 	func body(content: Content) -> some View {
+		#if os(macOS)
+		content.onChange(of: request.wrappedValue, initial: true) { _, kind in
+			guard let kind else { return }
+			let panel = NSOpenPanel()
+			panel.canChooseFiles = kind == .files
+			panel.canChooseDirectories = !addingFiles
+			panel.allowsMultipleSelection = kind == .files
+			if !addingFiles { panel.message = String(localized: L10n.Send.chooseFileBody) }
+			panel.begin { response in
+				request.wrappedValue = nil
+				if response == .OK { handle(.success(panel.urls), isDirectory: kind == .folder) }
+			}
+		}
+		.onDisappear { selectionTask?.cancel() }
+		#else
 		let isDirectory = request.wrappedValue == .folder
 		content
 			.fileImporter(
@@ -147,15 +161,23 @@ private struct ShareSourcePicker: ViewModifier {
 				handle(result, isDirectory: isDirectory)
 			}
 			.onDisappear { selectionTask?.cancel() }
+		#endif
 	}
 
 	private func handle(_ result: Result<[URL], Error>, isDirectory: Bool) {
 		switch result {
 		case .success(let urls):
 			selectionTask?.cancel()
+			#if os(macOS)
+			guard let kind = PickerSupport.selectionKind(urls) else {
+				PickerSupport.showInvalidSelection()
+				return
+			}
+			let isDirectory = kind == .folder
+			#endif
 			selectionTask = PickerSupport.loadShareSelection(urls, isDirectory: isDirectory) { files in
 				if files.isEmpty {
-					onFailure("The selected document could not be opened")
+					onFailure("")
 					return false
 				}
 				return accept(files)
@@ -173,6 +195,7 @@ private struct SendPickers: ViewModifier {
 
 	func body(content: Content) -> some View {
 		content.modifier(ShareSourcePicker(
+			addingFiles: true,
 			request: Binding(
 				get: { model.pendingFolderPick ? .folder : (model.pendingFilePick ? .files : nil) },
 				set: { kind in
@@ -212,6 +235,26 @@ private struct NewTransferPicker: ViewModifier {
 /// handling so security-scoped bookmarks are captured the same way.
 
 enum PickerSupport {
+	#if os(macOS)
+	static func selectionKind(_ urls: [URL]) -> ShareSourceKind? {
+		guard !urls.isEmpty else { return nil }
+		let hasFolder = urls.contains { url in
+			let release = acquireShareAccess(url)
+			defer { release?() }
+			return (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? url.hasDirectoryPath
+		}
+		if !hasFolder { return .files }
+		return urls.count == 1 ? .folder : nil
+	}
+
+	@MainActor
+	static func showInvalidSelection() {
+		let alert = NSAlert()
+		alert.messageText = String(localized: L10n.Send.invalidSelection)
+		alert.runModal()
+	}
+	#endif
+
 	static func acquireShareAccess(_ url: URL) -> (@Sendable () -> Void)? {
 		guard url.startAccessingSecurityScopedResource() else { return nil }
 		return { url.stopAccessingSecurityScopedResource() }

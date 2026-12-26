@@ -8,6 +8,8 @@ import com.vnidrop.app.core.SavedDeviceModel
 import com.vnidrop.app.core.TargetedTransferModel
 import com.vnidrop.app.core.TargetedTransferRoleModel
 import com.vnidrop.app.core.TargetedTransferStateModel
+import com.vnidrop.app.core.SenderProgressModel
+import com.vnidrop.app.core.TransferIdentityModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -86,6 +88,17 @@ class SavedDevicesReadModelTest {
 		assertEquals("phone", items.getValue("outgoing").peerEndpointId)
 		assertEquals(SavedDeviceTransferDirection.Incoming, items.getValue("incoming").direction)
 		assertEquals("laptop", items.getValue("incoming").peerEndpointId)
+	}
+
+	@Test
+	fun senderRemainsApprovedDuringARequestUntilTheReceiptArrives() {
+		val sender = item(TargetedTransferStateModel.Approved, TargetedTransferRoleModel.Sender)
+		val sample = SenderProgressModel(TransferIdentityModel.Targeted(sender.id), "key", 1UL, 42UL)
+		val active = listOf(sender).withSendingActivity(listOf(sample))
+		assertEquals(42UL, active.single().sendingBytes)
+		assertNull(active.withSendingActivity(emptyList()).single().sendingBytes)
+		val done = sender.copy(state = TargetedTransferStateModel.Completed)
+		assertNull(listOf(done).withSendingActivity(listOf(sample)).single().sendingBytes)
 	}
 
 	@Test
@@ -198,6 +211,78 @@ class SavedDevicesReadModelTest {
 
 		assertEquals(readModel.derive(inputs), SavedDevicesReadModel().derive(inputs))
 	}
+
+	@Test
+	fun incomingPromptNamesThePeerFromItsRequestWhenNoEligibilityRemains() {
+		val incoming = relationship("phone", DeviceRelationshipStateModel.PendingIncoming, 1).copy(remoteDisplayName = "Ana’s phone")
+		val snapshot = readModel.derive(SavedDevicesReadInputs(relationships = listOf(incoming)))
+		assertEquals(PairingPrompt.IncomingRequest("phone", "Ana’s phone"), snapshot.nextPairingPrompt)
+	}
+
+	@Test
+	fun severalInvitationSessionsForOnePeerMakeOneRememberDecisionNamedByTheNewest() {
+		val snapshot = readModel.derive(
+			SavedDevicesReadInputs(
+				eligibilities = listOf(
+					session("laptop", "s1", 1, "Old name"),
+					session("laptop", "s2", 5, "Site laptop"),
+					session("phone", "s3", 3),
+				),
+			),
+		)
+
+		assertEquals(listOf("s2", "s3"), snapshot.eligibilities.map { it.sessionId })
+		assertEquals(PairingPrompt.Eligibility("laptop", "Site laptop"), snapshot.nextPairingPrompt)
+	}
+
+	@Test
+	fun aPeerWithARequestInEitherDirectionSavedOrBlockedOffersNoRememberDecision() {
+		val peers = listOf("incoming", "outgoing", "saved", "blocked", "declined-before", "fresh")
+		val snapshot = readModel.derive(
+			SavedDevicesReadInputs(
+				eligibilities = peers.mapIndexed { index, peer ->
+					session(peer, "s-$peer", index.toLong(), if (peer == "incoming") "Market day" else null)
+				},
+				relationships = listOf(
+					relationship("incoming", DeviceRelationshipStateModel.PendingIncoming, 1),
+					relationship("outgoing", DeviceRelationshipStateModel.PendingOutgoing, 2),
+					relationship("declined-before", DeviceRelationshipStateModel.Revoked, 3),
+				),
+				savedDevices = listOf(device("saved", null, "Desk", 1)),
+				blockedPeerIds = listOf("blocked"),
+			),
+		)
+
+		assertEquals(listOf("fresh", "declined-before"), snapshot.eligibilities.map { it.peerEndpointId })
+		assertEquals(PairingPrompt.IncomingRequest("incoming", "Market day"), snapshot.nextPairingPrompt)
+		assertEquals("Market day", snapshot.pendingRelationships.first { it.remoteEndpointId == "incoming" }.remoteDisplayName)
+	}
+
+	@Test
+	fun afterRememberTheLingeringEligibilityDoesNotAskAgain() {
+		val snapshot = readModel.derive(
+			SavedDevicesReadInputs(
+				eligibilities = listOf(session("laptop", "s1", 1)),
+				relationships = listOf(
+					relationship("laptop", DeviceRelationshipStateModel.PendingOutgoing, 2),
+					relationship("waiting", DeviceRelationshipStateModel.PendingOutgoing, 3),
+				),
+			),
+		)
+
+		assertEquals(setOf("laptop"), snapshot.retryPeerIds)
+		assertEquals(emptyList(), snapshot.eligibilities)
+		assertNull(snapshot.nextPairingPrompt)
+	}
+
+	private fun session(peer: String, id: String, createdAt: Long, name: String? = null) = PairingEligibilityModel(
+		peerEndpointId = peer,
+		remoteDisplayName = name,
+		sessionId = id,
+		protocolVersion = 1u,
+		createdAt = createdAt,
+		expiresAt = createdAt + 10,
+	)
 
 	private fun item(state: TargetedTransferStateModel, role: TargetedTransferRoleModel) = readModel.derive(
 		SavedDevicesReadInputs(targetedTransfers = listOf(transfer("id", role, state, updatedAt = 1))),

@@ -106,7 +106,7 @@ done
 # build directory, so separate invocations would serialize on that lock anyway;
 # passing all targets at once lets its scheduler overlap them, filling the gaps
 # where a single target is stuck on one long-poled crate.
-( cd "$REPO_ROOT" && cargo build -p vnidrop "${CARGO_TARGET_FLAGS[@]}" $CARGO_PROFILE_FLAG )
+( cd "$REPO_ROOT" && cargo build --locked -p vnidrop "${CARGO_TARGET_FLAGS[@]}" $CARGO_PROFILE_FLAG )
 
 LIB_SUBDIR="$PROFILE"
 [ "$PROFILE" = "debug" ] && LIB_SUBDIR="debug"
@@ -140,7 +140,7 @@ if [ "$WITH_INTEL" = "1" ]; then
 fi
 
 echo "==> Generating Swift bindings (library mode)"
-( cd "$REPO_ROOT" && cargo run -p uniffi-bindgen -- generate \
+( cd "$REPO_ROOT" && cargo run --locked -p uniffi-bindgen -- generate \
 	--library "$MAC_LIB" \
 	--language swift \
 	--out-dir "$BUILD_DIR" )

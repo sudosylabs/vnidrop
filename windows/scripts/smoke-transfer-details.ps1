@@ -15,7 +15,7 @@ $ProfileDirectory = (Resolve-Path -LiteralPath $ProfileDirectory).Path
 $catalog = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot '../../localization/strings.json') | ConvertFrom-Json
 $kilobyteUnits = $catalog.strings.windows_size_unit_kilobyte.translations.PSObject.Properties.Value |
     Sort-Object -Unique | ForEach-Object { [regex]::Escape($_) }
-$fixtureSizePattern = '^22[.,]0 (?:{0})$' -f ($kilobyteUnits -join '|')
+$fixtureSizePattern = '^22\D.*22[.,]0 (?:{0})$' -f ($kilobyteUnits -join '|')
 $appProcess = $null
 function Wait-Until([scriptblock]$Predicate, [string]$Failure) {
     $watch = [Diagnostics.Stopwatch]::StartNew()
@@ -32,96 +32,82 @@ function Control([string]$Id) {
 function Invoke-Control([string]$Id) {
     (Control $Id).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
-function Resize-Window([int]$Width, [int]$Height) {
-    [TransferDetailsInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int]($Width * $scale), [int]($Height * $scale), 0x0040) | Out-Null
-    Wait-Until { $bounds = $script:root.Current.BoundingRectangle; [Math]::Abs($bounds.Height - $Height * $scale) -lt 20 -and [Math]::Abs($bounds.Width - $Width * $scale) -lt 20 } 'Window did not resize.'
+# Home's Active rows are buttons named "<transfer>, <status>".
+function Home-Row([string]$Transfer) {
+    $script:root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+        [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)) |
+        Where-Object { $_.Current.IsEnabled -and $_.Current.Name.StartsWith("$Transfer,") } | Select-Object -First 1
 }
-function Assert-Summary {
-    $count = Control 'FileCountText'
-    $size = Control 'TransferSizeText'
-    $access = Control 'AccessText'
-    if ($count.Current.Name -ne '22' -or $size.Current.Name -cnotmatch $fixtureSizePattern) {
-        throw "The fixture must show 22 files and 22.0 kilobytes. Count='$($count.Current.Name)' Size='$($size.Current.Name)'."
-    }
-    $countBounds = $count.Current.BoundingRectangle
-    $sizeBounds = $size.Current.BoundingRectangle
-    $accessBounds = $access.Current.BoundingRectangle
-    if ([Math]::Abs($countBounds.Top - $sizeBounds.Top) -gt 1 -or $countBounds.Right -ge $sizeBounds.Left -or $accessBounds.Top -le $countBounds.Bottom) {
-        throw "Metadata must use two columns with access below: count=$countBounds size=$sizeBounds access=$accessBounds"
-    }
-    foreach ($id in @('StopTransferButton', 'DeleteTransferButton')) {
-        $row = Control $id
-        $label = $row.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-            [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'TitleText'))
-        $rowBounds = $row.Current.BoundingRectangle
-        $labelBounds = $label.Current.BoundingRectangle
-        if ([Math]::Abs(($rowBounds.Top + $rowBounds.Height / 2) - ($labelBounds.Top + $labelBounds.Height / 2)) -gt $scale) {
-            throw "Action label must be centered with its icon: $id row=$rowBounds label=$labelBounds"
+# A label wider than its button is centred, so it starts left of the icon's reserved space and the icon is cut.
+function Assert-ButtonLabels {
+    foreach ($id in @('SaveInvitationButton', 'ShareTransferButton')) {
+        $button = Control $id
+        $label = $button.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+            [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text))
+        $bounds = $button.Current.BoundingRectangle
+        $text = $label.Current.BoundingRectangle
+        # 12 padding, 20 icon and 8 gap before the label.
+        if ($text.Left - $bounds.Left -lt 40 * $scale - 1 -or $bounds.Right - $text.Right -lt 12 * $scale - 1) {
+            throw "The label of $id does not fit: button=$bounds label=$text"
         }
+    }
+}
+# The window keeps its fixed 440 epx width; only the height changes.
+function Resize-Window([int]$Height) {
+    [TransferDetailsInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, [int](440 * $scale), [int]($Height * $scale), 0x0040) | Out-Null
+    Wait-Until { $bounds = $script:root.Current.BoundingRectangle; [Math]::Abs($bounds.Height - $Height * $scale) -lt 20 } 'Window did not resize.'
+}
+# The invitation page names the transfer beside its QR code, then the footer holds Stop and Close.
+function Assert-Summary {
+    $summary = Control 'FileCountText'
+    if ($summary.Current.Name -cnotmatch $fixtureSizePattern) {
+        throw "The fixture must show 22 files and 22.0 kilobytes. Summary='$($summary.Current.Name)'."
+    }
+    $qr = (Control 'QrButton').Current.BoundingRectangle
+    $summaryBounds = $summary.Current.BoundingRectangle
+    if ($summaryBounds.Left -le $qr.Right -or $summaryBounds.Top -lt $qr.Top -or $summaryBounds.Bottom -gt $qr.Bottom) {
+        throw "The summary must sit beside the QR code: qr=$qr summary=$summaryBounds"
+    }
+    Assert-ButtonLabels
+    $stop = (Control 'StopTransferButton').Current.BoundingRectangle
+    $close = (Control 'ClosePageButton').Current.BoundingRectangle
+    if ([Math]::Abs($stop.Top - $close.Top) -gt 1 -or [Math]::Abs($stop.Width - $close.Width) -gt 1 -or $stop.Right -ge $close.Left -or
+        $close.Bottom -gt $script:root.Current.BoundingRectangle.Bottom) {
+        throw "Footer must hold two equal buttons, Stop first: stop=$stop close=$close"
     }
 }
 try {
     $appProcess = Start-Process -FilePath $Executable -ArgumentList @('--profile', ('"' + $ProfileDirectory + '"')) -PassThru
     Wait-Until { $appProcess.Refresh(); if ($appProcess.HasExited) { throw 'The fixture profile must not already be open.' }; $appProcess.MainWindowHandle -ne [IntPtr]::Zero } 'Native window did not open.'
     $script:root = [System.Windows.Automation.AutomationElement]::FromHandle($appProcess.MainWindowHandle)
-    Wait-Until { (Control 'Transfers') -and (Control 'NameText') } 'Transfer list did not load.'
+    Wait-Until { Home-Row 'Layout review' } 'Home did not list the active transfer.'
     $scale = [TransferDetailsInput]::GetDpiForWindow($appProcess.MainWindowHandle) / 96.0
-    Resize-Window 800 760
-    $list = Control 'Transfers'
-    $item = $list.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-        [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem))
-    $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Resize-Window 760
+    (Home-Row 'Layout review').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     Wait-Until { Control 'FileCountText' } 'Transfer details did not open.'
-    foreach ($width in @(1200, 800, 500)) {
-        Resize-Window $width 760
-        Wait-Until { try { Assert-Summary; return $true } catch { $script:layoutFailure = $_.Exception.Message; return $false } } "Transfer summary is misaligned at $width effective pixels."
-    }
+    Wait-Until { try { Assert-Summary; return $true } catch { $script:layoutFailure = $_.Exception.Message; return $false } } 'Transfer summary is misaligned in the compact window.'
     Invoke-Control 'Close'
     Wait-Until { Control 'PrimaryButton' } 'The active fixture did not show a close confirmation.'
-    if ((Control 'AppTitleBar').Current.IsEnabled -or (Control 'PART_PaneToggleButton').Current.IsEnabled) {
+    if ((Control 'AppTitleBar').Current.IsEnabled -or (Control 'PART_BackButton').Current.IsEnabled) {
         throw 'Title-bar navigation must disable while closing.'
     }
     Invoke-Control 'CloseButton'
-    Wait-Until { (Control 'AppTitleBar').Current.IsEnabled -and (Control 'PART_PaneToggleButton').Current.IsEnabled } 'Cancelling close did not restore title-bar navigation.'
+    Wait-Until { (Control 'AppTitleBar').Current.IsEnabled -and (Control 'PART_BackButton').Current.IsEnabled } 'Cancelling close did not restore title-bar navigation.'
 
-    foreach ($id in @('TransferActivityButton', 'TransferReceiversButton')) {
-        Invoke-Control $id
-        Wait-Until { Control 'DialogListViewport' } 'History dialog did not open.'
-        Invoke-Control 'PART_BackButton'
-        $previousHeight = 0
-        $previousViewportHeight = 0
-        foreach ($height in @(760, 500, 760)) {
-            Resize-Window 500 $height
-            $viewport = Control 'DialogListViewport'
-            $close = Control 'CloseButton'
-            $scroll = $viewport.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
-            Wait-Until {
-                $bounds = $viewport.Current.BoundingRectangle
-                $buttonBounds = $close.Current.BoundingRectangle
-                $bounds.Height -le [Math]::Min(440 * $scale, $height * $scale * 0.6) -and
-                    ($height -le $previousHeight -or $bounds.Height -gt $previousViewportHeight) -and
-                    !$close.Current.IsOffscreen -and $buttonBounds.Top -ge $bounds.Bottom -and
-                    $buttonBounds.Bottom -le $script:root.Current.BoundingRectangle.Bottom
-            } "History viewport and close button did not settle after resizing to $height effective pixels."
-            $previousHeight = $height
-            $previousViewportHeight = $viewport.Current.BoundingRectangle.Height
-            if (!$scroll.Current.VerticallyScrollable -or $scroll.Current.HorizontallyScrollable) { throw 'Long history must scroll vertically inside the dialog.' }
-            $outerScroll = (Control 'ContentScrollViewer').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
-            if ($outerScroll.Current.VerticallyScrollable) { throw 'The dialog title must not scroll with the list.' }
-            $closeBefore = $close.Current.BoundingRectangle
-            $scroll.SetScrollPercent(-1, 100)
-            Wait-Until { $scroll.Current.VerticalScrollPercent -ge 99 } 'Could not reach the last history item.'
-            $closeAfter = $close.Current.BoundingRectangle
-            if ($closeBefore -ne $closeAfter -or $close.Current.IsOffscreen) { throw 'The dialog close button moved or disappeared while scrolling.' }
-            $scroll.SetScrollPercent(-1, 0)
-        }
-        Invoke-Control 'CloseButton'
-        Wait-Until { $null -eq (Control 'DialogListViewport') } 'History dialog did not close.'
-        if (!(Control 'FileCountText') -or !(Control 'PART_BackButton').Current.IsEnabled) {
-            throw 'Title-bar Back must not navigate the page underneath an open dialog.'
-        }
+    foreach ($height in @(760, 520)) {
+        Resize-Window $height
+        Wait-Until { try { Assert-Summary; return $true } catch { $script:layoutFailure = $_.Exception.Message; return $false } } "Invitation page did not fit at $height effective pixels."
     }
-    Write-Output 'PASS: transfer metadata, action alignment, bounded history scrolling, modal Back protection, and title-bar state during close and cancel.'
+    Invoke-Control 'QrButton'
+    Wait-Until { Control 'CloseButton' } 'The enlarged QR code did not open.'
+    Invoke-Control 'PART_BackButton'
+    if (!(Control 'CloseButton')) { throw 'Title-bar Back must not navigate the page underneath an open dialog.' }
+    Invoke-Control 'CloseButton'
+    Wait-Until { $null -eq (Control 'CloseButton') } 'The enlarged QR code did not close.'
+    if (!(Control 'FileCountText') -or !(Control 'PART_BackButton').Current.IsEnabled) {
+        throw 'Closing the QR dialog must return to the invitation page with Back enabled.'
+    }
+    Write-Output 'PASS: invitation summary, footer layout at both heights, enlarged QR with modal Back protection, and title-bar state during close and cancel.'
 } catch {
     Write-Output ("FAIL: " + $_.ScriptStackTrace)
     if ($script:layoutFailure) { Write-Output $script:layoutFailure }

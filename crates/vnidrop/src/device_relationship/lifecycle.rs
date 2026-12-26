@@ -37,7 +37,9 @@ impl DeviceRelationshipService {
 
         let issued_grant_id = row.issued_grant_id.clone();
         let generation = row.generation;
-        self.tombstone_generation(&peer_endpoint_id, &row).await?;
+        self.store
+            .insert_tombstone(&peer_endpoint_id, &row, true)
+            .await?;
         self.delete_relationship(&peer_endpoint_id).await?;
         self.eligibility.remove_for_peer(&peer_endpoint_id).await?;
         self.emit_changed(&peer_endpoint_id, DeviceRelationshipState::Revoked);
@@ -189,7 +191,9 @@ impl DeviceRelationshipService {
         peer_endpoint_id: &str,
         row: &RelationshipRow,
     ) -> Result<(), VnidropError> {
-        self.store.insert_tombstone(peer_endpoint_id, row).await
+        self.store
+            .insert_tombstone(peer_endpoint_id, row, false)
+            .await
     }
 
     async fn find_tombstone(
@@ -217,32 +221,32 @@ impl DeviceRelationshipService {
         Ok(())
     }
 
-    /// Apply a best-effort remote revocation notice from a peer.
+    /// Keep a later pairing out of this teardown. A delayed notice from an
+    /// earlier generation cannot end a newer relationship or its transfers.
     pub(crate) async fn handle_remote_revoke(
         &self,
-        remote_endpoint_id: String,
+        peer: &str,
         generation: u64,
+        terminate: impl std::future::Future<Output = Result<u64, VnidropError>> + Send,
     ) -> bool {
-        let peer_lock = self.lock_peer(&remote_endpoint_id).await;
+        let peer_lock = self.lock_peer(peer).await;
         let _guard = peer_lock.lock().await;
-        let Ok(Some(row)) = self.find_row(&remote_endpoint_id).await else {
-            return true;
+        let row = match self.find_row(peer).await {
+            Ok(Some(row)) => row,
+            Ok(None) => return true,
+            Err(_) => return false,
         };
-        if row.generation != generation
-            && generation != 0
-            && self
-                .find_tombstone(&remote_endpoint_id, generation)
-                .await
-                .ok()
-                .flatten()
-                .is_some()
-        {
-            return true;
+        if row.generation != generation {
+            return generation < row.generation;
         }
-        let _ = self.tombstone_generation(&remote_endpoint_id, &row).await;
-        let _ = self.delete_relationship(&remote_endpoint_id).await;
-        let _ = self.eligibility.remove_for_peer(&remote_endpoint_id).await;
-        self.emit_changed(&remote_endpoint_id, DeviceRelationshipState::Revoked);
-        true
+        // An unavailable vault must not preserve a live relationship.
+        let tombstone = self.tombstone_generation(peer, &row).await;
+        let terminated = terminate.await;
+        let eligibility = self.eligibility.remove_for_peer(peer).await;
+        if tombstone.is_err() || self.delete_relationship(peer).await.is_err() {
+            return false;
+        }
+        self.emit_changed(peer, DeviceRelationshipState::Revoked);
+        terminated.is_ok() && eligibility.is_ok()
     }
 }

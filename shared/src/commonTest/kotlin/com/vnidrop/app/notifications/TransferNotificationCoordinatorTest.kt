@@ -18,6 +18,7 @@ import com.vnidrop.app.core.TransferStatus
 import com.vnidrop.app.feature.saveddevices.SavedDevicesReadInputs
 import com.vnidrop.app.feature.saveddevices.SavedDevicesReadModel
 import com.vnidrop.app.platform.AppVisibility
+import com.vnidrop.app.preferences.NotificationTopics
 import com.vnidrop.app.runtime.SavedDeviceListenIntent
 import com.vnidrop.app.support.FakeCoreGateway
 import com.vnidrop.app.support.FakeNotificationService
@@ -64,6 +65,42 @@ class TransferNotificationCoordinatorTest {
 		visibility.setForeground(false)
 		runCurrent()
 		assertEquals(listOf(offerNotification()), notifications.published)
+	}
+
+	@Test
+	fun savedDeviceTopicOffWithdrawsTheOfferAndKeepsItQuiet() = runTest {
+		val core = coreWithOffer()
+		val notifications = FakeNotificationService()
+		val topics = MutableStateFlow(NotificationTopics())
+		coordinator(core, notifications, topics = topics)
+		runCurrent()
+		assertEquals(listOf("targeted-offer-targeted-1"), notifications.published.map(LocalNotification::id))
+
+		topics.value = NotificationTopics(devices = false)
+		runCurrent()
+		core.mutableSignals.emit(CoreSignal.TargetedTransferChanged)
+		runCurrent()
+		assertEquals(listOf("targeted-offer-targeted-1"), notifications.cancelled)
+		assertEquals(1, notifications.published.size)
+	}
+
+	@Test
+	fun eachSavedDeviceNotificationBelongsToOneTopic() {
+		val onlyRequests = NotificationTopics(requests = true, devices = false, finished = false)
+		assertEquals(
+			listOf(SavedDeviceNotificationKind.PairingRequest),
+			SavedDeviceNotificationKind.entries.filter(onlyRequests::allows),
+		)
+		val onlyFinished = NotificationTopics(requests = false, devices = false, finished = true)
+		assertEquals(
+			listOf(
+				SavedDeviceNotificationKind.TargetedReceiveCompleted,
+				SavedDeviceNotificationKind.TargetedReceiveFailed,
+				SavedDeviceNotificationKind.TargetedSendCompleted,
+				SavedDeviceNotificationKind.TargetedSendFailed,
+			),
+			SavedDeviceNotificationKind.entries.filter(onlyFinished::allows),
+		)
 	}
 
 	@Test
@@ -234,6 +271,7 @@ class TransferNotificationCoordinatorTest {
 		listenIntent: MutableStateFlow<SavedDeviceListenIntent> = MutableStateFlow(
 			SavedDeviceListenIntent(optedIn = true, permissionGranted = true),
 		),
+		topics: MutableStateFlow<NotificationTopics> = MutableStateFlow(NotificationTopics()),
 	) = TransferNotificationCoordinator(
 		repository = core,
 		listenIntent = listenIntent,
@@ -242,6 +280,7 @@ class TransferNotificationCoordinatorTest {
 		messages = UiMessageController(),
 		scope = backgroundScope,
 		notificationText = FakeNotificationTextFormatter,
+		topics = topics,
 	)
 
 	private fun coreWithOffer() = FakeCoreGateway().apply {

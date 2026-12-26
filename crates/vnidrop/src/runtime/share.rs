@@ -15,8 +15,7 @@ use tokio::sync::oneshot;
 use super::{share_tag_name, ActiveTransfer, CoreInner};
 use crate::{
     access_policy::mode_to_storage,
-    api::TransferMetadata,
-    api::{ShareMetadataInput, ShareResult, ShareSource},
+    api::{ShareMetadataInput, ShareResult, ShareSource, TransferFile, TransferMetadata},
     error::VnidropError,
     filesystem::{
         collect_import_files_with_cancellation, default_collection_name,
@@ -34,27 +33,9 @@ impl CoreInner {
         sources: Vec<ShareSource>,
         metadata: ShareMetadataInput,
     ) -> Result<ShareResult> {
-        let _permit = self
-            .transfer_slots
-            .acquire()
-            .await
-            .context("transfer limiter is closed")
-            .map_err(VnidropError::internal)?;
         let transfer_id = metadata.transfer_id;
-        if sources.is_empty() {
-            return Err(VnidropError::invalid_input(anyhow::anyhow!(
-                "at least one source is required"
-            ))
-            .into());
-        }
-        if sources.len() as u64 > self.limits.max_sources {
-            return Err(VnidropError::invalid_input(anyhow::anyhow!(
-                "source count {} exceeds limit {}",
-                sources.len(),
-                self.limits.max_sources
-            ))
-            .into());
-        }
+        crate::filesystem::validate_selection(&sources, &self.limits)
+            .map_err(VnidropError::invalid_input)?;
         self.limits
             .validate_metadata_text("transfer name", metadata.transfer_name.as_deref())
             .map_err(VnidropError::invalid_input)?;
@@ -101,10 +82,11 @@ impl CoreInner {
                 },
             );
         let (result, was_cancelled) = tokio::select! {
+            biased;
+            _ = &mut cancelled => (Err(VnidropError::cancelled("transfer cancelled")), true),
             result = self.share_files_inner(sources, metadata) => {
                 (result.map_err(VnidropError::transfer), false)
             },
-            _ = &mut cancelled => (Err(VnidropError::cancelled("transfer cancelled")), true),
         };
         self.active_transfers
             .lock()
@@ -142,6 +124,12 @@ impl CoreInner {
         sources: Vec<ShareSource>,
         metadata: ShareMetadataInput,
     ) -> Result<ShareResult> {
+        let _permit = self
+            .transfer_slots
+            .acquire()
+            .await
+            .context("transfer limiter is closed")
+            .map_err(VnidropError::internal)?;
         let access_mode = metadata.access_mode.clone();
         self.emit_transfer(
             metadata.transfer_id,
@@ -163,6 +151,7 @@ impl CoreInner {
             metadata.transfer_id,
             transfer_name.clone(),
             metadata.sender_name,
+            self.local_platform.kind(),
             import.root_hash,
             import.file_count,
             import.total_size,
@@ -198,19 +187,22 @@ impl CoreInner {
         // reconstructed from SQLite if the process exits immediately after.
         if let Err(error) = self
             .repository
-            .complete_share_import(TransferUpsert {
-                transfer_id: metadata.transfer_id,
-                peer_id: None,
-                direction: TransferDirection::Send,
-                status: TransferStatus::Sharing,
-                transfer_name: Some(&transfer_name),
-                sender_name: sender_name.as_deref(),
-                content_hash: Some(&content_hash),
-                ticket: Some(&ticket),
-                file_count: import.file_count,
-                total_size: import.total_size,
-                access_mode: mode_to_storage(&access_mode),
-            })
+            .complete_share_import(
+                TransferUpsert {
+                    transfer_id: metadata.transfer_id,
+                    peer_id: None,
+                    direction: TransferDirection::Send,
+                    status: TransferStatus::Sharing,
+                    transfer_name: Some(&transfer_name),
+                    sender_name: sender_name.as_deref(),
+                    content_hash: Some(&content_hash),
+                    ticket: Some(&ticket),
+                    file_count: import.file_count,
+                    total_size: import.total_size,
+                    access_mode: mode_to_storage(&access_mode),
+                },
+                &import.files,
+            )
             .await
         {
             let _ = self.store.tags().delete(&tag_name).await;
@@ -226,15 +218,14 @@ impl CoreInner {
         }
         // Map root + every collection member so provider ACL cannot fail-open
         // on child blob hashes that are not the collection root.
-        self.register_share_hashes(
-            metadata.transfer_id,
+        self.share_index.lock().await.register(
+            super::provider::ShareOwner::invitation(metadata.transfer_id),
             std::iter::once(import.root_hash).chain(import.member_hashes.iter().copied()),
-        )
-        .await;
+        );
         self.access_policy
             .set_mode(metadata.transfer_id, access_mode)
             .await;
-        active_shares.insert(metadata.transfer_id, ());
+        active_shares.insert(metadata.transfer_id, local_id);
         drop(import.tag);
 
         // Tickets are capabilities: never persist the full string in events.
@@ -266,7 +257,41 @@ impl CoreInner {
         sources: Vec<ShareSource>,
         check_cancel: impl Fn() -> Result<()> + Send + Sync,
     ) -> Result<TransferImport> {
-        let files = collect_import_files_with_cancellation(sources, &self.limits, &check_cancel)?;
+        check_cancel()?;
+        let limits = self.limits.clone();
+        let documents = self.documents.get().cloned();
+        // Foreign descriptors are borrowed for this call. Never let a
+        // detached worker attempt to duplicate them after cancellation.
+        let files = if sources
+            .iter()
+            .any(|source| matches!(source.kind, crate::SourceKind::FileDescriptor))
+        {
+            tokio::task::block_in_place(|| {
+                collect_import_files_with_cancellation(
+                    sources,
+                    &limits,
+                    documents.as_deref(),
+                    &check_cancel,
+                )
+            })?
+        } else {
+            // Dropping the import future closes the receiver, including
+            // when cancellation wins while WalkDir is still enumerating.
+            let (worker, _lifetime) = oneshot::channel::<()>();
+            tokio::task::spawn_blocking(move || {
+                collect_import_files_with_cancellation(
+                    sources,
+                    &limits,
+                    documents.as_deref(),
+                    &|| {
+                        anyhow::ensure!(!worker.is_closed(), "source enumeration cancelled");
+                        Ok(())
+                    },
+                )
+            })
+            .await??
+        };
+        check_cancel()?;
         let default_name = default_collection_name(&files);
         let parallelism = num_cpus::get().min(8);
         let mut names_and_tags = n0_future::stream::iter(files)
@@ -275,7 +300,10 @@ impl CoreInner {
                 let check_cancel = &check_cancel;
                 async move {
                     check_cancel()?;
-                    let reader = file.source.open()?;
+                    let documents = core.documents.get().cloned();
+                    let reader =
+                        tokio::task::spawn_blocking(move || file.source.open(documents.as_deref()))
+                            .await??;
                     let stream = read_stream_from_blocking_reader(reader);
                     let import = core.store.add_stream(stream).await;
                     let (tag, size) = core
@@ -304,6 +332,13 @@ impl CoreInner {
                 self.limits.max_total_bytes
             );
         }
+        let files = names_and_tags
+            .iter()
+            .map(|(name, _, size)| TransferFile {
+                relative_path: name.clone(),
+                size: *size,
+            })
+            .collect();
         let (collection, tags) = names_and_tags
             .into_iter()
             .map(|(name, tag, _)| ((name, tag.hash()), tag))
@@ -326,6 +361,7 @@ impl CoreInner {
             tag: collection_tag,
             root_hash,
             member_hashes,
+            files,
             total_size,
             file_count,
             default_name,
@@ -339,6 +375,8 @@ impl CoreInner {
         mut stream: impl futures_lite::Stream<Item = AddProgressItem> + Unpin,
     ) -> Result<(TempTag, u64)> {
         let mut size = 0;
+        let mut copy = crate::event_hub::ProgressSampler::default();
+        let mut outboard = crate::event_hub::ProgressSampler::default();
         loop {
             let Some(item) = stream.next().await else {
                 anyhow::bail!("import stream ended without a tag");
@@ -356,6 +394,9 @@ impl CoreInner {
                     size = item_size;
                 }
                 AddProgressItem::CopyProgress(offset) => {
+                    if !copy.due(size != 0 && offset == size) {
+                        continue;
+                    }
                     self.emit_transfer(
                         transfer_id,
                         "send",
@@ -374,6 +415,9 @@ impl CoreInner {
                     );
                 }
                 AddProgressItem::OutboardProgress(offset) => {
+                    if !outboard.due(size != 0 && offset == size) {
+                        continue;
+                    }
                     self.emit_transfer(
                         transfer_id,
                         "send",

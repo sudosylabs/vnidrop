@@ -1,5 +1,8 @@
 //! Control-plane hardening: offer bounds, cooldowns, saved-device cap, redaction.
 
+use super::pairing_support::{
+    accept_pairing, wait_for_eligibility, wait_for_receiver_request, wait_for_relationship,
+};
 use std::{
     path::Path,
     sync::{Arc, Mutex},
@@ -148,12 +151,18 @@ async fn approval_events_ignore_unverified_transfer_requests() {
         transfer_name: "demo".to_owned(),
         receiver_name: None,
         receiver_device_name: None,
+        receiver_platform: crate::api::DevicePlatform::Unknown,
+        receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
         app_version: "0.1.0".to_owned(),
     };
 
     assert_eq!(
         approval
-            .request_transfer("unrecognized".into(), request.clone())
+            .request_transfer(
+                "unrecognized".into(),
+                request.clone(),
+                std::future::pending()
+            )
             .await,
         HandshakeResponse::Denied {
             reason: "unknown-transfer".into()
@@ -161,7 +170,7 @@ async fn approval_events_ignore_unverified_transfer_requests() {
     );
     assert_eq!(
         approval
-            .request_transfer("blocked".into(), request.clone())
+            .request_transfer("blocked".into(), request.clone(), std::future::pending())
             .await,
         HandshakeResponse::Denied {
             reason: "not-accepted".into()
@@ -174,7 +183,8 @@ async fn approval_events_ignore_unverified_transfer_requests() {
                 RequestTransfer {
                     transfer_name: "oversized".to_owned(),
                     ..request
-                }
+                },
+                std::future::pending(),
             )
             .await,
         HandshakeResponse::Denied {
@@ -206,6 +216,8 @@ async fn approval_events_bound_delivery_failure_reasons_and_ignore_retries() {
             transfer_name: "demo",
             receiver_name: None,
             receiver_device_name: None,
+            receiver_platform: crate::api::DevicePlatform::Unknown,
+            receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
             app_version: "0.1.0",
         })
         .await
@@ -289,8 +301,11 @@ async fn approval_does_not_grant_access_when_receipt_token_cannot_be_saved() {
                         transfer_name: "demo".to_owned(),
                         receiver_name: None,
                         receiver_device_name: None,
+                        receiver_platform: crate::api::DevicePlatform::Unknown,
+                        receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
                         app_version: "0.1.0".to_owned(),
                     },
+                    std::future::pending(),
                 )
                 .await
         })
@@ -329,6 +344,105 @@ async fn approval_does_not_grant_access_when_receipt_token_cannot_be_saved() {
         }
     );
     assert!(!sink.kinds().iter().any(|kind| kind == "receiver-accepted"));
+    let history = stores.invitation.list_receiver_requests(42).await.unwrap();
+    assert_eq!(history[0].status, "failed");
+    hub.shutdown().await;
+}
+
+#[tokio::test]
+async fn receiver_leaving_withdraws_a_pending_approval() {
+    let temp = tempfile::tempdir().unwrap();
+    let policy = AccessPolicy::new([]);
+    policy
+        .set_mode(42, TransferAccessMode::ApprovalRequired)
+        .await;
+    let (approval, stores, hub, sink) =
+        approval_service_for_test(temp.path(), policy.clone()).await;
+    stores
+        .invitation
+        .insert_transfer(TransferUpsert {
+            transfer_id: 42,
+            peer_id: None,
+            direction: TransferDirection::Send,
+            status: TransferStatus::Sharing,
+            transfer_name: Some("demo"),
+            sender_name: None,
+            content_hash: Some("hash"),
+            ticket: None,
+            file_count: 1,
+            total_size: 12,
+            access_mode: "approval_required",
+        })
+        .await
+        .unwrap();
+
+    let (leave, left) = tokio::sync::oneshot::channel::<()>();
+    let handshake = {
+        let approval = approval.clone();
+        tokio::spawn(async move {
+            approval
+                .request_transfer(
+                    "receiver".into(),
+                    RequestTransfer {
+                        transfer_id: 42,
+                        transfer_hash: "hash".to_owned(),
+                        transfer_name: "demo".to_owned(),
+                        receiver_name: None,
+                        receiver_device_name: None,
+                        receiver_platform: crate::api::DevicePlatform::Unknown,
+                        receiver_form_factor: crate::api::DeviceFormFactor::Unknown,
+                        app_version: "0.1.0".to_owned(),
+                    },
+                    async {
+                        let _ = left.await;
+                    },
+                )
+                .await
+        })
+    };
+    let request = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        loop {
+            if let Some(request) = stores
+                .invitation
+                .list_receiver_requests(42)
+                .await
+                .unwrap()
+                .pop()
+            {
+                break request;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .expect("approval request should be persisted");
+
+    leave.send(()).unwrap();
+    let response = tokio::time::timeout(std::time::Duration::from_secs(2), handshake)
+        .await
+        .expect("handshake should end when the receiver leaves")
+        .unwrap();
+    assert_eq!(
+        response,
+        HandshakeResponse::Denied {
+            reason: "receiver-withdrew".into()
+        }
+    );
+    // The prompt the sender still shows must not grant anything afterwards.
+    approval
+        .respond(request.id.clone(), true, None)
+        .await
+        .unwrap();
+    let requests = stores.invitation.list_receiver_requests(42).await.unwrap();
+    assert_eq!(requests[0].status, "expired");
+    assert_eq!(
+        policy.decide(42, Some("receiver")).await,
+        AccessDecision::Deny {
+            reason: "approval-required"
+        }
+    );
+    hub.flush().await;
+    assert!(sink.kinds().iter().any(|kind| kind == "receiver-withdrew"));
     hub.shutdown().await;
 }
 
@@ -625,25 +739,6 @@ fn share_path(
     .unwrap()
 }
 
-fn wait_for_receiver_request(sender: &VnidropCore, transfer_id: u64) -> crate::ReceiverRequest {
-    let started = std::time::Instant::now();
-    loop {
-        if let Some(request) = sender
-            .list_receiver_requests(transfer_id)
-            .unwrap()
-            .into_iter()
-            .find(|request| request.status == "requested")
-        {
-            return request;
-        }
-        assert!(
-            started.elapsed() < std::time::Duration::from_secs(15),
-            "timed out waiting for receiver request"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(25));
-    }
-}
-
 fn complete_transfer(sender: &ProtectedNode, receiver: &ProtectedNode, transfer_id: u64) {
     let source_dir = tempfile::tempdir().unwrap();
     let output_dir = tempfile::tempdir().unwrap();
@@ -663,24 +758,7 @@ fn complete_transfer(sender: &ProtectedNode, receiver: &ProtectedNode, transfer_
         .unwrap();
     handle.join().unwrap().unwrap();
 
-    let started = std::time::Instant::now();
-    let peer = receiver.core().status().endpoint_id.clone();
-    loop {
-        if sender
-            .core()
-            .list_pairing_eligibilities()
-            .unwrap()
-            .iter()
-            .any(|entry| entry.peer_endpoint_id == peer)
-        {
-            break;
-        }
-        assert!(
-            started.elapsed() < std::time::Duration::from_secs(15),
-            "eligibility never appeared"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(25));
-    }
+    wait_for_eligibility(&sender.core(), &receiver.core().status().endpoint_id);
 }
 
 fn establish_saved(alice: &ProtectedNode, bob: &ProtectedNode, transfer_id: u64) {
@@ -690,43 +768,12 @@ fn establish_saved(alice: &ProtectedNode, bob: &ProtectedNode, transfer_id: u64)
         .core()
         .request_saved_device_pairing(bob_id.clone())
         .unwrap());
-    let started = std::time::Instant::now();
-    loop {
-        let pending = bob
-            .core()
-            .list_device_relationships()
-            .unwrap()
-            .into_iter()
-            .find(|entry| {
-                entry.remote_endpoint_id == alice.core().status().endpoint_id
-                    && entry.state == DeviceRelationshipState::PendingIncoming
-            });
-        if pending.is_some() {
-            break;
-        }
-        assert!(
-            started.elapsed() < std::time::Duration::from_secs(15),
-            "pairing prompt never arrived"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(25));
-    }
-    assert!(bob
-        .core()
-        .respond_to_device_pairing(alice.core().status().endpoint_id.clone(), true)
-        .unwrap());
-    let started = std::time::Instant::now();
-    loop {
-        if alice.core().list_saved_devices().unwrap().len() == 1
-            && bob.core().list_saved_devices().unwrap().len() == 1
-        {
-            break;
-        }
-        assert!(
-            started.elapsed() < std::time::Duration::from_secs(15),
-            "saved relationship never activated"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(25));
-    }
+    wait_for_relationship(
+        &bob.core(),
+        &alice.core().status().endpoint_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    accept_pairing(&bob.core(), &alice.core());
 }
 
 #[test]
@@ -870,4 +917,26 @@ fn ticket_errors_redact_raw_ticket_blobs() {
     assert!(!rendered.contains("vnd1:abcDEF"));
     assert!(!rendered.contains("0123456789abcdef0123456789abcdef"));
     assert!(rendered.contains("[redacted]"));
+}
+
+#[tokio::test]
+async fn a_late_authorization_frees_the_senders_offer_slot() {
+    let (inbox, _) = inbox_with_limits(1, 60_000, 5).await;
+    let submission = {
+        let inbox = inbox.clone();
+        tokio::spawn(async move { inbox.submit(sample_offer("late", "sender")).await })
+    };
+    tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        while inbox.list().await.is_empty() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    inbox.accept_live("late").await.unwrap();
+    assert_eq!(submission.await.unwrap(), TargetedOfferDecision::Accepted);
+    assert!(inbox.wait_for_authorization("late").await.is_err());
+    inbox.authorization_stored("late").await;
+    assert!(inbox.is_settled("late").await);
+    assert!(inbox.list().await.is_empty());
 }

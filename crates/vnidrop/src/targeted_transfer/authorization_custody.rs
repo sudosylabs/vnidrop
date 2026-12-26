@@ -215,6 +215,16 @@ impl AuthorizationCustody {
         Ok(Some(auth.encode()?))
     }
 
+    pub(super) async fn remove(&self, row: &TargetedTransferRow) -> Result<(), VnidropError> {
+        if let Some(handle) = &row.authorization_secret_handle {
+            self.require_custody()?
+                .remove(&SecretHandle::from_stored(handle.clone()))
+                .await?;
+            self.store.clear_authorization(&row.id).await?;
+        }
+        Ok(())
+    }
+
     fn require_custody(&self) -> Result<&SecretCustody, VnidropError> {
         self.custody
             .as_deref()

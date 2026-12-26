@@ -31,14 +31,16 @@ public sealed record SavedDevicesReadInputs(
     IReadOnlyList<DeviceRelationship> Relationships,
     IReadOnlyList<SavedDevice> SavedDevices,
     IReadOnlyList<PendingTargetedOffer> PendingOffers,
-    IReadOnlyList<TargetedTransfer> TargetedTransfers)
+    IReadOnlyList<TargetedTransfer> TargetedTransfers,
+    IReadOnlyList<string>? BlockedPeerIds = null)
 {
     public static SavedDevicesReadInputs FromSnapshot(CoreSnapshot snapshot) => new(
         snapshot.EligibleDevices,
         snapshot.Relationships,
         snapshot.Devices,
         snapshot.Offers,
-        snapshot.TargetedTransfers);
+        snapshot.TargetedTransfers,
+        snapshot.BlockedDevices);
 }
 
 public sealed record SavedDeviceTransferFact(
@@ -65,6 +67,8 @@ public sealed record SavedDeviceNotificationFact(
     string Id,
     string State,
     SavedDeviceNotificationKind? Kind,
+    NotificationQuestion? Question,
+    string QuestionId,
     string? TransferName,
     string? DeviceName,
     bool Pending);
@@ -99,9 +103,8 @@ public static class SavedDevicesReadModel
                 or DeviceRelationshipState.PendingOutgoing)
             .OrderByDescending(relationship => relationship.updatedAt)
             .ToArray();
-        var eligibilities = inputs.Eligibilities
-            .OrderByDescending(eligibility => eligibility.createdAt)
-            .ToArray();
+        var eligibilities = PairingDecisions.Rememberable(
+            inputs.Eligibilities, inputs.Relationships, inputs.SavedDevices, inputs.BlockedPeerIds ?? []);
         var savedDevices = inputs.SavedDevices
             .OrderByDescending(device => device.createdAt)
             .ToArray();
@@ -121,7 +124,7 @@ public static class SavedDevicesReadModel
             pendingOffers,
             targetedTransfers,
             displayNames,
-            PairingPromptPolicy.Next(inputs.Relationships, inputs.Eligibilities, dismissedKeys ?? new HashSet<string>()),
+            PairingPromptPolicy.Next(inputs.Relationships, eligibilities, dismissedKeys ?? new HashSet<string>()),
             Notifications(pendingRelationships, pendingOffers, targetedTransfers, displayNames));
     }
 
@@ -204,6 +207,8 @@ public static class SavedDevicesReadModel
     public static string? BodyKey(SavedDeviceNotificationKind? kind) =>
         kind is { } value ? BodyKey(value) : null;
 
+    public static string TransferNoticeId(string transferId) => "targeted:" + transferId;
+
     public static bool RememberNotice(bool pending, bool shown) => shown || !pending;
 
     private static SavedDeviceTransferAction[] Actions(TargetedTransferRole role, TargetedTransferState state)
@@ -265,6 +270,8 @@ public static class SavedDevicesReadModel
                 "offer:" + offer.transferId,
                 "pending",
                 SavedDeviceNotificationKind.TargetedOffer,
+                NotificationQuestion.SavedDeviceOffer,
+                offer.transferId,
                 offer.transferName,
                 displayNames.GetValueOrDefault(offer.senderEndpointId),
                 Pending: true));
@@ -278,17 +285,23 @@ public static class SavedDevicesReadModel
                 relationship.state == DeviceRelationshipState.PendingIncoming
                     ? SavedDeviceNotificationKind.PairingRequest
                     : null,
+                relationship.state == DeviceRelationshipState.PendingIncoming
+                    ? NotificationQuestion.PairingRequest
+                    : null,
+                relationship.remoteEndpointId,
                 null,
-                displayNames.GetValueOrDefault(relationship.remoteEndpointId),
+                displayNames.GetValueOrDefault(relationship.remoteEndpointId) ?? relationship.remoteDisplayName,
                 Pending: relationship.state == DeviceRelationshipState.PendingIncoming));
         }
 
         foreach (var transfer in targetedTransfers)
         {
             notices.Add(new SavedDeviceNotificationFact(
-                "targeted:" + transfer.Id,
+                TransferNoticeId(transfer.Id),
                 transfer.State.ToString(),
                 OutcomeKind(transfer.Direction, transfer.State),
+                null,
+                transfer.Id,
                 transfer.TransferName,
                 transfer.PeerDisplayName,
                 Pending: false));

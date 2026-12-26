@@ -29,4 +29,5 @@ test("every literal Windows UI resource reference is emitted to Windows", async 
       expect(targetsOf(entry), `${path}: ${match[1]}`).toContain("windows");
     }
   }
-});
+  // The glob still walks bin and obj before they are skipped, which is slow after a full Windows build.
+}, 60_000);

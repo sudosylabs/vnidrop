@@ -2,6 +2,10 @@ package com.vnidrop.app.ui.state
 
 import androidx.compose.runtime.Composable
 import com.vnidrop.app.core.CoreEventModel
+import com.vnidrop.app.core.ReceiverDeliveryStatus
+import com.vnidrop.app.core.ReceiverRequestModel
+import com.vnidrop.app.core.SenderProgressModel
+import com.vnidrop.app.core.TransferIdentityModel
 import com.vnidrop.app.core.Transfer
 import com.vnidrop.app.core.TransferStatus
 import kotlin.math.roundToInt
@@ -111,105 +115,39 @@ fun progressForTransfer(events: List<CoreEventModel>, transferId: ULong): Transf
 }
 
 /**
- * Live byte progress for one receiver on an outgoing share.
- *
- * Core emits `transfer` phase events per provider connection with
- * `endpoint_id` (and `connection_id`). Multiple blob requests for the same
- * receiver are aggregated so multi-file collections show a single bar.
- *
- * Falls back to mapping `connection_id` → endpoint via provider
- * `client-connected` events when older events lack `endpoint_id`.
+ * Bytes the provider is moving to one receiver of a share right now, or null when it serves no
+ * request for that receiver. Samples cover single requests and restart on the next, so callers
+ * show activity, never a percentage, and take delivery only from the receiver's durable status.
  */
-fun progressForReceiver(
-	events: List<CoreEventModel>,
-	transferId: ULong,
-	remoteEndpointId: String,
-	totalSizeHint: ULong? = null,
-): TransferProgress? {
-	if (remoteEndpointId.isBlank()) return null
-	val connectionIds = connectionIdsForEndpoint(events, remoteEndpointId)
-	val transferEvents = events.filter { event ->
-		event.transferId == transferId &&
-			event.direction == "send" &&
-			event.phase == "transfer" &&
-			event.kind in setOf("started", "progress", "completed", "aborted") &&
-			eventBelongsToReceiver(event, remoteEndpointId, connectionIds)
-	}
-	if (transferEvents.isEmpty()) return null
-
-	val latest = transferEvents.first()
-	if (latest.kind == "aborted") {
-		return TransferProgress(
-			transferId = transferId,
-			phase = "transfer",
-			kind = "aborted",
-			label = Res.string.progress_interrupted,
-			progress = null,
-			detail = null,
-		)
-	}
-	val progress = aggregateReceiverProgress(transferEvents, totalSizeHint)
-	if (latest.kind == "completed" && (progress == null || progress >= 0.999f)) {
-		return TransferProgress(
-			transferId = transferId,
-			phase = "transfer",
-			kind = "completed",
-			label = Res.string.progress_completed,
-			progress = 1f,
-			detail = null,
-		)
-	}
-
-	return TransferProgress(
-		transferId = transferId,
-		phase = "transfer",
-		kind = latest.kind,
-		label = Res.string.progress_sending,
-		progress = progress,
-		detail = progressDetail(latest),
-	)
+fun senderActivityBytes(samples: List<SenderProgressModel>, transferId: ULong, receiverKey: String): ULong? {
+	val transfer = TransferIdentityModel.Invitation(transferId)
+	return samples
+		.filter { it.transfer == transfer && it.receiverKey == receiverKey }
+		.takeIf { it.isNotEmpty() }
+		?.fold(0UL) { sum, sample -> sum + sample.requestPayloadBytes }
 }
 
 /**
- * Best send-side progress for a transfer (any receiver), used on catalog cards
- * while status is Sharing.
+ * The receivers the provider is sending to now. Approval alone is not sending: an accepted
+ * receiver with no current sample (connecting, between requests, or dropped) reads Approved.
  */
-fun activeSendProgress(
-	events: List<CoreEventModel>,
-	transferId: ULong,
-	activeReceiverEndpointIds: Set<String>,
-	totalSizeHint: ULong? = null,
-): TransferProgress? {
-	if (activeReceiverEndpointIds.isEmpty()) return null
-	val endpointIds = events
-		.asSequence()
-		.filter { it.transferId == transferId && it.direction == "send" && it.phase == "transfer" }
-		.mapNotNull { findString(it.dataJson, "endpoint_id") }
-		.filter { it in activeReceiverEndpointIds }
-		.distinct()
-		.toList()
-	if (endpointIds.isEmpty()) return null
-	return endpointIds
-		.mapNotNull { progressForReceiver(events, transferId, it, totalSizeHint) }
-		.firstOrNull { it.kind == "progress" || it.kind == "started" }
+fun sendingReceivers(receivers: List<ReceiverRequestModel>, samples: List<SenderProgressModel>): List<ReceiverRequestModel> =
+	receivers.filter {
+		it.status == ReceiverDeliveryStatus.Accepted && senderActivityBytes(samples, it.transferId, it.progressKey) != null
+	}
+
+/** Bytes the provider is sending for one direct transfer now, or null. Activity only, like [senderActivityBytes]. */
+fun targetedSenderActivityBytes(samples: List<SenderProgressModel>, transferId: String): ULong? {
+	val transfer = TransferIdentityModel.Targeted(transferId)
+	return samples
+		.filter { it.transfer == transfer }
+		.takeIf { it.isNotEmpty() }
+		?.fold(0UL) { sum, sample -> sum + sample.requestPayloadBytes }
 }
 
-/**
- * Share of the transfer delivered across every accepted receiver. A receiver that already finished
- * counts as whole, so the total never drops back to 0 while others are still waiting to complete.
- */
-fun sendFractionAcrossReceivers(
-	events: List<CoreEventModel>,
-	transferId: ULong,
-	receiverEndpointIds: List<String>,
-	totalSizeHint: ULong? = null,
-): Float? {
-	if (receiverEndpointIds.isEmpty()) return null
-	return receiverEndpointIds
-		.map { progressForReceiver(events, transferId, it, totalSizeHint)?.progress ?: 0f }
-		.average()
-		.toFloat()
-}
+/** A peer's endpoint ID shortened for places where the full ID does not fit or would overwhelm. */
+fun shortPeerId(endpointId: String): String =
+	if (endpointId.length <= 12) endpointId else endpointId.take(8) + "…"
 
 fun summarizeProgress(events: List<CoreEventModel>): List<TransferProgress> =
 	events
@@ -221,21 +159,30 @@ fun summarizeProgress(events: List<CoreEventModel>): List<TransferProgress> =
 /** File-count plural resource for transfer subtitles (resolve with [pluralStringResource]). */
 fun transferFileCountResource(): PluralStringResource = Res.plurals.transfer_file_count
 
-fun formatBytes(size: ULong): String {
-	val value = size.toDouble()
-	val units = listOf("B", "KB", "MB", "GB", "TB")
-	var scaled = value
+/**
+ * Sizes in decimal units with the locale's decimal mark, as Android's own Files and Settings
+ * show them (1 kB = 1000 B): "27 B", "8 kB", "1,5 MB". A binary "990.0 KB" disagreed with the
+ * size the system reports for the same file.
+ */
+fun formatBytes(size: ULong, decimalSeparator: Char = platformDecimalSeparator()): String {
+	if (size < 1000UL) return "$size B"
+	val units = listOf("kB", "MB", "GB", "TB", "PB")
+	var scaled = size.toDouble() / 1000.0
 	var unitIndex = 0
-	while (scaled >= 1024.0 && unitIndex < units.lastIndex) {
-		scaled /= 1024.0
+	while (unitIndex < units.lastIndex && (if (scaled < 10.0) (scaled * 10).roundToInt() / 10.0 else scaled.roundToInt().toDouble()) >= 1000.0) {
+		scaled /= 1000.0
 		unitIndex += 1
 	}
-	return if (unitIndex == 0) {
-		"${size} ${units[unitIndex]}"
+	val text = if (scaled < 10.0) {
+		val tenths = (scaled * 10).roundToInt()
+		if (tenths % 10 == 0) "${tenths / 10}" else "${tenths / 10}$decimalSeparator${tenths % 10}"
 	} else {
-		"${(scaled * 10).roundToInt() / 10.0} ${units[unitIndex]}"
+		"${scaled.roundToInt()}"
 	}
+	return "$text ${units[unitIndex]}"
 }
+
+internal expect fun platformDecimalSeparator(): Char
 
 private val progressPhases = setOf(
 	"import", "ticket", "access", "transfer", "download", "export",
@@ -321,99 +268,6 @@ private fun findKnownSize(events: List<CoreEventModel>, transferId: ULong): Doub
 		findNumber(event.dataJson, "file_size")?.takeIf { it > 0 }?.let { return it }
 	}
 	return null
-}
-
-/**
- * Aggregate multi-blob provider progress for one receiver connection.
- *
- * For each `request_id`, take the latest known size/offset/completion, then
- * sum transferred / sum sizes. Prefer the transfer's total size when the
- * collection size is known and larger than the sum of observed blob sizes.
- */
-private fun aggregateReceiverProgress(
-	events: List<CoreEventModel>,
-	totalSizeHint: ULong?,
-): Float? {
-	// Events are newest-first; walk oldest→newest so later states win.
-	val chronological = events.asReversed()
-	data class BlobState(var size: Double? = null, var offset: Double = 0.0, var completed: Boolean = false, var aborted: Boolean = false)
-	val byRequest = linkedMapOf<String, BlobState>()
-	var connectionScopedOffset: Double? = null
-	var connectionScopedSize: Double? = null
-
-	for (event in chronological) {
-		val requestKey = findNumber(event.dataJson, "request_id")?.toLong()?.toString()
-			?: findString(event.dataJson, "request_id")
-		val size = findNumber(event.dataJson, "size")
-		val endOffset = findNumber(event.dataJson, "end_offset")
-			?: findNumber(event.dataJson, "offset")
-			?: findNumber(event.dataJson, "transferred")
-
-		if (requestKey != null) {
-			val state = byRequest.getOrPut(requestKey) { BlobState() }
-			if (size != null && size > 0) state.size = size
-			when (event.kind) {
-				"progress", "started" -> {
-					if (endOffset != null) state.offset = maxOf(state.offset, endOffset)
-					state.aborted = false
-				}
-				"completed" -> {
-					state.completed = true
-					state.size?.let { state.offset = it }
-				}
-				"aborted" -> state.aborted = true
-			}
-		} else {
-			if (size != null && size > 0) connectionScopedSize = size
-			if (endOffset != null) connectionScopedOffset = endOffset
-		}
-	}
-
-	if (byRequest.isNotEmpty()) {
-		val active = byRequest.values.filterNot { it.aborted }
-		if (active.isEmpty()) return null
-		val transferred = active.sumOf { state ->
-			when {
-				state.completed -> state.size ?: state.offset
-				else -> state.offset
-			}
-		}
-		val observedSize = active.mapNotNull { it.size }.sum()
-		val total = totalSizeHint?.toDouble()?.takeIf { it > 0 }
-			?: observedSize.takeIf { it > 0 }
-		if (total == null || total <= 0.0) return null
-		return (transferred / total).toFloat().coerceIn(0f, 1f)
-	}
-
-	val total = totalSizeHint?.toDouble()?.takeIf { it > 0 }
-		?: connectionScopedSize?.takeIf { it > 0 }
-	val transferred = connectionScopedOffset
-	if (transferred == null || total == null || total <= 0.0) return null
-	return (transferred / total).toFloat().coerceIn(0f, 1f)
-}
-
-private fun connectionIdsForEndpoint(events: List<CoreEventModel>, remoteEndpointId: String): Set<String> {
-	val ids = mutableSetOf<String>()
-	for (event in events) {
-		val endpoint = findString(event.dataJson, "endpoint_id") ?: continue
-		if (endpoint != remoteEndpointId) continue
-		findNumber(event.dataJson, "connection_id")?.toLong()?.toString()?.let(ids::add)
-		findString(event.dataJson, "connection_id")?.let(ids::add)
-	}
-	return ids
-}
-
-private fun eventBelongsToReceiver(
-	event: CoreEventModel,
-	remoteEndpointId: String,
-	connectionIds: Set<String>,
-): Boolean {
-	val endpoint = findString(event.dataJson, "endpoint_id")
-	if (endpoint != null) return endpoint == remoteEndpointId
-	val connectionId = findNumber(event.dataJson, "connection_id")?.toLong()?.toString()
-		?: findString(event.dataJson, "connection_id")
-		?: return false
-	return connectionId in connectionIds
 }
 
 private fun findNumber(json: String, key: String): Double? {

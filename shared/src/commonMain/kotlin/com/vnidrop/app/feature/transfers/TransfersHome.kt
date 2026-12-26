@@ -1,5 +1,7 @@
 package com.vnidrop.app.feature.transfers
 
+import com.vnidrop.app.ui.components.AndroidMenuItem
+import com.vnidrop.app.ui.components.androidFilledButtonColors
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,13 +22,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -69,9 +67,9 @@ import com.vnidrop.app.ui.icons.AppIcon
 import com.vnidrop.app.ui.icons.PlatformIcon
 import com.vnidrop.app.ui.platform.PlatformBackHandler
 import com.vnidrop.app.ui.state.TransferProgress
-import com.vnidrop.app.ui.state.activeSendProgress
 import com.vnidrop.app.ui.state.displayNameForStatus
 import com.vnidrop.app.ui.state.formatBytes
+import com.vnidrop.app.ui.state.transferSizeSummary
 import com.vnidrop.app.ui.state.percentLabel
 import com.vnidrop.app.ui.state.progressForTransfer
 import org.jetbrains.compose.resources.pluralStringResource
@@ -79,21 +77,18 @@ import org.jetbrains.compose.resources.stringResource
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.button_delete_transfer
 import vnidrop.shared.generated.resources.button_details
-import vnidrop.shared.generated.resources.button_more_actions
 import vnidrop.shared.generated.resources.button_open_invitation
 import vnidrop.shared.generated.resources.button_send_files
 import vnidrop.shared.generated.resources.button_send_folder
 import vnidrop.shared.generated.resources.nav_receive
 import vnidrop.shared.generated.resources.progress_share_ready
 import vnidrop.shared.generated.resources.progress_sending_to_count
-import vnidrop.shared.generated.resources.receive_clear_history
 import vnidrop.shared.generated.resources.receive_delete_history_item
 import vnidrop.shared.generated.resources.receive_method_scan
 import vnidrop.shared.generated.resources.receive_unknown_transfer
 import vnidrop.shared.generated.resources.send_new_transfer_title
 import vnidrop.shared.generated.resources.send_stop_sharing
 import vnidrop.shared.generated.resources.status_received
-import vnidrop.shared.generated.resources.transfer_file_count
 import vnidrop.shared.generated.resources.transfer_interrupted_body
 import vnidrop.shared.generated.resources.transfer_interrupted_title
 import vnidrop.shared.generated.resources.transfer_nearby_device
@@ -102,8 +97,11 @@ import vnidrop.shared.generated.resources.transfer_sent_to_count
 import vnidrop.shared.generated.resources.transfer_share_title
 import vnidrop.shared.generated.resources.transfers_empty_body
 import vnidrop.shared.generated.resources.transfers_empty_title
+import vnidrop.shared.generated.resources.transfers_section_active
 import vnidrop.shared.generated.resources.transfers_section_in_progress
 import vnidrop.shared.generated.resources.transfers_section_recent
+import com.vnidrop.app.ui.state.sendingReceivers
+import com.vnidrop.app.core.SenderProgressModel
 
 /** One list for both directions: running transfers under "In progress", the rest under "Recent". */
 @Composable
@@ -113,6 +111,7 @@ internal fun TransfersHome(
 	transferThumbnails: Map<ULong, ByteArray>,
 	receiversByTransfer: Map<ULong, List<ReceiverRequestModel>>,
 	listState: LazyListState,
+	senderProgress: List<SenderProgressModel> = emptyList(),
 	onSendFiles: () -> Unit,
 	onSendFolder: () -> Unit,
 	onReceive: () -> Unit,
@@ -124,14 +123,20 @@ internal fun TransfersHome(
 	onDeleteSentTransfer: (ULong) -> Unit,
 	onDeleteReceivedTransfer: (ULong) -> Unit,
 	modifier: Modifier = Modifier,
+	onOpenReceivedTransfer: ((ULong) -> Unit)? = null,
 	activeReceiveTransferId: ULong? = null,
 	onOpenReceive: () -> Unit = {},
 	interruptedTransfers: List<SavedDeviceTransferItem> = emptyList(),
 	onInterruptedDetails: (peerEndpointId: String) -> Unit = {},
 	showActionMenu: Boolean = true,
+	hero: (LazyListScope.() -> Unit)? = null,
+	trailing: LazyListScope.() -> Unit = {},
 ) {
 	val (live, recent) = transfers.partition { it.status.isLiveStatus() }
-	val empty = transfers.isEmpty() && interruptedTransfers.isEmpty()
+	// The Android home is task-first: what is running, then saved devices; past
+	// transfers stay with each device.
+	val home = hero != null
+	val empty = !home && transfers.isEmpty() && interruptedTransfers.isEmpty()
 	val section: LazyListScope.(List<Transfer>) -> Unit = { rows ->
 		itemsIndexed(rows, key = { _, transfer -> transfer.localId }) { index, transfer ->
 			val shape = segmentShape(index, rows.size)
@@ -141,6 +146,7 @@ internal fun TransfersHome(
 					transfer = transfer,
 					thumbnailBytes = transferThumbnails[transfer.transferId],
 					receivers = receiversByTransfer[transfer.transferId].orEmpty(),
+					senderProgress = senderProgress,
 					events = events,
 					shape = shape,
 					modifier = rowModifier,
@@ -154,7 +160,11 @@ internal fun TransfersHome(
 					progress = progressForTransfer(events, transfer.transferId),
 					shape = shape,
 					modifier = rowModifier,
-					onOpen = onOpenReceive.takeIf { transfer.transferId == activeReceiveTransferId },
+					onOpen = when {
+						transfer.transferId == activeReceiveTransferId -> onOpenReceive
+						transfer.status == TransferStatus.Done && onOpenReceivedTransfer != null -> ({ onOpenReceivedTransfer(transfer.transferId) })
+						else -> null
+					},
 					onDelete = { onDeleteReceivedTransfer(transfer.transferId) },
 				)
 			}
@@ -164,8 +174,9 @@ internal fun TransfersHome(
 		LazyColumn(
 			state = listState,
 			modifier = Modifier.fillMaxSize().testTag("transfers-list"),
-			contentPadding = PaddingValues(bottom = if (empty) 24.dp else 112.dp),
+			contentPadding = PaddingValues(bottom = if (empty || home) 24.dp else 112.dp),
 		) {
+			hero?.invoke(this)
 			if (interruptedTransfers.isNotEmpty()) {
 				itemsIndexed(interruptedTransfers, key = { _, item -> "interrupted-${item.id}" }) { index, transfer ->
 					ConnectionLostRow(
@@ -179,27 +190,31 @@ internal fun TransfersHome(
 				item(key = "empty") { TransfersEmptyState(onSendFiles, onReceive, Modifier.fillParentMaxHeight(0.8f)) }
 			} else {
 				if (live.isNotEmpty()) {
-					item(key = "in-progress") { SegmentHeader(stringResource(Res.string.transfers_section_in_progress), Modifier.animateItem()) }
+					item(key = "in-progress") {
+						SegmentHeader(stringResource(if (home) Res.string.transfers_section_active else Res.string.transfers_section_in_progress), Modifier.animateItem())
+					}
 					section(live)
 				}
-				if (recent.isNotEmpty()) {
+				if (recent.isNotEmpty() && !home) {
 					item(key = "recent") { SegmentHeader(stringResource(Res.string.transfers_section_recent), Modifier.animateItem()) }
 					section(recent)
 				}
 			}
+			trailing()
 		}
 		// The empty state carries the same actions as buttons, so the menu would only repeat them.
-		if (showActionMenu && !empty) {
+		if (showActionMenu && !empty && !home) {
 			TransfersActionMenu(onSendFiles, onSendFolder, onScanQrCode, onOpenInvitation)
 		}
 	}
 }
 
 @Composable
-private fun SentTransferRow(
+internal fun SentTransferRow(
 	transfer: Transfer,
 	thumbnailBytes: ByteArray?,
 	receivers: List<ReceiverRequestModel>,
+	senderProgress: List<SenderProgressModel>,
 	events: List<CoreEventModel>,
 	shape: androidx.compose.ui.graphics.Shape,
 	modifier: Modifier,
@@ -207,20 +222,23 @@ private fun SentTransferRow(
 	onShare: () -> Unit,
 	onStopSharing: () -> Unit,
 	onDelete: () -> Unit,
+	leading: (@Composable () -> Unit)? = null,
 ) {
-	val downloading = receivers.filter { it.status == ReceiverDeliveryStatus.Accepted }
+	val downloading = sendingReceivers(receivers, senderProgress)
 	val progress: TransferProgress? = when (transfer.status) {
 		TransferStatus.Importing -> progressForTransfer(events, transfer.transferId)
-		TransferStatus.Sharing -> activeSendProgress(events, transfer.transferId, downloading.mapTo(mutableSetOf()) { it.progressKey }, transfer.totalSize)
 		else -> null
 	}
+	// A share's amount is unknown to the sender, so receivers downloading show an indeterminate bar.
+	val sending = transfer.status == TransferStatus.Sharing && downloading.isNotEmpty()
 	val completed = receivers.filter { it.status == ReceiverDeliveryStatus.Completed }
 	val status = when (transfer.status) {
 		TransferStatus.Importing -> progress?.let { stringResource(it.label) } ?: displayNameForStatus(transfer.status)
-		TransferStatus.Sharing -> if (downloading.isNotEmpty()) {
-			stringResource(Res.string.progress_sending_to_count, downloading.size)
-		} else {
-			stringResource(Res.string.progress_share_ready)
+		TransferStatus.Sharing -> when {
+			downloading.isNotEmpty() -> pluralStringResource(Res.plurals.progress_sending_to_count, downloading.size, downloading.size)
+			completed.size == 1 -> stringResource(Res.string.transfer_sent_to, completed.single().displayName())
+			completed.size > 1 -> pluralStringResource(Res.plurals.transfer_sent_to_count, completed.size, completed.size)
+			else -> "${stringResource(Res.string.progress_share_ready)} · ${transferSizeSummary(transfer.fileCount, transfer.totalSize)}"
 		}
 		TransferStatus.Done, TransferStatus.Stopped, TransferStatus.Cancelled -> when (completed.size) {
 			0 -> displayNameForStatus(transfer.status)
@@ -231,9 +249,9 @@ private fun SentTransferRow(
 	}
 	val fraction = progress?.progress
 	val actions = buildList {
-		if (transfer.ticket != null && transfer.status.isLiveStatus()) add(TransferRowAction(stringResource(Res.string.transfer_share_title), onClick = onShare))
-		if (transfer.status == TransferStatus.Sharing) add(TransferRowAction(stringResource(Res.string.send_stop_sharing), destructive = true, onClick = onStopSharing))
-		add(TransferRowAction(stringResource(Res.string.button_delete_transfer), destructive = true, onClick = onDelete))
+		if (transfer.ticket != null && transfer.status.isLiveStatus()) add(AndroidMenuItem(stringResource(Res.string.transfer_share_title), AppIcon.Share, onClick = onShare))
+		if (transfer.status == TransferStatus.Sharing) add(AndroidMenuItem(stringResource(Res.string.send_stop_sharing), AppIcon.StopCircle, destructive = true, onClick = onStopSharing))
+		add(AndroidMenuItem(stringResource(Res.string.button_delete_transfer), AppIcon.Delete, destructive = true, onClick = onDelete))
 	}
 	AndroidTransferRow(
 		transfer = transfer,
@@ -243,21 +261,23 @@ private fun SentTransferRow(
 		shape = shape,
 		onClick = onClick,
 		modifier = modifier,
-		showProgress = progress != null,
+		showProgress = progress != null || sending,
 		progress = fraction,
 		percent = fraction?.let { percentLabel(it) },
 		actions = actions,
+		leading = leading,
 	)
 }
 
 @Composable
-private fun ReceivedTransferRow(
+internal fun ReceivedTransferRow(
 	transfer: Transfer,
 	progress: TransferProgress?,
 	shape: androidx.compose.ui.graphics.Shape,
 	modifier: Modifier,
 	onOpen: (() -> Unit)?,
 	onDelete: () -> Unit,
+	leading: (@Composable () -> Unit)? = null,
 ) {
 	val receiving = transfer.status == TransferStatus.Receiving
 	val fraction = progress?.progress.takeIf { receiving }
@@ -266,14 +286,13 @@ private fun ReceivedTransferRow(
 		transfer.status == TransferStatus.Done -> stringResource(Res.string.status_received)
 		else -> displayNameForStatus(transfer.status)
 	}
-	val count = transfer.fileCount.coerceAtMost(Int.MAX_VALUE.toULong()).toInt()
 	AndroidTransferRow(
 		transfer = transfer,
 		name = transfer.transferName ?: stringResource(Res.string.receive_unknown_transfer),
 		status = when {
 			fraction != null -> "$status ·"
 			receiving -> status
-			else -> "$status · ${pluralStringResource(Res.plurals.transfer_file_count, count, count)} · ${formatBytes(transfer.totalSize)}"
+			else -> "$status · ${transferSizeSummary(transfer.fileCount, transfer.totalSize)}"
 		},
 		thumbnailBytes = null,
 		shape = shape,
@@ -283,10 +302,11 @@ private fun ReceivedTransferRow(
 		progress = fraction,
 		percent = fraction?.let { percentLabel(it) },
 		actions = if (transfer.status.isTerminalReceiveHistory()) {
-			listOf(TransferRowAction(stringResource(Res.string.receive_delete_history_item), destructive = true, onClick = onDelete))
+			listOf(AndroidMenuItem(stringResource(Res.string.receive_delete_history_item), AppIcon.Delete, destructive = true, onClick = onDelete))
 		} else {
 			emptyList()
 		},
+		leading = leading,
 	)
 }
 
@@ -340,7 +360,7 @@ private fun TransfersEmptyState(onSendFiles: () -> Unit, onReceive: () -> Unit, 
 				textAlign = TextAlign.Center,
 			)
 			Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-				Button(onClick = onSendFiles, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
+				Button(colors = androidFilledButtonColors(), onClick = onSendFiles, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
 					PlatformIcon(AppIcon.Upload, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
 					Text(stringResource(Res.string.button_send_files), Modifier.padding(start = ButtonDefaults.IconSpacing))
 				}
@@ -419,42 +439,5 @@ private fun TransfersActionMenu(
 				)
 			}
 		}
-	}
-}
-
-/** Top-bar actions for the Transfers destination: scan, and an overflow when it has an item. */
-@Composable
-internal fun TransfersTopBarActions(transfers: List<Transfer>, onScanQrCode: () -> Unit, onClearReceiveHistory: () -> Unit) {
-	IconButton(onClick = onScanQrCode) {
-		PlatformIcon(AppIcon.QrCode, stringResource(Res.string.receive_method_scan))
-	}
-	val canClearHistory = transfers.any { it.direction == TransferDirection.Receive && it.status.isTerminalReceiveHistory() }
-	if (!canClearHistory) return
-	var expanded by remember { mutableStateOf(false) }
-	Box {
-		IconButton(onClick = { expanded = true }) {
-			PlatformIcon(AppIcon.MoreVertical, stringResource(Res.string.button_more_actions))
-		}
-		DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-			DropdownMenuItem(
-				text = { Text(stringResource(Res.string.receive_clear_history)) },
-				onClick = {
-					expanded = false
-					onClearReceiveHistory()
-				},
-			)
-		}
-	}
-}
-
-/** Navigation-rail action on wide windows, where the FAB sits in the rail header. */
-@Composable
-internal fun TransfersRailAction(onSend: () -> Unit) {
-	FloatingActionButton(
-		onClick = onSend,
-		containerColor = MaterialTheme.colorScheme.primaryContainer,
-		contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-	) {
-		PlatformIcon(AppIcon.Add, stringResource(Res.string.button_send_files))
 	}
 }

@@ -33,7 +33,7 @@ permissions:
 
 concurrency:
   group: rust-core-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
@@ -43,16 +43,61 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Rust quality components
         run: rustup component add clippy rustfmt
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: rust-core-quality-${{ hashFiles('Cargo.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+          cache-on-failure: true
       - name: Install Linux credential service
         run: |
           sudo apt-get update
           sudo apt-get install --yes dbus-x11 gnome-keyring libsecret-tools
       - name: Check Rust core
         run: make/with-secret-service.sh make check-rust
-      - name: Saved devices production release gate
-        run: make/with-secret-service.sh make test-rust-saved-devices
       - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
+        env:
+          VERSION: "0.23.0"
+          SHA256: 4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811
+        run: |
+          name="cargo-audit-x86_64-unknown-linux-musl-v$VERSION"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/cargo-audit.tgz" \
+            "https://github.com/rustsec/rustsec/releases/download/cargo-audit/v$VERSION/$name.tgz"
+          echo "$SHA256  $RUNNER_TEMP/cargo-audit.tgz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/cargo-audit.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
       - name: Audit Rust dependencies
         # Ignores are listed in .cargo/audit.toml for known transitive issues.
         run: make audit-rust
+
+  native-core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: rust-core-native-${{ hashFiles('Cargo.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+          cache-on-failure: true
+      - name: Use the work drive for test files
+        if: runner.os == 'Windows'
+        # The tests commit to SQLite constantly, and the default temp folder is on the
+        # slower system drive. Users run NTFS, so never test on another filesystem.
+        shell: pwsh
+        run: |
+          $volume = Get-Volume -DriveLetter (Split-Path -Qualifier $env:RUNNER_TEMP).TrimEnd(':')
+          if ($volume.FileSystemType -ne 'NTFS') {
+            Write-Host "::warning::The work drive uses $($volume.FileSystemType), so tests stay on the slower system drive."
+            exit 0
+          }
+          $directory = Join-Path $env:RUNNER_TEMP 'core-tests'
+          New-Item -ItemType Directory -Force $directory | Out-Null
+          "TEMP=$directory", "TMP=$directory" | Add-Content -LiteralPath $env:GITHUB_ENV -Encoding utf8NoBOM
+      - name: Test native filesystem and transfer contracts
+        run: cargo test --locked -p vnidrop --features integration-test-store --lib --tests

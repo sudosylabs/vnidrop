@@ -1,7 +1,31 @@
 name: Linux packages
 
 on:
+  # Only for changes to how the packages are made. linux-gnome.yml builds and tests
+  # every other change, and the push below packages it once it is merged.
   pull_request:
+    paths:
+      - ".github/workflows/linux-packages.yml"
+      - "linux/packaging/**"
+      - "linux/Cargo.toml"
+      - "linux/build.rs"
+      - "linux/build_config.rs"
+      - "packaging/linux/**"
+      - "packaging/version/**"
+      - "version.properties"
+      - "assets/linux/**"
+      - "crates/*/Cargo.toml"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "LICENSE"
+      - "gradle.properties"
+      - "Makefile"
+      - "config.mk"
+      - "make/**"
+  # Packages every merge, and saves the caches pull requests reuse.
+  push:
+    branches:
+      - master
     paths:
       - ".github/workflows/linux-packages.yml"
       - "linux/**"
@@ -11,6 +35,7 @@ on:
       - "version.properties"
       - "assets/linux/**"
       - "crates/vnidrop/**"
+      - "crates/*/Cargo.toml"
       - "Cargo.toml"
       - "Cargo.lock"
       - "LICENSE"
@@ -65,9 +90,10 @@ jobs:
           toolchain: "1.94.0"
 
       - name: Cache Cargo
-        uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: linux-gtk-ubuntu-26.04
+          shared-key: linux-gtk-deb-${{ hashFiles('Cargo.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Resolve canonical version
         id: version
@@ -87,13 +113,13 @@ jobs:
 
       - name: Build and verify GTK Debian package
         env:
-          VNIDROP_DIAGNOSTICS_REQUIRED: ${{ github.event_name != 'pull_request' && '1' || '0' }}
-          VNIDROP_DIAGNOSTICS_ENDPOINT: ${{ github.event_name != 'pull_request' && vars.VNIDROP_DIAGNOSTICS_ENDPOINT || '' }}
-          VNIDROP_DIAGNOSTICS_INGEST_KEY: ${{ github.event_name != 'pull_request' && secrets.VNIDROP_DIAGNOSTICS_INGEST_KEY || '' }}
+          VNIDROP_DIAGNOSTICS_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          VNIDROP_DIAGNOSTICS_ENDPOINT: ${{ github.event_name == 'workflow_dispatch' && vars.VNIDROP_DIAGNOSTICS_ENDPOINT || '' }}
+          VNIDROP_DIAGNOSTICS_INGEST_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.VNIDROP_DIAGNOSTICS_INGEST_KEY || '' }}
         run: make package-deb
 
       - name: Upload Debian artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: vnidrop-${{ steps.version.outputs.app }}-linux-deb-x64
@@ -138,9 +164,10 @@ jobs:
           toolchain: "1.94.0"
 
       - name: Cache Cargo
-        uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: linux-gtk-fedora-44
+          shared-key: linux-gtk-rpm-${{ hashFiles('Cargo.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Resolve canonical version
         id: version
@@ -153,13 +180,13 @@ jobs:
 
       - name: Build and verify GTK RPM package
         env:
-          VNIDROP_DIAGNOSTICS_REQUIRED: ${{ github.event_name != 'pull_request' && '1' || '0' }}
-          VNIDROP_DIAGNOSTICS_ENDPOINT: ${{ github.event_name != 'pull_request' && vars.VNIDROP_DIAGNOSTICS_ENDPOINT || '' }}
-          VNIDROP_DIAGNOSTICS_INGEST_KEY: ${{ github.event_name != 'pull_request' && secrets.VNIDROP_DIAGNOSTICS_INGEST_KEY || '' }}
+          VNIDROP_DIAGNOSTICS_REQUIRED: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          VNIDROP_DIAGNOSTICS_ENDPOINT: ${{ github.event_name == 'workflow_dispatch' && vars.VNIDROP_DIAGNOSTICS_ENDPOINT || '' }}
+          VNIDROP_DIAGNOSTICS_INGEST_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.VNIDROP_DIAGNOSTICS_INGEST_KEY || '' }}
         run: make package-rpm
 
       - name: Upload RPM artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: vnidrop-${{ steps.version.outputs.app }}-linux-rpm-x64
@@ -212,8 +239,10 @@ jobs:
         with:
           manifest-path: linux/packaging/flatpak/com.vnidrop.VniDrop.yml
           bundle: vnidrop-${{ steps.version.outputs.app }}-x86_64.flatpak
-          cache-key: flatpak-builder-${{ hashFiles('Cargo.lock', 'linux/packaging/flatpak/com.vnidrop.VniDrop.yml') }}
-          upload-artifact: ${{ github.event_name != 'pull_request' }}
+          # Everything the dependencies module is built from.
+          cache-key: flatpak-builder-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'crates/*/Cargo.toml', 'linux/Cargo.toml', 'linux/packaging/flatpak/com.vnidrop.VniDrop.yml') }}
+          save-cache: ${{ github.ref == 'refs/heads/master' }}
+          upload-artifact: ${{ github.event_name == 'workflow_dispatch' }}
 
       - name: Summarize Flatpak
         run: |

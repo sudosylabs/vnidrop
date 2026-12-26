@@ -1,4 +1,8 @@
-use super::{i18n::text, widgets::icon_button, App};
+use super::{
+    i18n::text,
+    widgets::{follow_brand_mark, icon_button},
+    App,
+};
 use adw::prelude::*;
 use gtk::glib;
 use std::{cell::Cell, rc::Rc};
@@ -14,7 +18,8 @@ impl App {
         let page = adw::PreferencesPage::new();
         let intro = adw::PreferencesGroup::new();
         let header = gtk::Box::new(gtk::Orientation::Vertical, 12);
-        let icon = gtk::Image::from_icon_name("com.vnidrop.VniDrop");
+        let icon = gtk::Image::new();
+        follow_brand_mark(&icon, "icon-name");
         icon.set_pixel_size(80);
         header.append(&icon);
         let name = gtk::Label::new(Some("VniDrop"));
@@ -35,10 +40,9 @@ impl App {
                 "about_is_title",
                 vec![
                     ("mail-send-symbolic", "about_is_direct"),
-                    ("avatar-default-symbolic", "about_is_no_account"),
                     ("security-high-symbolic", "about_is_in_control"),
                     ("channel-secure-symbolic", "about_is_encrypted"),
-                    ("text-x-script-symbolic", "about_is_open"),
+                    ("vnidrop-code-symbolic", "about_is_open"),
                 ],
             ),
             (
@@ -78,12 +82,15 @@ impl App {
             .find_map(|line| line.strip_prefix("PRODUCT_VERSION="))
             .unwrap_or(env!("CARGO_PKG_VERSION"));
         let os = glib::os_info("PRETTY_NAME").unwrap_or_else(|| "Linux".into());
+        let model = vnidrop_gnome::diagnostics::device_model();
         for (key, value) in [
-            ("version_title", version),
-            ("device_model_title", std::env::consts::ARCH),
-            ("os_version_title", os.as_str()),
-            ("about_license_label", "Apache 2.0"),
-        ] {
+            ("version_title", Some(version)),
+            ("device_model_title", model.as_deref()),
+            ("os_version_title", Some(os.as_str())),
+        ]
+        .into_iter()
+        .filter_map(|(key, value)| Some((key, value?)))
+        {
             info.add(
                 &adw::ActionRow::builder()
                     .title(glib::markup_escape_text(&text(key)))
@@ -103,21 +110,21 @@ impl App {
         let weak = Rc::downgrade(self);
         license.connect_clicked(move |_| {
             if let Some(app) = weak.upgrade() {
-                adw::AboutDialog::builder()
+                let license = adw::AboutDialog::builder()
                     .application_name("VniDrop")
-                    .application_icon("com.vnidrop.VniDrop")
                     .version(version)
                     .developer_name("Sudosy Labs")
                     .license_type(gtk::License::Apache20)
-                    .website("https://github.com/vnidrop/vnidrop")
-                    .build()
-                    .present(Some(&app.window));
+                    .website("https://github.com/sudosylabs/vnidrop")
+                    .build();
+                follow_brand_mark(&license, "application-icon");
+                super::dialogs::present(&license, &app.window);
             }
         });
         info.add(&license);
         page.add(&info);
         let actions = adw::PreferencesGroup::new();
-        let report = icon_button("about_bug_report", "tools-report-bug-symbolic");
+        let report = icon_button("about_bug_report", "vnidrop-bug-symbolic");
         actions.add(&report);
         page.add(&actions);
         let reporting = Rc::new(Cell::new(false));
@@ -138,6 +145,6 @@ impl App {
             }
         });
         dialog.add(&page);
-        dialog.present(Some(&self.window));
+        super::dialogs::present(&dialog, &self.window);
     }
 }

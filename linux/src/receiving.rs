@@ -74,6 +74,32 @@ pub fn duration(milliseconds: i64) -> String {
     }
 }
 
+/// What a transfer holds: just the size for one file, else the file count and size.
+pub fn contents(file_count: u64, size: &str) -> String {
+    if file_count == 1 {
+        return size.to_owned();
+    }
+    format(
+        "format_separated_pair",
+        &[
+            (
+                "first",
+                &format("transfer_file_count", &[("count", &file_count.to_string())]),
+            ),
+            ("second", size),
+        ],
+    )
+}
+
+/// A folder as people read it: inside the home folder it starts with "~".
+pub fn display_folder(folder: &Path, home: &Path) -> String {
+    match folder.strip_prefix(home) {
+        Ok(inside) if inside.as_os_str().is_empty() => "~".into(),
+        Ok(inside) => Path::new("~").join(inside).display().to_string(),
+        Err(_) => folder.display().to_string(),
+    }
+}
+
 /// The folder a received file was published into, recovered from its locator.
 pub fn destination(locator: &str, relative_path: &str) -> Option<PathBuf> {
     let depth = Path::new(relative_path).components().count();
@@ -162,6 +188,24 @@ mod tests {
         assert_eq!(duration(32_000), "32 s");
         assert_eq!(duration(120_000), "2 min");
         assert_eq!(duration(92_400), "1 min 32 s");
+    }
+
+    #[test]
+    fn one_file_is_described_by_its_size_alone() {
+        assert_eq!(contents(1, "27 bytes"), "27 bytes");
+        assert_eq!(contents(2, "175 bytes"), "2 files · 175 bytes");
+    }
+
+    #[test]
+    fn folders_inside_home_start_with_a_tilde() {
+        let home = Path::new("/home/a");
+        assert_eq!(
+            display_folder(Path::new("/home/a/Downloads"), home),
+            "~/Downloads"
+        );
+        assert_eq!(display_folder(home, home), "~");
+        assert_eq!(display_folder(Path::new("/home/ab/x"), home), "/home/ab/x");
+        assert_eq!(display_folder(Path::new("/media/usb"), home), "/media/usb");
     }
 
     #[test]

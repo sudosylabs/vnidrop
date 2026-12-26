@@ -1,172 +1,8 @@
 import SwiftUI
 import SFSafeSymbols
-
-/// The New transfer sheet, shown once files are picked: the files, the name, and
-/// who can receive it. Nothing is shared until Create.
-struct TransferComposer: View {
-	@ObservedObject var model: SendModel
-	@Environment(\.vniColors) private var colors
-
-	private var state: SendState { model.state }
-
-	var body: some View {
-		#if os(iOS)
-		NavigationStack {
-			form
-				.navigationTitle(Text(String(localized: L10n.Send.newTransferTitle)))
-				.navigationBarTitleDisplayMode(.inline)
-				.toolbar {
-					ToolbarItem(placement: .cancellationAction) {
-						Button(role: .cancel, action: model.dismissComposer) {
-							Label(String(localized: L10n.Button.cancel), systemSymbol: .xmark)
-						}
-						.disabled(state.isSharing)
-					}
-					ToolbarItem(placement: .confirmationAction) {
-						Button(action: model.createShare) {
-							if state.isSharing {
-								ProgressView()
-							} else {
-								Label(String(localized: L10n.Button.create), systemSymbol: .checkmark)
-							}
-						}
-						.glassProminentButtonStyle()
-						.disabled(!canShare)
-					}
-				}
-		}
-		.sendPickers(model: model)
-		#else
-		VStack(alignment: .leading, spacing: 0) {
-			Text(String(localized: L10n.Send.newTransferTitle))
-				.font(.title3.weight(.semibold))
-				.padding([.horizontal, .top], 20)
-			form
-			HStack(spacing: 8) {
-				Spacer()
-				Button(String(localized: L10n.Button.cancel), action: model.dismissComposer)
-					.keyboardShortcut(.cancelAction)
-					.disabled(state.isSharing)
-				Button(String(localized: L10n.Button.create), action: model.createShare)
-					.prominentButtonStyle()
-					.keyboardShortcut(.defaultAction)
-					.disabled(!canShare)
-			}
-			.controlSize(.large)
-			.padding([.horizontal, .bottom], 20)
-		}
-		.frame(width: 520)
-		.frame(minHeight: 520)
-		.sendPickers(model: model)
-		#endif
-	}
-
-	private var form: some View {
-		Form {
-			Section {
-				ForEach(state.selectedFiles) { file in
-					SelectedFileRow(
-						file: file,
-						canRemove: state.selectedFiles.count > 1 && !state.isSharing,
-						onRemove: { model.removeSelectedFile(file.value) }
-					)
-				}
-				addFilesMenu
-			} header: {
-				Text(selectionSummary)
-			}
-			Section {
-				TextField(
-					String(localized: L10n.Field.name),
-					text: Binding(get: { state.transferName }, set: { model.setTransferName($0) })
-				)
-				#if os(macOS)
-				.labelsHidden()
-				#endif
-			} header: {
-				Text(String(localized: L10n.Field.name))
-			}
-			Section {
-				#if os(iOS)
-				ForEach([ShareAccessPolicy.requireApproval, .anyoneWithTransfer], id: \.self) { policy in
-					Button {
-						withAnimation(.snappy) { model.setAccessPolicy(policy) }
-					} label: {
-						HStack(spacing: 12) {
-							policyLabel(policy)
-							Spacer(minLength: 8)
-							if state.accessPolicy == policy {
-								Image(systemSymbol: .checkmark)
-									.font(.body.weight(.semibold))
-									.foregroundStyle(.tint)
-							}
-						}
-						.contentShape(Rectangle())
-					}
-					.buttonStyle(.plain)
-					.accessibilityAddTraits(state.accessPolicy == policy ? .isSelected : [])
-				}
-				#else
-				Picker(selection: Binding(get: { state.accessPolicy }, set: { model.setAccessPolicy($0) })) {
-					policyLabel(.requireApproval).tag(ShareAccessPolicy.requireApproval)
-					policyLabel(.anyoneWithTransfer).tag(ShareAccessPolicy.anyoneWithTransfer)
-				} label: {
-					Text(String(localized: L10n.Send.accessTitle))
-				}
-				.pickerStyle(.radioGroup)
-				.labelsHidden()
-				#endif
-			} header: {
-				Text(String(localized: L10n.Send.accessTitle))
-			} footer: {
-				if state.accessPolicy == .anyoneWithTransfer {
-					Label(String(localized: L10n.Send.accessAnyoneWarning), systemSymbol: .exclamationmarkTriangleFill)
-						.foregroundStyle(colors.danger)
-						.transition(.opacity)
-				}
-			}
-		}
-		.formStyle(.grouped)
-		#if os(iOS)
-		.headerProminence(.increased)
-		#endif
-		.disabled(state.isSharing)
-	}
-
-	private var addFilesMenu: some View {
-		Menu {
-			Button(String(localized: L10n.Button.chooseFiles), action: model.selectFile)
-			Button(String(localized: L10n.Button.chooseFolder), action: model.selectFolder)
-		} label: {
-			Label(String(localized: L10n.Button.addFiles), systemSymbol: .plus)
-		} primaryAction: {
-			model.selectFile()
-		}
-		.disabled(state.isSharing)
-	}
-
-	private func policyLabel(_ policy: ShareAccessPolicy) -> some View {
-		VStack(alignment: .leading, spacing: 2) {
-			Text(accessPolicyLabel(policy))
-			Text(String(localized: policy == .requireApproval
-				? L10n.Send.accessApprovalDescription
-				: L10n.Send.accessAnyoneDescription))
-				.font(.subheadline)
-				.foregroundStyle(.secondary)
-		}
-	}
-
-	private var canShare: Bool { state.canCreateShare(coreInitialized: model.coreState.isInitialized) }
-
-	private var selectionSummary: String {
-		let count = L10n.Transfer.fileCount(count: state.selectedFiles.count)
-		let sizes = state.selectedFiles.compactMap(\.sizeBytes)
-		guard !sizes.isEmpty else { return count }
-		return L10n.Format.separatedPair(first: count, second: formatBytes(sizes.reduce(0, +)))
-	}
-}
-
-private struct SelectedFileRow: View {
+#if os(iOS)
+/// One picked file in a composer form, shared with the send-to-device sheet.
+struct SelectedFileRow: View {
 	let file: PickedShareFile
 	let canRemove: Bool
 	let onRemove: () -> Void
@@ -188,11 +24,17 @@ private struct SelectedFileRow: View {
 					.foregroundStyle(.secondary)
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
+			// The list starts the divider at a row's first text, which for a PDF
+			// tile is its badge; pin it to the file name instead.
+			.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
 			if canRemove {
-				Button(role: .destructive, action: onRemove) {
+				// Not destructive: it only drops the file from this draft, and the
+				// destructive role would tint the grey symbol red.
+				Button(action: onRemove) {
 					Image(systemSymbol: .xmarkCircleFill)
 						.font(.title3)
-						.foregroundStyle(.tertiary)
+						// A plain `.tertiary` would derive from the app tint and turn lilac.
+						.foregroundStyle(Color(.tertiaryLabel))
 				}
 				.buttonStyle(.borderless)
 				.accessibilityLabel(Text(String(localized: L10n.Button.removeFile)))
@@ -207,3 +49,4 @@ private struct SelectedFileRow: View {
 		return String(localized: L10n.Send.fileSizeUnknown)
 	}
 }
+#endif

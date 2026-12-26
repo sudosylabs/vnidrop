@@ -52,6 +52,70 @@ final class AppModelTests: XCTestCase {
 		XCTAssertEqual(model.themeMode, .dark)
 	}
 
+	func testACoreStoppedByAFailedRestartShowsWhyAndRetryBringsItBack() async {
+		let core = FakeCoreGateway()
+		let model = makeModel(core, preferences: Fixtures.preferences())
+		await waitUntil { core.state.isInitialized }
+
+		// A relay change whose rollback also failed leaves no running core.
+		core.stopAfterFailedRestart(VnidropError.Internal(reason: "relay unreachable"))
+		await waitUntil { model.startupError != nil }
+		XCTAssertNotNil(model.startupError, "the app must not wait on Starting with no Retry")
+
+		model.retryStartup()
+		await waitUntil { core.state.isInitialized && model.startupError == nil }
+		XCTAssertTrue(core.state.isInitialized)
+		XCTAssertNil(model.startupError)
+	}
+
+	func testAFailureFollowedByARollbackInProgressIsNotShown() async {
+		let core = FakeCoreGateway()
+		let model = makeModel(core, preferences: Fixtures.preferences())
+		await waitUntil { core.state.isInitialized }
+
+		core.isStarting = true // the rollback has already begun
+		core.stopAfterFailedRestart(VnidropError.Internal(reason: "relay unreachable"))
+		await Task.yield()
+		try? await Task.sleep(nanoseconds: 50_000_000)
+		XCTAssertNil(model.startupError)
+	}
+
+	func testAnUnreachableStrictRelayOffersNetworkSettingsAndAnotherModeStartsTheCore() async {
+		let core = FakeCoreGateway()
+		let preferences = Fixtures.preferences()
+		preferences.setRelayConfiguration(RelayConfiguration(mode: .strictCustom, relayURLs: ["https://relay.example"]))
+		core.initializeResults = [.failure(VnidropError.Network(reason: "no relay reachable"))]
+		let model = makeModel(core, preferences: preferences)
+		await waitUntil { model.startupError != nil }
+		XCTAssertTrue(model.startupNeedsNetworkSettings)
+
+		// The sheet's form is the Settings model's own relay apply.
+		let settings = SettingsModel(
+			environment: PlatformEnvironment(name: "Test", appVersion: "0.1.0", defaultCoreDataDir: NSTemporaryDirectory()),
+			deviceInfoProvider: FakeDeviceInfoProvider(),
+			fileSystemService: FakeFileSystemService(),
+			repository: core,
+			preferences: preferences,
+			notifications: LocalNotificationService(),
+			messages: UiMessageController(),
+			bugReports: FakeBugReportService()
+		)
+		settings.setRelayMode(.automatic)
+		settings.applyRelayConfiguration()
+
+		await waitUntil { core.state.isInitialized && model.startupError == nil }
+		XCTAssertEqual(preferences.preferences.relayConfiguration.mode, .automatic)
+		XCTAssertNil(model.startupError)
+	}
+
+	func testOtherStartupFailuresDoNotOfferNetworkSettings() async {
+		let core = FakeCoreGateway()
+		core.initializeResults = [.failure(VnidropError.Network(reason: "port in use"))]
+		let model = makeModel(core, preferences: Fixtures.preferences())
+		await waitUntil { model.startupError != nil }
+		XCTAssertFalse(model.startupNeedsNetworkSettings)
+	}
+
 	func testMissingEndpointIdentityOffersExplicitResetAndRecoversStartup() async {
 		let core = FakeCoreGateway()
 		core.initializeResult = .failure(

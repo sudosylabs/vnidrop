@@ -65,7 +65,7 @@ public sealed class TransferDetailsPageActions(TransferItem item)
     public async Task ReceiversAsync()
     {
         var receivers = App.Window.Model.Snapshot?.Requests.Where(r => r.Value.transferId == item.Transfer.transferId).OrderByDescending(r => r.Value.requestedAt).ToArray() ?? [];
-        var events = App.Window.Model.EventsForTransfer(item.Transfer.transferId, includeEndpointEvents: true);
+        var samples = App.Window.Model.SenderProgress;
         var panel = Panel();
         if (receivers.Length == 0) panel.Children.Add(Text(Strings.Get("transfer_no_receivers"), true));
         foreach (var entry in receivers)
@@ -76,11 +76,11 @@ public sealed class TransferDetailsPageActions(TransferItem item)
             block.Children.Add(new TextBlock { Text = name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             if (receiver.receiverDeviceName is { } device && device != name) block.Children.Add(Text(device, true));
             var status = entry.Status;
-            var progress = status is ReceiverStatus.Requested or ReceiverStatus.Accepted ? TransferPresentation.ReceiverProgress(events, item.Transfer.transferId, receiver.remoteEndpointId, item.Transfer.totalSize) : null;
+            var progress = TransferDetailsPage.ReceiverActivity(entry, samples);
             if (progress is not null)
             {
-                block.Children.Add(new ProgressBar { IsIndeterminate = progress.Fraction is null, Value = (progress.Fraction ?? 0) * 100 });
-                block.Children.Add(Text(Strings.Get(progress.LabelKey) + (progress.Fraction is { } p ? " · " + p.ToString("P0") : ""), true));
+                block.Children.Add(new ProgressBar { IsIndeterminate = true });
+                block.Children.Add(Text(Strings.Get(progress.LabelKey) + (progress.FileName is { } bytes ? " · " + bytes : ""), true));
             }
             else block.Children.Add(Text(Strings.Get(status switch
             {
@@ -93,15 +93,33 @@ public sealed class TransferDetailsPageActions(TransferItem item)
                 ReceiverStatus.Unknown => "transfer_receiver_unknown",
                 _ => throw new ArgumentOutOfRangeException(nameof(status)),
             }), true));
-            if (!string.IsNullOrWhiteSpace(receiver.reason)) block.Children.Add(Text(receiver.reason!, true));
+            // `reason` is an internal code ("repository-error") or text passed with a refusal, not copy for people.
             panel.Children.Add(block);
         }
         await App.Window.ShowDialogAsync(new ScrollableListDialog(Strings.Get("transfer_receivers_title"), panel));
     }
 
+    /// <summary>
+    /// Stops the transfer from any entry point (details, row menu). Stopping a share cuts off
+    /// everyone using the invitation, so it is confirmed, naming a receiver still downloading.
+    /// A receive stops at once, as it does from the Receive page.
+    /// </summary>
     public async Task StopAsync()
     {
         if (!item.CanStop) return;
+        if (item.Direction == InvitationDirection.Send)
+        {
+            var receiving = App.Window.Model.Snapshot?.Requests
+                .FirstOrDefault(r => r.Value.transferId == item.Transfer.transferId && r.Status == ReceiverStatus.Accepted);
+            var body = receiving is { } busy
+                ? Strings.Format("windows_stop_sharing_impact", ("device", busy.Value.receiverName ?? busy.Value.receiverDeviceName ?? Strings.Get("transfer_nearby_device")))
+                : Strings.Get("windows_stop_sharing_body");
+            if (await App.Window.DialogAsync(
+                    Strings.Format("mac_stop_sharing_title", ("name", item.Name)),
+                    body,
+                    Strings.Get("send_stop_sharing"),
+                    intent: DialogIntent.Destructive) != ContentDialogResult.Primary) return;
+        }
         await App.Window.Model.PerformAsync(() => App.Window.Model.Session.RunAsync(c => c.CancelTransfer(item.Transfer.transferId)));
     }
     public async Task<bool> DeleteAsync()

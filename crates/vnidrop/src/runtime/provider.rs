@@ -1,4 +1,13 @@
-use std::{collections::HashSet, sync::Arc};
+use iroh_blobs::protocol::GetRequest;
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc,
+    },
+};
+mod progress;
+use progress::PayloadCounter;
 
 use iroh_blobs::{
     provider::events::{ProviderMessage, RequestUpdate},
@@ -10,9 +19,66 @@ use tokio::sync::mpsc;
 use super::CoreInner;
 use crate::access_policy::AccessLease;
 
+// This is the exact request made by get_hash_seq_and_sizes. Reading
+// each last chunk reports an end offset equal to the full blob length.
+fn is_size_probe(request: &iroh_blobs::protocol::GetRequest) -> bool {
+    use iroh_blobs::protocol::{ChunkRanges, ChunkRangesExt, ChunkRangesSeq};
+    request.ranges
+        == ChunkRangesSeq::from_ranges_infinite([ChunkRanges::all(), ChunkRanges::last_chunk()])
+}
+
+/// Access checks and legacy events use the wire ID. Clients need the
+/// public identity. Keep both with the owner, including after a restart.
+#[derive(Debug, PartialEq, Eq, Hash)]
+pub(super) struct ShareOwner {
+    pub(super) protocol_id: u64,
+    identity: crate::TransferIdentity,
+}
+
+impl ShareOwner {
+    pub(super) fn invitation(id: u64) -> Self {
+        Self {
+            protocol_id: id,
+            identity: crate::TransferIdentity::Invitation { id },
+        }
+    }
+
+    pub(super) fn targeted(protocol_id: u64, id: &str) -> Self {
+        Self {
+            protocol_id,
+            identity: crate::TransferIdentity::Targeted { id: id.to_owned() },
+        }
+    }
+}
+
+#[derive(Default)]
+pub(super) struct ShareIndex(HashMap<Hash, HashSet<Arc<ShareOwner>>>);
+
+impl ShareIndex {
+    pub(super) fn register(&mut self, owner: ShareOwner, hashes: impl IntoIterator<Item = Hash>) {
+        let owner = Arc::new(owner);
+        for hash in hashes {
+            self.0.entry(hash).or_default().insert(owner.clone());
+        }
+    }
+
+    pub(super) fn unregister(&mut self, protocol_id: u64) {
+        self.0.retain(|_, owners| {
+            owners.retain(|owner| owner.protocol_id != protocol_id);
+            !owners.is_empty()
+        });
+    }
+
+    pub(super) fn owners(&self, hash: Hash) -> Vec<Arc<ShareOwner>> {
+        self.0.get(&hash).into_iter().flatten().cloned().collect()
+    }
+}
+
 pub(super) struct ProviderAccess {
-    transfer_id: u64,
-    leases: Vec<AccessLease>,
+    owner: Option<Arc<ShareOwner>>,
+    // Every requested hash needs at least one of its original grants.
+    grants: Vec<Vec<AccessLease>>,
+    progress: Option<(String, Arc<AtomicU64>)>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -40,7 +106,38 @@ pub(crate) async fn consume_request_updates(
     }
 }
 
+impl ProviderAccess {
+    fn permitted(&self) -> bool {
+        self.grants
+            .iter()
+            .all(|alternatives| alternatives.iter().any(AccessLease::is_active))
+    }
+}
+
 impl CoreInner {
+    pub(super) async fn sender_progress(&self) -> Vec<crate::SenderProgress> {
+        let requests = self.provider_requests.lock().await;
+        requests
+            .iter()
+            .filter(|(_, access)| access.permitted())
+            .filter_map(|(&(connection_id, request_id), access)| {
+                let (receiver_key, bytes) = access.progress.as_ref()?;
+                let request_payload_bytes = bytes.load(Ordering::Relaxed);
+                // Metadata and the initial size probe carry no file bytes.
+                if request_payload_bytes == 0 {
+                    return None;
+                }
+                Some(crate::SenderProgress {
+                    transfer: access.owner.as_ref()?.identity.clone(),
+                    receiver_key: receiver_key.clone(),
+                    connection_id,
+                    request_id,
+                    request_payload_bytes,
+                })
+            })
+            .collect()
+    }
+
     pub(super) async fn spawn_provider_event_task(
         self: &Arc<Self>,
         mut rx: mpsc::Receiver<ProviderMessage>,
@@ -111,6 +208,7 @@ impl CoreInner {
                             message.inner.connection_id,
                             message.inner.request_id,
                             message.rx,
+                            Some(message.inner.request),
                         )
                         .await;
                         let _ = message.tx.send(Ok(())).await;
@@ -138,6 +236,7 @@ impl CoreInner {
                         message.inner.connection_id,
                         message.inner.request_id,
                         message.rx,
+                        Some(message.inner.request.clone()),
                     )
                     .await;
                 }
@@ -153,6 +252,7 @@ impl CoreInner {
                             message.inner.connection_id,
                             message.inner.request_id,
                             message.rx,
+                            None,
                         )
                         .await;
                         let _ = message.tx.send(Ok(())).await;
@@ -180,6 +280,7 @@ impl CoreInner {
                         message.inner.connection_id,
                         message.inner.request_id,
                         message.rx,
+                        None,
                     )
                     .await;
                 }
@@ -187,7 +288,7 @@ impl CoreInner {
             ProviderMessage::ObserveRequestReceived(message) => {
                 // Observe can leak presence of content; use the same ACL as get.
                 match self
-                    .authorize_hash(message.inner.request.hash, message.inner.connection_id)
+                    .authorize_hashes(&[message.inner.request.hash], message.inner.connection_id)
                     .await
                 {
                     Ok(_) => {
@@ -280,8 +381,9 @@ impl CoreInner {
         self.provider_requests.lock().await.insert(
             (1, 1),
             ProviderAccess {
-                transfer_id,
-                leases: vec![lease],
+                owner: Some(Arc::new(ShareOwner::invitation(transfer_id))),
+                grants: vec![vec![lease]],
+                progress: None,
             },
         );
     }
@@ -291,18 +393,18 @@ impl CoreInner {
             .lock()
             .await
             .get(&key)
-            .is_some_and(|request| request.leases.iter().all(AccessLease::is_active))
+            .is_some_and(|request| request.permitted())
     }
 
-    /// Default-deny: hash must belong to an active share the peer may read.
-    async fn authorize_hash(
+    /// All requested hashes need a live authorization. The wire identifies
+    /// content, so only attribute progress when one transfer explains it.
+    async fn authorize_hashes(
         &self,
-        hash: Hash,
+        hashes: &[Hash],
         connection_id: u64,
-    ) -> Result<(u64, AccessLease), &'static str> {
-        let transfer_ids = self.transfer_ids_for_hash(hash).await;
-        if transfer_ids.is_empty() {
-            return Err("unknown-hash");
+    ) -> Result<ProviderAccess, &'static str> {
+        if hashes.is_empty() {
+            return Err("empty-request");
         }
         let endpoint = self
             .connection_endpoints
@@ -311,52 +413,48 @@ impl CoreInner {
             .get(&connection_id)
             .cloned()
             .ok_or("missing-endpoint-id")?;
-        let mut last_reason = "approval-required";
-        for id in transfer_ids {
-            match self.access_policy.authorize(id, Some(&endpoint)).await {
-                Ok(lease) => return Ok((id, lease)),
-                Err(reason) => last_reason = reason,
-            }
-        }
-        Err(last_reason)
-    }
-
-    async fn authorize_hashes(
-        &self,
-        hashes: &[Hash],
-        connection_id: u64,
-    ) -> Result<ProviderAccess, &'static str> {
-        let mut transfer_id = None;
-        let mut seen = HashSet::new();
-        let mut leases = Vec::new();
+        let mut owners = HashSet::new();
+        let mut grants = Vec::with_capacity(hashes.len());
         for hash in hashes {
-            let (id, lease) = self.authorize_hash(*hash, connection_id).await?;
-            transfer_id.get_or_insert(id);
-            if seen.insert(id) {
-                leases.push(lease);
+            let mut last_reason = "unknown-hash";
+            let mut leases = Vec::new();
+            let candidates = self.share_index.lock().await.owners(*hash);
+            for owner in candidates {
+                match self
+                    .access_policy
+                    .authorize(owner.protocol_id, Some(&endpoint))
+                    .await
+                {
+                    Ok(lease) => {
+                        leases.push(lease);
+                        owners.insert(owner);
+                    }
+                    Err(reason) => last_reason = reason,
+                }
             }
+            if leases.is_empty() {
+                return Err(last_reason);
+            }
+            grants.push(leases);
         }
         Ok(ProviderAccess {
-            transfer_id: transfer_id.ok_or("empty-request")?,
-            leases,
+            owner: if owners.len() == 1 {
+                owners.into_iter().next()
+            } else {
+                None
+            },
+            grants,
+            progress: None,
         })
-    }
-
-    pub(super) async fn transfer_ids_for_hash(&self, hash: Hash) -> Vec<u64> {
-        self.hash_to_transfer
-            .lock()
-            .await
-            .get(&hash.to_string())
-            .map(|set| set.iter().copied().collect())
-            .unwrap_or_default()
     }
 
     async fn track_request_updates(
         self: &Arc<Self>,
-        access: ProviderAccess,
+        mut access: ProviderAccess,
         connection_id: u64,
         request_id: u64,
         rx: irpc::channel::mpsc::Receiver<RequestUpdate>,
+        request: Option<GetRequest>,
     ) {
         // Request update tasks are tied to individual provider streams.  Router
         // shutdown closes those streams; only the long-lived provider receiver
@@ -370,8 +468,15 @@ impl CoreInner {
             .await
             .get(&connection_id)
             .cloned();
-        let transfer_id = access.transfer_id;
+        let transfer_id = access.owner.as_ref().map(|owner| owner.protocol_id);
         let request_key = (connection_id, request_id);
+        let probe = request.as_ref().is_some_and(is_size_probe);
+        let bytes = Arc::new(AtomicU64::new(0));
+        if !probe && request.is_some() {
+            if let Some(peer) = &endpoint_id {
+                access.progress = Some((crate::receiver_progress_key(peer.clone()), bytes.clone()));
+            }
+        }
         let was_idle = {
             let mut requests = self.provider_requests.lock().await;
             let was_idle = requests.is_empty();
@@ -383,58 +488,65 @@ impl CoreInner {
         }
         let core = self.clone();
         tokio::spawn(async move {
-            let outcome = consume_request_updates(rx, |update| match update {
-                RequestUpdate::Started(started) => core.emit_transfer(
-                    transfer_id,
-                    "send",
-                    "transfer",
-                    "started",
-                    json!({
-                        "connection_id": connection_id,
-                        "request_id": request_id,
-                        "endpoint_id": endpoint_id,
-                        "hash": started.hash.to_string(),
-                        "size": started.size,
-                        "index": started.index,
-                    }),
-                ),
-                RequestUpdate::Progress(progress) => core.emit_transfer(
-                    transfer_id,
-                    "send",
-                    "transfer",
-                    "progress",
-                    json!({
-                        "connection_id": connection_id,
-                        "request_id": request_id,
-                        "endpoint_id": endpoint_id,
-                        "end_offset": progress.end_offset,
-                    }),
-                ),
-                RequestUpdate::Completed(_) => {
+            // The probe marker keeps legacy observers synchronized without
+            // ever treating last-chunk offsets as transferred payload.
+            let emit = |kind: &str, offset: Option<u64>| {
+                if let Some(id) = transfer_id {
                     core.emit_transfer(
-                        transfer_id,
+                        id,
                         "send",
                         "transfer",
-                        "completed",
+                        kind,
                         json!({
-                            "connection_id": connection_id,
-                            "request_id": request_id,
-                            "endpoint_id": endpoint_id,
+                            "connection_id": connection_id, "request_id": request_id,
+                            "endpoint_id": endpoint_id, "size_probe": probe,
+                            "end_offset": offset, "payload_bytes": offset,
                         }),
                     );
                 }
-                RequestUpdate::Aborted(_) => {
-                    core.emit_transfer(
-                        transfer_id,
-                        "send",
-                        "transfer",
-                        "aborted",
-                        json!({
-                            "connection_id": connection_id,
-                            "request_id": request_id,
-                            "endpoint_id": endpoint_id,
-                        }),
-                    );
+            };
+            let mut counter = PayloadCounter::default();
+            let mut sample = crate::event_hub::ProgressSampler::default();
+            let mut published = None;
+            let mut started = false;
+            if probe {
+                emit("started", None);
+            }
+            let outcome = consume_request_updates(rx, |update| {
+                let Some(request) = request.as_ref().filter(|_| !probe) else {
+                    return;
+                };
+                match update {
+                    RequestUpdate::Started(blob) => {
+                        counter.begin(blob.index, blob.size, &request.ranges);
+                        if !started && counter.is_payload() {
+                            started = true;
+                            emit("started", None);
+                        }
+                    }
+                    RequestUpdate::Progress(update) if counter.is_payload() => {
+                        let sent = counter.advance(update.end_offset);
+                        bytes.store(sent, Ordering::Relaxed);
+                        if sample.due(false) {
+                            emit("progress", Some(sent));
+                            published = Some(sent);
+                        }
+                    }
+                    RequestUpdate::Progress(_) => {}
+                    RequestUpdate::Completed(_) if started => {
+                        let sent = counter.finish();
+                        bytes.store(sent, Ordering::Relaxed);
+                        if published != Some(sent) {
+                            emit("progress", Some(sent));
+                        }
+                        emit("completed", Some(sent));
+                    }
+                    RequestUpdate::Completed(_) => {}
+                    RequestUpdate::Aborted(_) => {
+                        if started {
+                            emit("aborted", None);
+                        }
+                    }
                 }
             })
             .await;
@@ -446,19 +558,49 @@ impl CoreInner {
             if became_idle {
                 core.emit_endpoint("runtime_obligation", "outgoing-work-changed", json!({}));
             }
-            if outcome == RequestStreamOutcome::Aborted {
-                core.emit_transfer(
-                    transfer_id,
-                    "send",
-                    "transfer",
-                    "aborted",
-                    json!({
-                        "connection_id": connection_id,
-                        "request_id": request_id,
-                        "endpoint_id": endpoint_id,
-                    }),
-                );
+            if started && outcome == RequestStreamOutcome::Aborted {
+                emit("aborted", None);
             }
         });
     }
+}
+
+#[test]
+fn last_chunk_probes_are_distinct_from_payload_requests() {
+    use iroh_blobs::protocol::{ChunkRanges, ChunkRangesExt, ChunkRangesSeq, GetRequest};
+    let hash = Hash::new(b"collection");
+    let probe = GetRequest::new(
+        hash,
+        ChunkRangesSeq::from_ranges_infinite([ChunkRanges::all(), ChunkRanges::last_chunk()]),
+    );
+    assert!(is_size_probe(&probe));
+    assert!(!is_size_probe(&GetRequest::all(hash)));
+    assert!(!is_size_probe(&GetRequest::blob(hash)));
+}
+
+#[tokio::test]
+async fn each_hash_needs_one_remaining_authorized_owner() {
+    use crate::{access_policy::AccessPolicy, TransferAccessMode};
+    let policy = AccessPolicy::new([]);
+    for id in 1..=3 {
+        policy.set_mode(id, TransferAccessMode::Public).await;
+    }
+    let grant = |id| policy.authorize(id, Some("receiver"));
+    let request = ProviderAccess {
+        owner: None,
+        progress: None,
+        grants: vec![
+            vec![grant(1).await.unwrap(), grant(2).await.unwrap()],
+            vec![grant(3).await.unwrap()],
+        ],
+    };
+    policy.remove_transfer(1).await;
+    assert!(request.permitted());
+    policy.remove_transfer(3).await;
+    assert!(!request.permitted(), "the second hash lost its only grant");
+    policy.set_mode(3, TransferAccessMode::Public).await;
+    assert!(
+        !request.permitted(),
+        "a new share must not revive an old request"
+    );
 }

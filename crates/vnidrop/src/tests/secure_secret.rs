@@ -113,6 +113,88 @@ async fn reconciliation_is_scoped_to_one_application_profile() {
 }
 
 #[tokio::test]
+async fn a_moved_profile_keeps_its_identity_and_grants() {
+    // Regression: iOS moves the app data container on every reinstall and
+    // update. Keychain names came from the container path, so the identity
+    // looked missing and saved devices were disabled. `keep_scope_file: false`
+    // is a profile created before the scope file existed.
+    for keep_scope_file in [true, false] {
+        let root = tempfile::tempdir().unwrap();
+        let before = root.path().join("container-a");
+        let after = root.path().join("container-b");
+        std::fs::create_dir_all(&before).unwrap();
+        let shared_platform_store = Arc::new(FaultInjectingSecretStore::default());
+        let legacy_path = before.join("iroh.secret");
+
+        let stores = persistence::open_all(&before).await.unwrap();
+        let (custody, _) = SecretCustody::start(
+            stores.secrets.clone(),
+            scope_store(&before, shared_platform_store.clone()),
+        )
+        .await
+        .unwrap();
+        let identity = custody
+            .initialize_endpoint_identity(&legacy_path)
+            .await
+            .unwrap();
+        let grant = custody
+            .protect(
+                SecretKind::RelationshipGrant,
+                SecretMaterial::new(vec![0x31; 32]).unwrap(),
+                None,
+            )
+            .await
+            .unwrap();
+        drop(custody);
+        stores.close().await;
+        if !keep_scope_file {
+            std::fs::remove_file(before.join("protected-secrets.scope")).unwrap();
+        }
+        std::fs::rename(&before, &after).unwrap();
+
+        let stores = persistence::open_all(&after).await.unwrap();
+        let (custody, summary) = SecretCustody::start(
+            stores.secrets.clone(),
+            scope_store(&after, shared_platform_store.clone()),
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(summary.disabled, 0, "keep_scope_file: {keep_scope_file}");
+        assert_eq!(
+            summary.orphans_deleted, 0,
+            "keep_scope_file: {keep_scope_file}"
+        );
+        assert_eq!(
+            custody
+                .initialize_endpoint_identity(&after.join("iroh.secret"))
+                .await
+                .unwrap(),
+            identity
+        );
+        assert_eq!(
+            custody.load(&grant).await.unwrap(),
+            SecretMaterial::new(vec![0x31; 32]).unwrap()
+        );
+        drop(custody);
+        stores.close().await;
+
+        // The recovered scope is saved, so later starts need no search.
+        let stores = persistence::open_all(&after).await.unwrap();
+        let (custody, _) = SecretCustody::start(
+            stores.secrets.clone(),
+            scope_store(&after, shared_platform_store),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            custody.load(&grant).await.unwrap(),
+            SecretMaterial::new(vec![0x31; 32]).unwrap()
+        );
+    }
+}
+
+#[tokio::test]
 async fn custody_maps_reference_store_failures_to_typed_core_errors() {
     let temp = tempfile::tempdir().unwrap();
     let stores = persistence::open_all(temp.path()).await.unwrap();

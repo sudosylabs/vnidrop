@@ -16,6 +16,11 @@ use crate::{
 
 const RECONCILIATION_RETRY_DELAY: Duration = Duration::from_secs(2);
 
+// Use durable row age so restarting an offline peer does not reset the retry rate.
+fn retry_at(updated_at: i64, now: i64) -> i64 {
+    now.saturating_add((now.saturating_sub(updated_at) / 2).clamp(5_000, 300_000))
+}
+
 impl CoreInner {
     pub(super) async fn spawn_targeted_reconciliation_task(self: &Arc<Self>) {
         let core = self.clone();
@@ -31,8 +36,15 @@ impl CoreInner {
                         let remaining = at.saturating_sub(now_ms());
                         if remaining <= 0 {
                             core.release_completed_targeted_payloads().await;
-                            core.retry_targeted_authorization_deliveries().await;
-                            core.retry_targeted_completions().await;
+                            match store.expire_deliveries(now_ms()).await {
+                                Ok(()) => {
+                                    core.retry_targeted_authorization_deliveries().await;
+                                    core.retry_targeted_completions().await;
+                                }
+                                Err(error) => {
+                                    tracing::warn!(%error, "could not expire targeted deliveries")
+                                }
+                            }
                             if let Err(error) = core.retry_terminal_notice().await {
                                 tracing::warn!(%error, "failed to reconcile terminal notice");
                             }
@@ -122,14 +134,20 @@ impl CoreInner {
                 Ok(Some(encoded)) => encoded,
                 Ok(None) => {
                     tracing::warn!(transfer_id = %row.id, "pending targeted completion has no authorization");
-                    self.defer_targeted_completion_with_log(&row.id, now_ms() + 30_000)
-                        .await;
+                    self.defer_targeted_completion_with_log(
+                        &row.id,
+                        retry_at(row.updated_at, now_ms()).max(now_ms() + 30_000),
+                    )
+                    .await;
                     continue;
                 }
                 Err(error) => {
                     tracing::warn!(transfer_id = %row.id, %error, "failed to load pending targeted completion authorization");
-                    self.defer_targeted_completion_with_log(&row.id, now_ms() + 30_000)
-                        .await;
+                    self.defer_targeted_completion_with_log(
+                        &row.id,
+                        retry_at(row.updated_at, now_ms()).max(now_ms() + 30_000),
+                    )
+                    .await;
                     continue;
                 }
             };
@@ -137,8 +155,11 @@ impl CoreInner {
                 Ok(auth) => auth,
                 Err(error) => {
                     tracing::warn!(transfer_id = %row.id, %error, "failed to decode pending targeted completion authorization");
-                    self.defer_targeted_completion_with_log(&row.id, now_ms() + 30_000)
-                        .await;
+                    self.defer_targeted_completion_with_log(
+                        &row.id,
+                        retry_at(row.updated_at, now_ms()).max(now_ms() + 30_000),
+                    )
+                    .await;
                     continue;
                 }
             };
@@ -154,8 +175,11 @@ impl CoreInner {
                 }
                 Err(error) => {
                     tracing::warn!(transfer_id = %row.id, %error, "targeted completion retry failed");
-                    self.defer_targeted_completion_with_log(&row.id, now_ms() + 5_000)
-                        .await;
+                    self.defer_targeted_completion_with_log(
+                        &row.id,
+                        retry_at(row.updated_at, now_ms()),
+                    )
+                    .await;
                 }
             }
         }
@@ -198,7 +222,10 @@ impl CoreInner {
                     tracing::warn!(transfer_id = %row.id, "receiver rejected targeted authorization delivery");
                     if let Err(error) = self
                         .targeted_transfers
-                        .defer_pending_authorization_delivery(&row.id, now_ms() + 5_000)
+                        .defer_pending_authorization_delivery(
+                            &row.id,
+                            retry_at(row.updated_at, now_ms()),
+                        )
                         .await
                     {
                         tracing::warn!(transfer_id = %row.id, %error, "failed to defer rejected targeted authorization delivery");
@@ -208,7 +235,10 @@ impl CoreInner {
                     tracing::warn!(transfer_id = %row.id, %error, "targeted authorization delivery retry failed");
                     if let Err(error) = self
                         .targeted_transfers
-                        .defer_pending_authorization_delivery(&row.id, now_ms() + 5_000)
+                        .defer_pending_authorization_delivery(
+                            &row.id,
+                            retry_at(row.updated_at, now_ms()),
+                        )
                         .await
                     {
                         tracing::warn!(transfer_id = %row.id, %error, "failed to defer targeted authorization delivery");
@@ -290,4 +320,11 @@ impl CoreInner {
             }
         }
     }
+}
+
+#[test]
+fn retry_delay_grows_for_unreachable_peers_and_is_capped() {
+    assert_eq!(retry_at(1, 0), 5_000);
+    assert_eq!(retry_at(0, 60_000), 90_000);
+    assert_eq!(retry_at(0, 900_000), 1_200_000);
 }

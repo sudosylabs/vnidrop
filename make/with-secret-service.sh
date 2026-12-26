@@ -18,19 +18,25 @@ done
 unset GNOME_KEYRING_CONTROL GNOME_KEYRING_PID
 
 if [[ "${VNIDROP_CI_SECRET_SERVICE_SESSION:-}" != "1" ]]; then
-  exec dbus-run-session -- env VNIDROP_CI_SECRET_SERVICE_SESSION=1 "$0" "$@"
+  secret_service_root="$(mktemp -d "${RUNNER_TEMP:-/tmp}/vnidrop-secret-service.XXXXXX")"
+  cleanup() {
+    # A desktop service that is still stopping can hold a file here; the
+    # command's own exit status matters more than a leftover directory.
+    rm -rf -- "$secret_service_root" || true
+  }
+  trap cleanup EXIT
+
+  # The bus starts the keyring daemon with the environment the bus was given.
+  # Set these first, or the daemon opens the developer's own keyrings and saves
+  # the default alias chosen below there.
+  export XDG_RUNTIME_DIR="$secret_service_root/runtime"
+  export XDG_DATA_HOME="$secret_service_root/data"
+  export XDG_CONFIG_HOME="$secret_service_root/config"
+  mkdir -m 700 "$XDG_RUNTIME_DIR" "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"
+
+  dbus-run-session -- env VNIDROP_CI_SECRET_SERVICE_SESSION=1 "$0" "$@"
+  exit
 fi
-
-secret_service_root="$(mktemp -d "${RUNNER_TEMP:-/tmp}/vnidrop-secret-service.XXXXXX")"
-cleanup() {
-  rm -rf -- "$secret_service_root"
-}
-trap cleanup EXIT
-
-export XDG_RUNTIME_DIR="$secret_service_root/runtime"
-export XDG_DATA_HOME="$secret_service_root/data"
-export XDG_CONFIG_HOME="$secret_service_root/config"
-mkdir -m 700 "$XDG_RUNTIME_DIR" "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"
 
 # A headless runner cannot answer the GUI prompt used to create a login
 # collection. Its unlocked session collection is ephemeral and safe for CI.

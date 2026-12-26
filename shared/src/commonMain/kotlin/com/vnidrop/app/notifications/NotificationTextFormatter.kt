@@ -1,10 +1,26 @@
 package com.vnidrop.app.notifications
 
+import com.vnidrop.app.ui.state.formatBytes
+import com.vnidrop.app.ui.state.shortPeerId
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
+import vnidrop.shared.generated.resources.android_notify_from_progress
+import vnidrop.shared.generated.resources.android_notify_wants_receive
+import vnidrop.shared.generated.resources.android_notify_request_public
+import vnidrop.shared.generated.resources.approval_endpoint_id
+import vnidrop.shared.generated.resources.format_separated_pair
+import vnidrop.shared.generated.resources.button_cancel
+import vnidrop.shared.generated.resources.format_percent
+import vnidrop.shared.generated.resources.ios_allow_body
+import vnidrop.shared.generated.resources.button_refuse
+import vnidrop.shared.generated.resources.button_approve
+import vnidrop.shared.generated.resources.live_activity_receiving_from
+import vnidrop.shared.generated.resources.notifications_progress_receiving_title
+import vnidrop.shared.generated.resources.progress_receiving
+import vnidrop.shared.generated.resources.saved_devices_transfer_progress
+import vnidrop.shared.generated.resources.transfer_file_count
 import vnidrop.shared.generated.resources.Res
-import vnidrop.shared.generated.resources.approval_connection_request
 import vnidrop.shared.generated.resources.approval_nearby_device
-import vnidrop.shared.generated.resources.approval_request_body
 import vnidrop.shared.generated.resources.notifications_receive_completed_body
 import vnidrop.shared.generated.resources.notifications_receive_completed_title
 import vnidrop.shared.generated.resources.notifications_receive_failed_body
@@ -24,10 +40,18 @@ import vnidrop.shared.generated.resources.targeted_offer_title
 internal data class NotificationText(
 	val title: String,
 	val body: String,
+	val lockScreenTitle: String? = null,
 )
 
 internal interface NotificationTextFormatter {
-	suspend fun approvalRequest(receiver: String?, transferName: String): NotificationText
+	/** [deviceId] is the requester's full endpoint ID; the text shows only a short prefix of it. */
+	suspend fun approvalRequest(receiver: String?, deviceId: String, transferName: String, size: TransferSize?): NotificationText
+
+	suspend fun ongoingReceive(receive: OngoingReceive): OngoingTransferNotice
+
+	suspend fun deny(): String
+
+	suspend fun allow(): String
 
 	suspend fun transfer(plan: PlannedTransferNotification): NotificationText
 
@@ -35,11 +59,37 @@ internal interface NotificationTextFormatter {
 }
 
 internal object LocalizedNotificationTextFormatter : NotificationTextFormatter {
-	override suspend fun approvalRequest(receiver: String?, transferName: String): NotificationText {
+	override suspend fun approvalRequest(receiver: String?, deviceId: String, transferName: String, size: TransferSize?): NotificationText {
 		val displayReceiver = receiver ?: getString(Res.string.approval_nearby_device)
+		val detail = size?.let { "${getPluralString(Res.plurals.transfer_file_count, it.fileCount.toInt(), it.fileCount.toInt())}, ${formatBytes(it.totalBytes)}" }
+			?: getString(Res.string.ios_allow_body)
+		// Names are chosen by the requester, so two can match; the ID prefix matches the request in the app.
+		val id = getString(Res.string.approval_endpoint_id, shortPeerId(deviceId))
 		return NotificationText(
-			title = getString(Res.string.approval_connection_request),
-			body = getString(Res.string.approval_request_body, displayReceiver, transferName),
+			title = getString(Res.string.android_notify_wants_receive, displayReceiver, transferName),
+			body = getString(Res.string.format_separated_pair, detail, id),
+			lockScreenTitle = getString(Res.string.android_notify_request_public),
+		)
+	}
+
+	override suspend fun deny(): String = getString(Res.string.button_refuse)
+
+	override suspend fun allow(): String = getString(Res.string.button_approve)
+
+	override suspend fun ongoingReceive(receive: OngoingReceive): OngoingTransferNotice {
+		val progress = receive.verifiedBytes?.let { getString(Res.string.saved_devices_transfer_progress, formatBytes(it), formatBytes(receive.totalBytes)) }
+		val text = when {
+			receive.sender != null && progress != null -> getString(Res.string.android_notify_from_progress, receive.sender, progress)
+			receive.sender != null -> getString(Res.string.live_activity_receiving_from, receive.sender)
+			else -> progress ?: getString(Res.string.progress_receiving)
+		}
+		return OngoingTransferNotice(
+			transferId = receive.transferId,
+			title = getString(Res.string.notifications_progress_receiving_title, receive.transferName ?: getString(Res.string.receive_unknown_transfer)),
+			text = text,
+			fraction = receive.fraction,
+			percent = receive.fraction?.let { getString(Res.string.format_percent, (it * 100).toInt()).replace("%%", "%") },
+			cancelLabel = getString(Res.string.button_cancel),
 		)
 	}
 

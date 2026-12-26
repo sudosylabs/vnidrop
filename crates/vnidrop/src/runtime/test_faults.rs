@@ -33,6 +33,11 @@ pub(crate) struct TargetedStoreFaultAdapter {
 }
 
 impl TargetedStoreFaultAdapter {
+    pub(crate) fn issued_grant_handle(&self, peer: &str) -> crate::secure_secret::SecretHandle {
+        self.runtime
+            .block_on(self.inner.device_relationships.issued_handle_for_test(peer))
+    }
+
     pub(crate) fn content_hash(&self, id: &str) -> Result<String, VnidropError> {
         self.runtime.block_on(async {
             self.inner
@@ -58,6 +63,13 @@ pub(crate) struct TargetedNegotiationFaultAdapter {
 }
 
 impl TargetedNegotiationFaultAdapter {
+    pub(crate) fn lose_next_pairing_ack(&self) {
+        self.inner
+            .device_relationships
+            .lose_next_ack
+            .store(true, Ordering::SeqCst);
+    }
+
     pub(crate) fn suppress_authorization_delivery(&self, suppress: bool) {
         self.inner
             .suppress_targeted_authorization_delivery

@@ -130,6 +130,24 @@ enum EventCommand {
     Shutdown(oneshot::Sender<()>),
 }
 
+/// One clock per operation or blob. Lifecycle transitions never use this gate.
+#[derive(Default)]
+pub(crate) struct ProgressSampler(Option<std::time::Instant>);
+
+impl ProgressSampler {
+    pub(crate) fn due(&mut self, finished: bool) -> bool {
+        if !finished
+            && self
+                .0
+                .is_some_and(|last| last.elapsed() < std::time::Duration::from_millis(250))
+        {
+            return false;
+        }
+        self.0 = Some(std::time::Instant::now());
+        true
+    }
+}
+
 pub(crate) struct EventHub {
     sink: Arc<dyn CoreEventSink>,
     tx: mpsc::UnboundedSender<EventCommand>,
@@ -272,12 +290,14 @@ impl EventHub {
         };
         // Terminal events and flush barriers share the same FIFO as routine
         // events, but only routine events consume queue capacity.
-        let essential = matches!(phase, EventPhase::Lifecycle | EventPhase::Error)
-            || (matches!(phase, EventPhase::TargetedTransfer)
-                && matches!(
-                    event.kind.as_str(),
-                    "completed" | "failed" | "cancelled" | "interrupted" | "abandoned"
-                ));
+        let essential = matches!(
+            phase,
+            EventPhase::Lifecycle | EventPhase::Error | EventPhase::Approval | EventPhase::Delivery
+        ) || (matches!(phase, EventPhase::TargetedTransfer)
+            && matches!(
+                event.kind.as_str(),
+                "completed" | "failed" | "cancelled" | "interrupted" | "abandoned"
+            ));
         let permit = if essential {
             Ok(None)
         } else {

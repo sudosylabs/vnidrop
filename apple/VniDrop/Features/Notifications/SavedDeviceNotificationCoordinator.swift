@@ -39,6 +39,14 @@ struct PlannedSavedDeviceNotification: Equatable {
 	/// Peer display name, already resolved; nil when we have no trustworthy one.
 	let deviceName: String?
 	let transferName: String?
+	/// What a notification button answers; nil for outcomes, which ask nothing.
+	var target: PromptTarget? = nil
+}
+
+/// The pending request a prompt notification stands for.
+enum PromptTarget: Equatable {
+	case pairingRequest(peerEndpointId: String)
+	case targetedOffer(transferId: String)
 }
 
 /// Pure: notifications for consent decisions currently waiting on the user.
@@ -50,11 +58,9 @@ func plannedSavedDevicePrompts(_ state: SavedDevicesState) -> [PlannedSavedDevic
 		planned.append(PlannedSavedDeviceNotification(
 			id: "pairing-request-\(relationship.remoteEndpointId)",
 			kind: .pairingRequest,
-			deviceName: state.eligibilities
-				.first { $0.peerEndpointId == relationship.remoteEndpointId }?
-				.remoteDisplayName
-				?? state.device(relationship.remoteEndpointId)?.displayNameOrNil,
-			transferName: nil
+			deviceName: relationship.remoteDisplayName,
+			transferName: nil,
+			target: .pairingRequest(peerEndpointId: relationship.remoteEndpointId)
 		))
 	}
 	for offer in state.targetedOffers.pending {
@@ -63,7 +69,8 @@ func plannedSavedDevicePrompts(_ state: SavedDevicesState) -> [PlannedSavedDevic
 			kind: .targetedOffer,
 			// Only a saved sender has a name we can vouch for.
 			deviceName: state.targetedOffers.senderDisplayNames[offer.senderEndpointId],
-			transferName: offer.transferName
+			transferName: offer.transferName,
+			target: .targetedOffer(transferId: offer.transferId)
 		))
 	}
 	return planned
@@ -110,7 +117,7 @@ func plannedTargetedOutcomes(
 /// read loop would race it.
 @MainActor
 final class SavedDeviceNotificationCoordinator: ObservableObject {
-	private let notifications: LocalNotificationService
+	private let notifications: any LocalNotificationPublishing
 	private let visibility: AppVisibility
 	private let messages: UiMessageController
 
@@ -123,7 +130,7 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 
 	init(
 		model: SavedDevicesModel,
-		notifications: LocalNotificationService,
+		notifications: any LocalNotificationPublishing,
 		visibility: AppVisibility,
 		messages: UiMessageController
 	) {
@@ -131,18 +138,41 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 		self.visibility = visibility
 		self.messages = messages
 
+		notifications.answerPublisher
+			.sink { [weak model] answer in
+				guard let model else { return }
+				Self.answer(answer, model: model)
+			}
+			.store(in: &cancellables)
+
 		// Recompute when any input changes: the snapshot itself, foregrounding, or
 		// the permission being granted later.
 		Publishers.CombineLatest3(
 			model.$state,
 			visibility.$isForeground,
-			notifications.$permission
+			notifications.permissionPublisher
 		)
 		.sink { [weak self] state, _, _ in
 			guard let self else { return }
 			Task { await self.synchronize(state) }
 		}
 		.store(in: &cancellables)
+	}
+
+	/// Routes a notification button to the request it was shown for. The
+	/// notification can outlive the request (answered in the app or on the
+	/// peer), so only one still waiting takes the answer.
+	private static func answer(_ answer: NotificationAnswer, model: SavedDevicesModel) {
+		guard let plan = plannedSavedDevicePrompts(model.state).first(where: { $0.id == answer.notificationId })
+		else { return }
+		switch plan.target {
+		case .pairingRequest(let peerEndpointId):
+			if answer.accepted { model.acceptIncoming(peerEndpointId) } else { model.declineIncoming(peerEndpointId) }
+		case .targetedOffer(let transferId):
+			if answer.accepted { model.acceptTargetedOffer(transferId) } else { model.declineTargetedOffer(transferId) }
+		case nil:
+			break
+		}
 	}
 
 	/// iOS suppresses notifications while the user is in the app (the modal or the
@@ -197,8 +227,11 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 	private func synchronizeOutcomes(_ state: SavedDevicesState) async {
 		let planned = plannedTargetedOutcomes(state.targetedTransfers, published: publishedOutcomes)
 		guard primedOutcomes else {
-			// The first snapshot carries existing history; mark those terminal
-			// transfers seen without notifying so only new transitions notify.
+			// The first loaded snapshot carries existing history; mark those
+			// terminal transfers seen without notifying so only new transitions
+			// notify. Snapshots before the first load are empty, and priming on
+			// one would let the whole history notify once it arrives.
+			guard !state.isLoading, !state.loadFailed else { return }
 			primedOutcomes = true
 			for plan in planned { publishedOutcomes.insert(plan.id) }
 			return
@@ -223,7 +256,9 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Pairing.requestTitle),
-				body: L10n.Pairing.requestBody(device: device)
+				body: L10n.Pairing.requestBody(device: device),
+				topic: .requests,
+				answers: .rememberOrDecline
 			)
 		case .targetedOffer:
 			// The sender is offering to send to us — not the invitation-approval
@@ -231,32 +266,38 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Targeted.offerTitle),
-				body: L10n.Targeted.offerBody(device: device, transferName: transferName)
+				body: L10n.Targeted.offerBody(device: device, transferName: transferName),
+				topic: .offers,
+				answers: .approveOrDecline
 			)
 		case .targetedReceiveCompleted:
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiveCompletedTitle),
-				body: L10n.Notifications.receiveCompletedBody(transferName: transferName)
+				body: L10n.Notifications.receiveCompletedBody(transferName: transferName),
+				topic: .deliveries
 			)
 		case .targetedReceiveFailed:
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiveFailedTitle),
-				body: L10n.Notifications.receiveFailedBody(transferName: transferName)
+				body: L10n.Notifications.receiveFailedBody(transferName: transferName),
+				topic: .deliveries
 			)
 		case .targetedSendCompleted:
 			// We are the sender: the *peer* finished downloading, not us.
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiverCompletedTitle),
-				body: L10n.Notifications.receiverCompletedBody(receiver: device, transferName: transferName)
+				body: L10n.Notifications.receiverCompletedBody(receiver: device, transferName: transferName),
+				topic: .deliveries
 			)
 		case .targetedSendFailed:
 			notification = LocalNotification(
 				id: plan.id,
 				title: String(localized: L10n.Notifications.receiverFailedTitle),
-				body: L10n.Notifications.receiverFailedBody(receiver: device, transferName: transferName)
+				body: L10n.Notifications.receiverFailedBody(receiver: device, transferName: transferName),
+				topic: .deliveries
 			)
 		}
 		return await notifications.publish(notification)

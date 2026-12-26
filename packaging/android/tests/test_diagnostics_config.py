@@ -9,6 +9,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[3]
 CONFIG = ROOT / "shared/build/generated/diagnostics/commonMain/kotlin/com/vnidrop/app/diagnostics/DiagnosticsBuildConfig.kt"
 
+# Starting Gradle takes longer than each case, so the cases share one Gradle process.
+# It gets its own idle limit so that it does not linger after the tests.
+SHARED_GRADLE = ["--daemon", "-Dorg.gradle.daemon.idletimeout=15000"]
+
 
 class DiagnosticsConfigTest(unittest.TestCase):
     def generate(self, *, endpoint="", key="", included=None, environment=None, succeeds=True):
@@ -18,7 +22,7 @@ class DiagnosticsConfigTest(unittest.TestCase):
         env.update(environment or {})
         command = [
             str(ROOT / "gradlew"), ":shared:generateDiagnosticsBuildConfig",
-            "--no-daemon", "--no-configuration-cache", "--console=plain", "--max-workers=2",
+            *SHARED_GRADLE, "--no-configuration-cache", "--console=plain", "--max-workers=2",
             f"-Pvnidrop.diagnostics.endpoint={endpoint}",
             f"-Pvnidrop.diagnostics.ingestKey={key}",
         ]

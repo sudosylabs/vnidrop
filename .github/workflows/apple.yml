@@ -62,6 +62,10 @@ jobs:
           xcodebuild -version
           [ "$major" -ge 26 ] || { echo "Xcode 26 or newer is required, found $major" >&2; exit 1; }
 
+      - name: Start the test simulator
+        # Its first start takes several minutes on these machines, so it runs while the app builds.
+        run: nohup make start-apple-simulator > "$RUNNER_TEMP/simulator-start.log" 2>&1 &
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:

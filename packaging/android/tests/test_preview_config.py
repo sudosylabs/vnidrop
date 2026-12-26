@@ -11,11 +11,15 @@ ROOT = Path(__file__).resolve().parents[3]
 MANIFEST = ROOT / "androidApp/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
+# Starting Gradle takes longer than each case, so the cases share one Gradle process.
+# It gets its own idle limit so that it does not linger after the tests.
+SHARED_GRADLE = ["--daemon", "-Dorg.gradle.daemon.idletimeout=15000"]
+
 
 class PreviewConfigTest(unittest.TestCase):
     def generate(self, number=None, succeeds=True):
         command = [str(ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")),
-                   ":androidApp:processReleaseManifest", "--no-daemon", "--no-configuration-cache",
+                   ":androidApp:processReleaseManifest", *SHARED_GRADLE, "--no-configuration-cache",
                    "--console=plain", "-Pvnidrop.diagnostics.included=false"]
         if number is not None:
             command.append(f"-Pvnidrop.preview.number={number}")

@@ -1,16 +1,20 @@
 name: Linux packages
 
 on:
+  # Only for changes to how the packages are made. linux-gnome.yml builds and tests
+  # every other change, and the push below packages it once it is merged.
   pull_request:
     paths:
       - ".github/workflows/linux-packages.yml"
-      - "linux/**"
+      - "linux/packaging/**"
+      - "linux/Cargo.toml"
+      - "linux/build.rs"
+      - "linux/build_config.rs"
       - "packaging/linux/**"
       - "packaging/version/**"
-      - "localization/**"
       - "version.properties"
       - "assets/linux/**"
-      - "crates/vnidrop/**"
+      - "crates/*/Cargo.toml"
       - "Cargo.toml"
       - "Cargo.lock"
       - "LICENSE"
@@ -18,7 +22,7 @@ on:
       - "Makefile"
       - "config.mk"
       - "make/**"
-  # Checks a merge like a pull request does, and saves the caches pull requests reuse.
+  # Packages every merge, and saves the caches pull requests reuse.
   push:
     branches:
       - master
@@ -31,6 +35,7 @@ on:
       - "version.properties"
       - "assets/linux/**"
       - "crates/vnidrop/**"
+      - "crates/*/Cargo.toml"
       - "Cargo.toml"
       - "Cargo.lock"
       - "LICENSE"

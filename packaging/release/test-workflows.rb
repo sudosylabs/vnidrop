@@ -57,12 +57,16 @@ class ReleaseWorkflowsTest < Minitest::Test
   end
 
   def test_android_ci_retains_the_checks_moved_out_of_release_packaging
-    job = workflow("shared-kmp").fetch("jobs").fetch("jvm-test")
-    assert_equal "make test-android-host", step(job, "Run Android host tests").fetch("run")
+    jobs = workflow("shared-kmp").fetch("jobs")
+    assert_equal "make test-android-host", step(jobs.fetch("android"), "Run Android host tests").fetch("run")
     assert_equal "./gradlew :androidApp:check --no-daemon --stacktrace",
-      step(job, "Check Android app and native libraries").fetch("run")
+      step(jobs.fetch("android"), "Check Android app and native libraries").fetch("run")
     assert_equal "python3 packaging/android/tests/test_diagnostics_config.py",
-      step(job, "Verify bug-report build configuration").fetch("run")
+      step(jobs.fetch("jvm-test"), "Verify bug-report build configuration").fetch("run")
+    assert_equal "python3 packaging/android/tests/test_preview_config.py",
+      step(jobs.fetch("jvm-test"), "Verify preview and store package identities").fetch("run")
+    assert_equal "make/with-secret-service.sh make check-shared",
+      step(jobs.fetch("jvm-test"), "Run shared JVM tests").fetch("run")
   end
 
   def test_rust_caches_can_be_reused
@@ -87,6 +91,14 @@ class ReleaseWorkflowsTest < Minitest::Test
     assert_equal %w[apple-appstore apple-release], shared.sort
   end
 
+  def test_the_simulator_starts_before_the_apple_app_is_built
+    steps = workflow("apple").fetch("jobs").fetch("build-test").fetch("steps").map { |entry| entry["name"] }
+    assert_operator steps.index("Start the test simulator"), :<, steps.index("Install Rust toolchain")
+    # Without the "&" the build would wait for the simulator again.
+    assert_match(/make start-apple-simulator .*&\z/,
+      step(workflow("apple").fetch("jobs").fetch("build-test"), "Start the test simulator").fetch("run"))
+  end
+
   def test_every_cache_used_by_pull_requests_is_saved_on_master
     Dir[File.join(ROOT, ".github/workflows/*.yml")].each do |path|
       next unless File.read(path, encoding: "UTF-8").match?(/rust-cache@|flatpak-builder@/)
@@ -95,12 +107,26 @@ class ReleaseWorkflowsTest < Minitest::Test
       next unless triggers.key?("pull_request")
       push = triggers.fetch("push") { flunk("#{name} never saves the caches its pull requests need") }
       assert_equal ["master"], push.fetch("branches"), name
-      assert_equal triggers.fetch("pull_request").fetch("paths"), push.fetch("paths"), name
+      uncovered = triggers.fetch("pull_request").fetch("paths").reject do |path|
+        push.fetch("paths").any? { |saved| saved == path || (saved.end_with?("/**") && path.start_with?(saved.delete_suffix("**"))) }
+      end
+      assert_empty uncovered, "#{name} does not save its caches when these change on master"
       assert_equal "${{ github.event_name == 'pull_request' }}",
         workflow(name).fetch("concurrency").fetch("cancel-in-progress"), name
     end
     flatpak = step(workflow("linux-packages").fetch("jobs").fetch("build-flatpak"), "Build Flatpak bundle").fetch("with")
     assert_equal "${{ github.ref == 'refs/heads/master' }}", flatpak.fetch("save-cache")
+  end
+
+  def test_app_changes_skip_packaging_only_where_another_check_builds_them
+    {"linux-packages" => ["linux-gnome", "linux/**"], "windows-store" => ["windows-native", "windows/**"]}.each do |packages, (native, app)|
+      triggers = workflow(packages).fetch(true)
+      [app, "crates/vnidrop/**", "localization/**"].each do |source|
+        refute_includes triggers.fetch("pull_request").fetch("paths"), source, packages
+        assert_includes triggers.fetch("push").fetch("paths"), source, packages
+        assert_includes workflow(native).fetch(true).fetch("pull_request").fetch("paths"), source, native
+      end
+    end
   end
 
   def test_package_checks_on_master_do_not_act_like_a_release

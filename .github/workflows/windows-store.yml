@@ -1,6 +1,8 @@
 name: Windows packages
 
 on:
+  # Only for changes to how the packages are made. windows-native.yml builds and tests
+  # every other change, and the push below packages it once it is merged.
   pull_request:
     paths:
       - ".github/workflows/windows-store.yml"
@@ -8,12 +10,15 @@ on:
       - "packaging/version/**"
       - "version.properties"
       - "assets/windows/**"
-      - "windows/**"
-      - "localization/**"
-      - "crates/vnidrop/**"
+      - "windows/scripts/**"
+      - "windows/**/*.csproj"
+      - "windows/VniDrop/app.manifest"
+      - "windows/Directory.Build.props"
+      - "windows/global.json"
+      - "crates/*/Cargo.toml"
       - "Cargo.toml"
       - "Cargo.lock"
-  # Checks a merge like a pull request does, and saves the caches pull requests reuse.
+  # Packages every merge, and saves the caches pull requests reuse.
   push:
     branches:
       - master
@@ -26,6 +31,7 @@ on:
       - "windows/**"
       - "localization/**"
       - "crates/vnidrop/**"
+      - "crates/*/Cargo.toml"
       - "Cargo.toml"
       - "Cargo.lock"
   workflow_call:

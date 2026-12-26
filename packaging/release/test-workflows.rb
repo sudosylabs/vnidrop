@@ -65,6 +65,25 @@ class ReleaseWorkflowsTest < Minitest::Test
       step(job, "Verify bug-report build configuration").fetch("run")
   end
 
+  def test_rust_caches_can_be_reused
+    caches = Dir[File.join(ROOT, ".github/workflows/*.yml")].flat_map do |path|
+      YAML.load_file(path).fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }
+        .select { |entry| entry["uses"]&.start_with?("Swatinem/rust-cache@") }
+        .map { |entry| [File.basename(path, ".yml"), entry] }
+    end
+    refute_empty caches
+    # Older versions delete the build output of current Cargo before saving it.
+    assert_equal ["Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0"],
+      caches.map { |_, entry| entry.fetch("uses") }.uniq
+    keys = caches.map { |name, entry| [name, entry.fetch("with").fetch("shared-key")] }
+    # The action ignores the root manifest, where a profile change invalidates every crate.
+    keys.each { |name, key| assert key.end_with?("-${{ hashFiles('Cargo.toml') }}"), "#{name}: #{key}" }
+    # The first job to finish saves a shared key, so debug and release builds need their own.
+    # Both Apple release workflows build the same release core.
+    shared = keys.group_by(&:last).select { |_, uses| uses.length > 1 }.values.flatten(1).map(&:first)
+    assert_equal %w[apple-appstore apple-release], shared.sort
+  end
+
   def test_preview_is_manual_and_only_publishes_direct_packages
     preview = workflow("preview-release")
     assert_equal ["workflow_dispatch"], preview.fetch(true).keys

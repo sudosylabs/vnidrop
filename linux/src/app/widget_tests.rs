@@ -84,3 +84,34 @@ pub(super) fn stop_confirmation(app: &Rc<App>) {
         .iter()
         .any(|transfer| transfer.status == "sharing"));
 }
+
+/// Ubuntu's libadwaita names an accent of its own, which must not show beside ours.
+#[gtk::test]
+fn accent_text_is_purple_over_a_theme_with_its_own_accent() {
+    adw::init().unwrap();
+    let application = adw::Application::builder()
+        .application_id("com.vnidrop.VniDrop.AccentTest")
+        .flags(gio::ApplicationFlags::NON_UNIQUE)
+        .build();
+    application.register(None::<&gio::Cancellable>).unwrap();
+    let app = App::new(&application, tempfile::tempdir().unwrap().path().into());
+    let display = gtk::gdk::Display::default().unwrap();
+    let theme = gtk::CssProvider::new();
+    theme.load_from_string(":root { --accent-color: #E95420; --accent-bg-color: #E95420; }");
+    gtk::style_context_add_provider_for_display(
+        &display,
+        &theme,
+        gtk::STYLE_PROVIDER_PRIORITY_SETTINGS,
+    );
+    let label = gtk::Label::builder().css_classes(["accent"]).build();
+    app.toasts.set_child(Some(&label));
+    app.window.present();
+    until("accent label", || label.is_mapped());
+    let color = label.color();
+    gtk::style_context_remove_provider_for_display(&display, &theme);
+    app.window.destroy();
+    assert!(
+        color.blue() > color.red() && color.red() > color.green(),
+        "the accent is {color}"
+    );
+}

@@ -1,5 +1,8 @@
 :root {
   --accent-bg-color: #8B2FE0;
+  /* Ubuntu's libadwaita sets this to its own accent, so derive it from ours the way
+     upstream libadwaita does. */
+  --accent-color: oklab(from var(--accent-bg-color) var(--standalone-color-oklab));
 }
 @media (prefers-color-scheme: dark) {
   :root {

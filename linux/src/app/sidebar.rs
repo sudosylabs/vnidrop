@@ -10,6 +10,7 @@ use vnidrop_gnome::{
     presentation::{self, InvitationDirection, InvitationStatus, ReceiverStatus},
     progress,
     session::Snapshot,
+    targeted,
 };
 
 use super::{
@@ -19,8 +20,8 @@ use super::{
     App,
 };
 
-pub(super) struct TransferRow {
-    pub key: (u64, String),
+pub(super) struct TransferRow<Key = (u64, String)> {
+    pub key: Key,
     pub row: gtk::ListBoxRow,
     /// History's direction arrow; hidden on Home, where the section already says what runs.
     pub arrow: gtk::Image,
@@ -32,6 +33,35 @@ pub(super) struct TransferRow {
     pub bar: gtk::ProgressBar,
 }
 
+/// An incoming direct transfer on Home, keyed by its id. Resume stays in the row while the
+/// transfer is interrupted, so the same row shows what resuming did.
+pub(super) struct DirectRow {
+    pub row: TransferRow<String>,
+    pub resume: gtk::Button,
+}
+
+impl<Key> TransferRow<Key> {
+    fn set_file_icon(&self, name: &str, files: u64) {
+        let image = gtk::Image::from_gicon(&thumbnail_icon(name, files));
+        image.set_pixel_size(32);
+        image.set_hexpand(true);
+        self.thumbnail.append(&image);
+    }
+
+    /// An empty bar would read as 0% where the amount is unknown, as for a share.
+    fn set_fraction(&self, fraction: Option<f64>) {
+        self.percent.set_visible(fraction.is_some());
+        if let Some(fraction) = fraction {
+            self.percent.set_label(&format(
+                "format_percent",
+                &[("percent", &((fraction * 100.0).floor() as u32).to_string())],
+            ));
+        }
+        self.bar.set_visible(fraction.is_some());
+        super::widgets::animate_fraction(&self.bar, fraction.unwrap_or(0.0));
+    }
+}
+
 fn plain_label(css: &[&str]) -> gtk::Label {
     let label = gtk::Label::builder().xalign(0.0).build();
     for class in css {
@@ -40,7 +70,7 @@ fn plain_label(css: &[&str]) -> gtk::Label {
     label
 }
 
-pub(super) fn transfer_row(key: (u64, String)) -> TransferRow {
+pub(super) fn transfer_row<Key>(key: Key) -> TransferRow<Key> {
     let thumbnail = gtk::Box::builder()
         .width_request(36)
         .height_request(36)
@@ -204,6 +234,16 @@ impl App {
                 (offer.clone(), sender)
             })
             .collect();
+        let mut direct: Vec<_> = snapshot
+            .targeted
+            .iter()
+            .filter(|t| targeted::shows_progress(t))
+            .filter_map(|t| {
+                let device = devices.iter().find(|d| d.peer == targeted::peer(t))?;
+                Some((t, device.clone()))
+            })
+            .collect();
+        direct.sort_by_key(|(t, _)| std::cmp::Reverse(t.created_at));
         let saved: Vec<_> = devices
             .into_iter()
             .filter(|d| {
@@ -235,6 +275,7 @@ impl App {
             "{:?}",
             (
                 &active,
+                direct.iter().map(|(t, d)| (&t.id, d)).collect::<Vec<_>>(),
                 &attention,
                 offers
                     .iter()
@@ -250,7 +291,7 @@ impl App {
         );
         if *self.sidebar_layout.borrow() != layout {
             self.sidebar_layout.replace(layout);
-            self.rebuild_home(&active, &attention, &offers, &saved, &busy);
+            self.rebuild_home(&active, &direct, &attention, &offers, &saved, &busy);
         }
 
         let transfers: HashMap<_, _> = snapshot
@@ -263,6 +304,37 @@ impl App {
                 self.update_transfer_row(row, transfer, snapshot);
             }
         }
+        for row in self.direct_rows.borrow().iter() {
+            if let Some((transfer, _)) = direct.iter().find(|(t, _)| t.id == row.row.key) {
+                self.update_direct_row(row, transfer);
+            }
+        }
+    }
+
+    fn update_direct_row(&self, row: &DirectRow, transfer: &vnidrop::TargetedTransfer) {
+        let line = &row.row;
+        line.title.set_label(&transfer.transfer_name);
+        if line.thumbnail.first_child().is_none() {
+            line.set_file_icon(&transfer.transfer_name, transfer.file_count);
+        }
+        line.subtitle.set_label(&format(
+            "format_separated_pair",
+            &[
+                ("first", &text(targeted::status_key(transfer.state))),
+                ("second", &glib::format_size(transfer.total_size)),
+            ],
+        ));
+        let progress = progress::Progress {
+            label: targeted::status_key(transfer.state),
+            bytes: Some(transfer.verified_bytes),
+            total: Some(transfer.total_size),
+        };
+        line.set_fraction(progress.fraction());
+        line.date.set_visible(false);
+        row.resume
+            .set_visible(targeted::actions(transfer).contains(&targeted::Action::Resume));
+        row.resume
+            .set_sensitive(!self.targeted_busy.borrow().contains(&transfer.id));
     }
 
     /// Fills a Home or History row from its transfer: name, thumbnail, status, progress and date.
@@ -289,10 +361,7 @@ impl App {
             picture.set_hexpand(true);
             row.thumbnail.append(&picture);
         } else {
-            let image = gtk::Image::from_gicon(&thumbnail_icon(&title, transfer.file_count));
-            image.set_pixel_size(32);
-            image.set_hexpand(true);
-            row.thumbnail.append(&image);
+            row.set_file_icon(&title, transfer.file_count);
         }
         let live = progress::for_transfer(&snapshot.events, transfer).or_else(|| {
             (transfer.role == InvitationDirection::Send
@@ -327,18 +396,8 @@ impl App {
             row.subtitle.remove_css_class("error");
             row.subtitle.add_css_class("dim-label");
         }
-        let fraction = live.as_ref().and_then(progress::Progress::fraction);
-        row.percent.set_visible(fraction.is_some());
-        if let Some(fraction) = fraction {
-            row.percent.set_label(&format(
-                "format_percent",
-                &[("percent", &((fraction * 100.0).floor() as u32).to_string())],
-            ));
-        }
+        row.set_fraction(live.as_ref().and_then(progress::Progress::fraction));
         let active = presentation::is_active(transfer);
-        // An empty bar would read as 0% where the amount is unknown, as for a share.
-        row.bar.set_visible(fraction.is_some());
-        super::widgets::animate_fraction(&row.bar, fraction.unwrap_or(0.0));
         row.date.set_visible(!active);
         row.date.set_label(&short_date(transfer.updated_at));
     }
@@ -346,6 +405,7 @@ impl App {
     fn rebuild_home(
         self: &Rc<Self>,
         active: &[(u64, String)],
+        direct: &[(&vnidrop::TargetedTransfer, Device)],
         attention: &[Device],
         offers: &[(vnidrop::PendingTargetedOffer, Option<Device>)],
         saved: &[(Device, Option<i64>)],
@@ -353,28 +413,39 @@ impl App {
     ) {
         let mut rows = self.rows.borrow_mut();
         rows.clear();
+        let mut direct_rows = self.direct_rows.borrow_mut();
+        direct_rows.clear();
         while let Some(child) = self.transfer_list.first_child() {
             self.transfer_list.remove(&child);
         }
         // Decisions and live transfers must stay above the fold in a compact window.
-        let compact = !active.is_empty() || !attention.is_empty() || !offers.is_empty();
+        let compact =
+            !active.is_empty() || !direct.is_empty() || !attention.is_empty() || !offers.is_empty();
         self.transfer_list.append(&self.home_hero(compact));
-        if !active.is_empty() {
+        if !active.is_empty() || !direct.is_empty() {
             self.transfer_list
                 .append(&section_title("transfers_section_active"));
             let list = boxed_list();
+            for (transfer, _) in direct {
+                let row = self.direct_row(transfer.id.clone());
+                list.append(&row.row.row);
+                direct_rows.push(row);
+            }
             for key in active {
                 let row = transfer_row(key.clone());
                 list.append(&row.row);
                 rows.push(row);
             }
             let (weak, keys) = (Rc::downgrade(self), active.to_vec());
+            let devices: Vec<_> = direct.iter().map(|(_, device)| device.clone()).collect();
             list.connect_row_activated(move |_, activated| {
-                let key = usize::try_from(activated.index())
-                    .ok()
-                    .and_then(|index| keys.get(index))
-                    .cloned();
-                if let (Some(key), Some(app)) = (key, weak.upgrade()) {
+                let (Ok(index), Some(app)) = (usize::try_from(activated.index()), weak.upgrade())
+                else {
+                    return;
+                };
+                if let Some(device) = devices.get(index) {
+                    app.open_device(device);
+                } else if let Some(key) = keys.get(index - devices.len()).cloned() {
                     app.selected.replace(Some(key));
                     app.show_transfers();
                 }
@@ -420,6 +491,24 @@ impl App {
             list.append(&row);
         }
         self.transfer_list.append(&list);
+    }
+
+    fn direct_row(self: &Rc<Self>, id: String) -> DirectRow {
+        let row = transfer_row(id.clone());
+        let resume = gtk::Button::builder()
+            .label(text("saved_devices_transfer_resume"))
+            .valign(gtk::Align::Center)
+            .build();
+        let weak = Rc::downgrade(self);
+        resume.connect_clicked(move |_| {
+            if let Some(app) = weak.upgrade() {
+                app.resume_direct(id.clone());
+            }
+        });
+        if let Some(content) = row.row.child().and_downcast::<gtk::Box>() {
+            content.insert_child_after(&resume, Some(&row.date));
+        }
+        DirectRow { row, resume }
     }
 
     /// Pairing decisions answer in place. Offers open their device, where Receive and

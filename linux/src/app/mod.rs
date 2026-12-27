@@ -89,6 +89,8 @@ pub(super) struct App {
     pending: RefCell<VecDeque<gio::File>>,
     receive_drafts: RefCell<HashMap<u64, dialogs::ReceiveDraft>>,
     rows: RefCell<Vec<sidebar::TransferRow>>,
+    /// Home's direct transfers, which have their own identities.
+    direct_rows: RefCell<Vec<sidebar::DirectRow>>,
     sidebar_layout: RefCell<String>,
     history_rows: RefCell<Vec<sidebar::TransferRow>>,
     history_layout: RefCell<String>,
@@ -266,6 +268,7 @@ impl App {
             pending: RefCell::new(VecDeque::new()),
             receive_drafts: RefCell::new(HashMap::new()),
             rows: RefCell::new(Vec::new()),
+            direct_rows: RefCell::new(Vec::new()),
             sidebar_layout: RefCell::new(String::new()),
             history_rows: RefCell::new(Vec::new()),
             history_layout: RefCell::new(String::new()),

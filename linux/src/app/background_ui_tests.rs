@@ -23,6 +23,33 @@ fn application(name: &str) -> adw::Application {
     application
 }
 
+/// Adds a saved device named Studio, as after pairing.
+fn save_studio(snapshot: &mut vnidrop_gnome::session::Snapshot) {
+    snapshot.devices.saved.push(vnidrop::SavedDevice {
+        endpoint_id: "studio".into(),
+        local_label: Some("Studio".into()),
+        remote_display_name: None,
+        remote_platform: vnidrop::DevicePlatform::Unknown,
+        remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
+        created_at: 1,
+        last_authenticated_at: None,
+    });
+    snapshot
+        .devices
+        .relationships
+        .push(vnidrop::DeviceRelationship {
+            remote_endpoint_id: "studio".into(),
+            state: vnidrop::DeviceRelationshipState::Saved,
+            generation: 1,
+            minimum_protocol_version: 2,
+            created_at: 1,
+            updated_at: 1,
+            remote_display_name: None,
+            remote_platform: vnidrop::DevicePlatform::Unknown,
+            remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
+        });
+}
+
 fn open_session(profile: &std::path::Path) -> Arc<Session> {
     Session::open(
         profile.to_str().unwrap().to_owned(),
@@ -230,29 +257,7 @@ fn files_dropped_on_a_saved_device_are_addressed_to_it() {
     let app = App::new(&application, root.path().join("profile"));
     app.session.replace(Some(session.clone()));
     let mut snapshot = session.snapshot().unwrap();
-    snapshot.devices.saved.push(vnidrop::SavedDevice {
-        endpoint_id: "studio".into(),
-        local_label: Some("Studio".into()),
-        remote_display_name: None,
-        remote_platform: vnidrop::DevicePlatform::Unknown,
-        remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
-        created_at: 1,
-        last_authenticated_at: None,
-    });
-    snapshot
-        .devices
-        .relationships
-        .push(vnidrop::DeviceRelationship {
-            remote_endpoint_id: "studio".into(),
-            state: vnidrop::DeviceRelationshipState::Saved,
-            generation: 1,
-            minimum_protocol_version: 2,
-            created_at: 1,
-            updated_at: 1,
-            remote_display_name: None,
-            remote_platform: vnidrop::DevicePlatform::Unknown,
-            remote_form_factor: vnidrop::DeviceFormFactor::Unknown,
-        });
+    save_studio(&mut snapshot);
     app.snapshot.replace(Some(snapshot));
     app.object::<gtk::Stack>("root")
         .set_visible_child_name("main");
@@ -282,6 +287,86 @@ fn files_dropped_on_a_saved_device_are_addressed_to_it() {
         == Some(&text("send_title")))
     .is_some());
     dialog.force_close();
+    session.close();
+    app.window.destroy();
+}
+
+#[gtk::test]
+fn home_shows_an_interrupted_direct_transfer_and_resumes_it() {
+    adw::init().unwrap();
+    let application = application("HomeDirectTest");
+    let root = tempfile::tempdir().unwrap();
+    let session = open_session(&root.path().join("profile"));
+    let app = App::new(&application, root.path().join("profile"));
+    app.session.replace(Some(session.clone()));
+    let show = |state: vnidrop::TargetedTransferState, verified_bytes: u64| {
+        let mut snapshot = session.snapshot().unwrap();
+        save_studio(&mut snapshot);
+        snapshot.targeted.push(vnidrop::TargetedTransfer {
+            id: "direct".into(),
+            role: vnidrop::TargetedTransferRole::Receiver,
+            sender_endpoint_id: "studio".into(),
+            receiver_endpoint_id: "here".into(),
+            manifest_id: "manifest".into(),
+            transfer_name: "Holiday.zip".into(),
+            file_count: 1,
+            total_size: 1_000,
+            verified_bytes,
+            state,
+            created_at: 1,
+            updated_at: 1,
+        });
+        app.snapshot.replace(Some(snapshot));
+        app.render();
+    };
+    app.object::<gtk::Stack>("root")
+        .set_visible_child_name("main");
+    app.window.present();
+    show(vnidrop::TargetedTransferState::Interrupted, 180);
+    let (row, resume) = {
+        let rows = app.direct_rows.borrow();
+        assert_eq!(rows.len(), 1, "Home lists the interrupted transfer");
+        let line = &rows[0].row;
+        assert_eq!(line.title.label(), "Holiday.zip");
+        assert!(line
+            .subtitle
+            .label()
+            .starts_with(&text("progress_interrupted")));
+        assert!(line.bar.is_visible());
+        (line.row.clone(), rows[0].resume.clone())
+    };
+    until("interrupted row", || row.is_mapped());
+    render_window(&app.window);
+    capture(&app.window, "home-interrupted-direct");
+    assert!(resume.is_visible());
+
+    // Resuming happens in the same row, which then shows the transfer going on.
+    show(vnidrop::TargetedTransferState::Transferring, 400);
+    assert_eq!(app.direct_rows.borrow()[0].row.row, row);
+    assert!(!resume.is_visible());
+
+    show(vnidrop::TargetedTransferState::Completed, 1_000);
+    assert!(app.direct_rows.borrow().is_empty());
+
+    show(vnidrop::TargetedTransferState::Interrupted, 400);
+    let (row, resume) = {
+        let rows = app.direct_rows.borrow();
+        (rows[0].row.row.clone(), rows[0].resume.clone())
+    };
+    row.parent()
+        .and_downcast::<gtk::ListBox>()
+        .unwrap()
+        .emit_by_name::<()>("row-activated", &[&row]);
+    let view = app.devices.borrow().clone().unwrap();
+    assert_eq!(view.selected.borrow().as_deref(), Some("studio"));
+
+    resume.emit_clicked();
+    until("resume sent for this transfer", || {
+        app.targeted_busy.borrow().contains("direct")
+    });
+    until("resume answered", || {
+        !app.targeted_busy.borrow().contains("direct")
+    });
     session.close();
     app.window.destroy();
 }

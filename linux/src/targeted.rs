@@ -38,6 +38,16 @@ pub fn sending_bytes(
         .reduce(u64::saturating_add)
 }
 
+/// Whether an incoming direct transfer has progress to show: it is arriving, or it was
+/// interrupted and can resume.
+pub fn shows_progress(transfer: &TargetedTransfer) -> bool {
+    transfer.role == Role::Receiver
+        && matches!(
+            transfer.state,
+            State::Connecting | State::Transferring | State::Interrupted
+        )
+}
+
 pub fn status_key(state: State) -> &'static str {
     match state {
         State::Preparing => "status_preparing",

@@ -136,6 +136,12 @@ impl App {
         );
     }
 
+    /// Resumes an interrupted transfer from Home, into the usual folder.
+    pub(super) fn resume_direct(self: &Rc<Self>, id: String) {
+        let directory = self.preferences.borrow().receive_directory.clone();
+        self.targeted_command(id, Command::Transfer(Action::Resume), directory);
+    }
+
     fn show_device_history(self: &Rc<Self>, peer: String) {
         if self.window.visible_dialog().is_some() {
             return;
@@ -419,12 +425,7 @@ impl DeviceTransfers {
                 .build();
             size.add_css_class("dim-label");
             card.append(&size);
-            if transfer.role == Role::Receiver
-                && matches!(
-                    transfer.state,
-                    State::Connecting | State::Transferring | State::Interrupted
-                )
-            {
+            if targeted::shows_progress(transfer) {
                 let progress = ProgressView::new();
                 progress.root.set_margin_start(12);
                 progress.root.set_margin_end(12);

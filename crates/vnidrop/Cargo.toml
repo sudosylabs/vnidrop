@@ -42,7 +42,8 @@ walkdir = "2.5.1"
 zeroize = { version = "1.9.0", features = ["derive"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-secret-service = { version = "5.2.0", default-features = false, features = ["rt-tokio-crypto-rust"] }
+# Not `rt-tokio`: the blocking API we use runs outside Tokio, and connecting then fails.
+secret-service = { version = "6.0.0", default-features = false, features = ["crypto-rust", "rt-default"] }
 
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 security-framework = { version = "3.7.0", features = ["OSX_10_15"] }
@@ -56,5 +57,5 @@ windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Secur
 
 [dev-dependencies]
 iroh-relay = { version = "1.5.0", features = ["server"] }
-secret-service = { version = "5.2.0", default-features = false, features = ["rt-tokio-crypto-rust"] }
+secret-service = { version = "6.0.0", default-features = false, features = ["crypto-rust", "rt-default"] }
 tempfile = "3.27.0"

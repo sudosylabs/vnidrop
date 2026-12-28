@@ -29,6 +29,7 @@ import com.vnidrop.app.core.PendingTargetedOfferModel
 import com.vnidrop.app.core.SavedDeviceModel
 import com.vnidrop.app.core.TargetedTransferStateModel
 import com.vnidrop.app.feature.transfers.TransfersHome
+import com.vnidrop.app.feature.transfers.androidHomeHero
 import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.state.WindowClass
 import com.vnidrop.app.ui.state.formatBytes
@@ -260,6 +261,24 @@ class AndroidSavedDevicesTest {
 		onNodeWithText("“Sketches.zip” was interrupted at ${formatBytes(40u)} of ${formatBytes(100u)}", substring = true).assertExists()
 		onNodeWithText(Res.string.button_details.value).performClick()
 		runOnIdle { assertEquals(listOf("details:laptop"), calls) }
+	}
+
+	@Test
+	fun connectionLostStandsApartFromTheHomeButtons() = runComposeUiTest {
+		setContent {
+			Android {
+				TransfersHome(
+					transfers = emptyList(), events = emptyList(), transferThumbnails = emptyMap(), receiversByTransfer = emptyMap(),
+					listState = rememberLazyListState(), onSendFiles = {}, onSendFolder = {}, onReceive = {}, onScanQrCode = {}, onOpenInvitation = {}, onOpenSentTransfer = {}, onShareSentTransfer = {},
+					onStopSharing = {}, onDeleteSentTransfer = {}, onDeleteReceivedTransfer = {},
+					interruptedTransfers = listOf(transfer("t1", "laptop", TargetedTransferStateModel.Interrupted, emptyList())),
+					hero = { androidHomeHero(onSend = {}, onReceive = {}) },
+				)
+			}
+		}
+		val button = onNodeWithTag("home-send").getUnclippedBoundsInRoot()
+		val card = onNodeWithTag("connection-lost").getUnclippedBoundsInRoot()
+		assertTrue(card.top - button.bottom >= 16.dp, "the card needs space above it: $button $card")
 	}
 
 	@Composable

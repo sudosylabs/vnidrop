@@ -20,6 +20,9 @@ private val SegmentJoinRadius = 4.dp
 /** Space between two segments of one list. */
 internal val SegmentGap = 2.dp
 
+/** Space that separates a section from whatever is above it. */
+internal val SegmentHeaderTopSpacing = 20.dp
+
 /** Android 16 segmented list: rounded ends, tight joins between neighbours. */
 internal fun segmentShape(index: Int, count: Int): RoundedCornerShape {
 	val top = if (index == 0) SegmentEndRadius else SegmentJoinRadius
@@ -48,7 +51,7 @@ internal val progressTrackColor: Color
 internal fun SegmentHeader(text: String, modifier: Modifier = Modifier) {
 	Text(
 		text,
-		modifier = modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
+		modifier = modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = SegmentHeaderTopSpacing, bottom = 8.dp).semantics { heading() },
 		style = MaterialTheme.typography.labelLarge,
 		color = MaterialTheme.colorScheme.primary,
 	)

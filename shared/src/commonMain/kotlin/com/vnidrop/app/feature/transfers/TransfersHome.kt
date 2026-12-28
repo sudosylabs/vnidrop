@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -61,6 +63,7 @@ import com.vnidrop.app.feature.receive.isTerminalReceiveHistory
 import com.vnidrop.app.feature.saveddevices.SavedDeviceTransferItem
 import com.vnidrop.app.ui.components.SegmentGap
 import com.vnidrop.app.ui.components.SegmentHeader
+import com.vnidrop.app.ui.components.SegmentHeaderTopSpacing
 import com.vnidrop.app.ui.components.segmentContainerColor
 import com.vnidrop.app.ui.components.segmentShape
 import com.vnidrop.app.ui.icons.AppIcon
@@ -178,6 +181,8 @@ internal fun TransfersHome(
 		) {
 			hero?.invoke(this)
 			if (interruptedTransfers.isNotEmpty()) {
+				// Unlike the other home sections, these rows have no header to separate them from the buttons.
+				if (home) item(key = "interrupted-gap") { Spacer(Modifier.animateItem().height(SegmentHeaderTopSpacing)) }
 				itemsIndexed(interruptedTransfers, key = { _, item -> "interrupted-${item.id}" }) { index, transfer ->
 					ConnectionLostRow(
 						transfer,

@@ -31,3 +31,29 @@ public readonly record struct CompactWindowSize(int Width, int MinHeight, int Ma
 
     private static int Px(int epx, double scale) => (int)Math.Round(epx * scale);
 }
+
+/// <summary>
+/// The window's height at the scale it was last settled at. Windows resizes the window for a new
+/// scale before the app follows, so its size by then is no longer the height the person had.
+/// </summary>
+public sealed class CompactWindowHeight(double scale, int height)
+{
+    private double scale = scale;
+    private int height = height;
+
+    public void Resized(int heightPx, double displayScale)
+    {
+        if (Same(displayScale)) height = heightPx;
+    }
+
+    /// <summary>The height to give the window at <paramref name="displayScale"/>, or null when the scale did not change.</summary>
+    public int? MoveTo(double displayScale)
+    {
+        if (Same(displayScale)) return null;
+        height = CompactWindowSize.HeightAfterScaleChange(height, scale, displayScale);
+        scale = displayScale;
+        return height;
+    }
+
+    private bool Same(double displayScale) => Math.Abs(displayScale - scale) < 0.001;
+}

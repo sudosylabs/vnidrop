@@ -149,12 +149,15 @@ function Set-TestWindowOrigin {
     [VniDropSmokeInput]::SetWindowPos($appProcess.MainWindowHandle, [IntPtr]::Zero, 0, 0, 0, 0, 0x0041) | Out-Null
     Wait-Until { try { Assert-ShellLayout; return $true } catch { return $false } } 'Compact shell layout failed.'
 }
-function Open-Settings {
+function Open-Home {
     while ((Control 'PART_BackButton').Current.IsEnabled) {
         Invoke-Control 'PART_BackButton'
         Start-Sleep -Milliseconds 150
     }
     Wait-Until { Control 'HomeSettings' } 'Back did not return to Home.'
+}
+function Open-Settings {
+    Open-Home
     Invoke-Control 'HomeSettings'
     Wait-Until { (Control 'PreferencesRow') -and $null -eq (Control 'DisplayNameTextBox') } 'Settings did not open from Home.'
 }
@@ -252,6 +255,25 @@ try {
     (Control 'OpenInvitationButton').SetFocus()
     [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
     Wait-Until { $null -eq (Control 'OpenInvitationButton') } 'Receive dialog did not close.'
+    # A second invitation waits for the first to be closed, then opens with nothing else happening.
+    foreach ($attempt in 1..2) {
+        $second = Start-Process -FilePath $Executable -ArgumentList ($arguments + ('"' + $invalidInvitation + '"')) -PassThru
+        Wait-Until { $second.Refresh(); $second.HasExited } 'Queued activation did not redirect to the original instance.'
+    }
+    Wait-Until { $dialogError = Control 'Error'; $dialogError -and !$dialogError.Current.IsOffscreen } 'The first queued invitation did not open.'
+    $firstPage = (Control 'Error').GetRuntimeId() -join '.'
+    Invoke-Control 'ReceiveSecondaryButton'
+    Wait-Until { $dialogError = Control 'Error'; $dialogError -and !$dialogError.Current.IsOffscreen -and ($dialogError.GetRuntimeId() -join '.') -ne $firstPage } 'Closing the first invitation did not open the second.' -TimeoutSeconds 5
+    Invoke-Control 'ReceiveSecondaryButton'
+    Wait-Until { (Control 'DisplayNameTextBox') -and $null -eq (Control 'OpenInvitationButton') } 'Closing the last queued invitation did not return to the page before the first.'
+    # An invitation that replaces an open receive page also replaces its place in Back.
+    Open-Home
+    Invoke-Control 'HomeReceive'
+    Wait-Until { Control 'OpenInvitationButton' } 'Receive did not open before the replacing invitation.'
+    $second = Start-Process -FilePath $Executable -ArgumentList ($arguments + ('"' + $invalidInvitation + '"')) -PassThru
+    Wait-Until { $dialogError = Control 'Error'; $dialogError -and !$dialogError.Current.IsOffscreen } 'The replacing invitation did not open.'
+    Invoke-Control 'ReceiveSecondaryButton'
+    Wait-Until { Control 'HomeReceive' } 'Closing a replacing invitation did not return to Home.' -TimeoutSeconds 5
     Open-Settings
     Invoke-Control 'PreferencesRow'
     Wait-Until { Control 'DisplayNameTextBox' } 'Preferences did not reopen after file activation.'

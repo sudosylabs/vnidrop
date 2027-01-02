@@ -93,13 +93,21 @@
         <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="0,1,0,0" />
       </Style>
+      <!-- Footer buttons share the width equally: larger text or a long translation wraps, and both keep one height. -->
+      <DataTemplate x:Key="VniDropFooterButtonTextTemplate">
+        <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" />
+      </DataTemplate>
       <Style x:Key="VniDropFooterAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+        <Setter Property="ContentTemplate" Value="{StaticResource VniDropFooterButtonTextTemplate}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="CornerRadius" Value="{StaticResource VniDropControlCornerRadius}" />
       </Style>
       <Style x:Key="VniDropFooterButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="ContentTemplate" Value="{StaticResource VniDropFooterButtonTextTemplate}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="MinHeight" Value="32" />
         <Setter Property="CornerRadius" Value="{StaticResource VniDropControlCornerRadius}" />
       </Style>

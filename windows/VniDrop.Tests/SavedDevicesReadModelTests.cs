@@ -258,7 +258,7 @@ public class SavedDevicesReadModelTests
         var offer = Notice(snapshot, "offer:photos");
         Assert.Equal(SavedDeviceNotificationKind.TargetedOffer, offer.Kind);
         Assert.Equal("Studio", offer.DeviceName);
-        Assert.Equal("receive_review_title", SavedDevicesReadModel.TitleKey(offer.Kind));
+        Assert.Equal("targeted_offer_title", SavedDevicesReadModel.TitleKey(offer.Kind));
 
         var incoming = Notice(snapshot, "pairing:incoming");
         Assert.Equal(SavedDeviceNotificationKind.PairingRequest, incoming.Kind);

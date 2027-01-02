@@ -25,4 +25,25 @@ public sealed class CompactWindowSizeTests
     {
         Assert.Equal(1320, CompactWindowSize.HeightAfterScaleChange(2000, 1.0, 1.5));
     }
+
+    [Fact]
+    public void AResizeWindowsMadeForTheNewScaleDoesNotReplaceTheHeightToKeep()
+    {
+        var window = new CompactWindowHeight(1.25, 750);
+
+        // Windows has already resized the window, to a size held back by the old limits.
+        window.Resized(1100, 1.75);
+        Assert.Equal(1050, window.MoveTo(1.75));
+        window.Resized(650, 1.25);
+        Assert.Equal(750, window.MoveTo(1.25));
+        Assert.Null(window.MoveTo(1.25));
+    }
+
+    [Fact]
+    public void AHeightThePersonChoseIsKeptAcrossScales()
+    {
+        var window = new CompactWindowHeight(1.0, 600);
+        window.Resized(700, 1.0);
+        Assert.Equal(1050, window.MoveTo(1.5));
+    }
 }

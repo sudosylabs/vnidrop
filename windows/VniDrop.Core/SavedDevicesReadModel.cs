@@ -182,7 +182,7 @@ public static class SavedDevicesReadModel
     public static string TitleKey(SavedDeviceNotificationKind kind) => kind switch
     {
         SavedDeviceNotificationKind.PairingRequest => "saved_devices_pending_incoming",
-        SavedDeviceNotificationKind.TargetedOffer => "receive_review_title",
+        SavedDeviceNotificationKind.TargetedOffer => "targeted_offer_title",
         SavedDeviceNotificationKind.TargetedReceiveCompleted => "notifications_receive_completed_title",
         SavedDeviceNotificationKind.TargetedReceiveFailed => "notifications_receive_failed_title",
         SavedDeviceNotificationKind.TargetedSendCompleted => "notifications_receiver_completed_title",

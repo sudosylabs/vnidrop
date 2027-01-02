@@ -42,11 +42,16 @@ public sealed partial class MainWindow : Window
         NativeShare = new(this);
         // One compact window: the width is fixed, the height follows the page up to 880 epx.
         var handle = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        windowScale = GetDpiForWindow(handle) / 96.0;
-        ApplyWindowLimits(windowScale);
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(CompactWindowSize.For(windowScale).Width, CompactWindowSize.InitialHeight(windowScale)));
+        displayScale = () => GetDpiForWindow(handle) / 96.0;
+        var scale = displayScale();
+        windowHeight = new(scale, CompactWindowSize.InitialHeight(scale));
+        ApplyWindowLimits(scale);
+        AppWindow.Resize(new Windows.Graphics.SizeInt32(CompactWindowSize.For(scale).Width, CompactWindowSize.InitialHeight(scale)));
+        AppWindow.Changed += (_, args) => { if (args.DidSizeChange) windowHeight.Resized(AppWindow.Size.Height, displayScale()); };
         if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter) presenter.IsMaximizable = false;
-        Root.Loaded += (_, _) => Root.XamlRoot.Changed += (_, _) => FollowDisplayScale();
+        // This arrives while Windows is still resizing the window for the new scale. Resizing inside
+        // that leaves the page laid out at the old size, so wait for the next turn.
+        Root.Loaded += (_, _) => Root.XamlRoot.Changed += (_, _) => DispatcherQueue.TryEnqueue(FollowDisplayScale);
         var icon = Path.Combine(AppContext.BaseDirectory, "Assets/app-icon.ico");
         AppWindow.SetIcon(icon);
         // The shell calls back inside a window message; dialogs and navigation wait for the next turn.
@@ -62,7 +67,9 @@ public sealed partial class MainWindow : Window
         AppWindow.TitleBar.PreferredHeightOption = Microsoft.UI.Windowing.TitleBarHeightOption.Tall;
         SetTitleBar(AppTitleBar);
         refreshTimer = DispatcherQueue.CreateTimer(); refreshTimer.Interval = TimeSpan.FromMilliseconds(350);
-        refreshTimer.Tick += async (_, _) => await Model.RefreshAsync();
+        // The timer, not each event, notices that a waiting invitation can open: closing a page,
+        // a dialog or an error changes nothing in the model.
+        refreshTimer.Tick += async (_, _) => { await Model.RefreshAsync(); await DrainInvitationsAsync(); };
         Model.Updated += OnUpdated;
         var back = new Microsoft.UI.Xaml.Input.KeyboardAccelerator
         {
@@ -84,16 +91,16 @@ public sealed partial class MainWindow : Window
         Root.Loaded += async (_, _) => await StartAsync();
         NavigateRoot(typeof(HomePage));
     }
-    private double windowScale;
+    private readonly Func<double> displayScale;
+    private readonly CompactWindowHeight windowHeight;
 
     // Limits are physical pixels, so a window moved to a display with another scale would keep
     // the old display's size: clipped going up, stretched going down.
     private void FollowDisplayScale()
     {
-        var scale = Root.XamlRoot?.RasterizationScale ?? windowScale;
-        if (Math.Abs(scale - windowScale) < 0.001) return;
-        var height = CompactWindowSize.HeightAfterScaleChange(AppWindow.Size.Height, windowScale, scale);
-        windowScale = scale;
+        if (closing || canClose) return;
+        var scale = displayScale();
+        if (windowHeight.MoveTo(scale) is not { } height) return;
         ApplyWindowLimits(scale);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(CompactWindowSize.For(scale).Width, height));
     }
@@ -244,7 +251,14 @@ public sealed partial class MainWindow : Window
         // A running receive keeps its page; it is not replaced by another invitation.
         if (ContentFrame.Content is ReceivePage { IsReceiving: true }) return Task.FromResult(false);
         var request = new ReceiveRequest(ticket);
+        var replacing = ContentFrame.Content is ReceivePage;
         NavigateTo(typeof(ReceivePage), request);
+        // The replaced page is finished with; Back must not ask about its invitation again.
+        if (replacing && ContentFrame.Content is ReceivePage { Request: var shown } && ReferenceEquals(shown, request))
+        {
+            ContentFrame.BackStack.RemoveAt(ContentFrame.BackStack.Count - 1);
+            UpdateInteractionState();
+        }
         if (ContentFrame.Content is not ReceivePage page || !ReferenceEquals(page.Request, request)) request.Taken.TrySetResult(false);
         return request.Taken.Task;
     }
@@ -256,7 +270,7 @@ public sealed partial class MainWindow : Window
     }
     // An opened invitation waits for a dialog to close, a share being prepared to finish
     // (leaving would cancel it) and an undecided or running receive (it would be replaced).
-    // The model update that follows each of those drains it again.
+    // The refresh timer drains it again.
     private bool CanShowExternalInvitation() =>
         Model.Ready && !closing && !Dialogs.HasActiveDialog &&
         ContentFrame.Content is not DraftPage { IsBusy: true } and not ReceivePage { CanTakeInvitation: false };

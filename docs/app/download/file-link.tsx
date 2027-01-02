@@ -1,27 +1,34 @@
 import type { ReactNode } from "react";
 import { formatBytes, type ReleaseAsset } from "@/lib/release";
-import styles from "./page.module.css";
+import styles from "./file-link.module.css";
 
-export function FileLink({ asset }: { asset: ReleaseAsset }) {
+export function FileList({ children }: { children: ReactNode }) {
+  return <ul className={styles.files}>{children}</ul>;
+}
+
+/** `current` is the version the page is about. A file from an older release names its own version and checksums. */
+export function FileLink({ asset, label, current }: { asset: ReleaseAsset; label: string; current?: string }) {
+  const older = current !== undefined && asset.version !== current;
+
   return (
-    <span className={styles.downloadFile}>
-      <a className={`file-link ${styles.fileLink}`} href={asset.url} rel="noreferrer">
-        <span>{asset.name}</span>
-        <span className={styles.downloadMeta}>{formatBytes(asset.bytes)}</span>
-      </a>
-      <span className={styles.downloadMeta}>
-        {asset.version}{" · "}<a className="text-link" href={asset.checksumsUrl} rel="noreferrer">SHA256 checksums</a>
-      </span>
-    </span>
+    <li>
+      <a href={asset.url}>{label}</a>
+      <span className={styles.size}>{formatBytes(asset.bytes)}</span>
+      <span className={styles.detail}>{asset.name}</span>
+      {older ? (
+        <span className={styles.detail}>
+          Version {asset.version}, <a href={asset.checksumsUrl}>its checksums</a>
+        </span>
+      ) : null}
+    </li>
   );
 }
 
-export function StoreLink({ href, children }: { href: string; children: ReactNode }) {
+export function StoreLink({ href, children, detail }: { href: string; children: ReactNode; detail?: string }) {
   return (
-    <span className={styles.downloadFile}>
-      <a className="text-link" href={href} rel="noreferrer">
-        {children}
-      </a>
-    </span>
+    <li>
+      <a href={href}>{children}</a>
+      {detail ? <span className={styles.detail}>{detail}</span> : null}
+    </li>
   );
 }

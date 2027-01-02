@@ -2,7 +2,8 @@
     x:Class="VniDrop.Controls.PageHeader"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Grid MinHeight="52" RowSpacing="4">
+  <!-- Gaps belong to the optional rows, so a page without them keeps its title at the top. -->
+  <Grid>
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="Auto" />
       <ColumnDefinition Width="*" />
@@ -11,9 +12,21 @@
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
+    <StackPanel
+        x:Name="BreadcrumbPanel"
+        Grid.Column="1"
+        Margin="0,0,0,2"
+        Orientation="Horizontal"
+        Spacing="6"
+        Visibility="Collapsed">
+      <TextBlock x:Name="BreadcrumbText" Style="{StaticResource VniDropCaptionTextStyle}" VerticalAlignment="Center" />
+      <FontIcon Glyph="&#xE76C;" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+    </StackPanel>
     <Button
         x:Name="BackButton"
+        Grid.Row="1"
         Margin="0,0,12,0"
         Style="{StaticResource VniDropIconButtonStyle}"
         Click="BackClicked">
@@ -21,18 +34,21 @@
     </Button>
     <TextBlock
         x:Name="TitleText"
+        Grid.Row="1"
         Grid.Column="1"
-        Style="{StaticResource VniDropPageTitleStyle}"
+        Style="{StaticResource VniDropInstructionStyle}"
         VerticalAlignment="Center" />
     <ContentPresenter
         x:Name="ActionsPresenter"
+        Grid.Row="1"
         Grid.Column="2"
         Margin="12,0,0,0"
         VerticalAlignment="Center" />
     <TextBlock
         x:Name="SubtitleText"
-        Grid.Row="1"
+        Grid.Row="2"
         Grid.Column="1"
+        Margin="0,2,0,0"
         Style="{StaticResource VniDropSecondaryTextStyle}"
         MaxWidth="720"
         HorizontalAlignment="Left" />

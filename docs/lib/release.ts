@@ -8,7 +8,7 @@ export const appleStoreUrl = "https://apps.apple.com/app/vnidrop/id6792560316";
 export const homebrewInstall = "brew install --cask sudosylabs/vnidrop/vnidrop";
 
 /** Bump when the generated Open Graph image changes so crawlers fetch a new URL. */
-export const ogImageVersion = 2;
+export const ogImageVersion = 3;
 
 export function ogImagePath(version = ogImageVersion): string {
   return `/og.png?v=${version}`;
@@ -87,6 +87,11 @@ function findFile(
 ): ReleaseAsset | undefined {
   const match = files.find((file) => pattern.test(file.name));
   return match ? toAsset(tag, match) : undefined;
+}
+
+/** The release manifest's channel as a word to read. */
+export function channelName(channel: string): string {
+  return channel.charAt(0).toUpperCase() + channel.slice(1);
 }
 
 export function formatBytes(bytes: number): string {

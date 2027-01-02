@@ -55,12 +55,29 @@ struct NativeCoreBindingFactory: CoreBindingFactory {
 		eventSink: CoreEventSink,
 		networkConfiguration: RelayConfiguration
 	) throws -> VnidropCore {
-		return try VnidropCore.initializeWithLimitsAndNetworkConfig(
+		let core = try VnidropCore.initializeWithLimitsAndNetworkConfig(
 			appDataDir: appDataDir,
 			eventSink: eventSink,
 			limits: defaultCoreLimits(),
 			networkConfig: nativeConfiguration(networkConfiguration)
 		)
+		Self.describeDevice(to: core)
+		return core
+	}
+
+	private static func describeDevice(to core: VnidropCore) {
+		core.setDevicePlatform(platform: devicePlatform)
+		core.setDeviceFormFactor(formFactor: LocalDeviceShape.formFactor)
+	}
+
+	/// What peers are told this device is. The iPhone app can also run on an
+	/// Apple-silicon Mac, where it should say Mac.
+	static var devicePlatform: DevicePlatform {
+		#if os(macOS)
+		return .macos
+		#else
+		return ProcessInfo.processInfo.isiOSAppOnMac ? .macos : .ios
+		#endif
 	}
 
 	func resetUnrecoverableIdentity(
@@ -68,12 +85,14 @@ struct NativeCoreBindingFactory: CoreBindingFactory {
 		eventSink: CoreEventSink,
 		networkConfiguration: RelayConfiguration
 	) throws -> VnidropCore {
-		try VnidropCore.resetUnrecoverableIdentityWithLimitsAndNetworkConfig(
+		let core = try VnidropCore.resetUnrecoverableIdentityWithLimitsAndNetworkConfig(
 			appDataDir: appDataDir,
 			eventSink: eventSink,
 			limits: defaultCoreLimits(),
 			networkConfig: nativeConfiguration(networkConfiguration)
 		)
+		Self.describeDevice(to: core)
+		return core
 	}
 }
 
@@ -86,6 +105,9 @@ struct NativeCoreBindingFactory: CoreBindingFactory {
 @MainActor
 final class CoreRepository: ObservableObject, CoreGateway {
 	@Published private(set) var state = CoreState()
+	private let startFailureSubject = PassthroughSubject<Error, Never>()
+	var startFailures: AnyPublisher<Error, Never> { startFailureSubject.eraseToAnyPublisher() }
+	var isStarting: Bool { isRestarting }
 	var statePublisher: AnyPublisher<CoreState, Never> { $state.eraseToAnyPublisher() }
 
 	private let signalsSubject = PassthroughSubject<CoreSignal, Never>()
@@ -107,6 +129,8 @@ final class CoreRepository: ObservableObject, CoreGateway {
 	private var activeReceiveCalls = 0
 	private var nextSnapshotRequest = 0
 	private var appliedSnapshotRequest = 0
+	private var senderProgressRead: Task<Void, Never>?
+	private var senderProgressStale = false
 	private lazy var sink = RepositoryEventSink { [weak self] event in
 		Task { @MainActor in self?.handle(event: event) }
 	}
@@ -162,6 +186,7 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		case .failure(let error):
 			if error as? CoreNetworkLifecycleError != .activeNetworkWork {
 				self.state = CoreState()
+				startFailureSubject.send(error)
 			}
 			return .failure(error)
 		}
@@ -198,6 +223,7 @@ final class CoreRepository: ObservableObject, CoreGateway {
 			return .success(())
 		case .failure(let error):
 			state = CoreState()
+			startFailureSubject.send(error)
 			return .failure(error)
 		}
 	}
@@ -307,6 +333,14 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		return result
 	}
 
+	func setAccessPolicy(transferId: UInt64, policy: ShareAccessPolicy) async -> Result<Void, Error> {
+		let result = await runCore {
+			try self.requireCore().setTransferAccessMode(transferId: transferId, mode: policy.toNative())
+		}
+		if case .success = result { _ = await refresh() }
+		return result
+	}
+
 	func delete(transferId: UInt64) async -> Result<Void, Error> {
 		let result = await runCore {
 			try self.requireCore().deleteTransfer(transferId: transferId)
@@ -355,13 +389,23 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		await runCore {
 			try self.requireCore().listReceivedArtifacts().compactMap { artifact in
 				guard artifact.locatorKind == .filesystemPath else { return nil }
-				return ReceivedArtifactModel(locator: artifact.locator, logicalSize: artifact.logicalSize)
+				return ReceivedArtifactModel(transferLocalId: artifact.transferLocalId, locator: artifact.locator, logicalSize: artifact.logicalSize)
 			}
 		}
 	}
 
-	func receiverRequests(transferId: UInt64) async -> Result<[ReceiverRequestModel], Error> {
+	func transferFiles(transferId: UInt64) async -> Result<[TransferFileModel], Error> {
 		await runCore {
+			try self.requireCore().listTransferFiles(transferId: transferId).map {
+				TransferFileModel(name: $0.relativePath, size: $0.size)
+			}
+		}
+	}
+
+	// Approval deadlines keep running during a local import. Both the
+	// pending read and the response must be able to pass the serial queue.
+	func receiverRequests(transferId: UInt64) async -> Result<[ReceiverRequestModel], Error> {
+		await runInterrupt {
 			try self.requireCore().listReceiverRequests(transferId: transferId).map { $0.toModel() }
 		}
 	}
@@ -371,7 +415,7 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		accepted: Bool,
 		reason: String? = nil
 	) async -> Result<Void, Error> {
-		await runCore {
+		await runInterrupt {
 			try self.requireCore().respondReceiverRequest(requestId: requestId, accepted: accepted, reason: reason)
 		}
 	}
@@ -389,8 +433,10 @@ final class CoreRepository: ObservableObject, CoreGateway {
 	}
 	// MARK: - Saved devices
 
+	// The saved-device snapshot reads these in sequence. A single queued
+	// read would put the entire approval path behind a long-running import.
 	func listPairingEligibilities() async -> Result<[PairingEligibilityModel], Error> {
-		await runCore { try self.requireCore().listPairingEligibilities().map { $0.toModel() } }
+		await runInterrupt { try self.requireCore().listPairingEligibilities().map { $0.toModel() } }
 	}
 
 	func declinePairingEligibility(peerEndpointId: String) async -> Result<Void, Error> {
@@ -402,17 +448,17 @@ final class CoreRepository: ObservableObject, CoreGateway {
 	}
 
 	func respondToDevicePairing(peerEndpointId: String, accepted: Bool) async -> Result<Bool, Error> {
-		await runCore {
+		await runInterrupt {
 			try self.requireCore().respondToDevicePairing(peerEndpointId: peerEndpointId, accepted: accepted)
 		}
 	}
 
 	func listDeviceRelationships() async -> Result<[DeviceRelationshipModel], Error> {
-		await runCore { try self.requireCore().listDeviceRelationships().map { $0.toModel() } }
+		await runInterrupt { try self.requireCore().listDeviceRelationships().map { $0.toModel() } }
 	}
 
 	func listSavedDevices() async -> Result<[SavedDeviceModel], Error> {
-		await runCore { try self.requireCore().listSavedDevices().map { $0.toModel() } }
+		await runInterrupt { try self.requireCore().listSavedDevices().map { $0.toModel() } }
 	}
 
 	func setSavedDeviceLabel(peerEndpointId: String, label: String?) async -> Result<Void, Error> {
@@ -435,21 +481,21 @@ final class CoreRepository: ObservableObject, CoreGateway {
 	}
 
 	func listBlockedDevices() async -> Result<[String], Error> {
-		await runCore { try self.requireCore().listBlockedDevices() }
+		await runInterrupt { try self.requireCore().listBlockedDevices() }
 	}
 
 	// MARK: - Targeted transfers
 
 	func listPendingTargetedOffers() async -> Result<[PendingTargetedOfferModel], Error> {
 		// `listPendingTargetedOffers` is itself non-throwing, but `requireCore` is.
-		await runCore { try self.requireCore().listPendingTargetedOffers().map { $0.toModel() } }
+		await runInterrupt { try self.requireCore().listPendingTargetedOffers().map { $0.toModel() } }
 	}
 
 	func respondToTargetedOffer(
 		transferId: String,
 		accepted: Bool
 	) async -> Result<TargetedOfferResponseModel, Error> {
-		await runCore {
+		await runInterrupt {
 			try self.requireCore()
 				.respondToTargetedOffer(transferId: transferId, accepted: accepted)
 				.toModel()
@@ -471,11 +517,11 @@ final class CoreRepository: ObservableObject, CoreGateway {
 	}
 
 	func runtimeObligationFacts() async -> Result<RuntimeObligationFactsModel, Error> {
-		await runCore { try self.requireCore().runtimeObligationFacts().toModel() }
+		await runInterrupt { try self.requireCore().runtimeObligationFacts().toModel() }
 	}
 
 	func listTargetedTransfers() async -> Result<[TargetedTransferModel], Error> {
-		await runCore { try self.requireCore().listTargetedTransfers().map { $0.toModel() } }
+		await runInterrupt { try self.requireCore().listTargetedTransfers().map { $0.toModel() } }
 	}
 
 	func receiveTargetedTransfer(
@@ -519,6 +565,7 @@ final class CoreRepository: ObservableObject, CoreGateway {
 		events.insert(model, at: 0)
 		if events.count > Self.maxEvents { events = Array(events.prefix(Self.maxEvents)) }
 		state.events = events
+		if model.movesSenderProgress { scheduleSenderProgressRead() }
 
 		// Saved-device events carry no invitation `transferId` and must be
 		// dispatched before the guard below. Both are refresh wake-ups: the
@@ -577,6 +624,26 @@ final class CoreRepository: ObservableObject, CoreGateway {
 			transfers: transfers,
 			events: Array(events)
 		)
+	}
+
+	/// Provider events only say a request moved or ended; the samples come from the
+	/// core, read at most every 250 ms. A request leaves the core's list after its last
+	/// transfer event, and the obligation event that follows triggers the read that
+	/// clears it.
+	private func scheduleSenderProgressRead() {
+		senderProgressStale = true
+		guard senderProgressRead == nil else { return }
+		senderProgressRead = Task { [weak self] in
+			while let self, self.senderProgressStale, !Task.isCancelled {
+				self.senderProgressStale = false
+				let read = await self.runInterrupt { try self.requireCore().listSenderProgress() }
+				if case .success(let samples) = read, self.shutdownTask == nil {
+					self.state.senderProgress = samples.map { $0.toModel() }
+				}
+				try? await Task.sleep(for: .milliseconds(250))
+			}
+			self?.senderProgressRead = nil
+		}
 	}
 
 	/// Applies a snapshot to `@Published state`. Must run on the main actor.
@@ -770,6 +837,7 @@ private extension TransferMetadata {
 	func toModel() -> TransferMetadataModel {
 		TransferMetadataModel(
 			transferId: transferId, transferName: transferName, senderName: senderName,
+			senderPlatform: senderPlatform.toModel(), senderFormFactor: senderFormFactor.toModel(),
 			contentHash: contentHash, fileCount: fileCount, totalSize: totalSize
 		)
 	}
@@ -777,10 +845,36 @@ private extension TransferMetadata {
 
 // MARK: - Saved-device mapping (ported from CoreRepository.kt)
 
+private extension DeviceFormFactor {
+	func toModel() -> DeviceFormFactorModel {
+		switch self {
+		case .unknown: return .unknown
+		case .phone: return .phone
+		case .tablet: return .tablet
+		case .laptop: return .laptop
+		case .desktop: return .desktop
+		}
+	}
+}
+
+private extension DevicePlatform {
+	func toModel() -> DevicePlatformModel {
+		switch self {
+		case .unknown: return .unknown
+		case .android: return .android
+		case .ios: return .ios
+		case .macos: return .macos
+		case .linux: return .linux
+		case .windows: return .windows
+		}
+	}
+}
+
 private extension SavedDevice {
 	func toModel() -> SavedDeviceModel {
 		SavedDeviceModel(
 			endpointId: endpointId, localLabel: localLabel, remoteDisplayName: remoteDisplayName,
+			remotePlatform: remotePlatform.toModel(), remoteFormFactor: remoteFormFactor.toModel(),
 			createdAt: createdAt, lastAuthenticatedAt: lastAuthenticatedAt
 		)
 	}
@@ -802,7 +896,9 @@ private extension DeviceRelationship {
 	func toModel() -> DeviceRelationshipModel {
 		DeviceRelationshipModel(
 			remoteEndpointId: remoteEndpointId, state: state.toModel(), generation: generation,
-			minimumProtocolVersion: minimumProtocolVersion, createdAt: createdAt, updatedAt: updatedAt
+			minimumProtocolVersion: minimumProtocolVersion, createdAt: createdAt, updatedAt: updatedAt,
+			remoteDisplayName: remoteDisplayName, remotePlatform: remotePlatform.toModel(),
+			remoteFormFactor: remoteFormFactor.toModel()
 		)
 	}
 }
@@ -810,7 +906,9 @@ private extension DeviceRelationship {
 private extension PairingEligibilitySummary {
 	func toModel() -> PairingEligibilityModel {
 		PairingEligibilityModel(
-			peerEndpointId: peerEndpointId, remoteDisplayName: remoteDisplayName, sessionId: sessionId,
+			peerEndpointId: peerEndpointId, remoteDisplayName: remoteDisplayName,
+			remotePlatform: remotePlatform.toModel(), remoteFormFactor: remoteFormFactor.toModel(),
+			sessionId: sessionId,
 			protocolVersion: protocolVersion, createdAt: createdAt, expiresAt: expiresAt
 		)
 	}
@@ -906,6 +1004,7 @@ private extension ReceiverRequest {
 		ReceiverRequestModel(
 			id: id, transferId: transferId, remoteEndpointId: remoteEndpointId,
 			transferName: transferName, receiverName: receiverName, receiverDeviceName: receiverDeviceName,
+			receiverPlatform: receiverPlatform.toModel(), receiverFormFactor: receiverFormFactor.toModel(),
 			appVersion: appVersion, status: Self.status(status), reason: reason,
 			requestedAt: requestedAt, respondedAt: respondedAt, completedAt: completedAt, progressKey: receiverProgressKey(endpointId: remoteEndpointId)
 		)
@@ -921,5 +1020,25 @@ private extension ReceiverRequest {
 		case "failed": return .failed
 		default: return .unknown
 		}
+	}
+}
+
+private extension CoreEventModel {
+	var movesSenderProgress: Bool {
+		(eventPhase == .transfer && eventDirection == .send) || eventPhase == .runtimeObligation
+	}
+}
+
+private extension SenderProgress {
+	func toModel() -> SenderProgressModel {
+		let identity: TransferIdentityModel
+		switch transfer {
+		case .invitation(let id): identity = .invitation(id: id)
+		case .targeted(let id): identity = .targeted(id: id)
+		}
+		return SenderProgressModel(
+			transfer: identity, receiverKey: receiverKey,
+			requestId: requestId, requestPayloadBytes: requestPayloadBytes
+		)
 	}
 }

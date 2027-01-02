@@ -46,6 +46,25 @@ public sealed class RuntimeProfile(string directory) : IAsyncDisposable
         finally { maintenance.Release(); }
     }
 
+    /// <summary>
+    /// Starts a core that failed to start, with network settings chosen on the startup error
+    /// page. They are saved only once the core runs with them, so a failed attempt leaves the
+    /// saved settings as they were.
+    /// </summary>
+    public async Task StartWithNetworkAsync(AppPreferences preferences)
+    {
+        if (Session.IsAvailable) throw new InvalidOperationException("The core is already running.");
+        await Session.InitializeAsync(preferences.NetworkConfiguration);
+        try { await Task.Run(() => preferences.Save(Session.ProfileDirectory)); }
+        catch
+        {
+            await Session.DisposeAsync();
+            Session = new(Session.ProfileDirectory);
+            throw;
+        }
+        Preferences = preferences;
+    }
+
     public async Task ClearCacheAsync()
     {
         if (!await maintenance.WaitAsync(0)) throw new InvalidOperationException("windows_network_busy");

@@ -1,6 +1,6 @@
 use super::*;
 
-const SCHEMA_VERSION: i64 = 13;
+const SCHEMA_VERSION: i64 = 14;
 
 impl Repository {
     pub(crate) async fn ensure_schema(&self) -> Result<()> {
@@ -115,6 +115,13 @@ impl Repository {
             BEGIN
                 DELETE FROM invitation_receive_outputs WHERE local_id = OLD.local_id;
             END;
+            CREATE TABLE IF NOT EXISTS transfer_files (
+                local_id TEXT NOT NULL REFERENCES transfers(local_id) ON DELETE CASCADE,
+                position INTEGER NOT NULL,
+                relative_path TEXT NOT NULL,
+                size INTEGER NOT NULL,
+                PRIMARY KEY(local_id, position)
+            );
             CREATE TABLE IF NOT EXISTS received_artifacts (
                 id TEXT PRIMARY KEY,
                 transfer_local_id TEXT NOT NULL,
@@ -185,6 +192,8 @@ impl Repository {
                 responded_at INTEGER
                 ,receipt_token_hash TEXT
                 ,completed_at INTEGER
+                ,receiver_platform INTEGER
+                ,receiver_form_factor INTEGER
             );
             "#,
         )
@@ -207,6 +216,22 @@ impl Repository {
             .any(|row| row.get::<String, _>(1) == "completed_at")
         {
             sqlx::query("ALTER TABLE receiver_requests ADD COLUMN completed_at INTEGER")
+                .execute(&mut *transaction)
+                .await?;
+        }
+        if !receiver_columns
+            .iter()
+            .any(|row| row.get::<String, _>(1) == "receiver_platform")
+        {
+            sqlx::query("ALTER TABLE receiver_requests ADD COLUMN receiver_platform INTEGER")
+                .execute(&mut *transaction)
+                .await?;
+        }
+        if !receiver_columns
+            .iter()
+            .any(|row| row.get::<String, _>(1) == "receiver_form_factor")
+        {
+            sqlx::query("ALTER TABLE receiver_requests ADD COLUMN receiver_form_factor INTEGER")
                 .execute(&mut *transaction)
                 .await?;
         }

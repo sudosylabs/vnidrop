@@ -50,6 +50,15 @@
           "type": "object",
           "additionalProperties": { "type": "string" }
         },
+        "targetTranslations": {
+          "type": "object",
+          "description": "Per-target wording that replaces translations for that target, e.g. Apple Title Case.",
+          "propertyNames": { "enum": ["kmp", "apple", "windows", "linux"] },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        },
         "plural": {
           "type": "object",
           "additionalProperties": {

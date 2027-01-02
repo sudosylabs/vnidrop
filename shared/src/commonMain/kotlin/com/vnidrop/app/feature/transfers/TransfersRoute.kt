@@ -1,5 +1,6 @@
 package com.vnidrop.app.feature.transfers
 
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -31,12 +32,12 @@ internal fun TransfersRoute(
 	defaultSenderName: String,
 	windowClass: WindowClass,
 	messages: UiMessageController,
-	savedDevices: List<SavedDeviceModel>,
-	onSendToDevice: (SavedDeviceModel) -> Unit,
 	onChangeReceiveFolder: (() -> Unit)?,
 	interruptedTransfers: List<SavedDeviceTransferItem>,
 	onInterruptedDetails: (String) -> Unit,
 	onTransferCreated: (TransferDraftCreation) -> Unit,
+	homeTrailing: (LazyListScope.() -> Unit)? = null,
+	showHistory: Boolean = false,
 ) {
 	val sendState by sendViewModel.state.collectAsStateWithLifecycle()
 	val coreState by sendViewModel.coreState.collectAsStateWithLifecycle()
@@ -73,12 +74,25 @@ internal fun TransfersRoute(
 		windowClass = windowClass,
 		shareActions = shareActions,
 		home = { listState ->
-			TransfersHome(
+			if (showHistory) {
+				AndroidHistory(
+					transfers = coreState.transfers,
+					events = coreState.events,
+					transferThumbnails = sendState.transferThumbnails,
+					receiversByTransfer = sendState.receiversByTransfer,
+					senderProgress = coreState.senderProgress,
+					onOpenSentTransfer = sendViewModel::openTransfer,
+					onDeleteSentTransfer = { sendViewModel.requestDeleteTransfer(it) },
+					onDeleteReceivedTransfer = receiveViewModel::requestDeleteHistoryItem,
+					onOpenReceivedTransfer = receiveViewModel::openReceivedTransfer.takeIf { receiveViewModel.canOpenReceivedFiles },
+				)
+			} else TransfersHome(
 				transfers = coreState.transfers,
 				events = coreState.events,
 				transferThumbnails = sendState.transferThumbnails,
 				receiversByTransfer = sendState.receiversByTransfer,
 				listState = listState,
+				senderProgress = coreState.senderProgress,
 				onSendFiles = {
 					draftViewModel.openInvitation(defaultSenderName)
 					draftViewModel.chooseFiles()
@@ -96,10 +110,13 @@ internal fun TransfersRoute(
 				onStopSharing = sendViewModel::requestStopSharing,
 				onDeleteSentTransfer = { sendViewModel.requestDeleteTransfer(it) },
 				onDeleteReceivedTransfer = receiveViewModel::requestDeleteHistoryItem,
+				onOpenReceivedTransfer = receiveViewModel::openReceivedTransfer.takeIf { receiveViewModel.canOpenReceivedFiles },
 				activeReceiveTransferId = receiveState.activeReceiveTransferId,
 				onOpenReceive = receiveViewModel::openAcquisition,
 				interruptedTransfers = interruptedTransfers,
 				onInterruptedDetails = onInterruptedDetails,
+				hero = homeTrailing?.let { { androidHomeHero(onSend = sendViewModel::openSendMenu, onReceive = receiveViewModel::openAcquisition) } },
+				trailing = homeTrailing ?: {},
 			)
 		},
 		onStopSharing = sendViewModel::requestStopSharing,
@@ -118,23 +135,16 @@ internal fun TransfersRoute(
 		onAccessPolicyChange = sendViewModel::setAccessPolicy,
 	)
 	if (sendState.isSendMenuOpen) {
+		val choose: (TransferDraftViewModel.() -> Unit) -> Unit = { pick ->
+			sendViewModel.closeSendMenu()
+			draftViewModel.openInvitation(defaultSenderName)
+			draftViewModel.pick()
+		}
 		SendMenuSheet(
 			windowClass = windowClass,
-			savedDevices = savedDevices,
-			onChooseFiles = {
-				sendViewModel.closeSendMenu()
-				draftViewModel.openInvitation(defaultSenderName)
-				draftViewModel.chooseFiles()
-			},
-			onChooseFolder = {
-				sendViewModel.closeSendMenu()
-				draftViewModel.openInvitation(defaultSenderName)
-				draftViewModel.chooseFolder()
-			},
-			onSendToDevice = { device ->
-				sendViewModel.closeSendMenu()
-				onSendToDevice(device)
-			},
+			onChooseMedia = { choose(TransferDraftViewModel::chooseMedia) },
+			onChooseFiles = { choose(TransferDraftViewModel::chooseFiles) },
+			onChooseFolder = { choose(TransferDraftViewModel::chooseFolder) },
 			onDismiss = sendViewModel::closeSendMenu,
 		)
 	}

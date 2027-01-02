@@ -55,12 +55,59 @@ struct VniDropTheme: ViewModifier {
 	}
 }
 
+#if os(iOS)
+extension ThemeMode {
+	/// Window-level style override (`.unspecified` follows the system).
+	var userInterfaceStyle: UIUserInterfaceStyle {
+		switch self {
+		case .system: return .unspecified
+		case .light: return .light
+		case .dark: return .dark
+		}
+	}
+}
+
+/// Sets the hosting window's `overrideUserInterfaceStyle`. Unlike
+/// `preferredColorScheme`, which an already-presented sheet ignores until it is
+/// dismissed, UIKit applies the window override to every presented controller at once.
+struct WindowInterfaceStyle: UIViewRepresentable {
+	let style: UIUserInterfaceStyle
+
+	func makeUIView(context: Context) -> StyleApplyingView { StyleApplyingView() }
+
+	func updateUIView(_ view: StyleApplyingView, context: Context) {
+		view.style = style
+	}
+
+	final class StyleApplyingView: UIView {
+		var style: UIUserInterfaceStyle = .unspecified {
+			didSet { window?.overrideUserInterfaceStyle = style }
+		}
+
+		override func didMoveToWindow() {
+			super.didMoveToWindow()
+			window?.overrideUserInterfaceStyle = style
+		}
+	}
+}
+#endif
+
 /// Applies the user's theme choice to a scene's root: the colour-scheme override
 /// plus the matching VniDrop tokens and tint. Each scene (the main window and the
 /// macOS Settings window) applies it once.
 struct AppTheme: ViewModifier {
 	let mode: ThemeMode
 
+	#if os(iOS)
+	@Environment(\.colorScheme) private var colorScheme
+
+	func body(content: Content) -> some View {
+		// The window override drives `colorScheme`, so it is already resolved here.
+		content
+			.modifier(VniDropTheme(isDark: colorScheme == .dark))
+			.background(WindowInterfaceStyle(style: mode.userInterfaceStyle))
+	}
+	#else
 	func body(content: Content) -> some View {
 		content
 			.modifier(VniDropTheme(isDark: resolveDarkTheme(mode, systemDark: systemDark)))
@@ -68,12 +115,9 @@ struct AppTheme: ViewModifier {
 	}
 
 	private var systemDark: Bool {
-		#if os(iOS)
-		return UITraitCollection.current.userInterfaceStyle == .dark
-		#else
-		return NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-		#endif
+		NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
 	}
+	#endif
 }
 
 extension View {

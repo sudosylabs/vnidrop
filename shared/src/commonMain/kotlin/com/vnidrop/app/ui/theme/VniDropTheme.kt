@@ -36,6 +36,7 @@ fun rememberResolvedDarkTheme(mode: ThemeMode): Boolean =
 
 @Immutable
 data class VniDropColors(
+	val brandMark: Color,
 	val backgroundDefault: Color,
 	val backgroundDashCanvas: Color,
 	val backgroundDashSidebar: Color,
@@ -86,6 +87,9 @@ data class VniDropColors(
 
 val LocalVniDropColors = staticCompositionLocalOf { VniDropThemeTokens.light }
 
+/** Whether the app follows the wallpaper colours, for surfaces that force their own light or dark theme. */
+internal val LocalUsesDynamicColors = staticCompositionLocalOf { false }
+
 object VniDropThemeTokens {
 	val cameraOverlay = Color.White
 	val filledButtonContent = Color.White
@@ -97,14 +101,13 @@ object VniDropThemeTokens {
 	val scannerContent = Color(0xFFF3EEF6)
 	val scannerContentVariant = Color(0xFFCDC4D2)
 	val scannerControl = Color(0xFF2D2932)
-	val scannerAccent = Color(0xFFDCB8FF)
-	val scannerOnAccent = Color(0xFF45007A)
 	val scannerScrim = Color(0x73000000)
 
 	// These values are a direct Compose port of the legacy Tauri theme tokens.
 	// The app uses these semantic tokens directly because Material3's ColorScheme
 	// cannot represent the full surface, border, and foreground stack.
 	val light = VniDropColors(
+		brandMark = Color(0xFF6226D9),
 		backgroundDefault = hsl(0f, 0f, 98.8f),
 		backgroundDashCanvas = hsl(0f, 0f, 97.3f),
 		backgroundDashSidebar = hsl(0f, 0f, 98.8f),
@@ -154,6 +157,7 @@ object VniDropThemeTokens {
 	)
 
 	val dark = VniDropColors(
+		brandMark = Color(0xFFC5A8FF),
 		backgroundDefault = hsl(0f, 0f, 7.1f),
 		backgroundDashCanvas = hsl(0f, 0f, 7.1f),
 		backgroundDashSidebar = hsl(0f, 0f, 9f),
@@ -230,7 +234,7 @@ fun VniDropTheme(
 	} else {
 		base
 	}
-	androidx.compose.runtime.CompositionLocalProvider(LocalVniDropColors provides tokens) {
+	androidx.compose.runtime.CompositionLocalProvider(LocalVniDropColors provides tokens, LocalUsesDynamicColors provides useDynamicColors) {
 		if (LocalUiPlatform.current == UiPlatform.Android) {
 			MaterialExpressiveTheme(
 				colorScheme = scheme,

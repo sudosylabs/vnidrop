@@ -13,7 +13,7 @@ include $(ROOT)/make/release.mk
 .PHONY: test-rust-transfer test-rust-approval test-rust-lifecycle test-rust-output-sink test-rust-saved-devices
 .PHONY: check-shared test-shared test-android-host check-android verify-android-libs build-android
 .PHONY: build-linux run-linux check-linux test-linux-ui
-.PHONY: apple-core apple-version-config apple-app-config apple-project open-apple-project open-apple build-apple-macos build-apple-macos-direct-intel build-apple-ios check-apple package-apple-core
+.PHONY: apple-core apple-version-config apple-app-config apple-project open-apple-project open-apple build-apple-macos build-apple-macos-direct-intel build-apple-ios start-apple-simulator check-apple package-apple-core
 .PHONY: prepare-release check-version check-release check-localization localization localization-migrate
 .PHONY: check-docs run-docs check-diagnostics run-diagnostics diagnostics-db-local diagnostics-db-remote diagnostics-typegen deploy-diagnostics
 
@@ -82,6 +82,8 @@ RELEASE_SHELL_SCRIPTS := apple/scripts/build-core.sh \
 	apple/scripts/tests/test-sign-exported-app.sh \
 	apple/scripts/generate-appconfig.sh \
 	apple/scripts/tests/test-generate-appconfig.sh \
+	apple/scripts/find-test-simulator.sh \
+	apple/scripts/tests/test-find-test-simulator.sh \
 	apple/scripts/generate-appcast.sh \
 	apple/scripts/tests/test-generate-appcast.sh \
 	make/tests/test-open-apple.sh \
@@ -105,6 +107,7 @@ check-release-shell:
 check-release: check-release-shell ## Validate coordinated release scripts and workflow YAML.
 	cd $(ROOT) && apple/scripts/tests/test-notarize.sh
 	cd $(ROOT) && apple/scripts/tests/test-generate-appconfig.sh
+	cd $(ROOT) && apple/scripts/tests/test-find-test-simulator.sh
 	cd $(ROOT) && apple/scripts/tests/test-sign-exported-app.sh
 	cd $(ROOT) && bash apple/scripts/tests/test-build-dmg.sh
 	cd $(ROOT) && bash apple/scripts/tests/test-build-core.sh
@@ -197,10 +200,10 @@ apple-app-config: ## Generate AppConfig.swift from the shared app.properties.
 	cd $(ROOT) && apple/scripts/generate-appconfig.sh
 
 apple-project: apple-core localization apple-version-config apple-app-config ## Generate the native Apple Xcode project.
-	cd $(ROOT)/apple && $(XCODEGEN) generate
+	cd $(ROOT)/apple && XCODEGEN="$(XCODEGEN)" bash scripts/generate-project.sh
 
 apple-project-prebuilt: localization apple-version-config apple-app-config ## Generate the Xcode project reusing an already-installed core (skips apple-core).
-	cd $(ROOT)/apple && $(XCODEGEN) generate
+	cd $(ROOT)/apple && XCODEGEN="$(XCODEGEN)" bash scripts/generate-project.sh
 
 apple-package-resolved: ## Refresh apple/Package.resolved from the generated project (run after changing a package version).
 	cd $(ROOT) && cp \
@@ -211,14 +214,14 @@ open-apple-project: apple-project ## Generate and open the native Apple Xcode pr
 	cd $(ROOT)/apple && $(OPEN) VniDrop.xcodeproj
 
 build-apple-macos: apple-project ## Build the native macOS app (unsigned by default).
-	cd $(ROOT)/apple && $(XCODEBUILD) -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination 'platform=macOS' CODE_SIGNING_ALLOWED=$(APPLE_CODE_SIGNING) CODE_SIGNING_REQUIRED=$(APPLE_CODE_SIGNING) build
+	cd $(ROOT)/apple && $(XCODEBUILD) -onlyUsePackageVersionsFromResolvedFile -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination 'platform=macOS' CODE_SIGNING_ALLOWED=$(APPLE_CODE_SIGNING) CODE_SIGNING_REQUIRED=$(APPLE_CODE_SIGNING) build
 
 build-apple-macos-direct: apple-project ## Build the direct-download macOS target (Sparkle, unsigned) â€” CI compile check.
-	cd $(ROOT)/apple && $(XCODEBUILD) -project VniDrop.xcodeproj -scheme VniDropDirect -configuration Release-Direct -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+	cd $(ROOT)/apple && $(XCODEBUILD) -onlyUsePackageVersionsFromResolvedFile -project VniDrop.xcodeproj -scheme VniDropDirect -configuration Release-Direct -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 
 build-apple-macos-direct-intel: ## Unsigned Intel direct target, linked against the x86_64 core slice.
 	APPLE_PROFILE=release VNIDROP_APPLE_INTEL=1 VNIDROP_APPLE_IOS=0 VNIDROP_APPLE_SIMULATOR=0 $(MAKE) apple-project
-	cd $(ROOT)/apple && $(XCODEBUILD) -project VniDrop.xcodeproj -scheme VniDropDirect -configuration Release-Direct -derivedDataPath "$(ROOT)/apple/DerivedData/intel" -destination 'platform=macOS' ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO SU_FEED_URL='https://github.com/sudosylabs/vnidrop/releases/latest/download/appcast-x86_64.xml' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+	cd $(ROOT)/apple && $(XCODEBUILD) -onlyUsePackageVersionsFromResolvedFile -project VniDrop.xcodeproj -scheme VniDropDirect -configuration Release-Direct -derivedDataPath "$(ROOT)/apple/DerivedData/intel" -destination 'platform=macOS' ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO SU_FEED_URL='https://github.com/sudosylabs/vnidrop/releases/latest/download/appcast-x86_64.xml' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 	app="$(ROOT)/apple/DerivedData/intel/Build/Products/Release-Direct/VniDrop.app"; \
 	arches="$$(lipo -archs "$$app/Contents/MacOS/VniDrop")"; \
 	test "$$arches" = "x86_64" || { printf 'Intel direct build produced architectures: %s\n' "$$arches" >&2; exit 1; }; \
@@ -240,21 +243,22 @@ open-apple: ## Build and launch a signed native macOS app.
 build-apple-ios: apple-project ## Build the native iOS simulator app (unsigned by default).
 	@destination="$(APPLE_DESTINATION)"; \
 	if [[ -z "$$destination" ]]; then \
-		device_id="$$(xcrun simctl list devices available | awk '/^-- iOS [0-9]/ { split($$3, v, "."); ok = v[1] >= $(APPLE_MIN_IOS); next } /^--/ { ok = 0; next } ok' | sed -nE '/iPhone/ s/.*\(([0-9A-F-]{36})\) \((Booted|Shutdown)\).*/\1/p' | head -1 || true)"; \
-		[[ -n "$$device_id" ]] || { printf 'No available iPhone simulator on iOS $(APPLE_MIN_IOS) or newer found. Set APPLE_DESTINATION explicitly.\n' >&2; exit 1; }; \
+		device_id="$$($(ROOT)/apple/scripts/find-test-simulator.sh $(APPLE_MIN_IOS))" || exit 1; \
 		destination="platform=iOS Simulator,id=$$device_id"; \
 	fi; \
-	cd $(ROOT)/apple && $(XCODEBUILD) -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination "$$destination" CODE_SIGNING_ALLOWED=$(APPLE_CODE_SIGNING) CODE_SIGNING_REQUIRED=$(APPLE_CODE_SIGNING) build
+	cd $(ROOT)/apple && $(XCODEBUILD) -onlyUsePackageVersionsFromResolvedFile -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination "$$destination" CODE_SIGNING_ALLOWED=$(APPLE_CODE_SIGNING) CODE_SIGNING_REQUIRED=$(APPLE_CODE_SIGNING) build
+
+start-apple-simulator: ## Start the simulator check-apple uses, so it is ready when the build is.
+	xcrun simctl boot "$$($(ROOT)/apple/scripts/find-test-simulator.sh $(APPLE_MIN_IOS))"
 
 check-apple: apple-project ## Build the Apple core and run iOS simulator tests.
 	@destination="$(APPLE_DESTINATION)"; \
 	if [[ -z "$$destination" ]]; then \
-		device_id="$$(xcrun simctl list devices available | awk '/^-- iOS [0-9]/ { split($$3, v, "."); ok = v[1] >= $(APPLE_MIN_IOS); next } /^--/ { ok = 0; next } ok' | sed -nE '/iPhone/ s/.*\(([0-9A-F-]{36})\) \((Booted|Shutdown)\).*/\1/p' | head -1 || true)"; \
-		[[ -n "$$device_id" ]] || { printf 'No available iPhone simulator on iOS $(APPLE_MIN_IOS) or newer found. Set APPLE_DESTINATION explicitly.\n' >&2; exit 1; }; \
+		device_id="$$($(ROOT)/apple/scripts/find-test-simulator.sh $(APPLE_MIN_IOS))" || exit 1; \
 		destination="platform=iOS Simulator,id=$$device_id"; \
 	fi; \
 	printf 'Testing on: %s\n' "$$destination"; \
-	cd $(ROOT)/apple && $(XCODEBUILD) test -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination "$$destination" CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=$(APPLE_TEST_CODE_SIGN_IDENTITY) PROVISIONING_PROFILE_SPECIFIER=
+	cd $(ROOT)/apple && $(XCODEBUILD) test -onlyUsePackageVersionsFromResolvedFile -project VniDrop.xcodeproj -scheme VniDrop -configuration $(APPLE_CONFIGURATION) -derivedDataPath "$(APPLE_DERIVED_DATA)" -destination "$$destination" CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=$(APPLE_TEST_CODE_SIGN_IDENTITY) PROVISIONING_PROFILE_SPECIFIER=
 
 check-localization: setup-localization ## Validate the localization source catalog.
 	cd $(ROOT)/localization && $(BUN) run validate

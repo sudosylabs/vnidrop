@@ -30,6 +30,11 @@ export interface StringEntry {
   translations?: Record<string, string>;
   /** Plural translations, keyed by language then CLDR category. Mutually exclusive with `translations`. */
   plural?: Record<string, PluralForms>;
+  /**
+   * Per-target wording that replaces `translations` for one target and language,
+   * e.g. Apple's Title Case button labels: `{ "apple": { "en": "Send Files" } }`.
+   */
+  targetTranslations?: Partial<Record<Target, Record<string, string>>>;
 }
 
 export interface StringsFile {
@@ -40,4 +45,9 @@ export interface StringsFile {
 
 export function targetsOf(entry: StringEntry): Target[] {
   return entry.targets ?? ALL_TARGETS;
+}
+
+/** The flat text a target shows for a language, honoring `targetTranslations`. */
+export function translationFor(entry: StringEntry, target: Target, lang: string): string | undefined {
+  return entry.targetTranslations?.[target]?.[lang] ?? entry.translations?.[lang];
 }

@@ -10,6 +10,8 @@ namespace VniDrop.Views;
 
 public sealed partial class SettingsPage : Page
 {
+    private bool rendering;
+
     public SettingsPage()
     {
         InitializeComponent();
@@ -22,6 +24,7 @@ public sealed partial class SettingsPage : Page
         base.OnNavigatedTo(e);
         var preferences = App.Window.Model.Preferences;
         PreferencesRow.Value = preferences.Username;
+        ShowKeepRunning();
         AppearanceRow.Value = Strings.Get(preferences.Theme switch
         {
             "Light" => "appearance_light_mode",
@@ -38,7 +41,37 @@ public sealed partial class SettingsPage : Page
             CoreRelayMode.LocalOnly => "relay_mode_local_only",
             _ => throw new ArgumentOutOfRangeException(),
         });
+        if (App.Window.Model.Snapshot is { } snapshot)
+            DevicesRow.Description = string.Join(" · ", new[]
+            {
+                Strings.Plural("android_saved_count", (ulong)snapshot.Devices.Length),
+                snapshot.BlockedDevices.Length > 0 ? Strings.Plural("blocked_devices_count", (ulong)snapshot.BlockedDevices.Length) : null,
+            }.Where(part => part is not null));
         AboutRow.Description = Strings.Format("about_version_license", ("version", typeof(SettingsPage).Assembly.GetName().Version?.ToString(3) ?? Strings.Get("value_unavailable")), ("license", "Apache 2.0"));
+    }
+
+    private void ShowKeepRunning()
+    {
+        rendering = true;
+        KeepRunning.IsOn = App.Window.Model.Preferences.KeepRunning;
+        rendering = false;
+    }
+
+    private async void KeepRunningChanged(object sender, RoutedEventArgs e)
+    {
+        if (rendering) return;
+        KeepRunning.IsEnabled = false;
+        try
+        {
+            await App.Window.Model.SavePreferencesAsync(
+                App.Window.Model.Preferences with { KeepRunning = KeepRunning.IsOn }, failureReportedByCaller: true);
+        }
+        catch (Exception ex)
+        {
+            App.Window.Model.Report(ex);
+            ShowKeepRunning();
+        }
+        finally { KeepRunning.IsEnabled = true; }
     }
 
     private void OpenPreferences(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.PreferencesPage));
@@ -47,6 +80,7 @@ public sealed partial class SettingsPage : Page
     private void OpenStorage(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.StoragePage));
     private void OpenNetwork(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.NetworkPage));
     private void OpenBugReport(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.BugReportPage));
+    private void OpenDevices(object sender, RoutedEventArgs e) => App.Window.ShowDevices();
     private void OpenAbout(object sender, RoutedEventArgs e) => App.Window.NavigateTo(typeof(SettingsViews.AboutPage));
 
     private void UpdateContentWidth()

@@ -13,7 +13,7 @@ the tag matches `version.properties` and points to a commit on `master`, then
 resolves the tag to a commit, and calls only the selected platform build workflows
 with that exact commit. Windows builds WinUI, Apple
 builds SwiftUI, Linux builds GTK/libadwaita, and Android uses Compose. Linux
-packages build on Ubuntu 24.04 and Fedora 43; the release workflow passes the
+packages build on Ubuntu 26.04 and Fedora 44; the release workflow passes the
 diagnostics configuration to both package jobs.
 
 The release workflow runs only when the repository variable

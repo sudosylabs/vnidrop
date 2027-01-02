@@ -23,3 +23,7 @@ codegen-units = 1
 # this is most of the wall-clock win and none of the code-quality cost.
 [profile.release.package."*"]
 codegen-units = 16
+# Same macOS 27 proc-macro problem as the dev profile above. Setting this in
+# `release.build-override` had no effect. This table does not match workspace
+# members, so our own release libraries are still stripped.
+strip = "none"

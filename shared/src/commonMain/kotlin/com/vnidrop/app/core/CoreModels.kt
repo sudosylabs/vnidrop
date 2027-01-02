@@ -119,6 +119,8 @@ data class ReceiverRequestModel(
 	val transferName: String,
 	val receiverName: String?,
 	val receiverDeviceName: String?,
+	val receiverPlatform: uniffi.vnidrop.DevicePlatform = uniffi.vnidrop.DevicePlatform.UNKNOWN,
+	val receiverFormFactor: uniffi.vnidrop.DeviceFormFactor = uniffi.vnidrop.DeviceFormFactor.UNKNOWN,
 	val appVersion: String,
 	val status: ReceiverDeliveryStatus,
 	val reason: String?,
@@ -138,10 +140,28 @@ enum class ReceiverDeliveryStatus {
 	Unknown,
 }
 
+/** Which transfer a live sample belongs to; invitation and targeted IDs never share a space. */
+sealed interface TransferIdentityModel {
+	data class Invitation(val id: ULong) : TransferIdentityModel
+	data class Targeted(val id: String) : TransferIdentityModel
+}
+
+/**
+ * One request the provider is serving now. [requestPayloadBytes] restarts on the next request, so
+ * it is neither overall progress nor delivery, and a missing sample does not mean completion.
+ */
+data class SenderProgressModel(
+	val transfer: TransferIdentityModel,
+	val receiverKey: String,
+	val requestId: ULong,
+	val requestPayloadBytes: ULong,
+)
+
 data class CoreState(
 	val isInitialized: Boolean = false,
 	val status: CoreStatus? = null,
 	val events: List<CoreEventModel> = emptyList(),
+	val senderProgress: List<SenderProgressModel> = emptyList(),
 	val transfers: List<Transfer> = emptyList(),
 	val lastShare: Share? = null,
 	val lastInspection: TicketInspectionModel? = null,
@@ -159,6 +179,7 @@ data class CoreStorageUsageModel(
 
 data class ReceivedArtifactModel(
 	val id: String,
+	val transferLocalId: String,
 	val locator: String,
 	val locatorKind: uniffi.vnidrop.ReceivedLocatorKind,
 	val logicalSize: ULong,
@@ -201,7 +222,15 @@ interface CoreGateway {
 		appDataDir: String,
 		relaySettings: RelaySettings = RelaySettings(),
 	): Result<Unit>
+	/**
+	 * Starts with a new device identity when the stored one is missing or corrupted. The core
+	 * refuses to replace an identity it can still read. Saved devices must pair again; history
+	 * and received files stay.
+	 */
+	suspend fun resetUnrecoverableIdentity(appDataDir: String, relaySettings: RelaySettings): Result<Unit>
 	fun shutdown()
+	/** Re-reads the provider's live requests into [CoreState.senderProgress]. */
+	suspend fun refreshSenderProgress(): Result<Unit>
 	suspend fun sharePath(path: String, transferName: String, senderName: String, accessPolicy: ShareAccessPolicy): Result<Share>
 	suspend fun shareFileDescriptor(
 		fd: Int,

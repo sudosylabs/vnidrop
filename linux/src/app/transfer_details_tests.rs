@@ -107,8 +107,8 @@ pub(super) fn histories_remain_bounded(app: &Rc<App>) {
     app.render();
     assert_eq!(
         app.receiver_progress.borrow().len(),
-        3,
-        "Only ongoing or unknown receiver states stay on the page"
+        8,
+        "Ongoing receivers and the five newest finished ones stay on the page"
     );
     assert_eq!(
         app.review_actions.borrow().len(),
@@ -234,31 +234,36 @@ pub(super) fn send_details_layout(app: &Rc<App>) {
     let mut found = Vec::new();
     labels(app.details.upcast_ref(), &mut found);
     for key in [
-        "linux_waiting_for_receivers",
-        "linux_share_hint",
-        "linux_invitation_hint",
+        "linux_no_one_asked",
+        "linux_no_one_asked_body",
+        "transfer_receivers_title",
     ] {
         assert!(found.contains(&text(key)), "{key}: {found:?}");
     }
-    for key in ["linux_copy_invitation", "linux_save_as"] {
-        assert!(
-            button(&app.details, &|b| b.label().as_deref() == Some(&text(key))).is_some(),
-            "send details must offer {key}"
-        );
-    }
+    assert_eq!(
+        app.object::<adw::WindowTitle>("detail_title").title(),
+        text("nav_send")
+    );
+    assert!(
+        action_row(&app.details, "résumé.txt").is_some(),
+        "{found:?}"
+    );
+    assert!(action_row(&app.details, &text("mac_save_invitation_file"))
+        .is_some_and(|row| row.is_activatable()));
+    assert!(
+        button(&app.details, &|b| b.label().as_deref()
+            == Some(&text("linux_copy_invitation")))
+        .is_none(),
+        "an invitation is a QR code or a file, never copied text"
+    );
     assert!(button(&app.details, &|b| b.has_css_class("qr-tile")).is_some());
     until("inline QR drawn", || {
         descendant::<gtk::DrawingArea>(&app.details).is_some()
     });
-    let access =
-        super::settings_ui_tests::combo(app.details.upcast_ref(), &text("linux_who_can_receive"))
-            .unwrap();
-    assert_eq!(access.selected(), 0);
-    assert_eq!(
-        access.subtitle().as_deref(),
-        Some(text("linux_access_ask_description").as_str())
-    );
-    widget_tests::assert_visible_choice(&access);
+    let ask = descendant::<adw::SwitchRow>(&app.details).unwrap();
+    assert_eq!(ask.title(), text("linux_ask_each_receiver"));
+    assert!(ask.is_active(), "a new share asks before each receiver");
+    assert!(!app.object::<adw::Banner>("failure_banner").is_revealed());
     let drop = app
         .window
         .observe_controllers()
@@ -326,43 +331,47 @@ pub(super) fn receive_details_layout(app: &Rc<App>) {
 
     let found = show("done");
     assert!(
-        found.contains(&text("status_received")),
+        found.contains(&text("linux_files_received")),
         "a finished receive says so: {found:?}"
     );
-    assert!(found.contains(&text("transfer_finished_in").replace("{duration}", "1 min 32 s")));
+    assert!(found.contains(&text("receive_saved_to").replace("{location}", "/srv/received")));
     let open = button(&app.details, &|b| {
-        b.label().as_deref() == Some(&text("linux_open_folder"))
+        b.label().as_deref() == Some(&text("button_show_in_files"))
     })
     .unwrap();
     assert!(open.is_sensitive());
     assert!(open.has_css_class("suggested-action"));
-    assert_eq!(
-        action_row(&app.details, &text("linux_save_to"))
-            .and_then(|row| row.subtitle())
-            .as_deref(),
-        Some("/srv/received")
-    );
-    assert!(action_row(&app.details, "Field notes/a.txt").is_some());
     let title = app.object::<adw::WindowTitle>("detail_title");
-    assert_eq!(title.title(), "Field notes");
-    let banner = app.object::<adw::Banner>("failure_banner");
-    assert!(!banner.is_revealed());
+    assert_eq!(title.title(), text("nav_receive"));
+    assert!(app.object::<gtk::MenuButton>("detail_menu").is_visible());
+    assert!(!app.object::<gtk::Box>("detail_bottom").is_visible());
     capture(&app.window, "receive-done");
 
     let found = show("failed");
-    assert!(found.contains(&text("status_failed")));
-    assert!(found.contains(&text("linux_files_kept")));
-    assert!(banner.is_revealed(), "a failed receive offers Try Again");
-    assert_eq!(banner.title(), text("notifications_receive_failed_title"));
+    assert!(found.contains(&text("notifications_receive_failed_title")));
+    assert!(
+        found.contains(&text("error_generic")),
+        "without a recorded reason the page still explains: {found:?}"
+    );
+    assert!(button(&app.details, &|b| {
+        b.label().as_deref() == Some(&text("linux_try_again"))
+    })
+    .is_some_and(|b| b.has_css_class("suggested-action")));
     assert_eq!(app.banner_ticket.borrow().as_deref(), Some("layout-ticket"));
     assert!(
         button(&app.details, &|b| {
-            b.label().as_deref() == Some(&text("linux_open_folder"))
+            b.label().as_deref() == Some(&text("button_show_in_files"))
         })
         .is_none(),
-        "Open Folder waits for a finished receive"
+        "Show in Files waits for a finished receive"
     );
     capture(&app.window, "receive-failed");
+
+    let found = show("receiving");
+    assert!(found.contains(&text("linux_waiting_approval")), "{found:?}");
+    assert!(app.object::<gtk::Box>("detail_bottom").is_visible());
+    assert!(!app.object::<gtk::MenuButton>("detail_menu").is_visible());
+    capture(&app.window, "receive-waiting");
 
     {
         let mut snapshot = app.snapshot.borrow_mut();
@@ -374,11 +383,8 @@ pub(super) fn receive_details_layout(app: &Rc<App>) {
     }
     app.selected.replace(None);
     app.render_details();
-    assert!(
-        !banner.is_revealed(),
-        "leaving a failed receive hides its banner"
-    );
     assert!(app.banner_ticket.borrow().is_none());
+    assert!(!app.object::<gtk::Box>("detail_bottom").is_visible());
 }
 
 pub(super) fn qr_dialog_layout(app: &Rc<App>) {
@@ -386,7 +392,7 @@ pub(super) fn qr_dialog_layout(app: &Rc<App>) {
     assert_eq!(dialog.title(), text("linux_scan_to_receive"));
     let mut found = Vec::new();
     labels(dialog.upcast_ref(), &mut found);
-    assert!(found.contains(&"Research notes".to_string()));
+    assert!(found.contains(&"résumé.txt".to_string()));
     assert!(found.contains(&text("linux_scan_hint")));
     assert!(button(&dialog, &|b| b.label().as_deref()
         == Some(&text("linux_save_invitation")))

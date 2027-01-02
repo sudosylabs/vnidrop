@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import java.io.File
+import java.util.UUID
 
 @Composable
 actual fun rememberTransferShareActions(): TransferShareActions {
@@ -42,8 +43,7 @@ actual fun rememberTransferShareActions(): TransferShareActions {
 
 			override fun shareInvitation(ticket: String, transferName: String, onResult: (Result<Unit>) -> Unit) {
 				onResult(runCatching {
-					val directory = File(context.cacheDir, "transfer-invitations").apply { mkdirs() }
-					val file = File(directory, invitationFileName(transferName)).apply { writeText(ticket) }
+					val file = writeSharedInvitation(File(context.cacheDir, "transfer-invitations"), transferName, ticket)
 					val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 					val intent = Intent(Intent.ACTION_SEND).apply {
 						type = InvitationMimeType
@@ -57,6 +57,27 @@ actual fun rememberTransferShareActions(): TransferShareActions {
 		}
 	}
 }
+
+/**
+ * Writes an invitation for the share sheet into a folder of its own, so two transfers with the
+ * same name never share a file: the app the first one went to may read it after the second share
+ * starts. Folders from shares more than a day old are removed.
+ */
+internal fun writeSharedInvitation(
+	root: File,
+	transferName: String,
+	ticket: String,
+	nowMillis: Long = System.currentTimeMillis(),
+): File {
+	root.mkdirs()
+	root.listFiles()
+		?.filter { nowMillis - it.lastModified() > SharedInvitationLifetimeMillis }
+		?.forEach { it.deleteRecursively() }
+	val directory = File(root, UUID.randomUUID().toString()).apply { mkdirs() }
+	return File(directory, invitationFileName(transferName)).apply { writeText(ticket) }
+}
+
+private const val SharedInvitationLifetimeMillis = 24L * 60 * 60 * 1000
 
 private data class PendingExport(val ticket: String, val callback: (Result<Unit>) -> Unit)
 private const val InvitationMimeType = "application/vnd.vnidrop.transfer"

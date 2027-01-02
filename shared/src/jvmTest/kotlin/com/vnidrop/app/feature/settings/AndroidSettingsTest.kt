@@ -1,5 +1,18 @@
 package com.vnidrop.app.feature.settings
 
+import vnidrop.shared.generated.resources.ios_allow_body
+import vnidrop.shared.generated.resources.android_let_receive
+import vnidrop.shared.generated.resources.storage_clear_transfer_cache
+import vnidrop.shared.generated.resources.storage_free_up_space
+import vnidrop.shared.generated.resources.android_topic_requests
+import com.vnidrop.app.preferences.NotificationTopics
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +86,8 @@ class AndroidSettingsTest {
 	fun overviewSummarisesEachGroupAndOpensItsPage() = runComposeUiTest {
 		setContent {
 			Android {
+				// The app hosts the overview in a scrolling page; the rows are taller than a test window.
+				Column(Modifier.verticalScroll(rememberScrollState())) {
 				AndroidSettingsOverview(
 					SettingsState(
 						username = "Pixel 8a",
@@ -83,6 +98,7 @@ class AndroidSettingsTest {
 					onSectionSelected = { calls += it.name },
 					onDynamicColorsChanged = {},
 				)
+				}
 			}
 		}
 		onNodeWithText("Pixel 8a").assertExists()
@@ -92,11 +108,11 @@ class AndroidSettingsTest {
 		onNodeWithText(Res.string.settings_group_this_device.value).assertExists()
 		onNodeWithText(Res.string.settings_group_connection.value).assertExists()
 
-		onNodeWithText(Res.string.notifications_title.value).performClick()
-		onNodeWithText(Res.string.settings_network_title.value).performClick()
-		onNodeWithText(Res.string.storage_title.value).performClick()
-		onNodeWithText(Res.string.linux_about.value).performClick()
-		onNodeWithText(Res.string.about_bug_report.value).performClick()
+		onNodeWithText(Res.string.notifications_title.value).performScrollTo().performClick()
+		onNodeWithText(Res.string.settings_network_title.value).performScrollTo().performClick()
+		onNodeWithText(Res.string.storage_title.value).performScrollTo().performClick()
+		onNodeWithText(Res.string.linux_about.value).performScrollTo().performClick()
+		onNodeWithText(Res.string.about_bug_report.value).performScrollTo().performClick()
 		runOnIdle { assertEquals(listOf("Notifications", "Network", "Storage", "About", "BugReport"), calls) }
 	}
 
@@ -107,9 +123,28 @@ class AndroidSettingsTest {
 				Settings(SettingsState(selectedSection = SettingsSection.Notifications, notificationPermission = NotificationPermission.Denied))
 			}
 		}
-		onNodeWithText(Res.string.notifications_topic_requests.value).assertExists()
+		onNodeWithText(Res.string.android_topic_requests.value).assertIsNotEnabled()
 		onNodeWithText(Res.string.button_open_settings.value).performClick()
 		runOnIdle { assertEquals(listOf("open-settings"), calls) }
+	}
+
+	@Test
+	fun notificationTopicsSwitchOneKindOffWhileNotificationsAreOn() = runComposeUiTest {
+		setContent {
+			Android {
+				Settings(
+					SettingsState(
+						selectedSection = SettingsSection.Notifications,
+						notificationsEnabled = true,
+						notificationPermission = NotificationPermission.Granted,
+						notificationTopics = NotificationTopics(finished = false),
+					),
+				)
+			}
+		}
+		onNodeWithTag("notification-topic-Requests").assertIsOn().performClick()
+		onNodeWithTag("notification-topic-Finished").assertIsOff().performClick()
+		runOnIdle { assertEquals(listOf("topic:Requests:false", "topic:Finished:true"), calls) }
 	}
 
 	@Test
@@ -147,15 +182,15 @@ class AndroidSettingsTest {
 		onNodeWithContentDescription(
 			Res.string.storage_usage_accessibility.value(formatBytes(storage.receivedBytes), transferData, formatBytes(storage.temporaryBytes)),
 		).assertExists()
-		onNodeWithText(Res.string.storage_free_up_action.value).performClick()
+		onNodeWithText(Res.string.storage_free_up_space.value).performClick()
 		runOnIdle { assertEquals(listOf("free-up"), calls) }
 	}
 
 	@Test
 	fun clearTransferCacheIsDisabledWhileTransfersRun() = runComposeUiTest {
 		setContent { Android { Settings(SettingsState(selectedSection = SettingsSection.Storage, storage = storage, hasActiveNetworkWork = true)) } }
-		onNodeWithText(Res.string.button_clear.value).assertIsNotEnabled()
-		onNodeWithText(Res.string.storage_free_up_action.value).assertIsNotEnabled()
+		onNodeWithText(Res.string.storage_clear_transfer_cache.value).assertIsNotEnabled()
+		onNodeWithText(Res.string.storage_free_up_space.value).assertIsNotEnabled()
 	}
 
 	@Test
@@ -180,8 +215,9 @@ class AndroidSettingsTest {
 		)
 		setContent { Android { ApprovalModalHost(approvals, onAccept = { calls += "approve:$it" }, onRefuse = { calls += "refuse:$it" }) } }
 		onNodeWithText(Res.string.device_id_label.value).assertExists()
-		onNodeWithText("7f3a 91c2 aa55 bb66 cc77 dd88 5d0e 04b1").assertExists()
-		onNodeWithText("${Res.string.approval_sheet_warning.value} ${Res.string.approval_pending_count.value(2)}").assertExists()
+		onNodeWithText(endpoint).assertExists()
+		onNodeWithText(Res.string.android_let_receive.value("Lena", "Studio renders")).assertExists()
+		onNodeWithText("${Res.string.ios_allow_body.value} ${Res.string.approval_pending_count.value(2)}").assertExists()
 		onNodeWithText(Res.string.button_refuse.value).performClick()
 		onNodeWithText(Res.string.button_approve.value).performClick()
 		runOnIdle { assertEquals(listOf("refuse:r1", "approve:r1"), calls) }
@@ -230,6 +266,7 @@ class AndroidSettingsTest {
 		onResetFolder = {},
 		onNotificationsChanged = {},
 		onOpenNotificationSettings = { calls += "open-settings" },
+		onNotificationTopicChanged = { topic, on -> calls += "topic:${topic.name}:$on" },
 		onBugWhatChanged = {},
 		onBugExpectedChanged = {},
 		onBugStepsChanged = {},

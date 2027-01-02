@@ -176,6 +176,13 @@ pub(crate) trait SecureSecretStore: Send + Sync {
     fn get(&self, handle: &SecretHandle) -> Result<SecretMaterial, SecureSecretStoreError>;
     fn delete(&self, handle: &SecretHandle) -> Result<(), SecureSecretStoreError>;
     fn list_handles(&self) -> Result<Vec<SecretHandle>, SecureSecretStoreError>;
+
+    /// Called before reconciliation with every handle the profile's metadata
+    /// names, so a store whose physical names depend on where the profile
+    /// lives can find them again after the profile folder moved.
+    fn recover_scope(&self, _known: &[SecretHandle]) -> Result<(), SecureSecretStoreError> {
+        Ok(())
+    }
 }
 
 pub(crate) struct SecretCustody {
@@ -204,6 +211,9 @@ impl SecretCustody {
         store: Arc<dyn SecureSecretStore>,
     ) -> Result<(Self, ReconciliationSummary), VnidropError> {
         let custody = Self::from_parts(metadata, store);
+        // Before reconciliation, which would otherwise disable every secret it
+        // cannot find under the current scope.
+        custody.recover_store_scope().await?;
         let summary = custody.reconcile().await?;
         Ok((custody, summary))
     }
@@ -492,7 +502,13 @@ impl SecretCustody {
                 if entry.kind != SecretKind::EndpointIdentity
                     || stored_handles.contains(&entry.handle)
                 {
-                    self.delete_if_present(&entry.handle).await?;
+                    if let Err(error) = self.delete_if_present(&entry.handle).await {
+                        if entry.kind == SecretKind::EndpointIdentity {
+                            return Err(error);
+                        }
+                        tracing::warn!(%error, "disabled credential cleanup deferred");
+                        continue;
+                    }
                 }
                 self.metadata.purge_disabled(&entry.handle).await?;
                 continue;
@@ -507,7 +523,7 @@ impl SecretCustody {
                                 reason: "protected endpoint identity is corrupted".to_string(),
                             });
                         }
-                        self.remove(&entry.handle).await?;
+                        self.disable_for_recovery(&entry.handle).await?;
                         summary.disabled += 1;
                     } else if entry.state == SecretMetadataState::Staged {
                         self.metadata.activate(&entry.handle).await?;
@@ -520,9 +536,15 @@ impl SecretCustody {
                     if entry.kind == SecretKind::EndpointIdentity {
                         return Err(map_store_error(error));
                     }
-                    self.remove(&entry.handle).await?;
+                    self.disable_for_recovery(&entry.handle).await?;
                     summary.disabled += 1;
                 }
+                // An active relationship grant is checked per peer before
+                // provider restoration. Do not lose the profile or its other
+                // transfers because just that grant cannot be read yet.
+                Err(SecureSecretStoreError::Locked | SecureSecretStoreError::Unavailable)
+                    if entry.kind == SecretKind::RelationshipGrant
+                        && entry.state == SecretMetadataState::Active => {}
                 Err(error) => return Err(map_store_error(error)),
             }
         }
@@ -543,15 +565,29 @@ impl SecretCustody {
         let entries = self.metadata.list().await?;
         let mut removed = 0;
         for entry in entries {
-            if entry.kind == SecretKind::TargetedAuthorization
-                && entry.state == SecretMetadataState::Active
-                && !referenced_handles.contains(entry.handle.as_str())
+            if entry.kind != SecretKind::TargetedAuthorization
+                || entry.state != SecretMetadataState::Active
+                || referenced_handles.contains(entry.handle.as_str())
             {
-                self.remove(&entry.handle).await?;
+                continue;
+            }
+            if self.disable_for_recovery(&entry.handle).await? {
                 removed += 1;
             }
         }
         Ok(removed)
+    }
+
+    // Never use this for the endpoint identity. Metadata disablement is
+    // mandatory. Only physical removal can wait for the next reconciliation.
+    async fn disable_for_recovery(&self, handle: &SecretHandle) -> Result<bool, VnidropError> {
+        self.metadata.disable(handle).await?;
+        if let Err(error) = self.delete_if_present(handle).await {
+            tracing::warn!(%error, "disabled credential cleanup deferred");
+            return Ok(false);
+        }
+        self.metadata.purge_disabled(handle).await?;
+        Ok(true)
     }
 
     async fn delete_if_present(&self, handle: &SecretHandle) -> Result<(), VnidropError> {
@@ -605,6 +641,21 @@ impl SecretCustody {
         tokio::task::spawn_blocking(move || store.delete(&handle))
             .await
             .map_err(VnidropError::internal)
+    }
+
+    async fn recover_store_scope(&self) -> Result<(), VnidropError> {
+        let known = self
+            .metadata
+            .list()
+            .await?
+            .into_iter()
+            .map(|entry| entry.handle)
+            .collect::<Vec<_>>();
+        let store = Arc::clone(&self.store);
+        tokio::task::spawn_blocking(move || store.recover_scope(&known))
+            .await
+            .map_err(VnidropError::internal)?
+            .map_err(map_store_error)
     }
 
     async fn store_list_handles(&self) -> Result<Vec<SecretHandle>, VnidropError> {
@@ -689,13 +740,28 @@ pub(crate) enum ReferenceStoreFailure {
 pub(crate) struct FaultInjectingSecretStore {
     values: Mutex<HashMap<SecretHandle, SecretMaterial>>,
     failure: Mutex<Option<ReferenceStoreFailure>>,
+    #[cfg(test)]
+    refuse_deletion: std::sync::atomic::AtomicBool,
+    #[cfg(test)]
+    locked: Mutex<Option<SecretHandle>>,
     corrupted: Mutex<Vec<SecretHandle>>,
 }
 
 #[cfg(any(test, all(feature = "integration-test-store", debug_assertions)))]
 impl FaultInjectingSecretStore {
+    #[cfg(test)]
+    pub(crate) fn refuse_deletion(&self, refuse: bool) {
+        self.refuse_deletion
+            .store(refuse, std::sync::atomic::Ordering::SeqCst);
+    }
+
     pub(crate) fn fail_with(&self, failure: Option<ReferenceStoreFailure>) {
         *self.failure.lock().unwrap() = failure;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn lock_handle(&self, handle: Option<SecretHandle>) {
+        *self.locked.lock().unwrap() = handle;
     }
 
     pub(crate) fn remove_for_test(&self, handle: &SecretHandle) {
@@ -762,6 +828,10 @@ impl SecureSecretStore for FaultInjectingSecretStore {
 
     fn get(&self, handle: &SecretHandle) -> Result<SecretMaterial, SecureSecretStoreError> {
         self.check_available()?;
+        #[cfg(test)]
+        if self.locked.lock().unwrap().as_ref() == Some(handle) {
+            return Err(SecureSecretStoreError::Locked);
+        }
         if self.corrupted.lock().unwrap().contains(handle) {
             return Err(SecureSecretStoreError::Corrupted);
         }
@@ -775,6 +845,13 @@ impl SecureSecretStore for FaultInjectingSecretStore {
 
     fn delete(&self, handle: &SecretHandle) -> Result<(), SecureSecretStoreError> {
         self.check_available()?;
+        #[cfg(test)]
+        if self
+            .refuse_deletion
+            .load(std::sync::atomic::Ordering::SeqCst)
+        {
+            return Err(SecureSecretStoreError::Unavailable);
+        }
         self.values.lock().unwrap().remove(handle);
         Ok(())
     }

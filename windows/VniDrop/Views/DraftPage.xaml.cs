@@ -15,7 +15,6 @@ public sealed record DraftRequest(SavedDevice? Receiver, IReadOnlyList<DraftSour
 public sealed partial class DraftPage : Page
 {
     private TransferDraft draft = new(null);
-    private bool rendering;
     private bool picking;
     private bool completed;
     public bool IsBusy => draft.IsSubmitting || picking;
@@ -28,11 +27,10 @@ public sealed partial class DraftPage : Page
         var request = e.Parameter as DraftRequest ?? new(null, null);
         var receiver = request.Receiver;
         draft = new(receiver);
-        SenderName.Text = App.Window.Model.Preferences.Username;
         if (AccessChoices.SelectedIndex < 0) AccessChoices.SelectedIndex = 0;
         Recipient.Visibility = receiver is null ? Visibility.Collapsed : Visibility.Visible;
         Recipient.Text = receiver is null ? "" : Strings.Format("saved_devices_transfer_direction_outgoing", ("device", receiver.localLabel ?? receiver.remoteDisplayName ?? Strings.Get("saved_devices_unnamed")));
-        SenderName.Visibility = AccessOptions.Visibility = receiver is null ? Visibility.Visible : Visibility.Collapsed;
+        AccessOptions.Visibility = receiver is null ? Visibility.Visible : Visibility.Collapsed;
         RenderAccessChoice();
         try { if (request.Sources is { Count: > 0 } sources) draft.Select(sources, MultipleName); }
         catch (Exception ex) { Error.Message = Strings.Error(ex); Error.IsOpen = true; }
@@ -67,28 +65,18 @@ public sealed partial class DraftPage : Page
 
     private void Render()
     {
-        rendering = true;
         var review = draft.Sources.Count > 0;
-        Header.Title = Strings.Get(review ? "button_create_new_transfer" : "send_choose_file_title");
-        if (TransferName.Text != draft.Name) TransferName.Text = draft.Name;
+        Heading.Text = Strings.Get("send_choose_file_title");
         Sources.ItemsSource = draft.Sources.Select(s => new DraftSourceItem(s)).ToArray();
-        SelectionSummary.Text = draft.Sources is [{ IsDirectory: true } folder]
-            ? folder.Name
-            : Strings.FileSummary((ulong)draft.Sources.Count, (ulong)draft.Sources.Sum(source => source.Size ?? 0));
-        ChooseStep.Visibility = review ? Visibility.Collapsed : Visibility.Visible;
-        ReviewStep.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
+        SelectionSummary.Text = Strings.FileSummary((ulong)draft.Sources.Count, (ulong)draft.Sources.Sum(source => source.Size ?? 0));
+        Selection.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
         var interactive = !IsBusy;
-        ReviewStep.IsHitTestVisible = ChooseStep.IsHitTestVisible = interactive;
-        SetControlsEnabled(ReviewStep, interactive);
-        SetControlsEnabled(ChooseStep, interactive);
-        ChooseFilesButton.IsEnabled = ChooseFolderButton.IsEnabled = interactive;
+        SetControlsEnabled(Body, interactive);
         CancelButton.IsEnabled = !picking;
-        SubmitButton.Content = Strings.Get(draft.Receiver is null ? "button_share_file" : "saved_devices_send_action");
-        SubmitButton.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
+        SubmitButton.Content = Strings.Get(draft.Receiver is null ? "windows_create_invitation" : "saved_devices_send_action");
         SubmitButton.IsEnabled = review && interactive && !string.IsNullOrWhiteSpace(draft.Name);
         Preparation.Visibility = draft.IsSubmitting ? Visibility.Visible : Visibility.Collapsed;
         App.Window.EnableNavigation(!IsBusy);
-        rendering = false;
     }
 
     private static void SetControlsEnabled(DependencyObject root, bool enabled)
@@ -100,13 +88,6 @@ public sealed partial class DraftPage : Page
             if (child is Control control) control.IsEnabled = enabled;
             SetControlsEnabled(child, enabled);
         }
-    }
-
-    private void NameChanged(object sender, TextChangedEventArgs e)
-    {
-        if (rendering) return;
-        draft.Rename(TransferName.Text);
-        SubmitButton.IsEnabled = !IsBusy && draft.Sources.Count > 0 && !string.IsNullOrWhiteSpace(draft.Name);
     }
 
     private void AccessChanged(object sender, SelectionChangedEventArgs e) => RenderAccessChoice();
@@ -126,7 +107,6 @@ public sealed partial class DraftPage : Page
     }
     private async void ChooseFiles(object sender, RoutedEventArgs e) => await PickAsync(false);
     private async void ChooseFolder(object sender, RoutedEventArgs e) => await PickAsync(true);
-    private void ClearSelection(object sender, RoutedEventArgs e) { draft.Clear(); Render(); }
     private void RemoveSource(object sender, RoutedEventArgs e) { draft.Remove((DraftSource)((Button)sender).Tag, MultipleName); Render(); }
 
     private async void Cancel(object sender, RoutedEventArgs e)
@@ -143,7 +123,7 @@ public sealed partial class DraftPage : Page
         try
         {
             Error.IsOpen = false;
-            var pending = draft.SubmitAsync(App.Window.Model.Session, SenderName.Text.Trim(), AccessChoices.SelectedIndex != 1);
+            var pending = draft.SubmitAsync(App.Window.Model.Session, App.Window.Model.Preferences.Username.Trim(), AccessChoices.SelectedIndex != 1);
             Render(); result = await pending;
             await App.Window.Model.RefreshAsync(true);
             if (result is ShareResult share) _ = App.Window.Model.SavePreviewAsync(share.transferId, draft.Sources);

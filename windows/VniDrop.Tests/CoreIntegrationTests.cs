@@ -20,7 +20,7 @@ public sealed class CoreIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task FolderTransferPreservesBytesAndRefusesOverwriteAcrossCSharpBoundary()
+    public async Task FolderTransferPreservesExistingFilesAndReportsNumberedCopies()
     {
         var source = Path.Combine(directory, "Photos été"); Directory.CreateDirectory(source);
         var contents = Enumerable.Range(0, 8192).Select(i => (byte)(i % 251)).ToArray();
@@ -37,8 +37,14 @@ public sealed class CoreIntegrationTests : IAsyncLifetime
         Assert.Contains(receiver.DrainEvents(), e => e.transferId == 41);
         await using var another = new CoreSession(Path.Combine(directory, "another"));
         await another.InitializeAsync(new(CoreRelayMode.LocalOnly, []));
-        await Assert.ThrowsAnyAsync<VnidropException>(() => another.RunAsync(c => c.Receive(share.ticket, destination, "Another")));
-        Assert.Equal(contents, await File.ReadAllBytesAsync(file.locator));
+        await File.WriteAllTextAsync(file.locator, "local edit");
+        await another.RunAsync(c => c.Receive(share.ticket, destination, "Another")).WaitAsync(TimeSpan.FromSeconds(30));
+        var copies = await another.RunAsync(c => c.ListReceivedArtifacts());
+        var copy = Assert.Single(copies, a => a.relativePath == file.relativePath);
+        Assert.Equal(Path.Combine(Path.GetDirectoryName(file.locator)!, "photo-é 2.bin"), copy.locator);
+        Assert.Equal("local edit", await File.ReadAllTextAsync(file.locator));
+        Assert.Equal(contents, await File.ReadAllBytesAsync(copy.locator));
+        Assert.Equal("done", Assert.Single((await another.SnapshotAsync()).Transfers).Value.status);
     }
 
     [Fact]
@@ -174,6 +180,26 @@ public sealed class CoreIntegrationTests : IAsyncLifetime
         Assert.NotSame(original, profile.Session);
         Assert.Equal(preferences, profile.Preferences);
         Assert.Equal(identity, (await profile.Session.RunAsync(c => c.Status())).endpointId);
+    }
+
+    [Fact]
+    public async Task AFailedStrictStartCanStartWithAnotherModeAndSavesItOnlyThen()
+    {
+        var profilePath = Path.Combine(directory, "strict");
+        await using var profile = new RuntimeProfile(profilePath);
+        // A reserved name never resolves, so the only allowed relay is unreachable.
+        var strict = new AppPreferences { RelayMode = CoreRelayMode.StrictCustom, RelayUrls = ["https://relay.invalid"] };
+        strict.Save(profilePath);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => profile.InitializeAsync(strict));
+        await Assert.ThrowsAnyAsync<Exception>(() => profile.StartWithNetworkAsync(strict));
+        Assert.Equal(CoreRelayMode.StrictCustom, AppPreferences.Load(profilePath).RelayMode);
+
+        await profile.StartWithNetworkAsync(strict with { RelayMode = CoreRelayMode.LocalOnly });
+
+        Assert.True(profile.Session.IsAvailable);
+        Assert.Equal(CoreRelayMode.LocalOnly, AppPreferences.Load(profilePath).RelayMode);
+        Assert.Equal(["https://relay.invalid"], AppPreferences.Load(profilePath).RelayUrls);
     }
 
     [Fact]

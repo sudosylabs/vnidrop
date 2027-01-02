@@ -360,14 +360,7 @@ impl TargetedOfferInbox {
         };
 
         match tokio::time::timeout(self.offer_timeout, wait_auth).await {
-            Ok(Ok(())) => {
-                self.remember_settled(transfer_id, SettledOfferResult::Accepted)
-                    .await;
-                self.pending.lock().await.remove(transfer_id);
-                self.decisions.lock().await.remove(transfer_id);
-                self.auths.lock().await.remove(transfer_id);
-                Ok(())
-            }
+            Ok(Ok(())) => Ok(()),
             Ok(Err(())) | Err(_) => {
                 self.auths.lock().await.remove(transfer_id);
                 Err(RespondError::AuthorizationTimeout)
@@ -376,7 +369,12 @@ impl TargetedOfferInbox {
     }
 
     pub(crate) async fn authorization_stored(&self, transfer_id: &str) {
-        if let Some(waiter) = self.auths.lock().await.get(transfer_id) {
+        // The durable write settles the offer even after its waiter timed out.
+        self.remember_settled(transfer_id, SettledOfferResult::Accepted)
+            .await;
+        self.pending.lock().await.remove(transfer_id);
+        self.decisions.lock().await.remove(transfer_id);
+        if let Some(waiter) = self.auths.lock().await.remove(transfer_id) {
             waiter.send_replace(true);
         }
     }

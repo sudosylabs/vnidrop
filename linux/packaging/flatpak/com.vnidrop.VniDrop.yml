@@ -17,23 +17,65 @@ finish-args:
   # The core stores the device identity through the Secret Service D-Bus API,
   # not the Secret portal, so it needs the keyring name until that migration.
   - --talk-name=org.freedesktop.secrets
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_NET_OFFLINE: "true"
+    # Cargo rebuilds a crate whose source or output folder moved. Each module has its
+    # own build folder, so the crates and their output live in this shared one.
+    CARGO_HOME: /app/cargo-build/cargo
+    CARGO_TARGET_DIR: /app/cargo-build/target
 modules:
+  # Compiles only the third-party crates. flatpak-builder reuses this module until
+  # a manifest or Cargo.lock changes, so the app module compiles just our crates.
+  - name: vnidrop-dependencies
+    buildsystem: simple
+    build-commands:
+      - mkdir /app/cargo-build
+      - mv cargo /app/cargo-build/cargo
+      - mkdir -p crates/vnidrop/src crates/uniffi-bindgen/src linux/src
+      - touch crates/vnidrop/src/lib.rs linux/src/lib.rs
+      - echo 'fn main() {}' | tee crates/uniffi-bindgen/src/main.rs linux/src/main.rs linux/build.rs
+      - cargo --offline build --locked --release -p vnidrop-gnome --features gui
+      # Cargo compares timestamps, so a stand-in left here could pass for the real crate.
+      - cargo --offline clean --locked --release -p vnidrop -p vnidrop-gnome
+      # The builder resets timestamps on the files it stores. An archive keeps them,
+      # and without them Cargo would rebuild everything.
+      - tar -C /app -cf /app/cargo-build.tar cargo-build
+      - rm -rf /app/cargo-build
+    cleanup:
+      - /cargo-build.tar
+    sources:
+      - type: file
+        path: ../../../Cargo.toml
+      - type: file
+        path: ../../../Cargo.lock
+      - type: file
+        path: ../../../crates/vnidrop/Cargo.toml
+        dest: crates/vnidrop
+      - type: file
+        path: ../../../crates/uniffi-bindgen/Cargo.toml
+        dest: crates/uniffi-bindgen
+      - type: file
+        path: ../../Cargo.toml
+        dest: linux
+      # Generated from Cargo.lock by build.sh; not committed.
+      - cargo-sources.json
   - name: vnidrop
     buildsystem: simple
     build-options:
-      append-path: /usr/lib/sdk/rust-stable/bin
       env:
-        CARGO_HOME: /run/build/vnidrop/cargo
-        CARGO_NET_OFFLINE: "true"
         # Flatpak builds embed no reporting configuration; release reporting
         # needs a separate decision about supplying the ingest key here.
         VNIDROP_DIAGNOSTICS_REQUIRED: "0"
         VNIDROP_DIAGNOSTICS_ENDPOINT: ""
         VNIDROP_DIAGNOSTICS_INGEST_KEY: ""
     build-commands:
+      - tar -C /app -xf /app/cargo-build.tar
       - cargo --offline fetch --locked --manifest-path Cargo.toml
       - cargo --offline build --locked --release -p vnidrop-gnome --features gui
-      - install -Dm755 target/release/vnidrop-gnome ${FLATPAK_DEST}/bin/vnidrop
+      - install -Dm755 /app/cargo-build/target/release/vnidrop-gnome ${FLATPAK_DEST}/bin/vnidrop
+      - rm -rf /app/cargo-build
       - install -Dm644 LICENSE ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/LICENSE
       - install -Dm644 linux/packaging/${FLATPAK_ID}.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
       - install -Dm644 linux/packaging/${FLATPAK_ID}.metainfo.xml ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.metainfo.xml
@@ -57,5 +99,3 @@ modules:
           - androidApp
           - apple
           - windows
-      # Generated from Cargo.lock by build.sh; not committed.
-      - cargo-sources.json

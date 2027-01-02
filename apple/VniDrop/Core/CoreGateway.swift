@@ -8,8 +8,15 @@ struct CoreStorageUsageModel: Sendable {
 }
 
 struct ReceivedArtifactModel: Sendable {
+	let transferLocalId: String
 	let locator: String
 	let logicalSize: UInt64
+}
+
+/// One file of a transfer, as the sender named it.
+struct TransferFileModel: Equatable, Sendable {
+	let name: String
+	let size: UInt64
 }
 
 enum TargetedPreparationStopOutcomeModel: Equatable, Sendable {
@@ -41,6 +48,13 @@ protocol CoreGateway: AnyObject {
 	/// Coalesced change hints emitted by the event sink.
 	var signals: AnyPublisher<CoreSignal, Never> { get }
 
+	/// Each failed core start, whoever asked: launch, a relay change or its rollback, a
+	/// cache clear. The core is stopped after one, so the app must say why rather than
+	/// wait on "Starting" for a start nobody will retry.
+	var startFailures: AnyPublisher<Error, Never> { get }
+	/// A start or restart is running; a failure seen now may be followed by a rollback.
+	var isStarting: Bool { get }
+
 	func initialize(appDataDir: String, networkConfiguration: RelayConfiguration) async -> Result<Void, Error>
 	func resetUnrecoverableIdentity(appDataDir: String, networkConfiguration: RelayConfiguration) async -> Result<Void, Error>
 	func shutdown() async
@@ -58,11 +72,14 @@ protocol CoreGateway: AnyObject {
 		receiverName: String
 	) async -> Result<Void, Error>
 	func cancel(transferId: UInt64) async -> Result<Void, Error>
+	func setAccessPolicy(transferId: UInt64, policy: ShareAccessPolicy) async -> Result<Void, Error>
 	func delete(transferId: UInt64) async -> Result<Void, Error>
 	func deleteTerminalTransferHistory(appDataDir: String, networkConfiguration: RelayConfiguration) async -> Result<Void, Error>
 	func clearReceiveHistory() async -> Result<UInt64, Error>
 	func storageUsage() async -> Result<CoreStorageUsageModel, Error>
 	func receivedArtifacts() async -> Result<[ReceivedArtifactModel], Error>
+	/// Empty until a receive has read the sender's file names.
+	func transferFiles(transferId: UInt64) async -> Result<[TransferFileModel], Error>
 	func receiverRequests(transferId: UInt64) async -> Result<[ReceiverRequestModel], Error>
 	func respondReceiverRequest(requestId: String, accepted: Bool, reason: String?) async -> Result<Void, Error>
 	func refresh() async -> Result<Void, Error>

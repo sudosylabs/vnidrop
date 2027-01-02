@@ -26,8 +26,30 @@ import vnidrop.shared.generated.resources.error_share_empty
 import vnidrop.shared.generated.resources.error_starting_up
 import vnidrop.shared.generated.resources.error_storage_full
 import vnidrop.shared.generated.resources.error_transfer
+import vnidrop.shared.generated.resources.error_device_unavailable
+import vnidrop.shared.generated.resources.error_offer_timeout
+import vnidrop.shared.generated.resources.error_protocol_incompatible
+import vnidrop.shared.generated.resources.error_relay_policy_incompatible
 
 class UserFacingErrorTest {
+	@Test
+	fun savedDeviceFailuresSayWhatWentWrongWithoutCallingThePeerTheSender() {
+		assertEquals(
+			mapOf(
+				"device" to UiText.Resource(Res.string.error_device_unavailable),
+				"timeout" to UiText.Resource(Res.string.error_offer_timeout),
+				"relay" to UiText.Resource(Res.string.error_relay_policy_incompatible),
+				"protocol" to UiText.Resource(Res.string.error_protocol_incompatible),
+			),
+			mapOf(
+				"device" to VnidropException.DeviceUnavailable("device is not reachable").toUiText(),
+				"timeout" to VnidropException.OfferTimeout("no answer").toUiText(),
+				"relay" to VnidropException.RelayPolicyIncompatible("strict relay").toUiText(),
+				"protocol" to VnidropException.ProtocolIncompatible("version 1").toUiText(),
+			),
+		)
+	}
+
 	@Test
 	fun mapsVnidropExceptionVariantsToStableCopy() {
 		assertEquals(

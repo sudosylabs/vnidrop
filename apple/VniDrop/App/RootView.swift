@@ -9,6 +9,7 @@ struct RootView: View {
 	@ObservedObject private var sendModel: SendModel
 	@ObservedObject private var receiveModel: ReceiveModel
 	@ObservedObject private var settingsModel: SettingsModel
+	@State private var showsStartupNetworkSettings = false
 	@ObservedObject private var savedDevicesModel: SavedDevicesModel
 
 	@Environment(\.scenePhase) private var scenePhase
@@ -23,6 +24,17 @@ struct RootView: View {
 	}
 
 	private var graph: AppGraph { session.graph }
+
+	/// The Mac invitation on screen answers its own requests inline, so the
+	/// modal is only for requests that arrive while another step is up.
+	private var inlineApprovalTransferId: UInt64? {
+		#if os(macOS)
+		if case .invitation(let id) = MacStep.current(send: sendModel, receive: receiveModel, devices: savedDevicesModel) {
+			return id
+		}
+		#endif
+		return nil
+	}
 
 	var body: some View {
 		GeometryReader { proxy in
@@ -43,10 +55,13 @@ struct RootView: View {
 				// StateObject. Deriving them in `init` bound the view to a throwaway
 				// AppGraph rebuilt on every re-init, whose coordinator never receives
 				// core events — so the approval modal never appeared.
+				#if os(macOS)
 				ApprovalLayer(
 					approvals: graph.approvalCoordinator,
-					sendModel: sendModel
+					sendModel: sendModel,
+					inlineTransferId: inlineApprovalTransferId
 				)
+				#endif
 				// Top-most so the toast is never covered by the approval overlay's
 				// full-bleed clear layer. Observes the live `graph.messages` directly.
 				if !appModel.isSettingsWindowKey {
@@ -61,17 +76,24 @@ struct RootView: View {
 						error: appModel.startupError,
 						detail: appModel.startupErrorDetail,
 						onRetry: appModel.retryStartup,
+						onNetworkSettings: appModel.startupNeedsNetworkSettings ? { showsStartupNetworkSettings = true } : nil,
 						recovery: appModel.startupRecovery,
 						isResettingIdentity: appModel.isResettingIdentity,
 						onResetIdentity: {
 							Task { await appModel.resetUnrecoverableIdentity() }
 						}
 					)
+					.sheet(isPresented: $showsStartupNetworkSettings) {
+						StartupNetworkSettingsSheet(model: settingsModel)
+							.messageHost()
+					}
 				}
 			}
 			.animation(.easeInOut(duration: 0.25), value: sendModel.coreState.isInitialized)
 			.appTheme(appModel.themeMode)
 		}
+		// Sheets read it for their own snackbar host; see `messageHost()`.
+		.environmentObject(graph.messages)
 		#if os(iOS)
 		// macOS asks for the folder from the Settings window instead (see
 		// `SettingsWindow`), so the picker presents where it was requested.
@@ -126,146 +148,32 @@ struct RootView: View {
 		#endif
 	}
 
-	/// iOS: a tab bar that becomes a sidebar on iPad. macOS: a source-list sidebar,
-	/// so each screen's toolbar lives in the detail column; Settings is its own scene.
+	/// iOS: one navigation stack with sheets (`PhoneRoot`). macOS: one fixed window
+	/// whose steps replace each other (`MacWindow`); Settings is its own scene.
 	@ViewBuilder
 	private func navigation(windowClass: WindowClass) -> some View {
 		#if os(macOS)
-		NavigationSplitView {
-			List(selection: sidebarBinding) {
-				ForEach(AppDestination.navigationCases) { destination in
-					Label(String(localized: destination.labelKey), systemSymbol: destination.systemSymbol)
-						.badge(badge(for: destination))
-						.tag(destination)
-				}
-			}
-			.safeAreaInset(edge: .bottom, spacing: 0) {
-				SettingsLink {
-					HStack(spacing: 8) {
-						Label(String(localized: L10n.Menu.settingsEllipsis), systemSymbol: .gearshape)
-						Spacer(minLength: 0)
-						Text(verbatim: "⌘,").font(.caption).foregroundStyle(.tertiary)
-					}
-					.foregroundStyle(.secondary)
-					.padding(.horizontal, 8)
-					.frame(height: 30)
-					.contentShape(Rectangle())
-				}
-				.buttonStyle(.plain)
-				.padding(10)
-			}
-			.navigationSplitViewColumnWidth(min: 190, ideal: 212, max: 280)
-		} content: {
-			screen(for: appModel.destination, windowClass: windowClass, column: .list)
-				.navigationSplitViewColumnWidth(min: 280, ideal: 330, max: 420)
-		} detail: {
-			screen(for: appModel.destination, windowClass: windowClass, column: .detail)
-				.toolbar {
-					// On every page, as Send and Receive are the window's two actions.
-					ToolbarItem(placement: .primaryAction) {
-						Button(action: session.startReceiving) {
-							Label(String(localized: L10n.Button.receive), systemSymbol: .arrowDownToLine)
-								.labelStyle(.titleAndIcon)
-						}
-					}
-					ToolbarItem(placement: .primaryAction) {
-						Button { session.startSending(.files) } label: {
-							Label(String(localized: L10n.Nav.send), systemSymbol: .arrowUpToLine)
-								.labelStyle(.titleAndIcon)
-						}
-						.glassProminentButtonStyle()
-					}
-				}
-		}
-		#else
-		TabView(selection: destinationBinding) {
-			ForEach(AppDestination.navigationCases) { destination in
-				Tab(value: destination) {
-					screen(for: destination, windowClass: windowClass)
-				} label: {
-					Label(String(localized: destination.labelKey), systemSymbol: destination.systemSymbol)
-				}
-				.badge(destination == .savedDevices ? savedDevicesModel.state.attentionCount : 0)
-			}
-		}
-		.tabViewStyle(.sidebarAdaptable)
-		.tabBarMinimizeBehavior(.onScrollDown)
-		.modifier(LiveTransferAccessory(
+		MacWindow(
+			session: session,
 			sendModel: sendModel,
 			receiveModel: receiveModel,
-			savedDevices: savedDevicesModel.state.savedDevices,
-			onOpen: openLiveTransfer
-		))
+			savedDevicesModel: savedDevicesModel,
+			settingsModel: settingsModel,
+			approvals: graph.approvalCoordinator
+		)
+		#else
+		PhoneRoot(
+			session: session,
+			sendModel: sendModel,
+			receiveModel: receiveModel,
+			savedDevicesModel: savedDevicesModel,
+			settingsModel: settingsModel,
+			approvals: graph.approvalCoordinator
+		)
 		#endif
 	}
 
-	#if os(iOS)
-	private func openLiveTransfer(_ transfer: Transfer) {
-		appModel.selectDestination(.transfers)
-		switch transfer.direction {
-		case .send:
-			receiveModel.closeTransferDetails()
-			sendModel.openTransfer(transfer.transferId)
-		case .receive:
-			sendModel.closeTransferDetails()
-			receiveModel.openTransfer(transfer.transferId)
-		}
-	}
-	#endif
 
-	#if os(macOS)
-	/// Transfers counts what is running; Devices counts decisions waiting here.
-	private func badge(for destination: AppDestination) -> Int {
-		switch destination {
-		case .transfers: return sendModel.coreState.transfers.filter { $0.status.isActive }.count
-		case .savedDevices: return savedDevicesModel.state.attentionCount
-		case .settings: return 0
-		}
-	}
-
-	private var sidebarBinding: Binding<AppDestination?> {
-		Binding(
-			get: { appModel.destination },
-			set: { newValue in
-				// Deferred like the iOS tab selection: the list writes it during a view update.
-				Task { @MainActor in
-					if let newValue { appModel.selectDestination(newValue) }
-				}
-			}
-		)
-	}
-	#else
-	private var destinationBinding: Binding<AppDestination> {
-		// Defer the write out of the current view-update cycle: TabView reconciles
-		// its selection synchronously during body evaluation, and mutating the
-		// published `destination` there triggers a "publishing within view
-		// updates" warning.
-		Binding(get: { appModel.destination }, set: { newValue in
-			Task { @MainActor in appModel.selectDestination(newValue) }
-		})
-	}
-	#endif
-
-	@ViewBuilder
-	private func screen(for destination: AppDestination, windowClass: WindowClass, column: SplitColumn = .whole) -> some View {
-		switch destination {
-		case .transfers:
-			TransfersScreen(
-				sendModel: sendModel,
-				receiveModel: receiveModel,
-				windowClass: windowClass,
-				savedDevicesModel: savedDevicesModel,
-				onSend: { session.startSending($0) },
-				onSendToDevice: { session.startSending(toDevice: $0) },
-				onReceive: session.startReceiving,
-				column: column
-			)
-		case .savedDevices:
-			SavedDevicesScreen(model: savedDevicesModel, windowClass: windowClass, column: column)
-		case .settings:
-			SettingsScreen(model: settingsModel, receiveModel: receiveModel, windowClass: windowClass)
-		}
-	}
 
 	private func consumeExternalInvitations() async {
 		let controller = graph.dependencies.externalInvitations
@@ -285,76 +193,6 @@ struct RootView: View {
 	}
 }
 
-#if os(iOS)
-/// The transfer whose bytes are moving, above the tab bar on every tab. It is
-/// there only while something downloads, and opens that transfer when tapped.
-private struct LiveTransferAccessory: ViewModifier {
-	@ObservedObject var sendModel: SendModel
-	@ObservedObject var receiveModel: ReceiveModel
-	let savedDevices: [SavedDeviceModel]
-	let onOpen: (Transfer) -> Void
-
-	private var live: (Transfer, TransferPresentation)? {
-		for transfer in sendModel.coreState.transfers where transfer.status.isActive {
-			let presentation = TransferPresenter.present(
-				transfer, sendModel: sendModel, receiveModel: receiveModel, savedDevices: savedDevices
-			)
-			if presentation.fraction != nil { return (transfer, presentation) }
-		}
-		return nil
-	}
-
-	func body(content: Content) -> some View {
-		if #available(iOS 26.1, *) {
-			let live = live
-			content.tabViewBottomAccessory(isEnabled: live != nil) {
-				if let (transfer, presentation) = live {
-					LiveTransferBar(presentation: presentation) { onOpen(transfer) }
-				}
-			}
-		} else {
-			content
-		}
-	}
-}
-
-private struct LiveTransferBar: View {
-	@Environment(\.vniColors) private var colors
-	let presentation: TransferPresentation
-	let onTap: () -> Void
-
-	var body: some View {
-		Button(action: onTap) {
-			HStack(spacing: 12) {
-				VStack(alignment: .leading, spacing: 1) {
-					Text(presentation.title)
-						.font(.subheadline.weight(.semibold))
-						.lineLimit(1)
-					Text(presentation.statusWithPercent)
-						.font(.caption)
-						.foregroundStyle(.secondary)
-						.contentTransition(.numericText())
-						.lineLimit(1)
-				}
-				Spacer(minLength: 8)
-				ZStack {
-					Circle().stroke(colors.accent.opacity(0.2), lineWidth: 3)
-					Circle()
-						.trim(from: 0, to: presentation.fraction ?? 0)
-						.stroke(colors.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-						.rotationEffect(.degrees(-90))
-				}
-				.frame(width: 22, height: 22)
-				.animation(.smooth, value: presentation.fraction)
-			}
-			.padding(.horizontal, 16)
-			.contentShape(Rectangle())
-		}
-		.buttonStyle(.plain)
-		.accessibilityElement(children: .combine)
-	}
-}
-#endif
 
 /// Hosts the approval modal, observing the coordinator passed in from the persisted
 /// `AppGraph`. Kept as a child view so the `@ObservedObject` subscription is
@@ -363,6 +201,7 @@ private struct LiveTransferBar: View {
 private struct ApprovalLayer: View {
 	@ObservedObject var approvals: ApprovalCoordinator
 	let sendModel: SendModel
+	let inlineTransferId: UInt64?
 
 	/// Drives the approval sheet; toggled from the pending-approval `onChange` so the
 	/// presentation can be deferred until the Share/QR sheet has dismissed on macOS.
@@ -375,7 +214,10 @@ private struct ApprovalLayer: View {
 
 	var body: some View {
 		ApprovalModalHost(
-			isPresented: $showApproval,
+			isPresented: Binding(
+				get: { showApproval && approvals.state.current?.transferId != inlineTransferId },
+				set: { showApproval = $0 }
+			),
 			state: approvals.state,
 			onAccept: approvals.accept,
 			onRefuse: approvals.refuse
@@ -390,9 +232,7 @@ private struct ApprovalLayer: View {
 				approvalAwaitingSheetDismiss = false
 				return
 			}
-			let wasShowingSheet = sendModel.state.isInviteOpen
-				|| sendModel.state.shareTargetId != nil
-			sendModel.dismissShareSheets()
+			let wasShowingSheet = sendModel.dismissShareSheets()
 			#if os(macOS)
 			// macOS silently drops a sheet presented while another is still dismissing,
 			// so wait for that sheet's real dismissal completion before presenting.
@@ -420,11 +260,13 @@ private struct ApprovalLayer: View {
 /// the reason and a retry. This overlay sits above the snackbar host, so a failure
 /// reported only through a toast would be invisible behind it and the app would
 /// look like it was loading forever.
-private struct CoreStartingOverlay: View {
+struct CoreStartingOverlay: View {
 	let error: UiText?
 	/// Debug builds only; nil in Release.
 	let detail: String?
 	let onRetry: () -> Void
+	/// Set when an unreachable strict relay stopped startup.
+	let onNetworkSettings: (() -> Void)?
 	let recovery: AppStartupRecovery?
 	let isResettingIdentity: Bool
 	let onResetIdentity: () -> Void
@@ -454,10 +296,9 @@ private struct CoreStartingOverlay: View {
 					.buttonStyle(.borderedProminent)
 					.disabled(isResettingIdentity)
 				}
-			// An unreachable secret store looks like the generic error state but
-			// must not offer its retry: the store is gone, not busy, so retrying
-			// only re-runs the call that just failed. Reinstalling is the actual
-			// remedy, so say that instead of implying the user can wait it out.
+			// An unreachable secret store is often temporary (a locked device, a
+			// busy keychain service), so Retry comes first. Reinstalling is only the
+			// last resort the message names, because it makes this a new device.
 			} else if recovery == .secureStorageUnavailable {
 				StartupStateView(
 					symbol: .lockSlashFill,
@@ -465,19 +306,28 @@ private struct CoreStartingOverlay: View {
 					message: String(localized: L10n.App.secureStorageUnavailableMessage),
 					detail: detail
 				) {
-					EmptyView()
+					Button(String(localized: L10n.Button.retry), action: onRetry)
+						.prominentButtonStyle()
 				}
 			} else if let error {
 				// Not "Starting…": startup has stopped, and saying otherwise
 				// while showing an error contradicts itself.
 				StartupStateView(
-					symbol: .exclamationmarkTriangleFill,
+					symbol: onNetworkSettings == nil ? .exclamationmarkTriangleFill : .wifiExclamationmark,
 					title: String(localized: L10n.Startup.failedTitle),
-					message: error.resolved(),
+					// Strict mode can explain the failure but does not prove it: keep the real error first.
+					message: onNetworkSettings == nil
+						? error.resolved()
+						: error.resolved() + " " + String(localized: L10n.Startup.strictRelayBody),
 					detail: detail
 				) {
-					Button(String(localized: L10n.Button.retry), action: onRetry)
-						.prominentButtonStyle()
+					VStack(spacing: 10) {
+						Button(String(localized: L10n.Button.retry), action: onRetry)
+							.prominentButtonStyle()
+						if let onNetworkSettings {
+							Button(String(localized: L10n.Linux.networkSettingsEllipsis), action: onNetworkSettings)
+						}
+					}
 				}
 			} else {
 				VStack(spacing: 16) {
@@ -521,6 +371,30 @@ private struct CoreStartingOverlay: View {
 		Color(uiColor: .systemBackground)
 		#else
 		Color(nsColor: .windowBackgroundColor)
+		#endif
+	}
+}
+
+/// The Network settings, reachable while startup is stopped by an unreachable strict relay.
+/// Applying another configuration restarts the core with it; on success the startup page,
+/// and this sheet with it, goes away.
+private struct StartupNetworkSettingsSheet: View {
+	@ObservedObject var model: SettingsModel
+	@Environment(\.dismiss) private var dismiss
+
+	var body: some View {
+		NavigationStack {
+			Form { NetworkSettings(model: model) }
+				.formStyle(.grouped)
+				.navigationTitle(String(localized: L10n.Settings.networkTitle))
+				.toolbar {
+					ToolbarItem(placement: .cancellationAction) {
+						Button(String(localized: L10n.Button.cancel)) { dismiss() }
+					}
+				}
+		}
+		#if os(macOS)
+		.frame(minWidth: 460, minHeight: 420)
 		#endif
 	}
 }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.UiPlatform
+import com.vnidrop.app.preferences.NotificationTopic
 import com.vnidrop.app.core.RelayMode
 import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.state.WindowClass
@@ -19,8 +20,11 @@ import vnidrop.shared.generated.resources.*
 @Composable
 internal fun SettingsSection.title(): String = stringResource(when (this) {
 	SettingsSection.Overview -> Res.string.settings_title
-	SettingsSection.Preferences -> Res.string.preferences_title
-	SettingsSection.Appearance -> Res.string.appearance_title
+	// On Android these pages open from rows named after the group and the setting, so the title repeats them.
+	SettingsSection.Preferences ->
+		if (LocalUiPlatform.current == UiPlatform.Android) Res.string.settings_group_this_device else Res.string.preferences_title
+	SettingsSection.Appearance ->
+		if (LocalUiPlatform.current == UiPlatform.Android) Res.string.settings_theme_title else Res.string.appearance_title
 	SettingsSection.Network -> Res.string.settings_network_title
 	SettingsSection.Notifications -> Res.string.notifications_title
 	SettingsSection.Storage -> Res.string.storage_title
@@ -40,6 +44,7 @@ fun SettingsScreen(
 	onResetFolder: () -> Unit,
 	onNotificationsChanged: (Boolean) -> Unit,
 	onOpenNotificationSettings: () -> Unit,
+	onNotificationTopicChanged: (NotificationTopic, Boolean) -> Unit = { _, _ -> },
 	onBugWhatChanged: (String) -> Unit,
 	onBugExpectedChanged: (String) -> Unit,
 	onBugStepsChanged: (String) -> Unit,
@@ -54,8 +59,10 @@ fun SettingsScreen(
 	onRelayUrlChanged: (Int, String) -> Unit = { _, _ -> },
 	onAddRelayUrl: () -> Unit = {},
 	onRemoveRelayUrl: (Int) -> Unit = {},
+	onRelayTextChanged: (String) -> Unit = {},
 	onApplyRelaySettings: () -> Unit = {},
 	onDynamicColorsChanged: (Boolean) -> Unit = {},
+	devicesRow: SettingsDevicesRow? = null,
 ) {
 	if (windowClass == WindowClass.Desktop) {
 		Row(
@@ -64,7 +71,7 @@ fun SettingsScreen(
 		) {
 			Column(Modifier.widthIn(min = 280.dp, max = 340.dp)) {
 				if (LocalUiPlatform.current == UiPlatform.Android) {
-					AndroidSettingsOverview(state, onSectionSelected, onDynamicColorsChanged)
+					AndroidSettingsOverview(state, onSectionSelected, onDynamicColorsChanged, devicesRow)
 				} else {
 					SettingsOverview(
 						state,
@@ -87,6 +94,7 @@ fun SettingsScreen(
 					onResetFolder = onResetFolder,
 					onNotificationsChanged = onNotificationsChanged,
 					onOpenNotificationSettings = onOpenNotificationSettings,
+					onNotificationTopicChanged = onNotificationTopicChanged,
 					onBugWhatChanged = onBugWhatChanged,
 					onBugExpectedChanged = onBugExpectedChanged,
 					onBugStepsChanged = onBugStepsChanged,
@@ -101,6 +109,7 @@ fun SettingsScreen(
 					onRelayUrlChanged = onRelayUrlChanged,
 					onAddRelayUrl = onAddRelayUrl,
 					onRemoveRelayUrl = onRemoveRelayUrl,
+					onRelayTextChanged = onRelayTextChanged,
 					onApplyRelaySettings = onApplyRelaySettings,
 				onDynamicColorsChanged = onDynamicColorsChanged,
 				)
@@ -109,7 +118,7 @@ fun SettingsScreen(
 	} else {
 		when (state.selectedSection) {
 			SettingsSection.Overview -> if (LocalUiPlatform.current == UiPlatform.Android) {
-				AndroidSettingsOverview(state, onSectionSelected, onDynamicColorsChanged)
+				AndroidSettingsOverview(state, onSectionSelected, onDynamicColorsChanged, devicesRow)
 			} else {
 				SettingsOverview(
 					state,
@@ -137,6 +146,7 @@ fun SettingsScreen(
 				onResetFolder = onResetFolder,
 				onNotificationsChanged = onNotificationsChanged,
 				onOpenNotificationSettings = onOpenNotificationSettings,
+				onNotificationTopicChanged = onNotificationTopicChanged,
 				onBugWhatChanged = onBugWhatChanged,
 				onBugExpectedChanged = onBugExpectedChanged,
 				onBugStepsChanged = onBugStepsChanged,
@@ -151,6 +161,7 @@ fun SettingsScreen(
 				onRelayUrlChanged = onRelayUrlChanged,
 				onAddRelayUrl = onAddRelayUrl,
 				onRemoveRelayUrl = onRemoveRelayUrl,
+				onRelayTextChanged = onRelayTextChanged,
 				onApplyRelaySettings = onApplyRelaySettings,
 				onDynamicColorsChanged = onDynamicColorsChanged,
 			)
@@ -172,6 +183,7 @@ private fun SettingsSectionContent(
 	onResetFolder: () -> Unit,
 	onNotificationsChanged: (Boolean) -> Unit,
 	onOpenNotificationSettings: () -> Unit,
+	onNotificationTopicChanged: (NotificationTopic, Boolean) -> Unit = { _, _ -> },
 	onBugWhatChanged: (String) -> Unit,
 	onBugExpectedChanged: (String) -> Unit,
 	onBugStepsChanged: (String) -> Unit,
@@ -186,13 +198,14 @@ private fun SettingsSectionContent(
 	onRelayUrlChanged: (Int, String) -> Unit,
 	onAddRelayUrl: () -> Unit,
 	onRemoveRelayUrl: (Int) -> Unit,
+	onRelayTextChanged: (String) -> Unit,
 	onApplyRelaySettings: () -> Unit,
 	onDynamicColorsChanged: (Boolean) -> Unit,
 ) {
 	when (section) {
 		SettingsSection.Overview -> Unit
 		SettingsSection.Preferences -> PreferencesSettings(state, onUsernameChanged, onChooseFolder, onResetFolder, onBack, showBack)
-		SettingsSection.Appearance -> AppearanceSettings(state.themeMode, onThemeModeChanged, onBack, showBack, state.useDynamicColors, onDynamicColorsChanged)
+		SettingsSection.Appearance -> AppearanceSettings(state.themeMode, onThemeModeChanged, onBack, showBack)
 		SettingsSection.Network -> NetworkSettings(
 			state = state,
 			onModeChanged = onRelayModeChanged,
@@ -200,10 +213,11 @@ private fun SettingsSectionContent(
 			onAddUrl = onAddRelayUrl,
 			onRemoveUrl = onRemoveRelayUrl,
 			onApply = onApplyRelaySettings,
+			onTextChanged = onRelayTextChanged,
 			onBack = onBack,
 			showBack = showBack,
 		)
-		SettingsSection.Notifications -> NotificationSettings(state, onNotificationsChanged, onOpenNotificationSettings, onBack, showBack)
+		SettingsSection.Notifications -> NotificationSettings(state, onNotificationsChanged, onOpenNotificationSettings, onBack, showBack, onNotificationTopicChanged)
 		SettingsSection.Storage -> StorageSettings(
 			state,
 			windowClass,
@@ -214,7 +228,9 @@ private fun SettingsSectionContent(
 			onBack,
 			showBack,
 		)
-		SettingsSection.About -> AboutSettings(
+		SettingsSection.About -> if (LocalUiPlatform.current == UiPlatform.Android) {
+			AndroidAboutSettings(state, onReportBug = { onSectionSelected(SettingsSection.BugReport) })
+		} else AboutSettings(
 			state = state,
 			onReportBug = { onSectionSelected(SettingsSection.BugReport) },
 			onBack = onBack,

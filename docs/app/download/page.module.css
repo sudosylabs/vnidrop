@@ -1,258 +1,116 @@
-.downloadPage {
-  padding-bottom: 32px;
+.own {
+  display: none;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  align-items: start;
+  gap: 96px;
+  padding: 16px 0 72px;
 }
 
-.downloadHero {
-  padding: 72px 0 56px;
-  border-bottom: 1px solid var(--line);
-}
-
-.downloadHeroInner {
+.row {
   display: grid;
-  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
-  gap: 40px 80px;
-  align-items: end;
-}
-
-.downloadKicker {
-  margin-bottom: 18px;
-  color: var(--brand-ink);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.downloadHero h1 {
-  margin: 0;
-  font-size: clamp(3rem, 5.5vw, 4.5rem);
-  letter-spacing: -0.05em;
-  line-height: 0.98;
-}
-
-.releaseSummary > p:not(.releaseIdentity):not(.channelLinks) {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 1.03rem;
-}
-
-.releaseIdentity {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0 0 12px;
-  font-family: var(--font-mono);
-}
-
-.releaseIdentity span {
-  color: var(--ink-muted);
-  font-size: 12px;
-  text-transform: uppercase;
-}
-
-.releaseIdentity strong {
-  color: var(--ink);
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-}
-
-.downloadListSection {
-  padding: 0 0 80px;
-}
-
-.downloadList {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 16px 60px;
+  padding: 36px 0;
   border-top: 1px solid var(--line);
 }
 
-.downloadList > li {
+:global(html[data-platform="windows"]) .own[data-for="windows"],
+:global(html[data-platform="macos"]) .own[data-for="macos"],
+:global(html[data-platform="linux"]) .own[data-for="linux"],
+:global(html[data-platform="ios"]) .own[data-for="ios"],
+:global(html[data-platform="android"]) .own[data-for="android"] {
   display: grid;
-  grid-template-columns: minmax(170px, 0.34fr) minmax(0, 1fr);
-  gap: 28px 64px;
-  scroll-margin-top: 72px;
-  padding: 36px 0;
-  border-bottom: 1px solid var(--line);
 }
 
-.platformName h2,
-.platformName h3 {
-  margin: 0 0 6px;
-  font-size: 1.35rem;
-  letter-spacing: -0.02em;
+:global(html[data-platform="windows"]) .row[data-for="windows"],
+:global(html[data-platform="macos"]) .row[data-for="macos"],
+:global(html[data-platform="linux"]) .row[data-for="linux"],
+:global(html[data-platform="ios"]) .row[data-for="ios"],
+:global(html[data-platform="android"]) .row[data-for="android"] {
+  display: none;
 }
 
-.platformName span {
-  color: var(--brand-ink);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.own h2 {
+  margin-bottom: 6px;
+  font-size: var(--text-heading);
 }
 
-.platformDetails > p {
-  margin: 0 0 10px;
-  color: var(--ink-soft);
-  font-size: 0.95rem;
-}
-
-.downloadActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px 20px;
-  margin: 0;
-}
-
-.installCommand {
-  margin-top: 12px;
-}
-
-.fileLink {
-  flex-wrap: wrap;
-  column-gap: 6px;
-  max-width: 100%;
-}
-
-.fileLink > span:first-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.downloadMeta {
-  color: var(--ink-muted);
-  font-family: var(--font-sans);
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
-.platformDetails > .downloadWarning {
-  max-width: 68ch;
-  margin: 12px 0 0;
-  color: var(--ink-muted);
-  font-size: 0.85rem;
-}
-
-.downloadChecksums {
-  margin: 24px 0 0;
-  color: var(--ink-muted);
-  font-size: 14px;
-}
-
-.channelLinks,
-.previewLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-  margin: 18px 0 0;
-  font-size: 14px;
-}
-
-.previewSection {
-  padding: 64px 0 80px;
-  border-top: 1px solid var(--line-strong);
-  background: var(--paper-warm);
-  scroll-margin-top: 56px;
-}
-
-.previewIntro {
-  display: grid;
-  grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.2fr);
-  gap: 28px 80px;
-  margin-bottom: 36px;
-}
-
-.previewIntro h2 {
-  margin: 0;
-  font-size: clamp(2.2rem, 4vw, 3.25rem);
-  letter-spacing: -0.04em;
-}
-
-.previewIntro p:not(.downloadKicker),
-.previewNote,
-.previewStatus {
-  color: var(--ink-soft);
-}
-
-.previewIntro > div > p:first-child:not(.downloadKicker) {
-  margin-top: 0;
-}
-
-.previewNote {
-  max-width: 80ch;
+.own :global(.actions) {
   margin-top: 24px;
-  font-size: 14px;
 }
 
-.previewStatus {
-  padding: 22px 24px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--brand);
+/* The picture: a phone stands narrower than a window. */
+.own > :last-child:not(:global(.window)) {
+  width: 300px;
+  justify-self: center;
 }
 
-.previewStatus p {
-  margin: 0;
+.files {
+  margin-top: 28px;
 }
 
-.previewStatus button {
-  margin-top: 12px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
+.row h2 {
+  margin-bottom: 6px;
+  font-size: var(--text-sub);
 }
 
-.releaseIdentity time {
-  margin-left: auto;
-  color: var(--ink-muted);
-  font-size: 12px;
+.row > :first-child p {
+  max-width: 15em;
+  font-size: var(--text-small);
 }
 
-@media (max-width: 720px) {
-  .downloadHero {
-    padding: 44px 0 40px;
-  }
+.row > :last-child > ul {
+  margin-top: -13px;
+}
 
-  .downloadHeroInner,
-  .previewIntro,
-  .downloadList > li {
-    grid-template-columns: 1fr;
-  }
+.row > :last-child > ul > :first-child {
+  border-top: 0;
+}
 
-  .downloadHeroInner {
-    gap: 28px;
-  }
+.note {
+  max-width: 40em;
+  margin-top: 16px;
+  color: var(--soft);
+  font-size: var(--text-small);
+}
 
-  .downloadHero h1 {
-    font-size: clamp(2.8rem, 15vw, 3.8rem);
-  }
+.check {
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
 
-  .downloadList > li {
-    gap: 18px;
-    padding: 32px 0;
-  }
-
-  .downloadListSection {
-    padding-bottom: 64px;
-  }
-
-  .previewSection {
-    padding: 44px 0 56px;
-  }
-
-  .releaseIdentity time {
-    margin-left: 0;
+@media (max-width: 1100px) and (min-width: 801px) {
+  .own {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 48px;
   }
 }
 
-.downloadFile {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
+@media (max-width: 800px) {
+  .own {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    padding: 6px 0 56px;
+  }
+
+  .own :global(.btn) {
+    width: 100%;
+  }
+
+  .own > :last-child:not(:global(.window)) {
+    width: 230px;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 28px 0;
+  }
+
+  .row > :first-child p {
+    max-width: none;
+  }
+
+  .row > :last-child > ul {
+    margin-top: 0;
+  }
 }

@@ -176,9 +176,10 @@ jobs:
 
       - name: Cache Cargo
         if: steps.plan.outputs.release_tag == '' || inputs.build_core
-        uses: Swatinem/rust-cache@98c8021b550208e191a6a3145459bfc9fb29c4c0 # v2.8.0
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: apple
+          shared-key: apple-release-${{ hashFiles('Cargo.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Build the core
         if: steps.plan.outputs.release_tag == '' || inputs.build_core
@@ -311,7 +312,7 @@ jobs:
           # pins them to NO so local and PR builds stay unsigned.
           # -allowProvisioningUpdates lets xcodebuild create and refresh the App
           # Store profiles itself, so none are stored as secrets.
-          xcodebuild archive \
+          xcodebuild archive -onlyUsePackageVersionsFromResolvedFile \
             -project apple/VniDrop.xcodeproj \
             -scheme VniDrop \
             -destination "generic/platform=$PLATFORM" \

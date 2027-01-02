@@ -6,10 +6,9 @@
     xmlns:settings="using:VniDrop.Views.Settings">
   <settings:SettingsPageLayout
       Title="{x:Bind p:Strings.Get('about_bug_report')}"
-      Subtitle="{x:Bind p:Strings.Get('bug_report_description')}"
       BackRequested="Back">
     <settings:SettingsPageLayout.PageContent>
-      <StackPanel Spacing="20">
+      <StackPanel Spacing="12">
         <InfoBar
             x:Name="SubmitError"
             AutomationProperties.AutomationId="BugReportError"
@@ -31,8 +30,7 @@
             Severity="Success"
             Message="{x:Bind p:Strings.Get('bug_report_submitted')}" />
 
-        <Border Style="{StaticResource VniDropCardStyle}" Padding="16">
-          <StackPanel x:Name="ReportForm" Spacing="16">
+          <StackPanel x:Name="ReportForm" Spacing="12">
             <StackPanel Spacing="6">
               <TextBox
                   x:Name="BugWhat"
@@ -42,7 +40,7 @@
                   AcceptsReturn="True"
                   TextWrapping="Wrap"
                   MaxLength="4000"
-                  MinHeight="90"
+                  MinHeight="64"
                   TextChanged="RequiredTextChanged" />
               <TextBlock
                   x:Name="BugWhatError"
@@ -62,7 +60,7 @@
                   AcceptsReturn="True"
                   TextWrapping="Wrap"
                   MaxLength="4000"
-                  MinHeight="70"
+                  MinHeight="48"
                   TextChanged="RequiredTextChanged" />
               <TextBlock
                   x:Name="BugExpectedError"
@@ -81,7 +79,7 @@
                 AcceptsReturn="True"
                 TextWrapping="Wrap"
                 MaxLength="4000"
-                MinHeight="70" />
+                MinHeight="48" />
             <TextBox
                 x:Name="BugContact"
                 AutomationProperties.AutomationId="BugContact"
@@ -89,31 +87,16 @@
                 PlaceholderText="{x:Bind p:Strings.Get('bug_report_contact_hint')}"
                 MaxLength="320" />
           </StackPanel>
-        </Border>
 
-        <Border Style="{StaticResource VniDropCardStyle}" Padding="16">
-          <Grid ColumnSpacing="16">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <StackPanel Spacing="4">
-              <TextBlock Text="{x:Bind p:Strings.Get('bug_report_include_logs')}" Style="{StaticResource BodyStrongTextBlockStyle}" />
-              <TextBlock Text="{x:Bind p:Strings.Get('bug_report_include_logs_description')}" Style="{StaticResource VniDropCaptionTextStyle}" />
-            </StackPanel>
-            <ToggleSwitch
-                x:Name="BugLogs"
-                Grid.Column="1"
-                AutomationProperties.AutomationId="BugLogs"
-                OnContent="{x:Bind p:Strings.Get('windows_on')}"
-                OffContent="{x:Bind p:Strings.Get('windows_off')}" />
-          </Grid>
-        </Border>
+        <StackPanel Spacing="2">
+          <CheckBox
+              x:Name="BugLogs"
+              AutomationProperties.AutomationId="BugLogs"
+              Content="{x:Bind p:Strings.Get('bug_report_include_logs')}" />
+          <TextBlock Text="{x:Bind p:Strings.Get('bug_report_include_logs_description')}" Style="{StaticResource VniDropCaptionTextStyle}" TextWrapping="Wrap" Margin="28,0,0,0" />
+        </StackPanel>
 
         <StackPanel Orientation="Horizontal" Spacing="12">
-          <Button
-              x:Name="SubmitButton"
-              AutomationProperties.AutomationId="SubmitBugReportButton"
-              Style="{StaticResource VniDropPrimaryButtonStyle}"
-              Content="{x:Bind p:Strings.Get('bug_report_submit')}"
-              Click="SubmitBugReport" />
           <ProgressRing
               x:Name="Submitting"
               AutomationProperties.AutomationId="BugReportBusy"
@@ -127,5 +110,31 @@
         </StackPanel>
       </StackPanel>
     </settings:SettingsPageLayout.PageContent>
+    <settings:SettingsPageLayout.Footer>
+      <Grid ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Button
+            x:Name="SubmitButton"
+            AutomationProperties.AutomationId="SubmitBugReportButton"
+            Style="{StaticResource VniDropFooterAccentButtonStyle}"
+            Content="{x:Bind p:Strings.Get('bug_report_submit')}"
+            Click="SubmitBugReport" />
+        <Button
+            x:Name="CancelButton"
+            Grid.Column="1"
+            AutomationProperties.AutomationId="CancelBugReportButton"
+            Style="{StaticResource VniDropFooterButtonStyle}"
+            Content="{x:Bind p:Strings.Get('button_cancel')}"
+            KeyboardAcceleratorPlacementMode="Hidden"
+            Click="Back">
+          <Button.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Escape" />
+          </Button.KeyboardAccelerators>
+        </Button>
+      </Grid>
+    </settings:SettingsPageLayout.Footer>
   </settings:SettingsPageLayout>
 </Page>

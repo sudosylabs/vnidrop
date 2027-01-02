@@ -48,6 +48,21 @@ fn editing_selection_tracks_automatic_names_and_preserves_manual_names() {
 }
 
 #[test]
+fn removing_the_last_file_starts_the_draft_over() {
+    let mut draft = TransferDraft::new("Sender".into());
+    select(&mut draft, SelectionMode::Replace, vec![file("a")]);
+    draft.change_transfer_name("Site notes".into());
+    draft.remove_source(draft.sources()[0].id, name);
+    assert_eq!(draft.transfer_name(), "");
+    select(&mut draft, SelectionMode::Replace, vec![file("b")]);
+    assert_eq!(
+        draft.transfer_name(),
+        "b",
+        "the new files name the draft again"
+    );
+}
+
+#[test]
 fn cancelled_failed_and_invalid_pickers_preserve_the_valid_draft() {
     let mut draft = TransferDraft::new("Sender".into());
     select(&mut draft, SelectionMode::Replace, vec![file("original")]);

@@ -1,5 +1,10 @@
 package com.vnidrop.app.ui
 
+import vnidrop.shared.generated.resources.storage_delete_transfers
+import vnidrop.shared.generated.resources.storage_clear_transfer_cache
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,7 +73,6 @@ import com.vnidrop.app.feature.settings.SettingsSection
 import com.vnidrop.app.feature.settings.SettingsState
 import com.vnidrop.app.feature.settings.StorageBreakdown
 import com.vnidrop.app.feature.transfers.TransfersHome
-import com.vnidrop.app.feature.transfers.TransfersTopBarActions
 import com.vnidrop.app.notifications.NotificationPermission
 import com.vnidrop.app.ui.feedback.UiMessage
 import com.vnidrop.app.ui.feedback.UiMessageController
@@ -80,7 +84,6 @@ import com.vnidrop.app.ui.shell.AppShell
 import com.vnidrop.app.ui.state.WindowClass
 import com.vnidrop.app.ui.theme.LocalVniDropColors
 import com.vnidrop.app.ui.theme.VniDropTheme
-import com.vnidrop.app.ui.theme.VniDropThemeTokens
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -88,6 +91,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
+import vnidrop.shared.generated.resources.button_open_invitation_file
+import vnidrop.shared.generated.resources.android_save_file
+import vnidrop.shared.generated.resources.send_choose_file_body
 import vnidrop.shared.generated.resources.transfers_section_recent
 import vnidrop.shared.generated.resources.transfers_section_in_progress
 import vnidrop.shared.generated.resources.button_save_invitation_file
@@ -106,7 +112,6 @@ import vnidrop.shared.generated.resources.button_close
 import vnidrop.shared.generated.resources.button_copy
 import vnidrop.shared.generated.resources.button_delete
 import vnidrop.shared.generated.resources.button_download_invitation
-import vnidrop.shared.generated.resources.button_more_actions
 import vnidrop.shared.generated.resources.button_open_settings
 import vnidrop.shared.generated.resources.device_name_title
 import vnidrop.shared.generated.resources.nav_receive
@@ -119,7 +124,6 @@ import vnidrop.shared.generated.resources.notifications_local_title
 import vnidrop.shared.generated.resources.notifications_request_prompt
 import vnidrop.shared.generated.resources.notifications_title
 import vnidrop.shared.generated.resources.receive_choose_method_title
-import vnidrop.shared.generated.resources.receive_clear_history
 import vnidrop.shared.generated.resources.receive_clear_history_description
 import vnidrop.shared.generated.resources.receive_clear_history_title
 import vnidrop.shared.generated.resources.receive_delete_history_description
@@ -154,12 +158,14 @@ class FoundationComposeTest {
 	fun approvalBannerInvokesAcceptAction() = runComposeUiTest {
 		var accepted: String? = null
 		setContent {
-			VniDropTheme(isDarkTheme = false) {
-				ApprovalModalHost(
-					state = ApprovalState(pending = listOf(approval())),
-					onAccept = { accepted = it },
-					onRefuse = {},
-				)
+			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Desktop) {
+				VniDropTheme(isDarkTheme = false) {
+					ApprovalModalHost(
+						state = ApprovalState(pending = listOf(approval())),
+						onAccept = { accepted = it },
+						onRefuse = {},
+					)
+				}
 			}
 		}
 		onNodeWithText(Res.string.button_approve.value).performClick()
@@ -317,15 +323,12 @@ class FoundationComposeTest {
 					},
 					onApplyRelaySettings = { applied = true },
 				)
-			}
-		}
+			}		}
 
 		onNodeWithText(Res.string.settings_network_title.value).performClick()
-		onNodeWithText("endpoint…lowlist").assertIsDisplayed()
-		onNodeWithText(Res.string.button_copy.value).assertIsDisplayed()
 		onNodeWithText(Res.string.relay_mode_custom.value).performClick()
 		onNodeWithText(Res.string.relay_strict_warning.value).assertIsDisplayed()
-		onNodeWithText(Res.string.relay_add_url.value).assertIsDisplayed()
+		onNodeWithTag("relay-urls").assertIsEnabled()
 		onNodeWithText(Res.string.relay_apply.value).performClick()
 		runOnIdle { assertTrue(applied) }
 	}
@@ -355,16 +358,15 @@ class FoundationComposeTest {
 					onDeleteAllTransfers = { deleteRequested = true },
 					onClearTransferCache = { cacheClearRequested = true },
 				)
-			}
-		}
+			}		}
 
-		onNodeWithText(Res.string.button_clear.value).performClick()
-		onAllNodesWithText(Res.string.storage_clear_transfer_cache_description.value).assertCountEquals(2)
+		onNodeWithText(Res.string.storage_clear_transfer_cache.value).performClick()
+		onNodeWithText(Res.string.storage_clear_transfer_cache_description.value).assertIsDisplayed()
 		runOnIdle { assertFalse(cacheClearRequested) }
 		onNodeWithTag("confirm-clear-transfer-cache").performClick()
 		runOnIdle { assertTrue(cacheClearRequested) }
 
-		onNodeWithText(Res.string.button_delete.value).performClick()
+		onNodeWithText(Res.string.storage_delete_transfers.value).performClick()
 		onNodeWithText(Res.string.storage_delete_transfers_description.value).assertIsDisplayed()
 		runOnIdle { assertFalse(deleteRequested) }
 
@@ -416,25 +418,27 @@ class FoundationComposeTest {
 	@Test
 	fun aboutSettingsShowsTheSharedProductAndPrivacyContent() = runComposeUiTest {
 		setContent {
-			VniDropTheme(isDarkTheme = false) {
-				Box(Modifier.width(393.dp)) {
-					SettingsScreen(
-						state = SettingsState(selectedSection = SettingsSection.About),
-						windowClass = WindowClass.Phone,
-						onSectionSelected = {},
-						onUsernameChanged = {},
-						onThemeModeChanged = {},
-						onChooseFolder = {},
-						onResetFolder = {},
-						onNotificationsChanged = {},
-						onOpenNotificationSettings = {},
-						onBugWhatChanged = {},
-						onBugExpectedChanged = {},
-						onBugStepsChanged = {},
-						onBugContactChanged = {},
-						onBugIncludeLogsChanged = {},
-						onSubmitBugReport = {},
-					)
+			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Desktop) {
+				VniDropTheme(isDarkTheme = false) {
+					Box(Modifier.width(393.dp)) {
+						SettingsScreen(
+							state = SettingsState(selectedSection = SettingsSection.About),
+							windowClass = WindowClass.Phone,
+							onSectionSelected = {},
+							onUsernameChanged = {},
+							onThemeModeChanged = {},
+							onChooseFolder = {},
+							onResetFolder = {},
+							onNotificationsChanged = {},
+							onOpenNotificationSettings = {},
+							onBugWhatChanged = {},
+							onBugExpectedChanged = {},
+							onBugStepsChanged = {},
+							onBugContactChanged = {},
+							onBugIncludeLogsChanged = {},
+							onSubmitBugReport = {},
+						)
+					}
 				}
 			}
 		}
@@ -521,13 +525,13 @@ class FoundationComposeTest {
 	@Test
 	fun nativeSnackbarUpdatesSurfaceAndControlsWithTheActiveTheme() = runComposeUiTest {
 		val dark = mutableStateOf(true)
-		var colors = VniDropThemeTokens.dark
+		lateinit var colors: ColorScheme
 		val controller = UiMessageController()
 		controller.tryShow(UiMessage(UiText.Dynamic("Saved successfully"), actionLabel = UiText.Dynamic("Undo")))
 		setContent {
 			CompositionLocalProvider(LocalUiPlatform provides UiPlatform.Android) {
 				VniDropTheme(isDarkTheme = dark.value) {
-					colors = LocalVniDropColors.current
+					colors = MaterialTheme.colorScheme
 					Box(Modifier.width(320.dp)) { VniDropSnackbarHost(controller) }
 				}
 			}
@@ -538,12 +542,12 @@ class FoundationComposeTest {
 			onNodeWithText("Saved successfully").assertIsDisplayed()
 			val surface = onNodeWithTag("android-snackbar").captureToImage().toPixelMap()
 			assertTrue((0 until surface.height).sumOf { y ->
-				(0 until surface.width).count { x -> surface[x, y].toArgb() == colors.backgroundDialog.toArgb() }
+				(0 until surface.width).count { x -> surface[x, y].toArgb() == colors.inverseSurface.toArgb() }
 			} > surface.width * surface.height / 3, "Snackbar background must follow the active theme (dark=$isDark)")
 			listOf(
-				onNodeWithText("Saved successfully") to colors.foregroundDefault,
-				onNodeWithText("Undo") to colors.brandLink,
-				onNodeWithContentDescription(Res.string.snackbar_dismiss.value) to colors.foregroundLighter,
+				onNodeWithText("Saved successfully") to colors.inverseOnSurface,
+				onNodeWithText("Undo") to colors.inversePrimary,
+				onNodeWithContentDescription(Res.string.snackbar_dismiss.value) to colors.inverseOnSurface,
 			).forEach { (node, expected) ->
 				val pixels = node.captureToImage().toPixelMap()
 				assertTrue((0 until pixels.height).any { y ->
@@ -573,6 +577,21 @@ class FoundationComposeTest {
 		onNodeWithContentDescription(Res.string.snackbar_dismiss.value).assertIsDisplayed()
 		val actionTop = onNodeWithText("Open Settings").getUnclippedBoundsInRoot().top
 		assertTrue(messageBottom <= actionTop)
+	}
+
+	@Test
+	fun nativeSnackbarKeepsAShortActionOnTheMessageLine() = runComposeUiTest {
+		val controller = UiMessageController()
+		controller.tryShow(UiMessage(UiText.Dynamic("Files received"), actionLabel = UiText.Dynamic("Open")))
+		setContent {
+			VniDropTheme(isDarkTheme = false) {
+				Box(Modifier.width(320.dp)) { VniDropSnackbarHost(controller) }
+			}
+		}
+
+		val message = onNodeWithText("Files received").getUnclippedBoundsInRoot()
+		val action = onNodeWithText("Open").getUnclippedBoundsInRoot()
+		assertTrue(action.top < message.bottom && message.top < action.bottom, "A short action belongs beside its message")
 	}
 
 	@Test
@@ -765,7 +784,7 @@ class FoundationComposeTest {
 			}
 		}
 
-		onNodeWithText(Res.string.send_choose_file_title.value).assertIsDisplayed()
+		onNodeWithText(Res.string.send_choose_file_body.value).assertIsDisplayed()
 		onNodeWithText(Res.string.button_choose_files.value).assertIsDisplayed()
 	}
 
@@ -797,7 +816,7 @@ class FoundationComposeTest {
 			}
 		}
 
-		onNodeWithText("1.5 KB").assertIsDisplayed()
+		onNodeWithText("1.5 kB").assertIsDisplayed()
 		onNodeWithText(Res.string.send_access_anyone.value).performClick()
 		runOnIdle { assertEquals(ShareAccessPolicy.AnyoneWithTransfer, selectedPolicy) }
 	}
@@ -815,7 +834,7 @@ class FoundationComposeTest {
 
 		// A shared transfer nobody is downloading yet reads as ready, with no progress bar.
 		val titleBounds = onNodeWithText("Photos", useUnmergedTree = true).getUnclippedBoundsInRoot()
-		val statusBounds = onNodeWithText(Res.string.progress_share_ready.value, useUnmergedTree = true).getUnclippedBoundsInRoot()
+		val statusBounds = onNodeWithText(Res.string.progress_share_ready.value, substring = true, useUnmergedTree = true).getUnclippedBoundsInRoot()
 		assertTrue(statusBounds.top >= titleBounds.bottom && statusBounds.left == titleBounds.left)
 		onAllNodesWithTag("transfer-row-progress").assertCountEquals(0)
 		onNodeWithText("Photos").performClick()
@@ -942,7 +961,7 @@ class FoundationComposeTest {
 			}
 			onNodeWithText(Res.string.transfer_qr_unavailable.value).assertIsDisplayed()
 			if (target == UiPlatform.Android) {
-				onNodeWithContentDescription(Res.string.button_save_invitation_file.value).assertIsDisplayed()
+				onNodeWithText(Res.string.android_save_file.value).assertIsDisplayed()
 			} else {
 				onNodeWithText(Res.string.button_download_invitation.value).assertIsDisplayed()
 			}
@@ -973,7 +992,7 @@ class FoundationComposeTest {
 		onNodeWithText(Res.string.transfers_empty_title.value).assertIsDisplayed()
 		onNodeWithText(Res.string.nav_receive.value).performClick()
 		onNodeWithTag("receive-acquisition").assertIsDisplayed()
-		onNodeWithText(Res.string.receive_method_file.value).performClick()
+		onNodeWithText(Res.string.button_open_invitation_file.value).performClick()
 		onNodeWithText(Res.string.receive_method_scan.value).performClick()
 		runOnIdle {
 			assertEquals(listOf(com.vnidrop.app.feature.receive.ReceiveMethod.InvitationFile, com.vnidrop.app.feature.receive.ReceiveMethod.QrCode), selected)
@@ -994,9 +1013,6 @@ class FoundationComposeTest {
 		setContent {
 			VniDropTheme(isDarkTheme = false) {
 				Column {
-					Row(Modifier.testTag("top-bar")) {
-						TransfersTopBarActions(core.transfers, onScanQrCode = {}) { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.All) }
-					}
 					Home(core.transfers, onDeleteReceived = { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.Transfer(it)) })
 				}
 				Overlays(core, state.value, actions, onDismissHistoryDelete = { state.value = state.value.copy(historyDeleteTarget = null) })
@@ -1012,22 +1028,11 @@ class FoundationComposeTest {
 				itemText.substring(range.start, range.end) == "Holiday photos"
 		})
 		onNodeWithText(Res.string.button_cancel.value).performClick()
-		onNodeWithContentDescription(Res.string.button_more_actions.value).performClick()
-		onNodeWithText(Res.string.receive_clear_history.value).performClick()
+		runOnIdle { state.value = state.value.copy(historyDeleteTarget = ReceiveHistoryDeleteTarget.All) }
 		onNodeWithText(Res.string.receive_clear_history_title.value).assertIsDisplayed()
 		onNodeWithText(Res.string.receive_clear_history_description.value).assertIsDisplayed()
 		onAllNodesWithText(Res.string.button_close.value).assertCountEquals(0)
 		onAllNodesWithContentDescription(Res.string.button_close.value).assertCountEquals(0)
-	}
-
-	@Test
-	fun transfersOverflowIsHiddenWithoutClearableHistory() = runComposeUiTest {
-		setContent {
-			VniDropTheme(isDarkTheme = false) {
-				Row { TransfersTopBarActions(listOf(outgoingTransfer(), receivedTransfer().copy(status = TransferStatus.Receiving)), onScanQrCode = {}) {} }
-			}
-		}
-		onAllNodesWithContentDescription(Res.string.button_more_actions.value).assertCountEquals(0)
 	}
 
 	@Test

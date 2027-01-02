@@ -1,3 +1,4 @@
+pub mod background;
 pub mod composer;
 pub mod devices;
 pub mod draft;

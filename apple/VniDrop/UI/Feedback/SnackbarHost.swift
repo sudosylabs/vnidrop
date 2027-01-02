@@ -8,11 +8,12 @@ struct SnackbarHost: View {
 	@Environment(\.vniColors) private var colors
 	@ObservedObject var controller: UiMessageController
 	@State private var dismissTask: Task<Void, Never>?
+	@State private var hostId = UUID()
 
 	var body: some View {
 		VStack {
 			Spacer()
-			if let message = controller.current {
+			if controller.activeHost == hostId, let message = controller.current {
 				content(for: message)
 					.frame(maxWidth: 520)
 					.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
@@ -26,6 +27,8 @@ struct SnackbarHost: View {
 			}
 		}
 		.animation(.easeInOut(duration: 0.2), value: controller.current?.id)
+		.onAppear { controller.attachHost(hostId) }
+		.onDisappear { controller.detachHost(hostId) }
 	}
 
 	@ViewBuilder
@@ -47,13 +50,13 @@ struct SnackbarHost: View {
 			if let actionLabel = message.actionLabel {
 				Button(action: {
 					message.onAction?()
-					dismiss()
+					dismiss(message)
 				}) {
 					Text(actionLabel.resolved()).fontWeight(.semibold)
 				}
 				.buttonStyle(.borderless)
 			}
-			Button(action: dismiss) {
+			Button(action: { dismiss(message) }) {
 				Image(systemSymbol: .xmark)
 					.font(.footnote.weight(.semibold))
 					.foregroundStyle(.secondary)
@@ -70,12 +73,28 @@ struct SnackbarHost: View {
 		let seconds: UInt64 = message.tone == .error ? 6 : 4
 		dismissTask = Task {
 			try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
-			if !Task.isCancelled { controller.advance() }
+			if !Task.isCancelled { controller.advance(dismissing: message.id) }
 		}
 	}
 
-	private func dismiss() {
+	private func dismiss(_ message: UiMessage) {
 		dismissTask?.cancel()
-		controller.advance()
+		controller.advance(dismissing: message.id)
+	}
+}
+
+extension View {
+	/// Gives a sheet its own snackbar host. Sheets cover the window's host, so
+	/// without this a message raised while one is open would be drawn behind it.
+	func messageHost() -> some View {
+		modifier(MessageHostModifier())
+	}
+}
+
+private struct MessageHostModifier: ViewModifier {
+	@EnvironmentObject private var messages: UiMessageController
+
+	func body(content: Content) -> some View {
+		content.overlay { SnackbarHost(controller: messages) }
 	}
 }

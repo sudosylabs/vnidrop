@@ -12,6 +12,9 @@ data class SavedDeviceModel(
 	val remoteDisplayName: String?,
 	val createdAt: Long,
 	val lastAuthenticatedAt: Long?,
+	/** What the device last said it is; unknown until it has told us. */
+	val remotePlatform: uniffi.vnidrop.DevicePlatform = uniffi.vnidrop.DevicePlatform.UNKNOWN,
+	val remoteFormFactor: uniffi.vnidrop.DeviceFormFactor = uniffi.vnidrop.DeviceFormFactor.UNKNOWN,
 )
 
 enum class DeviceRelationshipStateModel {
@@ -29,6 +32,8 @@ data class DeviceRelationshipModel(
 	val minimumProtocolVersion: UShort,
 	val createdAt: Long,
 	val updatedAt: Long,
+	/** Untrusted hint kept from the transfer that allowed pairing; a pending peer's only name. */
+	val remoteDisplayName: String? = null,
 )
 
 data class PairingEligibilityModel(

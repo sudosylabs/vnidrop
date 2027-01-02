@@ -1,5 +1,7 @@
 package com.vnidrop.app.feature.saveddevices
 
+import com.vnidrop.app.ui.state.shortPeerId
+import com.vnidrop.app.ui.components.androidFilledButtonColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -57,7 +59,7 @@ fun PairingPromptHost(
 	val prompt = state.prompt ?: return
 	val colors = LocalVniDropColors.current
 	val deviceLabel = prompt.remoteDisplayName()?.takeIf(String::isNotBlank)
-		?: shortDeviceLabel(prompt.peerEndpointId())
+		?: shortPeerId(prompt.peerEndpointId())
 	if (LocalUiPlatform.current == UiPlatform.Android) {
 		AndroidPairingSheet(prompt, deviceLabel, state.busy, onAccept, onDecline, onDismiss)
 		return
@@ -183,16 +185,17 @@ private fun AndroidPairingSheet(
 				Modifier.semantics { heading() },
 				style = MaterialTheme.typography.titleLarge,
 			)
+			if (!incoming) Text(deviceLabel, style = MaterialTheme.typography.bodyLarge)
 			Text(
 				if (incoming) "${stringResource(Res.string.pairing_request_body, deviceLabel)} ${stringResource(Res.string.pairing_allow_body)}"
-				else "$deviceLabel · ${stringResource(Res.string.pairing_allow_body)}",
+				else stringResource(Res.string.pairing_allow_body),
 				style = MaterialTheme.typography.bodyMedium,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)
 			Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
 				if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
 				TextButton(onClick = onDecline, enabled = !busy) { Text(stringResource(Res.string.pairing_decline)) }
-				Button(onClick = onAccept, enabled = !busy) {
+				Button(colors = androidFilledButtonColors(), onClick = onAccept, enabled = !busy) {
 					Text(stringResource(if (incoming) Res.string.pairing_accept else Res.string.pairing_allow_confirm))
 				}
 			}
@@ -209,6 +212,3 @@ private fun PairingPrompt.remoteDisplayName(): String? = when (this) {
 	is PairingPrompt.Eligibility -> remoteDisplayName
 	is PairingPrompt.IncomingRequest -> remoteDisplayName
 }
-
-private fun shortDeviceLabel(endpointId: String): String =
-	if (endpointId.length <= 12) endpointId else endpointId.take(8) + "…"

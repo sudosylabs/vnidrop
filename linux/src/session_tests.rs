@@ -665,3 +665,32 @@ mod targeted_tests;
 
 #[path = "settings_tests.rs"]
 mod settings_tests;
+
+#[test]
+fn chassis_type_tells_a_laptop_from_a_desktop() {
+    assert_eq!(
+        form_factor_for_chassis(10),
+        vnidrop::DeviceFormFactor::Laptop
+    );
+    assert_eq!(
+        form_factor_for_chassis(31),
+        vnidrop::DeviceFormFactor::Laptop
+    );
+    assert_eq!(
+        form_factor_for_chassis(3),
+        vnidrop::DeviceFormFactor::Desktop
+    );
+    assert_eq!(
+        form_factor_for_chassis(35),
+        vnidrop::DeviceFormFactor::Desktop
+    );
+    // Servers, rack mounts and "Other" say nothing useful about the shape.
+    assert_eq!(
+        form_factor_for_chassis(23),
+        vnidrop::DeviceFormFactor::Unknown
+    );
+    assert_eq!(
+        form_factor_for_chassis(1),
+        vnidrop::DeviceFormFactor::Unknown
+    );
+}

@@ -56,7 +56,15 @@ private final class InvitationShareSession: NSObject, @preconcurrency NSSharingS
 	static func start(_ file: TemporaryInvitation, anchor: NSView, onResult: @escaping (Result<Void, Error>) -> Void) {
 		let session = InvitationShareSession(file, onResult: onResult)
 		active[file.url] = session
-		session.picker.show(relativeTo: .zero, of: anchor, preferredEdge: .minY)
+		// Open beside the window's right edge, level with the click that asked
+		// for it, so the picker never covers the invitation.
+		let bounds = anchor.bounds
+		var y = bounds.midY
+		if let event = NSApp.currentEvent, event.window === anchor.window, event.type == .leftMouseUp || event.type == .leftMouseDown {
+			y = anchor.convert(event.locationInWindow, from: nil).y
+		}
+		let rect = NSRect(x: bounds.maxX - 1, y: min(max(y, bounds.minY + 1), bounds.maxY - 1), width: 1, height: 1)
+		session.picker.show(relativeTo: rect, of: anchor, preferredEdge: .maxX)
 	}
 
 	func sharingServicePicker(_ sharingServicePicker: NSSharingServicePicker, didChoose service: NSSharingService?) {

@@ -1,9 +1,37 @@
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+    time::Duration,
+};
+
+use iroh_blobs::store::{GcConfig, ProtectOutcome};
 
 use anyhow::Result;
 
 use super::CoreInner;
 use crate::api::CoreStorageUsage;
+
+/// Short mobile sessions rarely reach the old 30-minute first pass.
+/// Let the blob store trace tags, including shared and partial collections.
+/// A failed restoration cannot authorize an automatic sweep.
+pub(super) fn cache_collection(restored: Arc<AtomicBool>) -> GcConfig {
+    GcConfig {
+        interval: Duration::from_secs(60),
+        add_protected: Some(Arc::new(move |_| {
+            let ready = restored.load(Ordering::Acquire);
+            Box::pin(async move {
+                if ready {
+                    ProtectOutcome::Continue
+                } else {
+                    ProtectOutcome::Abort
+                }
+            })
+        })),
+    }
+}
 
 impl CoreInner {
     pub(super) async fn storage_usage(&self) -> Result<CoreStorageUsage> {
@@ -66,4 +94,51 @@ fn file_size(path: &Path) -> std::io::Result<u64> {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(0),
         Err(error) => Err(error),
     }
+}
+
+#[tokio::test]
+async fn collection_reclaims_an_orphan_but_preserves_a_pinned_member_across_restart() -> Result<()>
+{
+    use iroh_blobs::{
+        format::collection::Collection,
+        store::fs::{options::Options, FsStore},
+    };
+    let dir = tempfile::tempdir()?;
+    let db = dir.path().join("blobs.db");
+    let store = FsStore::load_with_opts(db.clone(), Options::new(dir.path())).await?;
+    let orphan = store.blobs().add_slice(b"obsolete").temp_tag().await?;
+    let member = store.blobs().add_slice(b"resumable").temp_tag().await?;
+    let keep = member.hash();
+    let remove = orphan.hash();
+    let collection: Collection = [("one".to_owned(), keep)].into_iter().collect();
+    let root = collection.store(&store).await?;
+    store
+        .tags()
+        .set(super::targeted_tag_name("resume"), root.hash_and_format())
+        .await?;
+    drop((member, orphan, root));
+    store.shutdown().await?;
+    drop(store);
+    let restored = Arc::new(AtomicBool::new(false));
+    let mut options = Options::new(dir.path());
+    let mut gc = cache_collection(restored.clone());
+    assert!(gc.interval <= Duration::from_secs(60));
+    assert!(matches!(
+        gc.add_protected.as_ref().unwrap()(&mut Default::default()).await,
+        ProtectOutcome::Abort
+    ));
+    gc.interval = Duration::from_millis(100);
+    options.gc = Some(gc);
+    let store = FsStore::load_with_opts(db, options).await?;
+    assert!(store.blobs().has(remove).await?);
+    restored.store(true, Ordering::Release);
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while store.blobs().has(remove).await.unwrap() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await?;
+    assert!(store.blobs().has(keep).await?);
+    store.shutdown().await?;
+    Ok(())
 }

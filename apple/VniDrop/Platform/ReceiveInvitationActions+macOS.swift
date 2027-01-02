@@ -16,9 +16,7 @@ final class MacReceiveInvitationActions: ReceiveInvitationActions {
 		panel.canChooseFiles = true
 		panel.canChooseDirectories = false
 		panel.allowsMultipleSelection = false
-		if let vnd = UTType(filenameExtension: vniDropInvitationExtension) {
-			panel.allowedContentTypes = [vnd, .data, .text]
-		}
+		panel.allowedContentTypes = [vniDropInvitationType]
 		panel.begin { response in
 			guard response == .OK, let url = panel.url else {
 				onResult(.failure(InvitationError.cancelled))

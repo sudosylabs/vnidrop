@@ -51,6 +51,10 @@ interface FileSystemService {
 	suspend fun <T> withReceiveOutputSink(folder: ReceiveFolder, receive: suspend (ReceiveOutputSinkV2?) -> T): T =
 		receive(createReceiveOutputSink(folder))
 	fun canRevealReceiveFolder(folder: ReceiveFolder): Boolean = false
+	val canOpenReceivedFiles: Boolean get() = false
+	/** Opens one received file in its viewer, or the place several were saved. */
+	suspend fun openReceivedFiles(artifacts: List<ReceivedArtifactModel>): Result<Unit> =
+		Result.failure(UnsupportedOperationException("Opening received files is not supported"))
 	suspend fun revealReceiveFolder(folder: ReceiveFolder): Result<Unit> =
 		Result.failure(UnsupportedOperationException("Revealing the receive folder is not supported"))
 }

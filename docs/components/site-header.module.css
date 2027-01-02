@@ -1,65 +1,43 @@
-.siteHeader {
-  position: sticky;
-  z-index: 20;
-  top: 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--paper);
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-}
-
-.inner {
+.header {
+  position: relative;
+  z-index: 6;
   display: flex;
-  min-height: 56px;
+  height: 84px;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
 }
 
-.nav {
+.header nav {
   display: flex;
-  align-items: center;
-  gap: 18px;
+  gap: 34px;
+  font-weight: 500;
 }
 
-.link {
+.header nav a {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  color: var(--ink-soft);
-  font-size: 15px;
+  text-decoration: none;
 }
 
-.link:hover {
-  color: var(--ink);
+.header nav a:hover,
+.header nav a[aria-current] {
+  text-decoration: underline;
+  text-decoration-color: var(--deep);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 8px;
 }
 
-.download {
-  gap: 7px;
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.download:hover {
-  color: var(--brand-ink);
-}
-
-.download svg {
-  flex-shrink: 0;
-}
-
-@media (max-width: 520px) {
-  .nav {
-    gap: 12px;
+@media (max-width: 800px) {
+  .header {
+    height: 68px;
   }
 
-  .link {
-    padding-inline: 4px;
-    font-size: 14px;
+  .header nav {
+    gap: 20px;
   }
 
-  .github {
+  .header nav .wide {
     display: none;
   }
 }

@@ -40,6 +40,7 @@ internal fun TransferDraftHost(
 					when (effect.kind) {
 						TransferDraftPickKind.Files -> picker.pickFiles()
 						TransferDraftPickKind.Folder -> picker.pickFolder()
+						TransferDraftPickKind.Media -> picker.pickMedia()
 					}
 				}
 				is TransferDraftEffect.Created -> onCreated(effect.creation)

@@ -1,5 +1,7 @@
 package com.vnidrop.app.feature.saveddevices
 
+import com.vnidrop.app.ui.state.shortPeerId
+import com.vnidrop.app.ui.components.androidFilledButtonColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -59,7 +61,7 @@ fun TargetedOfferModalHost(
 	val busy = offer.transferId in state.respondingIds
 	val colors = LocalVniDropColors.current
 	val device = state.currentSenderDisplayName?.takeIf(String::isNotBlank)
-		?: shortEndpoint(offer.senderEndpointId)
+		?: shortPeerId(offer.senderEndpointId)
 	if (LocalUiPlatform.current == UiPlatform.Android) {
 		AndroidOfferDialog(offer, device, busy, onAccept, onDecline, showNotificationPrompt, onEnableNotifications)
 		return
@@ -173,9 +175,6 @@ private fun AndroidOfferDialog(
 			}
 		},
 		dismissButton = { TextButton(onClick = { onDecline(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_decline)) } },
-		confirmButton = { Button(onClick = { onAccept(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_accept)) } },
+		confirmButton = { Button(colors = androidFilledButtonColors(), onClick = { onAccept(offer.transferId) }, enabled = !busy) { Text(stringResource(Res.string.offer_accept)) } },
 	)
 }
-
-private fun shortEndpoint(endpointId: String): String =
-	if (endpointId.length <= 12) endpointId else endpointId.take(8) + "…"

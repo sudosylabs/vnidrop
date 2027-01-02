@@ -148,3 +148,99 @@ fn strict_custom_relay_is_advertised_and_transfers_without_direct_ticket_address
         b"through the custom relay"
     );
 }
+
+#[test]
+fn fallback_is_usable_while_the_relay_is_unreachable() {
+    let node = TestNode::with_network_config(CoreNetworkConfig {
+        mode: CoreRelayMode::CustomWithDirectFallback,
+        relay_urls: vec!["http://127.0.0.1:9".into()],
+    });
+    let started_at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    assert_eq!(node.core.status().active_shares, 0);
+
+    // Startup time varies with the machine, so compare order instead: the relay
+    // is given up on only after the core was already usable.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let status = loop {
+        if let Some(event) = node
+            .sink
+            .events()
+            .into_iter()
+            .find(|event| event.kind == "relay-status")
+        {
+            break event;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the unreachable relay was never reported"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    };
+    assert!(status.data_json.contains("unreachable"));
+    assert!(
+        status.timestamp >= started_at,
+        "startup waited for the unreachable relay"
+    );
+}
+
+#[test]
+fn restored_local_ticket_reaches_the_new_endpoint() {
+    use std::sync::Arc;
+    use support::{CoreGuard, RecordingSink};
+    let profile = tempfile::tempdir().unwrap();
+    let source = tempfile::tempdir().unwrap();
+    let file = source.path().join("a.txt");
+    std::fs::write(&file, b"local after restart").unwrap();
+    let start = || {
+        CoreGuard::start_with_network_config(
+            profile.path(),
+            Arc::new(RecordingSink::default()),
+            local_only_config(),
+        )
+    };
+    let first = start();
+    let share = share_path(&first, &file, 711, "a.txt", false);
+    drop(first);
+    let next = start();
+    let stored = next
+        .list_transfers()
+        .unwrap()
+        .into_iter()
+        .find(|row| row.transfer_id == share.transfer_id)
+        .unwrap();
+    let ticket = stored.ticket.unwrap();
+    let receiver = TestNode::with_network_config(local_only_config());
+    let output = tempfile::tempdir().unwrap();
+    receive_with_response(
+        &next,
+        share.transfer_id,
+        receiver.core.arc(),
+        ticket,
+        output.path(),
+        true,
+    )
+    .unwrap();
+    assert_eq!(
+        std::fs::read(output.path().join("a.txt")).unwrap(),
+        b"local after restart"
+    );
+}
+
+#[cfg(all(feature = "integration-test-store", debug_assertions))]
+#[test]
+fn failed_strict_start_releases_profile_for_immediate_rollback() {
+    let dir = tempfile::tempdir().unwrap();
+    let start = |network| {
+        vnidrop::VnidropCore::initialize_for_integration_test(
+            dir.path().to_string_lossy().into_owned(),
+            std::sync::Arc::new(support::RecordingSink::default()),
+            vnidrop::CoreLimits::default(),
+            network,
+        )
+    };
+    assert!(start(custom_config(&["http://127.0.0.1:9"])).is_err());
+    start(local_only_config()).unwrap().shutdown();
+}

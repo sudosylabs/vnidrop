@@ -97,18 +97,20 @@ public sealed partial class DeviceDetailsView : UserControl
         Root.Visibility = Visibility.Visible;
         var name = DisplayName(device);
         DeviceNameText.Text = name;
+        PlatformIcon.Glyph = DeviceLabels.Glyph(device.remotePlatform);
+        StatusText.Text = DeviceLabels.Status(device);
+        LabelText.Text = name;
         var hasAuthenticatedName = !string.IsNullOrWhiteSpace(device.localLabel)
             && !string.Equals(device.localLabel, device.remoteDisplayName, StringComparison.Ordinal);
         AuthenticatedNameText.Text = hasAuthenticatedName
             ? Strings.Format("saved_devices_authenticated_name", ("name", device.remoteDisplayName))
             : string.Empty;
         AuthenticatedNameText.Visibility = hasAuthenticatedName ? Visibility.Visible : Visibility.Collapsed;
-        EndpointText.Text = Strings.Format("saved_devices_endpoint", ("deviceId", device.endpointId));
+        EndpointText.Text = device.endpointId;
 
         var deviceBusy = busy.Contains(DeviceKey(device.endpointId));
         DeviceBusyIndicator.IsActive = deviceBusy;
         DeviceBusyIndicator.Visibility = deviceBusy ? Visibility.Visible : Visibility.Collapsed;
-        SendAction.IsEnabled = !deviceBusy;
         LabelAction.IsEnabled = !deviceBusy;
         ForgetAction.IsEnabled = !deviceBusy;
         BlockAction.IsEnabled = !deviceBusy;
@@ -120,21 +122,17 @@ public sealed partial class DeviceDetailsView : UserControl
                 transfer,
                 name,
                 busy.Contains(TransferKey(transfer.id)),
-                App.Window.Model.IsTargetedReceiveRunning(transfer.id)))
+                App.Window.Model.IsTargetedReceiveRunning(transfer.id),
+                TransferPresentation.TargetedSenderActivityBytes(App.Window.Model.SenderProgress, transfer.id, transfer.role, transfer.state)))
             .ToArray();
         Transfers.ItemsSource = transfers;
-        NoTransfersText.Visibility = transfers.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        TransfersCard.Visibility = transfers.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        // Direct transfers with this device show under the identity; nothing is shown before the first one.
+        TransfersSection.Visibility = transfers.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
     public MenuFlyout BuildDeviceMenu(SavedDeviceItem item)
     {
         var menu = new MenuFlyout();
-        var send = MenuItem(Strings.Get("saved_devices_send_action"), "\uE724");
-        send.IsEnabled = !IsBusy(DeviceKey(item.Id));
-        send.Click += async (_, _) => await App.Window.ShowDraftAsync(item.Device);
-        menu.Items.Add(send);
-
         var label = MenuItem(Strings.Get("saved_devices_label_action"), "\uE70F");
         label.IsEnabled = !IsBusy(DeviceKey(item.Id));
         label.Click += async (_, _) => await LabelAsync(item.Device);
@@ -271,22 +269,25 @@ public sealed partial class DeviceDetailsView : UserControl
             }));
     }
 
-    // Keep the destructive pair on the same line as Send and Label only when all four fit.
-    private void ActionsSizeChanged(object sender, SizeChangedEventArgs e)
+    /// Opens the draft for this device; the page's footer owns the button.
+    public async Task SendFilesAsync()
     {
-        PrimaryActions.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
-        DeviceActions.Measure(new(double.PositiveInfinity, double.PositiveInfinity));
-        var inline = PrimaryActions.DesiredSize.Width + ActionsGrid.ColumnSpacing + DeviceActions.DesiredSize.Width <= e.NewSize.Width;
-        Grid.SetRow(DeviceActions, inline ? 0 : 1);
-        Grid.SetColumn(DeviceActions, inline ? 1 : 0);
+        if (device is not null) await App.Window.ShowDraftAsync(device);
     }
 
-    private async void SendFiles(object sender, RoutedEventArgs e)
+    public bool CanSend => device is not null && !busy.Contains(DeviceKey(device.endpointId));
+
+    private async void CopyId(object sender, RoutedEventArgs e)
     {
-        if (device is not null)
-        {
-            await App.Window.ShowDraftAsync(device);
-        }
+        if (device is null) return;
+        var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+        package.SetText(device.endpointId);
+        // Another app holding the clipboard makes this throw; in an async void that ends the app.
+        try { Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package); }
+        catch (Exception ex) { App.Window.Model.Report(ex); return; }
+        CopyIdText.Text = Strings.Get("windows_copied");
+        await Task.Delay(1500);
+        CopyIdText.Text = Strings.Get("button_copy");
     }
 
     private async void EditLabel(object sender, RoutedEventArgs e)

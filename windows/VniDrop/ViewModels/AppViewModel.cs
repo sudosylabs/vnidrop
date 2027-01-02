@@ -40,7 +40,7 @@ public sealed class AppViewModel : ObservableModel
         snapshot.Requests,
         snapshot.Offers,
         snapshot.Relationships,
-        snapshot.EligibleDevices);
+        snapshot.RememberableDevices);
     private int activeTransfers;
     public int ActiveTransfers
     {
@@ -48,11 +48,10 @@ public sealed class AppViewModel : ObservableModel
         private set
         {
             if (!Set(ref activeTransfers, value)) return;
-            Changed(nameof(HasActiveTransfers)); Changed(nameof(ActiveTransfersText));
+            Changed(nameof(HasActiveTransfers));
         }
     }
     public bool HasActiveTransfers => ActiveTransfers > 0;
-    public string ActiveTransfersText => Strings.Plural("transfers_active_count", (ulong)ActiveTransfers);
     private long lastRevision = -1;
     private readonly RefreshGate refreshGate = new();
 
@@ -78,26 +77,71 @@ public sealed class AppViewModel : ObservableModel
         // A missing thumbnail must not turn a successful share into a retry.
         catch (Exception) { }
     }
+    /// <summary>The saved settings a failed start used; the error page can change their network part.</summary>
+    public AppPreferences? StartupPreferences { get; private set; }
+
+    /// <summary>
+    /// Startup failed while the saved mode allows only the person's own relays. Retry cannot help
+    /// while they are down, so the error page says so and offers the network settings.
+    /// </summary>
+    public bool NeedsNetworkSettings { get; private set; }
+
     public async Task StartAsync(bool resetIdentity = false)
     {
         if (Starting || Ready) return;
         Starting = true; ClearError();
+        AppPreferences? preferences = null;
         try
         {
-            var preferences = AppPreferences.Load(Session.ProfileDirectory);
+            preferences = AppPreferences.Load(Session.ProfileDirectory);
             if (!File.Exists(Path.Combine(Session.ProfileDirectory, "windows-preferences.json")) && !File.Exists(Path.Combine(Session.ProfileDirectory, "app_preferences.preferences_pb")))
                 preferences = preferences with { ReceiveDirectory = WindowsFiles.DownloadsDirectory() };
             await runtime.InitializeAsync(preferences, resetIdentity);
             CanResetIdentity = false;
+            SetNeedsNetworkSettings(false);
             Ready = true;
             await RefreshAsync(true);
         }
         catch (Exception ex)
         {
             CanResetIdentity = ex is VnidropException.SecureStorageMissing or VnidropException.SecureStorageCorrupted;
-            Report(ex); Changed(nameof(CanResetIdentity));
+            StartupPreferences = preferences;
+            var storage = ex is VnidropException.SecureStorageMissing or VnidropException.SecureStorageCorrupted
+                or VnidropException.SecureStorageUnavailable or VnidropException.SecureStorageLocked;
+            SetNeedsNetworkSettings(!storage && preferences?.RelayMode == CoreRelayMode.StrictCustom);
+            // Strict mode can explain the failure but does not prove it: keep the real error first.
+            if (NeedsNetworkSettings) Error = $"{Strings.Error(ex)} {Strings.Get("startup_strict_relay_body")}";
+            else Report(ex);
+            Changed(nameof(CanResetIdentity));
         }
         finally { Starting = false; }
+    }
+
+    /// <summary>Starts the core with network settings chosen on the startup error page.</summary>
+    public async Task StartWithNetworkAsync(CoreRelayMode mode, IReadOnlyList<string> relayUrls)
+    {
+        if (Starting || Ready || StartupPreferences is not { } saved) return;
+        Starting = true; ClearError();
+        try
+        {
+            await runtime.StartWithNetworkAsync(saved with { RelayMode = mode, RelayUrls = [.. relayUrls] });
+            SetNeedsNetworkSettings(false);
+            Ready = true;
+            await RefreshAsync(true);
+        }
+        catch (Exception ex)
+        {
+            if (mode == CoreRelayMode.StrictCustom) Error = $"{Strings.Error(ex)} {Strings.Get("startup_strict_relay_body")}";
+            else Report(ex);
+        }
+        finally { Starting = false; }
+    }
+
+    private void SetNeedsNetworkSettings(bool value)
+    {
+        if (NeedsNetworkSettings == value) return;
+        NeedsNetworkSettings = value;
+        Changed(nameof(NeedsNetworkSettings));
     }
 
     public async Task RefreshAsync(bool force = false)
@@ -111,6 +155,8 @@ public sealed class AppViewModel : ObservableModel
             try
             {
                 var snapshot = await session.SnapshotAsync(force);
+                // Live provider requests change with every progress event, so they are read on each refresh.
+                var senderProgress = await session.RunAsync(c => c.ListSenderProgress());
                 var artifacts = !ReferenceEquals(snapshot, Snapshot) && snapshot.Transfers.Any(t => t.Direction == InvitationDirection.Receive && t.Status == InvitationStatus.Done
                     && !Incoming.Any(item => item.Transfer.localId == t.Value.localId && item.PreviewPath.Length > 0))
                     ? await session.RunAsync(c => c.ListReceivedArtifacts()) : null;
@@ -130,6 +176,7 @@ public sealed class AppViewModel : ObservableModel
                             transferEvents.Remove(previousTransfer.Value.transferId);
                 }
                 Snapshot = snapshot;
+                SenderProgress = senderProgress;
                 Sync(Outgoing, snapshot.Transfers.Where(t => t.Direction == InvitationDirection.Send));
                 Sync(Incoming, snapshot.Transfers.Where(t => t.Direction == InvitationDirection.Receive));
                 Sync(Transfers, snapshot.Transfers.Where(t => t.Direction is InvitationDirection.Send or InvitationDirection.Receive));
@@ -164,9 +211,17 @@ public sealed class AppViewModel : ObservableModel
             var row = destination.FirstOrDefault(t => t.Transfer.localId == rows[i].Value.localId);
             if (row is null) { row = new(rows[i]); destination.Insert(i, row); }
             else if (destination.IndexOf(row) != i) destination.Move(destination.IndexOf(row), i);
-            row.Update(rows[i], EventsForTransfer(rows[i].Value.transferId, includeEndpointEvents: rows[i].Direction == InvitationDirection.Send), Snapshot?.Requests ?? []);
+            row.Update(rows[i], EventsForTransfer(rows[i].Value.transferId, includeEndpointEvents: rows[i].Direction == InvitationDirection.Send), Snapshot?.Requests ?? [], SenderProgress);
         }
     }
+
+    /// <summary>The provider's live requests; activity for receivers, never their share of a transfer.</summary>
+    public SenderProgress[] SenderProgress { get; private set; } = [];
+
+    public IReadOnlyList<RunningReceive> RunningReceives() => Snapshot is { } snapshot
+        ? TransferActivity.Receives(snapshot, transfer => TransferPresentation.Progress(
+            EventsForTransfer(transfer.transferId), transfer.transferId, transfer.direction, transfer.totalSize))
+        : [];
 
     public CoreEvent[] EventsForTransfer(ulong transferId, bool includeEndpointEvents = false) =>
         transferEvents.ForTransfer(transferId, includeEndpointEvents);
@@ -255,6 +310,7 @@ public sealed class AppViewModel : ObservableModel
     }
 
     public void Report(Exception ex) => Error = Strings.Error(ex);
+    public void Report(string messageKey) => Error = Strings.Get(messageKey);
     public void ClearError() => Error = "";
 
     public async Task ClearCacheAsync()
@@ -265,16 +321,19 @@ public sealed class AppViewModel : ObservableModel
     public Task SavePreferencesAsync(
         AppPreferences preferences,
         PreferenceWriteScope explicitScope = PreferenceWriteScope.None,
-        CancellationToken abandonmentToken = default) =>
+        CancellationToken abandonmentToken = default,
+        bool failureReportedByCaller = false) =>
         preferenceWriteAdmission.Start(() => SavePreferencesAdmitted(
             preferences,
             explicitScope,
-            abandonmentToken));
+            abandonmentToken,
+            failureReportedByCaller));
 
     private Task SavePreferencesAdmitted(
         AppPreferences preferences,
         PreferenceWriteScope explicitScope,
-        CancellationToken abandonmentToken)
+        CancellationToken abandonmentToken,
+        bool failureReportedByCaller)
     {
         if (abandonmentToken.IsCancellationRequested)
             return Task.CompletedTask;
@@ -290,7 +349,7 @@ public sealed class AppViewModel : ObservableModel
         }
         var scope = explicitScope | changedScope;
         var operation = SavePreferencesCoreAsync(preferences, scope);
-        return preferenceWrites.Track(operation, scope, abandonmentToken);
+        return preferenceWrites.Track(operation, scope, abandonmentToken, failureReportedByCaller);
     }
 
     public Task FlushPreferenceWritesAsync() => preferenceWrites.FlushAsync();
@@ -316,6 +375,8 @@ public sealed class AppViewModel : ObservableModel
                 ReceiveDirectory = HasScope(scope, PreferenceWriteScope.ReceiveDirectory) ? requested.ReceiveDirectory : current.ReceiveDirectory,
                 Theme = HasScope(scope, PreferenceWriteScope.Theme) ? requested.Theme : current.Theme,
                 Notifications = HasScope(scope, PreferenceWriteScope.Notifications) ? requested.Notifications : current.Notifications,
+                NotificationTopics = HasScope(scope, PreferenceWriteScope.NotificationTopics) ? requested.NotificationTopics : current.NotificationTopics,
+                KeepRunning = HasScope(scope, PreferenceWriteScope.KeepRunning) ? requested.KeepRunning : current.KeepRunning,
                 RelayMode = HasScope(scope, PreferenceWriteScope.RelayMode) ? requested.RelayMode : current.RelayMode,
                 RelayUrls = HasScope(scope, PreferenceWriteScope.RelayUrls) ? requested.RelayUrls : current.RelayUrls,
                 DiagnosticsInstallId = HasScope(scope, PreferenceWriteScope.DiagnosticsInstallId)
@@ -337,6 +398,8 @@ public sealed class AppViewModel : ObservableModel
         if (current.ReceiveDirectory != requested.ReceiveDirectory) scope |= PreferenceWriteScope.ReceiveDirectory;
         if (current.Theme != requested.Theme) scope |= PreferenceWriteScope.Theme;
         if (current.Notifications != requested.Notifications) scope |= PreferenceWriteScope.Notifications;
+        if (current.NotificationTopics != requested.NotificationTopics) scope |= PreferenceWriteScope.NotificationTopics;
+        if (current.KeepRunning != requested.KeepRunning) scope |= PreferenceWriteScope.KeepRunning;
         if (current.RelayMode != requested.RelayMode) scope |= PreferenceWriteScope.RelayMode;
         if (!current.RelayUrls.SequenceEqual(requested.RelayUrls)) scope |= PreferenceWriteScope.RelayUrls;
         if (current.DiagnosticsInstallId != requested.DiagnosticsInstallId) scope |= PreferenceWriteScope.DiagnosticsInstallId;

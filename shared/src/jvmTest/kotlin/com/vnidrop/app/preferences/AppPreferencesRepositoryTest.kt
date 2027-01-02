@@ -31,6 +31,17 @@ class AppPreferencesRepositoryTest {
 	}
 
 	@Test
+	fun notificationTopicsDefaultOnAndEachPersistsAlone() = runBlocking {
+		val repository = repositoryForTest()
+		assertEquals(NotificationTopics(), repository.preferences.first().notificationTopics)
+		repository.setNotificationTopic(NotificationTopic.Devices, false)
+		assertEquals(NotificationTopics(devices = false), repository.preferences.first().notificationTopics)
+		repository.setNotificationTopic(NotificationTopic.Finished, false)
+		repository.setNotificationTopic(NotificationTopic.Devices, true)
+		assertEquals(NotificationTopics(finished = false), repository.preferences.first().notificationTopics)
+	}
+
+	@Test
 	fun preferencesUseDefaultsWhenNothingIsStored() = runBlocking {
 		val repository = repositoryForTest()
 

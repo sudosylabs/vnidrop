@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vnidrop.app.UiPlatform
+import com.vnidrop.app.preferences.NotificationTopic
 import com.vnidrop.app.notifications.NotificationPermission
 import com.vnidrop.app.ui.platform.LocalUiPlatform
 import com.vnidrop.app.ui.components.SecondaryButton
@@ -30,11 +31,12 @@ internal fun NotificationSettings(
 	onOpenSettings: () -> Unit,
 	onBack: () -> Unit,
 	showBack: Boolean,
+	onTopicChanged: (NotificationTopic, Boolean) -> Unit = { _, _ -> },
 ) {
 	Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 		SettingsTopBar(stringResource(Res.string.notifications_title), onBack, showBack)
 		if (LocalUiPlatform.current == UiPlatform.Android) {
-			AndroidNotificationSettings(state, onEnabledChanged, onOpenSettings)
+			AndroidNotificationSettings(state, onEnabledChanged, onTopicChanged, onOpenSettings)
 			return@Column
 		}
 		SettingsGroup {

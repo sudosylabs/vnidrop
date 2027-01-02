@@ -91,6 +91,9 @@ enum EventKind: String, Equatable, Sendable {
 	case foundCollection = "found-collection"
 	case cancelled
 	case shareStopped = "share-stopped"
+	/// Receive handshake: the request is with the sender, then they allowed it.
+	case approvalRequesting = "approval-requesting"
+	case approvalGranted = "approval-granted"
 }
 
 enum ShareAccessPolicy: Equatable, Sendable {
@@ -149,9 +152,13 @@ struct TransferMetadataModel: Equatable, Sendable {
 	let transferId: UInt64
 	let transferName: String
 	let senderName: String?
+	var senderPlatform: DevicePlatformModel = .unknown
+	var senderFormFactor: DeviceFormFactorModel = .unknown
 	let contentHash: String
 	let fileCount: UInt64
 	let totalSize: UInt64
+
+	var senderKind: DeviceKindModel { DeviceKindModel(platform: senderPlatform, formFactor: senderFormFactor) }
 }
 
 struct TicketInspectionModel: Equatable, Sendable {
@@ -176,6 +183,8 @@ struct ReceiverRequestModel: Equatable, Identifiable, Sendable {
 	let transferName: String
 	let receiverName: String?
 	let receiverDeviceName: String?
+	var receiverPlatform: DevicePlatformModel = .unknown
+	var receiverFormFactor: DeviceFormFactorModel = .unknown
 	let appVersion: String
 	let status: ReceiverDeliveryStatus
 	let reason: String?
@@ -183,12 +192,31 @@ struct ReceiverRequestModel: Equatable, Identifiable, Sendable {
 	let respondedAt: Int64?
 	let completedAt: Int64?
 	var progressKey: String? = nil
+
+	var receiverKind: DeviceKindModel { DeviceKindModel(platform: receiverPlatform, formFactor: receiverFormFactor) }
+}
+
+/// Which transfer a live sample belongs to; invitation and targeted IDs never share a space.
+enum TransferIdentityModel: Equatable, Sendable {
+	case invitation(id: UInt64)
+	case targeted(id: String)
+}
+
+/// One request the provider is serving now. `requestPayloadBytes` restarts on the
+/// next request, so it is neither overall progress nor delivery, and a missing
+/// sample does not mean completion.
+struct SenderProgressModel: Equatable, Sendable {
+	let transfer: TransferIdentityModel
+	let receiverKey: String
+	let requestId: UInt64
+	let requestPayloadBytes: UInt64
 }
 
 struct CoreState: Equatable, Sendable {
 	var isInitialized: Bool = false
 	var status: CoreStatus?
 	var events: [CoreEventModel] = []
+	var senderProgress: [SenderProgressModel] = []
 	var transfers: [Transfer] = []
 	var lastShare: Share?
 	var lastInspection: TicketInspectionModel?

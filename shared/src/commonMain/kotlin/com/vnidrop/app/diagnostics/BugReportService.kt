@@ -14,7 +14,7 @@ data class BugReportDraft(
 	val expected: String,
 	val steps: String = "",
 	val contact: String = "",
-	val includeLogs: Boolean = true,
+	val includeLogs: Boolean = false,
 )
 
 /**

@@ -23,6 +23,9 @@ interface ShareFilePicker {
 
 	/** Opens a platform folder picker for sharing a directory as one transfer. */
 	fun pickFolder()
+
+	/** Opens the photo and video picker where the platform has one; else the file picker. */
+	fun pickMedia() = pickFiles()
 }
 
 interface ReceiveFolderPicker {

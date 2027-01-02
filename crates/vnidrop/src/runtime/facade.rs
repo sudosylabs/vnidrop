@@ -28,6 +28,23 @@ pub struct VnidropCore {
 }
 
 impl VnidropCore {
+    fn validate_receive_ticket(&self, ticket: &str) -> Result<(), VnidropError> {
+        if let Err(error) = parse_transfer_ticket_with_limits(ticket, &self.inner.limits)
+            .context("failed to parse transfer ticket")
+        {
+            self.block_on(async {
+                self.inner.emit_endpoint(
+                    "error",
+                    "invalid-ticket",
+                    json!({ "reason": error.to_string() }),
+                );
+                self.inner.event_hub.flush().await;
+            });
+            return Err(VnidropError::ticket(error));
+        }
+        Ok(())
+    }
+
     #[cfg(test)]
     pub(crate) fn hold_share_publication_for_test(
         &self,
@@ -194,12 +211,22 @@ impl VnidropCore {
         self.block_on(self.inner.register_provider_request_for_test(transfer_id));
     }
 
+    pub(crate) fn serving_for_test(&self, id: u64) -> bool {
+        self.block_on(self.inner.access_policy.has_transfer(id))
+    }
+
     pub(crate) fn provider_request_is_active_for_test(&self) -> bool {
         self.block_on(self.inner.provider_request_is_active((1, 1)))
     }
 
     pub(crate) fn fail_next_invitation_write_for_test(&self) {
         self.inner.repository.fail_next_write();
+    }
+
+    pub(crate) fn targeted_pinned_for_test(&self, id: &str) -> bool {
+        self.block_on(self.inner.store.tags().get(super::targeted_tag_name(id)))
+            .unwrap()
+            .is_some()
     }
 
     pub(crate) fn targeted_blob_ticket_for_test(
@@ -349,9 +376,12 @@ impl VnidropCore {
                 .map_err(|error| VnidropError::invalid_input(anyhow::anyhow!(error)))?;
             Ok(self
                 .inner
-                .transfer_ids_for_hash(hash)
+                .share_index
+                .lock()
                 .await
-                .contains(&row.protocol_transfer_id))
+                .owners(hash)
+                .iter()
+                .any(|owner| owner.protocol_id == row.protocol_transfer_id))
         })
     }
 
@@ -545,6 +575,30 @@ impl VnidropCore {
         )
     }
 
+    /// Install the app-scoped resolver once, before the first SAF import.
+    pub fn set_android_documents(
+        &self,
+        documents: Arc<dyn crate::AndroidDocuments>,
+    ) -> Result<(), VnidropError> {
+        self.inner.documents.set(documents).map_err(|_| {
+            VnidropError::invalid_input(anyhow::anyhow!("document resolver already installed"))
+        })
+    }
+
+    /// Tells the core what kind of device it runs on, as the app knows it at
+    /// build time. Call once, right after initializing; peers learn it with
+    /// this device's name, and until then it reads as `Unknown`.
+    pub fn set_device_platform(&self, platform: crate::api::DevicePlatform) {
+        self.inner.local_platform.set(platform);
+    }
+
+    /// Tells the core this device's shape (phone, laptop, desktop...), so a
+    /// peer can tell a Mac mini from a MacBook. Call with the platform; until
+    /// then it reads as `Unknown`.
+    pub fn set_device_form_factor(&self, form_factor: crate::api::DeviceFormFactor) {
+        self.inner.local_platform.set_form_factor(form_factor);
+    }
+
     pub fn status(&self) -> RuntimeStatus {
         self.block_on(self.inner.status())
     }
@@ -568,19 +622,7 @@ impl VnidropCore {
         output_dir: String,
         receiver_name: Option<String>,
     ) -> Result<(), VnidropError> {
-        if let Err(error) = parse_transfer_ticket_with_limits(&ticket, &self.inner.limits)
-            .context("failed to parse transfer ticket")
-        {
-            self.block_on(async {
-                self.inner.emit_endpoint(
-                    "error",
-                    "invalid-ticket",
-                    json!({ "reason": error.to_string() }),
-                );
-                self.inner.event_hub.flush().await;
-            });
-            return Err(VnidropError::ticket(error));
-        }
+        self.validate_receive_ticket(&ticket)?;
         let output_dir = platform_path(&output_dir).map_err(VnidropError::filesystem)?;
         self.block_on(self.inner.receive(ticket, output_dir, receiver_name))
             .map_err(VnidropError::transfer)
@@ -592,19 +634,7 @@ impl VnidropCore {
         output_sink: Arc<dyn ReceiveOutputSink>,
         receiver_name: Option<String>,
     ) -> Result<(), VnidropError> {
-        if let Err(error) = parse_transfer_ticket_with_limits(&ticket, &self.inner.limits)
-            .context("failed to parse transfer ticket")
-        {
-            self.block_on(async {
-                self.inner.emit_endpoint(
-                    "error",
-                    "invalid-ticket",
-                    json!({ "reason": error.to_string() }),
-                );
-                self.inner.event_hub.flush().await;
-            });
-            return Err(VnidropError::ticket(error));
-        }
+        self.validate_receive_ticket(&ticket)?;
         self.block_on(
             self.inner
                 .receive_with_output_sink(ticket, output_sink, receiver_name),
@@ -618,15 +648,28 @@ impl VnidropCore {
         output_sink: Arc<dyn ReceiveOutputSinkV2>,
         receiver_name: Option<String>,
     ) -> Result<(), VnidropError> {
-        if let Err(error) = parse_transfer_ticket_with_limits(&ticket, &self.inner.limits)
-            .context("failed to parse transfer ticket")
-        {
-            return Err(VnidropError::ticket(error));
-        }
+        self.validate_receive_ticket(&ticket)?;
         self.block_on(
             self.inner
                 .receive_with_output_sink_v2(ticket, output_sink, receiver_name),
         )
+        .map_err(VnidropError::transfer)
+    }
+
+    /// Retry an invitation with a sink that can reopen previously recorded artifacts.
+    pub fn receive_with_resumable_sink(
+        &self,
+        ticket: String,
+        output_sink: Arc<dyn ReceiveOutputSinkV2>,
+        verifier: Arc<dyn crate::TargetedOutputVerifier>,
+        receiver_name: Option<String>,
+    ) -> Result<(), VnidropError> {
+        self.validate_receive_ticket(&ticket)?;
+        self.block_on(self.inner.receive_to_target(
+            ticket,
+            super::receive::ReceiveTarget::OutputSinkV2(output_sink, Some(verifier)),
+            receiver_name,
+        ))
         .map_err(VnidropError::transfer)
     }
 
@@ -754,8 +797,9 @@ impl VnidropCore {
 
     /// Initiates saved-device pairing when local eligibility exists.
     ///
-    /// Returns `false` when eligibility is missing or already consumed. Invalid
-    /// attempts produce no pairing prompt.
+    /// A retry uses its pending session. A new request uses the newest
+    /// valid invitation. Returns false if no request can proceed or the
+    /// peer rejects it. A timeout can leave an outgoing request pending.
     pub fn request_saved_device_pairing(
         &self,
         peer_endpoint_id: String,
@@ -974,9 +1018,25 @@ impl VnidropCore {
             .map_err(VnidropError::repository)
     }
 
+    /// Files of an invitation transfer in collection order. Empty until a
+    /// receive has read the sender's file names.
+    pub fn list_transfer_files(
+        &self,
+        transfer_id: u64,
+    ) -> Result<Vec<crate::api::TransferFile>, VnidropError> {
+        self.block_on(self.inner.repository.list_transfer_files(transfer_id))
+            .map_err(VnidropError::repository)
+    }
+
     pub fn storage_usage(&self) -> Result<CoreStorageUsage, VnidropError> {
         self.block_on(self.inner.storage_usage())
             .map_err(VnidropError::filesystem)
+    }
+
+    /// Only attributable requests that have started sending file bytes.
+    /// Join on the public transfer identity. Do not sum retries or infer delivery.
+    pub fn list_sender_progress(&self) -> Vec<crate::SenderProgress> {
+        self.block_on(self.inner.sender_progress())
     }
 
     pub fn list_events(&self, transfer_id: Option<u64>) -> Result<Vec<CoreEvent>, VnidropError> {

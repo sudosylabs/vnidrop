@@ -8,6 +8,33 @@ import Foundation
 /// account, or piece of hardware. Display names and platform hints are untrusted
 /// peer-supplied hints and must never be used to merge or match identities.
 
+/// The operating system a peer's app reported. A display hint, like its name:
+/// it picks an icon and nothing else. Older peers report nothing (`unknown`).
+enum DevicePlatformModel: Equatable, Sendable {
+	case unknown
+	case android
+	case ios
+	case macos
+	case linux
+	case windows
+}
+
+/// The shape of a peer's device, as its app reported it. Like the platform, a
+/// display hint for the icon only. Older peers report nothing (`unknown`).
+enum DeviceFormFactorModel: Equatable, Sendable {
+	case unknown
+	case phone
+	case tablet
+	case laptop
+	case desktop
+}
+
+/// What a peer said about its device: enough to pick an icon.
+struct DeviceKindModel: Equatable, Sendable {
+	var platform: DevicePlatformModel = .unknown
+	var formFactor: DeviceFormFactorModel = .unknown
+}
+
 struct SavedDeviceModel: Equatable, Identifiable, Sendable {
 	/// The remote iroh endpoint identity. Stable, cryptographic, and the only
 	/// safe way to identify a peer.
@@ -16,10 +43,13 @@ struct SavedDeviceModel: Equatable, Identifiable, Sendable {
 	let localLabel: String?
 	/// Untrusted display-name hint supplied by the peer.
 	let remoteDisplayName: String?
+	var remotePlatform: DevicePlatformModel = .unknown
+	var remoteFormFactor: DeviceFormFactorModel = .unknown
 	let createdAt: Int64
 	let lastAuthenticatedAt: Int64?
 
 	var id: String { endpointId }
+	var remoteKind: DeviceKindModel { DeviceKindModel(platform: remotePlatform, formFactor: remoteFormFactor) }
 
 	/// The name to show, or nil when neither side supplied one. Callers fall back
 	/// to `L10n.SavedDevices.unnamed` (see `SavedDeviceTransferHistory.kt`).
@@ -48,8 +78,14 @@ struct DeviceRelationshipModel: Equatable, Identifiable, Sendable {
 	let minimumProtocolVersion: UInt16
 	let createdAt: Int64
 	let updatedAt: Int64
+	/// Untrusted hint kept from the transfer that allowed pairing; the only name a
+	/// pending peer has once its eligibility is used up.
+	var remoteDisplayName: String? = nil
+	var remotePlatform: DevicePlatformModel = .unknown
+	var remoteFormFactor: DeviceFormFactorModel = .unknown
 
 	var id: String { remoteEndpointId }
+	var remoteKind: DeviceKindModel { DeviceKindModel(platform: remotePlatform, formFactor: remoteFormFactor) }
 }
 
 /// Single-use permission to *ask* to pair, created by a fully completed
@@ -60,12 +96,15 @@ struct PairingEligibilityModel: Equatable, Identifiable, Sendable {
 	/// Untrusted display-name hint from the qualifying transfer. Usually the only
 	/// name available for a peer that is not saved yet.
 	let remoteDisplayName: String?
+	var remotePlatform: DevicePlatformModel = .unknown
+	var remoteFormFactor: DeviceFormFactorModel = .unknown
 	let sessionId: String
 	let protocolVersion: UInt16
 	let createdAt: Int64
 	let expiresAt: Int64
 
 	var id: String { peerEndpointId }
+	var remoteKind: DeviceKindModel { DeviceKindModel(platform: remotePlatform, formFactor: remoteFormFactor) }
 }
 
 /// A pre-approval targeted offer awaiting a local approve/decline. Lives only in

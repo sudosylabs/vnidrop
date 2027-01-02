@@ -3,7 +3,6 @@ package com.vnidrop.app.ui.navigation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -60,10 +59,9 @@ fun AppSidebarNavigation(
 	onDestinationSelected: (AppDestination) -> Unit,
 	modifier: Modifier = Modifier,
 	useNativeWindowBackdrop: Boolean = false,
-	railHeader: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
 	when (style) {
-		NavigationStyle.AndroidRail -> AndroidNavigationRail(selected, onDestinationSelected, modifier, railHeader)
+		NavigationStyle.AndroidRail -> AndroidNavigationRail(selected, onDestinationSelected, modifier)
 		NavigationStyle.DesktopSidebar -> DesktopSidebarNavigation(
 			selected = selected,
 			onDestinationSelected = onDestinationSelected,
@@ -74,19 +72,17 @@ fun AppSidebarNavigation(
 	}
 }
 
-/** Collapsed WideNavigationRail on Android medium and expanded windows, with the FAB in its header. */
+/** Collapsed WideNavigationRail on Android medium and expanded windows. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AndroidNavigationRail(
 	selected: AppDestination,
 	onDestinationSelected: (AppDestination) -> Unit,
 	modifier: Modifier = Modifier,
-	header: (@Composable ColumnScope.() -> Unit)?,
 ) {
 	WideNavigationRail(
 		modifier = modifier.fillMaxHeight(),
 		colors = WideNavigationRailDefaults.colors(containerColor = navigationContainerColor),
-		header = header?.let { content -> { Column { content() } } },
 	) {
 		primaryNavigationItems.forEach { item ->
 			val isSelected = item.destination == selected

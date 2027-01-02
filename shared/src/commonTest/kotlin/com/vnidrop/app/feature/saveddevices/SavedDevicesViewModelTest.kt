@@ -1,5 +1,9 @@
 package com.vnidrop.app.feature.saveddevices
 
+import com.vnidrop.app.ui.feedback.UiText
+import kotlinx.coroutines.flow.first
+import vnidrop.shared.generated.resources.Res
+import vnidrop.shared.generated.resources.pairing_request_unsuccessful
 import com.vnidrop.app.core.CoreStatus
 import com.vnidrop.app.core.DeviceRelationshipModel
 import com.vnidrop.app.core.DeviceRelationshipStateModel
@@ -35,6 +39,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.vnidrop.app.core.TransferIdentityModel
+import com.vnidrop.app.core.SenderProgressModel
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SavedDevicesViewModelTest {
@@ -82,6 +88,31 @@ class SavedDevicesViewModelTest {
 		assertIs<PairingPrompt.IncomingRequest>(state.pairingPrompt.prompt)
 		assertEquals(false, state.isLoading)
 		assertEquals(false, state.loadFailed)
+	}
+
+	@Test
+	fun anOutgoingDirectTransferCarriesLiveSendingBytesOnlyWhileASampleExists() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = initializedCore().apply {
+			targetedTransfers = listOf(transfer("out", TargetedTransferRoleModel.Sender, "local", "peer", TargetedTransferStateModel.Approved))
+		}
+		val viewModel = createViewModel(core)
+		advanceUntilIdle()
+		val outgoing = viewModel.state.value.targetedTransfers.single()
+		assertEquals(null, outgoing.sendingBytes)
+		assertEquals(null, outgoing.progressFraction, "the sender never shows a fraction")
+
+		core.mutableState.value = core.mutableState.value.copy(
+			senderProgress = listOf(SenderProgressModel(TransferIdentityModel.Targeted("out"), "k", 1UL, 1_500UL)),
+		)
+		advanceUntilIdle()
+		assertEquals(1_500UL, viewModel.state.value.targetedTransfers.single().sendingBytes)
+
+		core.mutableState.value = core.mutableState.value.copy(senderProgress = emptyList())
+		advanceUntilIdle()
+		val after = viewModel.state.value.targetedTransfers.single()
+		assertEquals(null, after.sendingBytes)
+		assertEquals(TargetedTransferStateModel.Approved, after.state, "a vanished sample is not completion")
 	}
 
 	@Test
@@ -180,6 +211,28 @@ class SavedDevicesViewModelTest {
 		runCurrent()
 		advanceUntilIdle()
 		assertEquals(listOf("peer-b" to true), core.pairingResponses)
+	}
+
+	@Test
+	fun aRememberTheCoreRefusesIsReportedAndTheListIsReadAgain() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val messages = UiMessageController()
+		val core = initializedCore().apply {
+			pairingEligibilities = listOf(eligibility("peer-a", "Remote device"))
+			requestPairingResult = Result.success(false)
+		}
+		val viewModel = createViewModel(core, messages = messages)
+		runCurrent()
+		advanceUntilIdle()
+		core.pairingEligibilities = emptyList()
+
+		viewModel.rememberEligible("peer-a")
+		runCurrent()
+		advanceUntilIdle()
+
+		assertEquals(UiText.Resource(Res.string.pairing_request_unsuccessful), messages.messages.first().text)
+		assertEquals(emptyList(), viewModel.state.value.eligibilities)
+		assertEquals(emptySet(), viewModel.state.value.busyPeerIds)
 	}
 
 	@Test
@@ -356,6 +409,25 @@ class SavedDevicesViewModelTest {
 	}
 
 	@Test
+	fun aBlockedDeviceIsListedAndCanBeUnblocked() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = initializedCore().apply { savedDevices = listOf(device("peer-2", "Desk", null)) }
+		val viewModel = createViewModel(core)
+		runCurrent()
+		advanceUntilIdle()
+		assertEquals(emptyList(), viewModel.state.value.blockedPeerIds)
+
+		viewModel.block("peer-2")
+		advanceUntilIdle()
+		assertEquals(listOf("peer-2"), viewModel.state.value.blockedPeerIds, "the list comes from the core's deny list")
+
+		viewModel.unblock("peer-2")
+		advanceUntilIdle()
+		assertEquals(emptyList(), core.blockedDevices)
+		assertEquals(emptyList(), viewModel.state.value.blockedPeerIds)
+	}
+
+	@Test
 	fun failedLabelSaveKeepsTheEditorAndDraftAvailableForRetry() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val core = initializedCore().apply {
@@ -407,11 +479,12 @@ class SavedDevicesViewModelTest {
 	private fun createViewModel(
 		core: FakeCoreGateway,
 		fileSystemService: FakeFileSystemService = FakeFileSystemService(receiveFolder()),
+		messages: UiMessageController = UiMessageController(),
 	) = SavedDevicesViewModel(
 		repository = core,
 		fileSystemService = fileSystemService,
 		preferencesRepository = FakePreferencesRepository(preferences()),
-		messages = UiMessageController(),
+		messages = messages,
 	)
 
 	private fun initializedCore() = FakeCoreGateway().apply {

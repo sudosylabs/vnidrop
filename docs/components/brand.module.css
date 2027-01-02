@@ -1,21 +1,27 @@
 .brand {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
   min-height: 44px;
-  min-width: 0;
+  align-items: center;
 }
 
-.mark {
-  width: 26px;
-  height: 26px;
-  object-fit: contain;
+/* The generated lockup is drawn for dark grounds. Used as a mask, it takes the ink of wherever it stands. */
+.lockup {
+  width: 142px;
+  height: 36px;
+  background: currentcolor;
+  forced-color-adjust: none;
+  mask: url("/brand-lockup.svg") center / contain no-repeat;
 }
 
-.name {
-  color: var(--ink);
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1;
+@media (forced-colors: active) {
+  .lockup {
+    background: LinkText;
+  }
+}
+
+@media (max-width: 800px) {
+  .lockup {
+    width: 124px;
+    height: 32px;
+  }
 }

@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,7 +25,7 @@ fun rememberAndroidAppDependencies(activity: ComponentActivity, externalInvitati
 				name = "Android ${Build.VERSION.SDK_INT}",
 				appVersion = context.appVersion(),
 				defaultCoreDataDir = context.filesDir.resolve("vnidrop").absolutePath,
-				defaultUsername = Build.DEVICE.takeIf(String::isNotBlank) ?: "Receiver",
+				defaultUsername = context.userDeviceName() ?: "Receiver",
 				uiPlatform = UiPlatform.Android,
 			),
 			deviceInfoProvider = AndroidDeviceInfoProvider(context),
@@ -40,7 +41,7 @@ private class AndroidDeviceInfoProvider(
 	private val context: Context,
 ) : DeviceInfoProvider {
 	override suspend fun load(): DeviceInfo = DeviceInfo(
-		deviceName = Build.DEVICE,
+		deviceName = context.userDeviceName(),
 		deviceModel = listOf(Build.MANUFACTURER, Build.MODEL)
 			.filter(String::isNotBlank)
 			.joinToString(" ")
@@ -49,6 +50,23 @@ private class AndroidDeviceInfoProvider(
 		network = context.activeNetworkSummary(),
 		batteryLevel = context.batteryLevel(),
 	)
+}
+
+/**
+ * The name the user sees for this phone in system settings and over Bluetooth. Build.DEVICE is
+ * a hardware code name ("emu64a", "husky") that means nothing to the people receiving from it.
+ */
+internal fun Context.userDeviceName(): String? = preferredDeviceName(
+	userSet = runCatching { Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) }.getOrNull(),
+	manufacturer = Build.MANUFACTURER,
+	model = Build.MODEL,
+)
+
+internal fun preferredDeviceName(userSet: String?, manufacturer: String?, model: String?): String? {
+	userSet?.trim()?.takeIf(String::isNotEmpty)?.let { return it }
+	val trimmedModel = model?.trim()?.takeIf(String::isNotEmpty) ?: return null
+	val brand = manufacturer?.trim()?.takeIf(String::isNotEmpty)?.replaceFirstChar(Char::uppercaseChar)
+	return if (brand == null || trimmedModel.startsWith(brand, ignoreCase = true)) trimmedModel else "$brand $trimmedModel"
 }
 
 private fun Context.appVersion(): String = runCatching {

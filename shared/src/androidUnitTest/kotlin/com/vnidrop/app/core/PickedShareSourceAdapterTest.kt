@@ -9,6 +9,15 @@ import kotlinx.coroutines.test.runTest
 
 class PickedShareSourceAdapterTest {
 	@Test
+	fun folderEntriesPreserveRelativeNamesWithoutOpeningDescriptors() {
+		val sources = List(129) { PickedShareFile("content://tree/$it", "Folder/nested/$it").documentSource() }
+		assertEquals("Folder/nested/128", sources.last().displayName)
+		assertEquals("content://tree/128", sources.last().value)
+		assertEquals(uniffi.vnidrop.SourceKind.ANDROID_CONTENT_URI, sources.last().kind)
+		assertFailsWith<IllegalArgumentException> { PickedShareFile("content://tree", "Folder", isDirectory = true).documentSource() }
+	}
+
+	@Test
 	fun partialOpenClosesEveryAcquiredDescriptorEvenIfOneCloseFails() = runTest {
 		val closed = mutableListOf<Int>()
 		val failure = assertFailsWith<IOException> {

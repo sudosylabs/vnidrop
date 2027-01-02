@@ -31,7 +31,7 @@ apple/
 
 ## Build & run
 
-Prerequisites: Xcode, Rust with the Apple targets
+Prerequisites include Xcode 26 or newer, Rust with the Apple targets
 (`aarch64-apple-ios`, `aarch64-apple-ios-sim`, `x86_64-apple-ios`,
 `aarch64-apple-darwin`, and `x86_64-apple-darwin` for the Intel direct
 download), Bun for localization, XcodeGen, and SwiftLint
@@ -163,3 +163,10 @@ configuration and intercepted HTTP requests; it never sends production reports.
 
 Validation: `apple/scripts/tests/test-generate-appconfig.sh`, `make check-apple`
 (iOS simulator tests), and `make build-apple-macos-direct` (direct macOS target).
+
+### Updating Swift packages
+
+Normal builds copy `apple/Package.resolved` into the generated workspace and
+use only those pins. To change one, generate the project, update the package
+in Xcode and run `make apple-package-resolved` **before** regenerating.
+Review the changed pins alongside any `project.yml` edits.

@@ -62,24 +62,15 @@ public sealed partial class DeviceDetailsPage : Page
         }
 
         Details.ShowDevice(endpointId);
-        if (App.Window.Model.Snapshot?.Devices.FirstOrDefault(device => device.endpointId == endpointId) is { } device)
-        {
-            Header.Title = DisplayName(device);
-        }
+        SendButton.IsEnabled = Details.CanSend;
     }
 
-    private void Back(object sender, RoutedEventArgs e) => App.Window.GoBack();
+    private void Back(object sender, RoutedEventArgs e)
+    {
+        if (!App.Window.GoBack()) App.Window.ShowHome();
+    }
+
+    private async void SendFiles(object sender, RoutedEventArgs e) => await Details.SendFilesAsync();
 
     private void DeviceUnavailable(object? sender, EventArgs e) => App.Window.GoBack();
-
-    private static string DisplayName(SavedDevice device)
-    {
-        if (!string.IsNullOrWhiteSpace(device.localLabel))
-        {
-            return device.localLabel!;
-        }
-        return string.IsNullOrWhiteSpace(device.remoteDisplayName)
-            ? device.endpointId
-            : device.remoteDisplayName;
-    }
 }

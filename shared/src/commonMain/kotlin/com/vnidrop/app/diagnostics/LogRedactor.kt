@@ -34,15 +34,15 @@ object LogRedactor {
 			Regex("""\b[0-9a-fA-F]{48,}\b"""),
 			"[redacted-hex]",
 		),
-		// Absolute filesystem paths (Unix + Windows drive).
+		// Spaces are legal in file names. Redact the rest of the line
+		// instead of leaking a partial filename or a URI query.
 		Rule(
-			Regex("""(?<![A-Za-z0-9_])(/[^\s:]+|[A-Za-z]:\\[^\s]+)"""),
-			"[redacted-path]",
-		),
-		// content:// and file:// URIs.
-		Rule(
-			Regex("""(?i)\b((?:content|file|http|https)://[^\s]+)"""),
+			Regex("""(?i)\b(?:content|file|http|https)://[^\r\n]*"""),
 			"[redacted-uri]",
+		),
+		Rule(
+			Regex("""(?<![A-Za-z0-9_])(?:/|[A-Za-z]:[\\/]|\\\\)[^\r\n]*"""),
+			"[redacted-path]",
 		),
 		// SAF tree/document ids.
 		Rule(

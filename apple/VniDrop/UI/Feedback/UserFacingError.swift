@@ -39,10 +39,15 @@ extension Error {
 				return .resource(L10n.Error.storageFull)
 			case .Network:
 				return .resource(L10n.Error.network)
-			case .DeviceUnavailable, .RelayPolicyIncompatible:
-				return .resource(L10n.Error.network)
-			case .OfferTimeout, .ProtocolIncompatible:
-				return .resource(L10n.Error.transfer)
+			// Raised between saved devices in either direction, so none of these says "sender".
+			case .DeviceUnavailable:
+				return .resource(L10n.Error.deviceUnavailable)
+			case .OfferTimeout:
+				return .resource(L10n.Error.offerTimeout)
+			case .RelayPolicyIncompatible:
+				return .resource(L10n.Error.relayPolicyIncompatible)
+			case .ProtocolIncompatible:
+				return .resource(L10n.Error.protocolIncompatible)
 			case .Transfer(let reason):
 				return transferUiText(reason)
 			case .Repository:
@@ -170,39 +175,6 @@ extension InvitationError {
 		case .raw(let reason):
 			return reasonHints(reason) ?? .resource(L10n.Error.generic)
 		}
-	}
-}
-
-/// Maps a receiver delivery/refusal reason code to a user-facing message, never
-/// surfacing the raw core code (e.g. `destination_exists`). Unknown codes fall back
-/// to the substring hints, then a generic message.
-func receiverReasonUiText(_ reason: String) -> UiText {
-	switch reason {
-	case "destination_exists":
-		return .resource(L10n.Error.destinationExists)
-	case "filesystem", "filesystem_permission_denied":
-		return .resource(L10n.Error.filesystem)
-	case "permission_denied", "approval-required", "approval-expired",
-		 "unknown-transfer", "missing-endpoint-id", "invalid-receipt":
-		return .resource(L10n.Error.permission)
-	case "storage_full":
-		return .resource(L10n.Error.storageFull)
-	case "network":
-		return .resource(L10n.Error.network)
-	case "invalid_ticket":
-		return .resource(L10n.Error.invalidTicket)
-	case "transfer":
-		return .resource(L10n.Error.transfer)
-	case "repository", "repository-error":
-		return .resource(L10n.Error.repository)
-	case "invalid_input":
-		return .resource(L10n.Error.invalidInput)
-	case "initialization":
-		return .resource(L10n.Error.initialization)
-	case "cancelled", "internal":
-		return .resource(L10n.Error.generic)
-	default:
-		return reasonHints(reason) ?? .resource(L10n.Error.generic)
 	}
 }
 

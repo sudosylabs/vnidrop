@@ -27,18 +27,28 @@ private class AndroidPickedShareSourceAdapter(
 	): Result<T> = withContext(Dispatchers.IO) {
 		try {
 			require(files.isNotEmpty()) { "Select at least one file to share" }
-			// Expand SAF trees into file descriptors with relative collection paths.
-			val expanded = files.flatMap { file ->
-				if (file.isDirectory) expandShareDirectory(file) { uri, projection ->
-					context.contentResolver.query(uri, projection, null, null, null)
-				} else listOf(file)
+			val limits = uniffi.vnidrop.defaultCoreLimits()
+			require(files.size.toULong() <= limits.maxSources) { "Too many selected sources" }
+			if (files.any { it.isDirectory }) {
+				val sources = mutableListOf<uniffi.vnidrop.ShareSource>()
+				for (file in files) {
+					val remaining = limits.maxCollectionFiles - sources.size.toULong()
+					require(remaining > 0uL) { "Too many files in the selected folders" }
+					val entries = if (file.isDirectory) {
+						expandShareDirectory(file, remaining) { uri, projection ->
+							context.contentResolver.query(uri, projection, null, null, null)
+						}
+					} else listOf(file)
+					for (entry in entries) sources += entry.documentSource()
+				}
+				require(sources.isNotEmpty()) { "No files found in the selected folder" }
+				return@withContext Result.success(operation(sources))
 			}
-			require(expanded.isNotEmpty()) { "No files found in the selected folder" }
-			val result = withOpenedShareDescriptors(expanded, open = { file ->
+			val result = withOpenedShareDescriptors(files, open = { file ->
 				context.contentResolver.openFileDescriptor(Uri.parse(file.value), "r")
 					?: error("Could not open selected file descriptor for ${file.displayName}")
 			}) { descriptors ->
-				val sources = expanded.zip(descriptors) { file, descriptor ->
+				val sources = files.zip(descriptors) { file, descriptor ->
 					uniffi.vnidrop.ShareSource(
 						kind = uniffi.vnidrop.SourceKind.FILE_DESCRIPTOR,
 						value = descriptor.fd.toString(),
@@ -58,6 +68,16 @@ private class AndroidPickedShareSourceAdapter(
 
 	// Android's picker returns content owned by the user, so there is no app copy to delete.
 	override suspend fun discardPickedFiles(files: List<PickedShareFile>) = Unit
+}
+
+internal fun PickedShareFile.documentSource(): uniffi.vnidrop.ShareSource {
+	require(!isDirectory) { "Expand the folder before opening it" }
+	return uniffi.vnidrop.ShareSource(
+		kind = uniffi.vnidrop.SourceKind.ANDROID_CONTENT_URI,
+		value = value,
+		displayName = displayName,
+		isDirectory = false,
+	)
 }
 
 internal suspend fun <Source, Descriptor : Closeable, Result> withOpenedShareDescriptors(
@@ -94,11 +114,16 @@ internal suspend fun <Source, Descriptor : Closeable, Result> withOpenedShareDes
  * Rust cannot accept a directory FD. Collection paths preserve the folder
  * root name so receivers see `Folder/nested/file.txt`.
  */
-internal fun expandShareDirectory(folder: PickedShareFile, children: (Uri, Array<String>) -> Cursor?): List<PickedShareFile> {
+internal fun expandShareDirectory(folder: PickedShareFile, limit: ULong = ULong.MAX_VALUE, children: (Uri, Array<String>) -> Cursor?): List<PickedShareFile> {
 	val treeUri = Uri.parse(folder.value)
 	val rootId = DocumentsContract.getTreeDocumentId(treeUri)
 	val out = mutableListOf<PickedShareFile>()
-	fun walk(documentId: String, relativePath: String) {
+	val visited = mutableSetOf<String>()
+	val pending = ArrayDeque<Pair<String, String>>()
+	pending.addLast(rootId to folder.displayName)
+	while (pending.isNotEmpty()) {
+		val (documentId, relativePath) = pending.removeFirst()
+		check(visited.add(documentId)) { "Folder tree contains a cycle" }
 		val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId)
 		val result = children(
 			childrenUri,
@@ -124,8 +149,9 @@ internal fun expandShareDirectory(folder: PickedShareFile, children: (Uri, Array
 				val mime = checkNotNull(cursor.getString(mimeIndex))
 				val childRelative = if (relativePath.isEmpty()) name else "$relativePath/$name"
 				if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
-					walk(id, childRelative)
+					pending.addLast(id to childRelative)
 				} else {
+					check(out.size.toULong() < limit) { "Too many files in the selected folders" }
 					val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
 					val size = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
 						cursor.getLong(sizeIndex).takeIf { it >= 0L }?.toULong()
@@ -142,7 +168,5 @@ internal fun expandShareDirectory(folder: PickedShareFile, children: (Uri, Array
 			}
 		}
 	}
-	// Prefix paths with the folder display name so nested structure is preserved.
-	walk(rootId, folder.displayName)
 	return out
 }

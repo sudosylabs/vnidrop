@@ -1,8 +1,11 @@
-use super::{i18n::text, App};
+use super::{
+    i18n::{format, text},
+    App,
+};
 use adw::prelude::*;
 use gtk::{gio, glib};
 use std::rc::Rc;
-use vnidrop_gnome::notifications::Target;
+use vnidrop_gnome::{background::Answer, notifications::Target};
 
 impl App {
     pub(super) fn setup_notifications(self: &Rc<Self>) {
@@ -23,6 +26,7 @@ impl App {
             app.refresh();
         });
         self.application.add_action(&action);
+        self.setup_answers();
         let weak = Rc::downgrade(self);
         self.window.connect_visible_dialog_notify(move |_| {
             let weak = weak.clone();
@@ -46,7 +50,14 @@ impl App {
         };
         let (send, withdraw) = self.notifications.borrow_mut().update(
             snapshot,
-            self.preferences.borrow().notifications,
+            {
+                let prefs = self.preferences.borrow();
+                if prefs.notifications {
+                    prefs.notification_topics
+                } else {
+                    vnidrop_gnome::preferences::NotificationTopics::NONE
+                }
+            },
             self.window.is_active(),
             glib::real_time() / 1000,
         );
@@ -54,7 +65,10 @@ impl App {
             self.application.withdraw_notification(&id);
         }
         for notice in send {
-            let notification = gio::Notification::new(&text(notice.title));
+            let notification = gio::Notification::new(&match &notice.device {
+                Some(device) => format(notice.title, &[("device", device)]),
+                None => text(notice.title),
+            });
             notification.set_body(Some(&notice.body));
             notification.set_icon(&gio::ThemedIcon::new("com.vnidrop.VniDrop"));
             notification.set_priority(if notice.pending {
@@ -65,6 +79,19 @@ impl App {
             let target = serde_json::to_string(&notice.target).unwrap().to_variant();
             notification
                 .set_default_action_and_target_value("app.notification-open", Some(&target));
+            if let Some(question) = &notice.question {
+                for (key, accepted) in [(question.accept_key(), true), ("button_refuse", false)] {
+                    let answer = Answer {
+                        question: question.clone(),
+                        accepted,
+                    };
+                    notification.add_button_with_target_value(
+                        &text(key),
+                        "app.notification-answer",
+                        Some(&serde_json::to_string(&answer).unwrap().to_variant()),
+                    );
+                }
+            }
             self.application
                 .send_notification(Some(&notice.id), &notification);
         }
@@ -80,7 +107,6 @@ impl App {
             Target::Transfer(id, direction, request) => {
                 self.selected.replace(Some((id, direction)));
                 self.show_transfers();
-                self.split.set_show_content(true);
                 if let Some(request) = request {
                     let button = self.review_actions.borrow().get(&request).cloned();
                     if let Some(button) = button {
@@ -96,9 +122,10 @@ impl App {
                         .into_iter()
                         .find(|d| d.peer == peer)
                 });
-                self.show_devices();
-                if let (Some(view), Some(device)) = (self.devices.borrow().clone(), device) {
-                    view.show_device(self, device);
+                if let Some(device) = &device {
+                    self.open_device(device);
+                }
+                if let (Some(view), Some(_)) = (self.devices.borrow().clone(), device) {
                     let button = offer
                         .as_ref()
                         .and_then(|id| {

@@ -1,28 +1,29 @@
 import Link from "next/link";
+import { Brand } from "@/components/brand";
 import { githubRepoUrl } from "@/lib/release";
 import styles from "./site-footer.module.css";
 
 export function SiteFooter() {
-  const year = new Date().getUTCFullYear();
-
   return (
-    <footer className={styles.siteFooter}>
-      <div className={`${styles.inner} page-shell`}>
-        <p className={styles.identity}>
-          <strong translate="no">VniDrop</strong>
-          <span>© {year} contributors · Open source · Early development</span>
-        </p>
-        <nav className={styles.links} aria-label="Footer">
+    <footer className={`${styles.footer} pad`}>
+      <div className={`${styles.columns} inner`}>
+        <div>
+          <Brand />
+          <p>
+            Open source under the Apache 2.0 license.
+            <br />
+            In early development.
+          </p>
+        </div>
+        <nav aria-label="Footer">
           <Link href="/download/">Download</Link>
+          <Link href="/receive/">Open an invitation</Link>
           <Link href="/download/#preview">Previews</Link>
-          <Link href="/guide/">Guide</Link>
           <Link href="/privacy/">Privacy</Link>
-          <a href={githubRepoUrl} target="_blank" rel="noreferrer">
-            GitHub
-          </a>
-          <a href={`${githubRepoUrl}/blob/master/LICENSE`} target="_blank" rel="noreferrer">
-            Apache 2.0
-          </a>
+          <Link href="/guide/">Guide</Link>
+          <a href={githubRepoUrl}>Source on GitHub</a>
+          <Link href="/guide/#help">Fix a problem</Link>
+          <a href={`${githubRepoUrl}/blob/master/SECURITY.md`}>Report a security issue</a>
         </nav>
       </div>
     </footer>

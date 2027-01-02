@@ -89,7 +89,7 @@ impl App {
             }
         });
         self.qr.replace(Some(state.clone()));
-        state.dialog.present(Some(&self.window));
+        super::dialogs::present(&state.dialog, &self.window);
         let weak = Rc::downgrade(&state);
         glib::spawn_future_local(async move {
             let result = gio::spawn_blocking(move || InvitationQr::encode(&ticket)).await;
@@ -168,7 +168,7 @@ pub(super) fn inline(app: &Rc<App>, transfer_id: u64, ticket: &str) -> gtk::Butt
         };
         match result {
             Ok(Ok(code)) => {
-                let side = code.width as i32 * (120 / code.width as i32).max(1);
+                let side = code.width as i32 * (212 / code.width as i32).max(1);
                 let drawing = drawing(code);
                 drawing.set_content_width(side);
                 drawing.set_content_height(side);

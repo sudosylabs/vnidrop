@@ -112,13 +112,14 @@ draft state, argument parsing, plural forms, and legacy preferences.
 
 For Rust core changes, run the workspace checks from the repository root. Limiting
 test concurrency on Windows keeps the many simultaneous test endpoints from
-competing for local networking resources:
+competing for local networking resources. The test command skips the Linux app,
+whose tests expect Linux paths and file behavior:
 
 ```powershell
 $env:RUST_TEST_THREADS = '4'
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --features integration-test-store -- -D warnings
-cargo test --workspace --all-targets --features integration-test-store
+cargo test --workspace --exclude vnidrop-gnome --all-targets --features integration-test-store
 $env:RUSTDOCFLAGS = '-D warnings'
 cargo doc --workspace --no-deps
 ```
@@ -146,15 +147,15 @@ single-instance redirection, `.vnd` activation, invalid invitation feedback,
 and shutdown. It leaves its isolated profile under `build/windows/smoke`.
 
 For Saved devices, create an isolated paired-device profile with a completed
-direct transfer, then launch the app against its `sender` directory:
+and an active direct transfer, then launch the app against its `sender` directory:
 
 ```powershell
 dotnet run --project windows/scripts/fixtures/SavedDevices/SavedDevices.csproj -- build/windows/saved-devices-fixture
 pwsh windows/scripts/build.ps1 -SkipCore -Run -ProfileDirectory build/windows/saved-devices-fixture/sender
 ```
 
-At wide, medium, and narrow widths, open the saved device and check that direct
-transfers appear in its details and completed transfers have no progress bar.
+Check that Home lists the active transfer under Active and that it opens the saved
+device. Its details must list both transfers, with no progress bar on the completed one.
 Check Back navigation and cancel the Forget/Block confirmations. The bridge suite
 verifies that online Forget/Block updates both peers' saved-device snapshots;
 remote revocation remains best effort when the other peer is unreachable.
@@ -173,8 +174,9 @@ dotnet run --project windows/scripts/fixtures/TransferDetails/TransferDetails.cs
 powershell.exe -NoProfile -File windows/scripts/smoke-transfer-details.ps1 -Executable windows/VniDrop/bin/Debug/net10.0-windows10.0.26100.0/win-x64/VniDrop.exe -ProfileDirectory build/windows/details-fixture/sender
 ```
 
-These checks cover separate metadata, action alignment at 1200/800/500 effective
-pixels, and internal history scrolling with fixed dialog controls after resizing.
+These checks open the transfer from Home, then cover metadata, button labels that fit
+beside their icons and footer alignment at 760 and 520 effective pixels. Run them with
+the French display language, whose labels are the longest.
 
 For manual acceptance, create an approval-required share through the file picker,
 export its `.vnd` invitation, receive it on a second device, approve the request,
@@ -214,10 +216,20 @@ preparation cancellation, invitation
 review/import/export/copy, QR display, approval dialogs, cancellation, saved-device
 management and targeted transfers, settings, relay configuration, cache management,
 identity recovery, and local Windows notifications when supported by the host.
-Per-receiver progress and activity timelines are implemented. Closing the app
-confirms and stops active sharing. Transfers continue while the app remains open;
-notification-area background operation and desktop camera QR scanning are outside
-the Windows release scope.
+Per-receiver progress and activity timelines are implemented. Desktop camera QR
+scanning is outside the Windows release scope.
+
+VniDrop has an icon in the notification area whenever it runs. Closing the window
+quits by default; with active transfers it asks first and offers to keep running
+from that icon. **Settings > Keep running after closing the window** makes closing
+always do so. If the icon cannot be shown, closing quits, so a hidden window can
+always be reached. Launching VniDrop again also reopens it.
+
+Receiving shows its progress on the taskbar button and, after two seconds behind
+other windows, in one notification. Sending has no known total, so the taskbar
+shows activity without an amount. Requests, saved-device offers and pairing
+requests can be answered from their notification. An answer counts only while the
+question is still open; otherwise the button opens the window.
 
 The Windows Store and EXE release workflow now builds the native app, preserving
 the existing Store and MSI upgrade identities and registering `.vnd` at installation.

@@ -125,7 +125,7 @@ try {
     Write-Host "Packaged app integrity: $appIntegrity"
     if ($appIntegrity -ne 0x2000) { throw 'Packaged notification test launched an app without standard-user integrity' }
     $deadline = [Diagnostics.Stopwatch]::StartNew()
-    $createTransfer = $null
+    $homeSend = $null
     $root = $null
     do {
         Start-Sleep -Milliseconds 200
@@ -133,11 +133,11 @@ try {
         if ($process.HasExited) { throw 'Packaged WinUI app exited during startup' }
         if ($process.MainWindowHandle -ne 0) {
             $root = [System.Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
-            $createTransfer = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-                [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'SendFilesButton'))
+            $homeSend = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
+                [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'HomeSend'))
         }
-    } while ((!$createTransfer -or $createTransfer.Current.IsOffscreen) -and $deadline.Elapsed.TotalSeconds -lt 30)
-    if (!$createTransfer -or $createTransfer.Current.IsOffscreen -or !$createTransfer.Current.Name -or $createTransfer.Current.Name -match '^[a-z]+_[a-z_]+$') {
+    } while ((!$homeSend -or $homeSend.Current.IsOffscreen) -and $deadline.Elapsed.TotalSeconds -lt 30)
+    if (!$homeSend -or $homeSend.Current.IsOffscreen -or !$homeSend.Current.Name -or $homeSend.Current.Name -match '^[a-z]+_[a-z_]+$') {
         if ($root) {
             $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) |
                 Where-Object { !$_.Current.IsOffscreen -and $_.Current.Name } |

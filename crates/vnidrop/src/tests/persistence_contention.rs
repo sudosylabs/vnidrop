@@ -147,10 +147,13 @@ async fn terminal_notice_survives_restart_and_a_stale_cancel_ack() {
     let store = TargetedTransferStore::new(pool.clone());
     let row = transferring_receiver();
     store.insert(&row).await.unwrap();
-    assert!(store
-        .transition_terminal(&row.id, TargetedTransferState::Cancelled, true)
-        .await
-        .unwrap());
+    assert_eq!(
+        store
+            .transition_terminal(&row.id, TargetedTransferState::Cancelled, true)
+            .await
+            .unwrap(),
+        targeted_transfer::store_outbox::TerminalChange::Terminated
+    );
     store
         .settle_terminal_notice(&row.id, false, false)
         .await
@@ -161,10 +164,13 @@ async fn terminal_notice_survives_restart_and_a_stale_cancel_ack() {
     let pool = super::open_pool(temp.path()).await.unwrap();
     let store = TargetedTransferStore::new(pool.clone());
     assert!(store.next_reconciliation_attempt().await.unwrap().is_some());
-    assert!(store
-        .transition_terminal(&row.id, TargetedTransferState::Deleted, true)
-        .await
-        .unwrap());
+    assert_eq!(
+        store
+            .transition_terminal(&row.id, TargetedTransferState::Deleted, true)
+            .await
+            .unwrap(),
+        targeted_transfer::store_outbox::TerminalChange::Terminated
+    );
     store
         .settle_terminal_notice(&row.id, false, true)
         .await
@@ -184,4 +190,54 @@ async fn terminal_notice_survives_restart_and_a_stale_cancel_ack() {
         .await
         .unwrap();
     assert_eq!(store.next_reconciliation_attempt().await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn retry_expiry_uses_enqueue_time_and_preserves_delivery_history() {
+    let temp = tempfile::tempdir().unwrap();
+    let pool = super::open_pool(temp.path()).await.unwrap();
+    targeted_transfer::ensure_schema(&pool).await.unwrap();
+    let store = TargetedTransferStore::new(pool.clone());
+    store.insert(&transferring_receiver()).await.unwrap();
+    store
+        .complete_receiver_and_enqueue("receive", 8)
+        .await
+        .unwrap();
+    let mut sender = transferring_receiver();
+    sender.id = "send".into();
+    sender.protocol_transfer_id = 2;
+    sender.role = TargetedTransferRole::Sender;
+    sender.state = TargetedTransferState::Approved;
+    store.insert(&sender).await.unwrap();
+    sqlx::query("INSERT INTO targeted_authorization_delivery_outbox VALUES ('send', 100, 200)")
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE targeted_completion_outbox SET created_at=100, next_attempt_at=300")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let deadline = 100 + 7 * 24 * 60 * 60 * 1000;
+    assert!(store
+        .expire_deliveries(deadline - 1)
+        .await
+        .unwrap()
+        .is_empty());
+    assert_eq!(
+        store.next_reconciliation_attempt().await.unwrap(),
+        Some(200)
+    );
+    assert_eq!(
+        store.expire_deliveries(deadline).await.unwrap(),
+        ["receive"]
+    );
+    assert_eq!(store.next_reconciliation_attempt().await.unwrap(), None);
+    assert_eq!(
+        store.get_row("receive").await.unwrap().unwrap().state,
+        TargetedTransferState::Completed
+    );
+    assert_eq!(
+        store.get_row("send").await.unwrap().unwrap().state,
+        TargetedTransferState::Approved
+    );
 }

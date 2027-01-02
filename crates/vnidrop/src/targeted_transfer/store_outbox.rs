@@ -6,7 +6,47 @@ use super::store::{row_to_full, TargetedTransferStore};
 use super::TargetedTransferRow;
 use crate::{api::TargetedTransferState, error::VnidropError, util::now_ms};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TerminalChange {
+    Unchanged,
+    HistoryDeleted,
+    Terminated,
+}
+
+// Match terminal notices. This bounds automatic network work, not the
+// lifetime of an already authorized resumable payload.
+const DELIVERY_WINDOW_MS: i64 = 7 * 86_400_000;
+
 impl TargetedTransferStore {
+    pub(crate) async fn expire_deliveries(&self, now: i64) -> Result<Vec<String>, VnidropError> {
+        let cutoff = now.saturating_sub(DELIVERY_WINDOW_MS);
+        let mut tx = self.pool.begin().await.map_err(VnidropError::repository)?;
+        sqlx::query("DELETE FROM targeted_authorization_delivery_outbox WHERE created_at <= ?1")
+            .bind(cutoff)
+            .execute(&mut *tx)
+            .await
+            .map_err(VnidropError::repository)?;
+        let expired = sqlx::query_scalar(
+            "DELETE FROM targeted_completion_outbox WHERE created_at <= ?1 RETURNING transfer_id",
+        )
+        .bind(cutoff)
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(VnidropError::repository)?;
+        tx.commit().await.map_err(VnidropError::repository)?;
+        Ok(expired)
+    }
+
+    pub(crate) async fn completion_pending(&self, id: &str) -> Result<bool, VnidropError> {
+        sqlx::query_scalar(
+            "SELECT EXISTS(SELECT 1 FROM targeted_completion_outbox WHERE transfer_id = ?1)",
+        )
+        .bind(id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(VnidropError::repository)
+    }
+
     pub(crate) fn reconciliation_changed(&self) -> impl std::future::Future<Output = ()> + '_ {
         self.reconciliation_changed.notified()
     }
@@ -25,7 +65,7 @@ impl TargetedTransferStore {
                 SELECT o.next_attempt_at
                 FROM targeted_completion_outbox o
                 JOIN targeted_transfers t ON t.id = o.transfer_id
-                WHERE t.role = 'receiver' AND t.state = 'completed'
+                WHERE t.role = 'receiver' AND t.state IN ('completed', 'deleted')
                 UNION ALL
                 SELECT 0 AS next_attempt_at
                 FROM targeted_payload_release_outbox o
@@ -162,7 +202,7 @@ impl TargetedTransferStore {
                    t.state, t.created_at, t.updated_at
             FROM targeted_transfers t
             INNER JOIN targeted_completion_outbox o ON o.transfer_id = t.id
-            WHERE t.role = 'receiver' AND t.state = 'completed' AND o.next_attempt_at <= ?1
+            WHERE t.role = 'receiver' AND t.state IN ('completed', 'deleted') AND o.next_attempt_at <= ?1
             ORDER BY o.next_attempt_at, o.created_at
             "#,
         )
@@ -323,8 +363,8 @@ impl TargetedTransferStore {
         &self,
         id: &str,
         state: TargetedTransferState,
-        clear_authorization: bool,
-    ) -> Result<bool, VnidropError> {
+        notify_peer: bool,
+    ) -> Result<TerminalChange, VnidropError> {
         let state = match state {
             TargetedTransferState::Cancelled => "cancelled",
             TargetedTransferState::Deleted => "deleted",
@@ -334,7 +374,56 @@ impl TargetedTransferStore {
                 )))
             }
         };
-        let mut transaction = self.pool.begin().await.map_err(VnidropError::repository)?;
+        let mut transaction = self
+            .pool
+            .begin_with("BEGIN IMMEDIATE")
+            .await
+            .map_err(VnidropError::repository)?;
+        // A published receive still owes the sender its receipt. History deletion
+        // must never turn that obligation into a cancellation, even on a race.
+        if state == "deleted" {
+            let history = sqlx::query(
+                "UPDATE targeted_transfers SET state = 'deleted', updated_at = ?2
+                WHERE id = ?1 AND role = 'receiver' AND state = 'completed'",
+            )
+            .bind(id)
+            .bind(now_ms())
+            .execute(&mut *transaction)
+            .await
+            .map_err(VnidropError::repository)?;
+            if history.rows_affected() == 1 {
+                transaction
+                    .commit()
+                    .await
+                    .map_err(VnidropError::repository)?;
+                return Ok(TerminalChange::HistoryDeleted);
+            }
+        }
+        let result = sqlx::query(
+            r#"
+            UPDATE targeted_transfers
+            SET state = ?2,
+                blob_ticket = NULL, updated_at = ?3
+            WHERE id = ?1 AND state != ?2
+              AND (
+                (?2 = 'deleted' AND state != 'deleted')
+                OR (?2 = 'cancelled' AND state NOT IN ('completed', 'declined', 'cancelled', 'failed', 'deleted'))
+              )
+            "#,
+        )
+        .bind(id)
+        .bind(state)
+        .bind(now_ms())
+        .execute(&mut *transaction)
+        .await
+        .map_err(VnidropError::repository)?;
+        if result.rows_affected() == 0 {
+            transaction
+                .rollback()
+                .await
+                .map_err(VnidropError::repository)?;
+            return Ok(TerminalChange::Unchanged);
+        }
         sqlx::query("DELETE FROM targeted_accepted_offer_intents WHERE transfer_id = ?1")
             .bind(id)
             .execute(&mut *transaction)
@@ -345,7 +434,7 @@ impl TargetedTransferStore {
             .execute(&mut *transaction)
             .await
             .map_err(VnidropError::repository)?;
-        if clear_authorization {
+        if notify_peer {
             sqlx::query("DELETE FROM targeted_completion_outbox WHERE transfer_id = ?1")
                 .bind(id)
                 .execute(&mut *transaction)
@@ -357,28 +446,7 @@ impl TargetedTransferStore {
                 .await
                 .map_err(VnidropError::repository)?;
         }
-        let result = sqlx::query(
-            r#"
-            UPDATE targeted_transfers
-            SET state = ?2,
-                blob_ticket = CASE WHEN ?3 THEN NULL ELSE blob_ticket END,
-                authorization_secret_handle = CASE WHEN ?3 THEN NULL ELSE authorization_secret_handle END,
-                updated_at = ?4
-            WHERE id = ?1 AND state != ?2
-              AND (
-                (?2 = 'deleted' AND state != 'deleted')
-                OR (?2 = 'cancelled' AND state NOT IN ('completed', 'declined', 'cancelled', 'failed', 'deleted'))
-              )
-            "#,
-        )
-        .bind(id)
-        .bind(state)
-        .bind(clear_authorization)
-        .bind(now_ms())
-        .execute(&mut *transaction)
-        .await
-        .map_err(VnidropError::repository)?;
-        let enqueue = clear_authorization && result.rows_affected() == 1;
+        let enqueue = notify_peer;
         if enqueue {
             let now = now_ms();
             sqlx::query(
@@ -390,7 +458,7 @@ impl TargetedTransferStore {
             .bind(id)
             .bind(state)
             .bind(now + 5_000)
-            .bind(now + 7 * 86_400_000)
+            .bind(now + DELIVERY_WINDOW_MS)
             .execute(&mut *transaction)
             .await
             .map_err(VnidropError::repository)?;
@@ -402,6 +470,6 @@ impl TargetedTransferStore {
         if enqueue {
             self.reconciliation_changed.notify_one();
         }
-        Ok(result.rows_affected() == 1)
+        Ok(TerminalChange::Terminated)
     }
 }

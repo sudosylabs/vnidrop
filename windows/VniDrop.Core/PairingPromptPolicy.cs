@@ -29,7 +29,8 @@ public static class PairingPromptPolicy
                 PairingPromptKind.IncomingRequest,
                 relationship.remoteEndpointId,
                 eligibilityRows.FirstOrDefault(eligibility =>
-                    eligibility.peerEndpointId == relationship.remoteEndpointId)?.remoteDisplayName,
+                    eligibility.peerEndpointId == relationship.remoteEndpointId)?.remoteDisplayName
+                    ?? relationship.remoteDisplayName,
                 IncomingKey(relationship)))
             .ToArray();
         var nextIncoming = incoming.FirstOrDefault(candidate => !dismissedKeys.Contains(candidate.Key));
@@ -74,6 +75,8 @@ public static class PairingPromptPolicy
     private static string IncomingKey(DeviceRelationship relationship) =>
         $"pairing:{relationship.remoteEndpointId}:{relationship.generation}";
 
+    // Keyed by peer, not session: "Not now" defers the peer's one decision, so another
+    // invitation session for the same peer must not ask again.
     private static string EligibilityKey(PairingEligibilitySummary eligibility) =>
-        $"eligibility:{eligibility.peerEndpointId}:{eligibility.sessionId}";
+        $"eligibility:{eligibility.peerEndpointId}";
 }

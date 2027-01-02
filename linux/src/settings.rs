@@ -1,5 +1,8 @@
 use crate::error::Result;
-use std::{collections::HashSet, path::Path};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
 use vnidrop::{CoreNetworkConfig, CoreRelayMode};
 
 pub fn network(mode: CoreRelayMode, input: &str, retained: &[String]) -> Result<CoreNetworkConfig> {
@@ -44,6 +47,26 @@ pub fn network(mode: CoreRelayMode, input: &str, retained: &[String]) -> Result<
     Ok(CoreNetworkConfig { mode, relay_urls })
 }
 
+/// The name GNOME Settings shows as the device name: the pretty hostname in
+/// `/etc/machine-info`, else the hostname.
+pub fn device_name(machine_info: &str, host: &str) -> String {
+    machine_info
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("PRETTY_HOSTNAME="))
+        .map(|value| {
+            let value = value.trim();
+            value
+                .strip_prefix('"')
+                .and_then(|v| v.strip_suffix('"'))
+                .or_else(|| value.strip_prefix('\'').and_then(|v| v.strip_suffix('\'')))
+                .unwrap_or(value)
+                .replace("\\\"", "\"")
+        })
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| host.to_owned())
+}
+
 pub fn validate_folder(path: &Path) -> Result<()> {
     if !path.is_absolute() {
         return Err("error_filesystem");
@@ -58,6 +81,16 @@ pub fn validate_folder(path: &Path) -> Result<()> {
     std::fs::remove_file(probe).map_err(|_| "error_filesystem")
 }
 
+/// The Flatpak manifest grants only `xdg-download/VniDrop`; anything else in the home
+/// folder is outside the sandbox, so the default must be the granted folder there.
+pub fn default_receive_folder(downloads: PathBuf, sandboxed: bool) -> PathBuf {
+    if sandboxed {
+        downloads.join("VniDrop")
+    } else {
+        downloads
+    }
+}
+
 pub fn receive_destination(path: &Path) -> Result<String> {
     let destination = path.to_str().ok_or("linux_local_files_only")?;
     validate_folder(path)?;
@@ -67,6 +100,16 @@ pub fn receive_destination(path: &Path) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn flatpak_defaults_to_the_granted_download_folder() {
+        let downloads = PathBuf::from("/home/sample/Downloads");
+        assert_eq!(
+            default_receive_folder(downloads.clone(), true),
+            downloads.join("VniDrop")
+        );
+        assert_eq!(default_receive_folder(downloads.clone(), false), downloads);
+    }
+
     #[test]
     fn network_rejects_unsafe_or_duplicate_urls_and_retains_inactive_input() {
         for value in [
@@ -108,6 +151,20 @@ mod tests {
             ["https://relay.example/"]
         );
     }
+    #[test]
+    fn device_name_prefers_the_pretty_hostname_set_in_settings() {
+        assert_eq!(device_name("", "site-laptop"), "site-laptop");
+        assert_eq!(
+            device_name(
+                "CHASSIS=laptop\nPRETTY_HOSTNAME=\"Ada’s \\\"Laptop\\\"\"\n",
+                "ada"
+            ),
+            "Ada’s \"Laptop\""
+        );
+        assert_eq!(device_name("PRETTY_HOSTNAME='Site PC'", "ada"), "Site PC");
+        assert_eq!(device_name("PRETTY_HOSTNAME=\"  \"", "ada"), "ada");
+    }
+
     #[test]
     fn folder_probe_preserves_existing_files_and_rejects_a_file_destination() {
         let root = tempfile::tempdir().unwrap();

@@ -54,6 +54,8 @@ import vnidrop.shared.generated.resources.status_interrupted
 import vnidrop.shared.generated.resources.status_offering
 import vnidrop.shared.generated.resources.status_preparing
 import vnidrop.shared.generated.resources.status_transferring
+import vnidrop.shared.generated.resources.progress_sending
+import vnidrop.shared.generated.resources.format_separated_pair
 
 internal fun LazyListScope.targetedTransferItems(
 	transfers: List<SavedDeviceTransferItem>,
@@ -137,7 +139,9 @@ private fun TargetedTransferRow(
 			horizontalArrangement = Arrangement.spacedBy(12.dp),
 		) {
 			Text(
-				text = "${stringResource(transfer.state.labelResource())} · " +
+				text = "${transfer.sendingBytes?.let {
+					stringResource(Res.string.format_separated_pair, stringResource(Res.string.progress_sending), formatBytes(it))
+				} ?: stringResource(transfer.state.labelResource())} · " +
 					stringResource(
 						Res.string.saved_devices_transfer_files,
 						transfer.fileCount.toString(),

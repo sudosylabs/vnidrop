@@ -47,7 +47,14 @@ impl App {
         }
         self.object::<gtk::Stack>("root")
             .set_visible_child_name("main");
-        self.render_sidebar(snapshot);
+        self.render_home(snapshot);
+        self.render_history(snapshot);
+        drop(guard);
+        self.render_prefs_devices();
+        let guard = self.snapshot.borrow();
+        let Some(snapshot) = guard.as_ref() else {
+            return;
+        };
         self.update_home_stack();
         let devices = self
             .devices
@@ -76,18 +83,16 @@ impl App {
         if let Some(qr) = qr {
             qr.refresh(snapshot);
         }
-        if let Some(view) = self.detail_progress.borrow().as_ref() {
+        if let Some(bar) = self.status_progress.borrow().as_ref() {
             let selected = self.selected.borrow();
-            let live = snapshot
-                .transfers
-                .iter()
-                .find(|transfer| {
-                    selected.as_ref() == Some(&(transfer.transfer_id, transfer.direction.clone()))
-                })
-                .map_or((None, None), |transfer| {
-                    super::send_details::send_progress(snapshot, transfer)
-                });
-            view.update_titled(live.0.as_ref(), live.1);
+            bar.update(
+                snapshot
+                    .transfers
+                    .iter()
+                    .find(|t| selected.as_ref() == Some(&(t.transfer_id, t.direction.clone())))
+                    .and_then(|t| progress::for_transfer(&snapshot.events, t))
+                    .as_ref(),
+            );
         }
         for (id, view) in self.receiver_progress.borrow().iter() {
             let live = snapshot
@@ -103,9 +108,7 @@ impl App {
                                 && transfer.role == InvitationDirection::Send
                                 && transfer.lifecycle == InvitationStatus::Sharing
                         })
-                        .and_then(|transfer| {
-                            progress::for_receiver(&snapshot.events, request, transfer.total_size)
-                        })
+                        .and_then(|_| progress::for_receiver(&snapshot.sender_progress, request))
                 });
             view.update(live.as_ref());
         }
@@ -130,8 +133,10 @@ impl App {
         });
         let fingerprint = if let Some(transfer) = transfer {
             let snapshot = snapshot.as_ref().unwrap();
+            let phase = progress::for_transfer(&snapshot.events, transfer).map(|p| p.label);
             serde_json::to_string(&(
                 transfer,
+                phase,
                 snapshot
                     .requests
                     .iter()
@@ -152,8 +157,16 @@ impl App {
         }
         self.detail_fingerprint.replace(fingerprint);
         self.review_actions.borrow_mut().clear();
-        self.detail_progress.borrow_mut().take();
+        self.status_progress.borrow_mut().take();
         self.receiver_progress.borrow_mut().clear();
+        self.details.set_valign(gtk::Align::Start);
+        let bottom = self.object::<gtk::Box>("detail_bottom");
+        while let Some(child) = bottom.first_child() {
+            bottom.remove(&child);
+        }
+        bottom.set_visible(false);
+        self.object::<adw::NavigationPage>("detail_page")
+            .set_can_pop(true);
         // Hand off focus before replacing selectable labels and action controls.
         // GTK can otherwise retain a removed descendant during the next layout.
         let had_focus = gtk::prelude::GtkWindowExt::focus(&self.window)
@@ -168,16 +181,14 @@ impl App {
             .set_revealed(false);
         self.banner_ticket.take();
         let title = self.object::<adw::WindowTitle>("detail_title");
-        title.set_title(&match transfer {
-            Some(transfer) => transfer
-                .transfer_name
-                .clone()
-                .unwrap_or_else(|| text("receive_unknown_transfer")),
-            None => text("transfer_details_title"),
-        });
+        title.set_title(&text(match transfer {
+            Some(transfer) if transfer.role == InvitationDirection::Send => "nav_send",
+            Some(_) => "nav_receive",
+            None => "transfer_details_title",
+        }));
         title.set_subtitle("");
         self.object::<gtk::MenuButton>("detail_menu")
-            .set_visible(transfer.is_some());
+            .set_visible(transfer.is_some_and(|t| !presentation::is_active(t)));
         let Some(transfer) = transfer else {
             return;
         };
@@ -194,88 +205,134 @@ impl App {
         }
     }
 
+    /// Stop Sharing… while sharing; Remove from History once a share has ended.
     pub(super) fn append_transfer_action(
         self: &Rc<Self>,
         transfer: &presentation::InvitationTransfer,
     ) {
-        let (id, total, role) = (transfer.transfer_id, transfer.total_size, transfer.role);
         let active = presentation::is_active(transfer);
         let action = adw::ButtonRow::builder()
             .title(text(if active {
-                if transfer.role == InvitationDirection::Send {
-                    "linux_stop_sharing"
-                } else {
-                    "linux_cancel_download"
-                }
+                "linux_stop_sharing_ellipsis"
             } else {
                 "linux_remove_history"
             }))
             .build();
         action.add_css_class("destructive-action");
-        let weak = Rc::downgrade(self);
+        let (weak, id) = (Rc::downgrade(self), transfer.transfer_id);
         action.connect_activated(move |_| {
-            let Some(app) = weak.upgrade() else {
-                return;
-            };
-            let sharing = active && role == InvitationDirection::Send;
-            let impact = if sharing {
-                app.snapshot
-                    .borrow()
-                    .as_ref()
-                    .map(|snapshot| vnidrop_gnome::impact::stop_sharing(snapshot, id, total))
-                    .unwrap_or_default()
-            } else {
-                Vec::new()
-            };
-            glib::spawn_future_local(async move {
-                let (title, body, action) = if sharing {
-                    (
-                        "linux_stop_sharing_title",
-                        "linux_cancel_body",
-                        "linux_stop_sharing",
-                    )
-                } else if active {
-                    (
-                        "linux_cancel_title",
-                        "linux_cancel_body",
-                        "linux_stop_transfer",
-                    )
-                } else {
-                    (
-                        "linux_remove_title",
-                        "linux_remove_body",
-                        "linux_remove_history",
-                    )
-                };
-                let body = if impact.is_empty() {
-                    text(body)
-                } else {
-                    impact.join(" ")
-                };
-                if !dialogs::confirm_text(&app.window, &text(title), &body, action).await {
-                    return;
-                }
-                app.dispatch(
-                    move |session| {
-                        session.call(|core| {
-                            if active {
-                                core.cancel_transfer(id)
-                            } else {
-                                core.delete_transfer(id)
-                            }
-                        })
-                    },
-                    |app, result| {
-                        if let Err(key) = result {
-                            app.error(key);
-                        }
-                        app.refresh();
-                    },
-                );
-            });
+            if let Some(app) = weak.upgrade() {
+                app.confirm_transfer_action(id);
+            }
         });
         let list = super::send_details::boxed_list();
         list.append(&action);
         self.details.append(&list);
+    }
+
+    /// Cancel at the bottom of a page that is still preparing or receiving.
+    pub(super) fn show_detail_cancel(self: &Rc<Self>, id: u64, role: InvitationDirection) {
+        let bottom = self.object::<gtk::Box>("detail_bottom");
+        let cancel = super::widgets::pill("button_cancel", false);
+        let weak = Rc::downgrade(self);
+        cancel.connect_clicked(move |button| {
+            let Some(app) = weak.upgrade() else {
+                return;
+            };
+            button.set_sensitive(false);
+            if role == InvitationDirection::Send && app.cancel_preparation(id) {
+                return;
+            }
+            app.dispatch(
+                move |session| session.call(|core| core.cancel_transfer(id)),
+                |app, result| {
+                    if let Err(key) = result {
+                        app.error(key);
+                    }
+                    app.refresh();
+                },
+            );
+        });
+        bottom.append(&cancel);
+        bottom.set_visible(true);
+    }
+
+    /// Asks before stopping a share or removing a finished transfer from history.
+    pub(super) fn confirm_transfer_action(self: &Rc<Self>, id: u64) {
+        let Some(transfer) = self.snapshot.borrow().as_ref().and_then(|snapshot| {
+            snapshot
+                .transfers
+                .iter()
+                .find(|t| {
+                    t.transfer_id == id
+                        && self
+                            .selected
+                            .borrow()
+                            .as_ref()
+                            .is_some_and(|s| s.1 == t.direction)
+                })
+                .cloned()
+        }) else {
+            return;
+        };
+        let role = transfer.role;
+        let active = presentation::is_active(&transfer);
+        let sharing = active && role == InvitationDirection::Send;
+        let impact = if sharing {
+            self.snapshot
+                .borrow()
+                .as_ref()
+                .map(|snapshot| vnidrop_gnome::impact::stop_sharing(snapshot, id))
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let app = self.clone();
+        glib::spawn_future_local(async move {
+            let (title, body, action) = if sharing {
+                (
+                    "linux_stop_sharing_title",
+                    "linux_cancel_body",
+                    "linux_stop_sharing",
+                )
+            } else if active {
+                (
+                    "linux_cancel_title",
+                    "linux_cancel_body",
+                    "linux_stop_transfer",
+                )
+            } else {
+                (
+                    "linux_remove_title",
+                    "linux_remove_body",
+                    "linux_remove_history",
+                )
+            };
+            let body = if impact.is_empty() {
+                text(body)
+            } else {
+                impact.join(" ")
+            };
+            if !dialogs::confirm_text(&app.window, &text(title), &body, action).await {
+                return;
+            }
+            app.dispatch(
+                move |session| {
+                    session.call(|core| {
+                        if active {
+                            core.cancel_transfer(id)
+                        } else {
+                            core.delete_transfer(id)
+                        }
+                    })
+                },
+                |app, result| {
+                    if let Err(key) = result {
+                        app.error(key);
+                    }
+                    app.refresh();
+                },
+            );
+        });
     }
 }

@@ -509,8 +509,7 @@ impl TargetedTransferStore {
         let rows = sqlx::query(
             r#"
             UPDATE targeted_transfers
-            SET state = 'cancelled', blob_ticket = NULL,
-                authorization_secret_handle = NULL, updated_at = ?2
+            SET state = 'cancelled', blob_ticket = NULL, updated_at = ?2
             WHERE (sender_endpoint_id = ?1 OR receiver_endpoint_id = ?1)
               AND state NOT IN ('completed', 'declined', 'cancelled', 'failed', 'deleted')
             RETURNING id

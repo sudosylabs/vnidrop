@@ -125,6 +125,10 @@ impl AccessPolicy {
         }
     }
 
+    pub(crate) async fn has_transfer(&self, transfer_id: u64) -> bool {
+        self.state.lock().await.modes.contains_key(&transfer_id)
+    }
+
     pub(crate) async fn remove_transfer(&self, transfer_id: u64) {
         let mut state = self.state.lock().await;
         if let Some(access) = state.modes.remove(&transfer_id) {

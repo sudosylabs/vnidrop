@@ -30,6 +30,26 @@ final class SavedDevicesReadModelTests: XCTestCase {
 		}
 	}
 
+	func testPendingPeerKeepsTheNameFromItsRequestAfterTheEligibilityIsUsed() {
+		var outgoing = relationship("emulator", .pendingOutgoing, 1)
+		outgoing.remoteDisplayName = "Pixel 9"
+		outgoing.remotePlatform = .android
+		outgoing.remoteFormFactor = .phone
+		var state = SavedDevicesState()
+		state.pendingRelationships = [outgoing]
+
+		XCTAssertEqual(state.pendingName(for: "emulator"), "Pixel 9")
+		XCTAssertEqual(state.pendingKind(for: "emulator"), DeviceKindModel(platform: .android, formFactor: .phone))
+	}
+
+	func testIncomingPromptNamesThePeerFromItsRequest() {
+		var incoming = relationship("phone", .pendingIncoming, 1)
+		incoming.remoteDisplayName = "Ana’s phone"
+		let snapshot = readModel.derive(SavedDevicesReadInputs(relationships: [incoming]))
+
+		XCTAssertEqual(snapshot.nextPairingPrompt, .incomingRequest(peerEndpointId: "phone", remoteDisplayName: "Ana’s phone"))
+	}
+
 	func testDurableRoleOwnsDirectionEvenWhenEndpointIdentityHasChanged() {
 		let outgoing = transfer(
 			"outgoing", .sender, .completed, 1,
@@ -92,6 +112,50 @@ final class SavedDevicesReadModelTests: XCTestCase {
 		XCTAssertEqual(snapshot.nextPairingPrompt, .incomingRequest(peerEndpointId: "incoming", remoteDisplayName: nil))
 	}
 
+	func testSeveralInvitationSessionsForOnePeerMakeOneRememberDecisionNamedByTheNewest() {
+		let older = session("laptop", "s1", 1, name: "Old name")
+		let newer = session("laptop", "s2", 5, name: "Site laptop")
+		let snapshot = readModel.derive(SavedDevicesReadInputs(eligibilities: [older, newer, session("phone", "s3", 3)]))
+
+		XCTAssertEqual(snapshot.eligibilities.map(\.sessionId), ["s2", "s3"])
+		XCTAssertEqual(snapshot.nextPairingPrompt, .eligibility(peerEndpointId: "laptop", remoteDisplayName: "Site laptop"))
+	}
+
+	func testAPeerWithARequestInEitherDirectionSavedOrBlockedOffersNoRememberDecision() {
+		var incoming = relationship("incoming", .pendingIncoming, 1)
+		incoming.remoteDisplayName = "Kept with request"
+		let snapshot = readModel.derive(
+			SavedDevicesReadInputs(
+				eligibilities: ["incoming", "outgoing", "saved", "blocked", "declined-before", "fresh"].enumerated()
+					.map { session($1, "s-\($1)", Int64($0), name: $1 == "incoming" ? "Market day" : nil) },
+				relationships: [
+					incoming,
+					relationship("outgoing", .pendingOutgoing, 2),
+					relationship("declined-before", .revoked, 3),
+				],
+				savedDevices: [device("saved", nil, "Desk", 1)],
+				blockedPeerIds: ["blocked"]
+			)
+		)
+
+		XCTAssertEqual(snapshot.eligibilities.map(\.peerEndpointId), ["fresh", "declined-before"])
+		// The request outranks the eligibility, and carries the newest session's name.
+		XCTAssertEqual(snapshot.nextPairingPrompt, .incomingRequest(peerEndpointId: "incoming", remoteDisplayName: "Market day"))
+		XCTAssertEqual(snapshot.pendingRelationships.first { $0.remoteEndpointId == "incoming" }?.remoteDisplayName, "Market day")
+	}
+
+	func testAfterRememberTheLingeringEligibilityDoesNotAskAgain() {
+		let snapshot = readModel.derive(
+			SavedDevicesReadInputs(
+				eligibilities: [session("laptop", "s1", 1)],
+				relationships: [relationship("laptop", .pendingOutgoing, 2)]
+			)
+		)
+
+		XCTAssertTrue(snapshot.eligibilities.isEmpty)
+		XCTAssertNil(snapshot.nextPairingPrompt)
+	}
+
 	func testRelationshipRowsDoNotSynthesizeSavedDevicesOrTerminalDecisions() {
 		let snapshot = readModel.derive(
 			SavedDevicesReadInputs(
@@ -148,6 +212,13 @@ final class SavedDevicesReadModelTests: XCTestCase {
 		readModel.derive(
 			SavedDevicesReadInputs(targetedTransfers: [transfer("id", role, state, 1)])
 		).targetedTransfers[0]
+	}
+
+	private func session(_ peer: String, _ id: String, _ createdAt: Int64, name: String? = nil) -> PairingEligibilityModel {
+		PairingEligibilityModel(
+			peerEndpointId: peer, remoteDisplayName: name, sessionId: id,
+			protocolVersion: 1, createdAt: createdAt, expiresAt: createdAt + 10
+		)
 	}
 
 	private func eligibility(_ peer: String, _ createdAt: Int64) -> PairingEligibilityModel {

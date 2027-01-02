@@ -1,0 +1,308 @@
+.track {
+  --scene: clamp(680px, 100svh, 1000px);
+
+  position: relative;
+  /* The scene, plus 72% of its height of scrolling for each of the transfer's 4.7 moments. */
+  height: calc(var(--scene) * 4.384);
+  background: var(--stage);
+}
+
+.scene {
+  /* The motion measures this exactly. Until then, it is the size the phones will take. */
+  --phone: min(calc((var(--scene) - 334px) / 2.0876), 20vw);
+
+  position: sticky;
+  /* In a window shorter than the scene, its lower end is what stays in view. */
+  top: min(0px, calc(100svh - var(--scene)));
+  overflow: hidden;
+  height: var(--scene);
+  background: var(--stage);
+}
+
+.top {
+  padding-top: 28px;
+}
+
+.scene h1 {
+  margin-left: -0.04em;
+  font-size: min(8.05vw, 116px);
+  letter-spacing: -0.035em;
+  line-height: 0.96;
+  white-space: nowrap;
+}
+
+.scene h1 span {
+  display: inline-block;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.intro {
+  position: relative;
+  z-index: 5;
+  padding-top: 34px;
+  margin: 0 calc(var(--phone) + 72px);
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.stage[data-ready] {
+  visibility: visible;
+}
+
+.scene .stage > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.trail {
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+
+.trail path {
+  fill: none;
+  stroke: var(--brand);
+  stroke-linecap: round;
+  stroke-width: 5;
+}
+
+.phone {
+  transform-origin: 50% 45%;
+}
+
+.phone [data-part="screen"] + [data-part="screen"] {
+  opacity: 0;
+}
+
+.invitation {
+  padding: 20px 20px 14px;
+  border-radius: var(--radius-control);
+  background: #fff;
+  box-shadow: var(--lift);
+  opacity: 0;
+  text-align: center;
+}
+
+.invitation svg {
+  width: 100%;
+  height: auto;
+}
+
+.invitation b {
+  display: block;
+  margin-top: 10px;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.request {
+  overflow: hidden;
+  box-shadow: var(--lift);
+  opacity: 0;
+}
+
+.request img {
+  width: 100%;
+  height: auto;
+}
+
+.footer {
+  position: absolute;
+  z-index: 5;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding-top: 18px;
+  padding-bottom: 14px;
+  background: var(--stage);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+  list-style: none;
+}
+
+.steps button {
+  display: flex;
+  width: 100%;
+  min-height: 136px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.steps button > * {
+  flex: none;
+}
+
+.bar {
+  display: block;
+  overflow: hidden;
+  height: 5px;
+  border-radius: var(--radius-picture);
+  margin-bottom: 16px;
+  background: #cdb6ef;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--deep);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.steps b {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--soft);
+  font: 600 var(--text-lead) / 1.2 var(--font-heading);
+  letter-spacing: -0.01em;
+}
+
+.text {
+  display: block;
+  color: var(--soft);
+  line-height: 1.4;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.steps [aria-current="step"] b,
+.steps button:hover b {
+  color: var(--ink);
+}
+
+.steps [aria-current="step"] .text {
+  opacity: 1;
+}
+
+/* The lead takes more lines between the phones here. */
+@media (max-width: 1100px) {
+  .track {
+    --scene: clamp(840px, 100svh, 1000px);
+  }
+}
+
+@media (max-width: 900px) {
+  .track {
+    --scene: clamp(930px, 100svh, 1000px);
+  }
+}
+
+@media (max-width: 800px) {
+  .track {
+    --scene: clamp(600px, 100svh, 900px);
+  }
+
+  .top {
+    padding-top: 8px;
+  }
+
+  .scene h1 {
+    font-size: 49px;
+    line-height: 1;
+    white-space: normal;
+  }
+
+  .intro {
+    padding-top: 14px;
+    margin: 0;
+  }
+
+  .intro :global(.lead) {
+    font-size: var(--text-body);
+  }
+
+  .invitation {
+    padding: 12px 12px 8px;
+  }
+
+  .invitation b {
+    margin-top: 4px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  .footer {
+    padding-top: 2px;
+    padding-bottom: 16px;
+  }
+
+  /* One row of bars, with the current step's words below all four. */
+  .steps {
+    position: relative;
+    height: 116px;
+    gap: 8px;
+  }
+
+  .steps button {
+    height: 36px;
+    min-height: 0;
+    justify-content: center;
+  }
+
+  .bar {
+    margin: 0;
+  }
+
+  .steps b,
+  .text {
+    position: absolute;
+    right: 0;
+    left: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .steps b {
+    top: 38px;
+  }
+
+  .text {
+    top: 67px;
+    font-size: var(--text-small);
+  }
+
+  .steps [aria-current="step"] :is(b, .text) {
+    opacity: 1;
+    transition: opacity 0.25s;
+  }
+}
+
+/* The headline takes a third line here. */
+@media (max-width: 370px) {
+  .track {
+    --scene: clamp(720px, 100svh, 900px);
+  }
+}
+
+/* The steps are pressed instead of scrolled in a window too tall to scroll through or too short to show the scene. */
+@media (min-height: 2200px) {
+  .track {
+    --scene: 900px;
+
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (max-height: 520px) {
+  .track {
+    height: auto;
+  }
+}

@@ -76,6 +76,15 @@ data class ReceiveState(
 	/** A method chosen outside the sheet, such as the FAB menu, waiting for the host to launch it. */
 	val pendingMethod: ReceiveMethod? = null,
 ) {
+	/**
+	 * Whether an invitation opened from outside may take over the receive flow. It waits for an
+	 * inspection or receive in flight and for a draft the person can see. A draft left behind a
+	 * failed or cancelled receive whose sheet was hidden is not on screen, so it must not hold the
+	 * next invitation back forever.
+	 */
+	val acceptsExternalInvitation: Boolean
+		get() = !isInspecting && !isReceiving && (ticket.isBlank() || !isAcquisitionOpen)
+
 	fun canReceive(coreInitialized: Boolean): Boolean =
 		coreInitialized && ticket.isNotBlank() && inspection != null &&
 			(folderAccessStatus == FolderAccessStatus.Writable || needsFolderPermission) &&
@@ -97,8 +106,15 @@ class ReceiveViewModel(
 
 	init {
 		viewModelScope.launch {
-			preferencesRepository.preferences.collect { preferences ->
-				_state.update { current -> current.copy(receiverName = current.receiverName.ifBlank { preferences.username }) }
+			// The name senders see follows Settings, unless it was edited for this receive.
+			var settingsName: String? = null
+			preferencesRepository.preferences.map { it.username }.distinctUntilChanged().collect { username ->
+				val previous = settingsName
+				_state.update { current ->
+					val followsSettings = current.receiverName.isBlank() || current.receiverName == previous
+					if (followsSettings) current.copy(receiverName = username) else current
+				}
+				settingsName = username
 			}
 		}
 		viewModelScope.launch {
@@ -365,6 +381,25 @@ class ReceiveViewModel(
 		}
 	}
 
+	val canOpenReceivedFiles: Boolean get() = fileSystemService.canOpenReceivedFiles
+
+	fun openReceivedTransfer(transferId: ULong) {
+		val transfer = coreState.value.transfers.firstOrNull {
+			it.transferId == transferId && it.direction == TransferDirection.Receive && it.status == TransferStatus.Done
+		} ?: return
+		viewModelScope.launch {
+			val artifacts = repository.receivedArtifacts().getOrNull().orEmpty().filter { it.transferLocalId == transfer.localId }
+			val opened = if (artifacts.isEmpty()) {
+				Result.failure(NoSuchElementException("No saved files for this transfer"))
+			} else {
+				fileSystemService.openReceivedFiles(artifacts)
+			}
+			opened.onFailure {
+				messages.show(UiMessage(UiText.Resource(Res.string.receive_open_files_failed), UiMessageTone.Error))
+			}
+		}
+	}
+
 	private fun revealReceiveFolder(folder: ReceiveFolder) {
 		viewModelScope.launch {
 			fileSystemService.revealReceiveFolder(folder).onFailure {
@@ -387,6 +422,7 @@ class ReceiveViewModel(
 					inspection = null,
 					isInspecting = true,
 					outcome = null,
+					lastReceiveError = null,
 				)
 			}
 			repository.inspectTicket(ticket).fold(

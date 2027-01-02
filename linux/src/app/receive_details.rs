@@ -10,14 +10,14 @@ use vnidrop_gnome::{
 
 use super::{
     i18n::{format, text},
-    widgets::{Idle, ProgressView},
+    widgets::{pill, pills, status, status_icon, StatusProgress},
     App,
 };
 
 fn receive_status(status: InvitationStatus) -> &'static str {
     match status {
         InvitationStatus::Done => "status_received",
-        InvitationStatus::Failed => "status_failed",
+        InvitationStatus::Failed => "notifications_receive_failed_title",
         InvitationStatus::Cancelled => "status_cancelled",
         InvitationStatus::Stopped => "status_stopped",
         InvitationStatus::Importing
@@ -73,8 +73,10 @@ impl App {
                 .transfer_name
                 .clone()
                 .unwrap_or_else(|| text("receive_unknown_transfer"));
-            let toast =
-                adw::Toast::new(&format("linux_received_toast", &[("transferName", &name)]));
+            let toast = super::widgets::plain_toast(&format(
+                "linux_received_toast",
+                &[("transferName", &name)],
+            ));
             if let Some(folder) = self.receive_folder(transfer, snapshot) {
                 toast.set_button_label(Some(&text("linux_open_folder")));
                 let weak = Rc::downgrade(self);
@@ -93,172 +95,125 @@ impl App {
         transfer: &InvitationTransfer,
         snapshot: &Snapshot,
     ) {
-        let ticket = transfer.ticket.clone().or_else(|| {
-            self.receive_drafts
-                .borrow()
-                .get(&transfer.transfer_id)
-                .map(|d| d.ticket.clone())
-        });
-        let failure = match transfer.lifecycle {
-            InvitationStatus::Failed => Some("notifications_receive_failed_title"),
-            InvitationStatus::Cancelled => Some("status_cancelled"),
-            _ => None,
-        };
-        if let (Some(title), Some(ticket)) = (failure, ticket) {
-            let banner = self.object::<adw::Banner>("failure_banner");
-            banner.set_title(&text(title));
-            banner.set_revealed(true);
-            self.banner_ticket.replace(Some(ticket));
-        }
-        let summary = format(
-            "format_separated_pair",
-            &[
-                (
-                    "first",
-                    &format(
-                        "transfer_file_count",
-                        &[("count", &transfer.file_count.to_string())],
-                    ),
-                ),
-                ("second", &glib::format_size(transfer.total_size)),
-            ],
-        );
+        let sender = self
+            .receive_drafts
+            .borrow()
+            .get(&transfer.transfer_id)
+            .map(|draft| draft.sender.clone())
+            .unwrap_or_else(|| text("linux_the_sender"));
         let live = progress::for_transfer(&snapshot.events, transfer);
-        let fraction = live.as_ref().and_then(progress::Progress::fraction);
-        let hint = match transfer.lifecycle {
-            InvitationStatus::Done => format(
-                "transfer_finished_in",
-                &[(
-                    "duration",
-                    &receiving::duration(transfer.updated_at - transfer.created_at),
-                )],
-            ),
-            InvitationStatus::Failed | InvitationStatus::Cancelled => {
-                match fraction.map(|f| ((f * 100.0).floor() as u32).to_string()) {
-                    Some(percent) => format(
-                        "format_separated_pair",
+        let id = transfer.transfer_id;
+        let page = match transfer.lifecycle {
+            InvitationStatus::Done => {
+                let folder = self.receive_folder(transfer, snapshot);
+                let icon = status_icon("emblem-ok-symbolic");
+                icon.add_css_class("success");
+                icon.add_css_class("finish-pop");
+                let show = pill("button_show_in_files", true);
+                let weak = Rc::downgrade(self);
+                let target = folder.clone();
+                show.connect_clicked(move |_| {
+                    if let (Some(app), Some(folder)) = (weak.upgrade(), target.clone()) {
+                        app.open_folder(folder);
+                    }
+                });
+                show.set_visible(folder.is_some());
+                status(
+                    &icon,
+                    &text("linux_files_received"),
+                    &folder
+                        .map(|folder| {
+                            format(
+                                "receive_saved_to",
+                                &[(
+                                    "location",
+                                    &receiving::display_folder(&folder, &glib::home_dir()),
+                                )],
+                            )
+                        })
+                        .unwrap_or_default(),
+                    Some(&pills(&[&show])),
+                )
+            }
+            InvitationStatus::Failed | InvitationStatus::Cancelled | InvitationStatus::Stopped => {
+                let failure = match transfer.lifecycle {
+                    InvitationStatus::Failed => {
+                        progress::failure_key(&snapshot.events, transfer).unwrap_or("error_generic")
+                    }
+                    _ => "status_cancelled",
+                };
+                let (title, body) = if failure == "error_network" {
+                    (
+                        text("linux_not_reachable"),
+                        format("linux_not_reachable_body", &[("device", &sender)]),
+                    )
+                } else if transfer.lifecycle == InvitationStatus::Failed {
+                    (text(receive_status(transfer.lifecycle)), text(failure))
+                } else {
+                    (text(receive_status(transfer.lifecycle)), String::new())
+                };
+                let retry = pill("linux_try_again", true);
+                let weak = Rc::downgrade(self);
+                retry.connect_clicked(move |_| {
+                    if let Some(app) = weak.upgrade() {
+                        app.retry_receive(id);
+                    }
+                });
+                if let Some(ticket) = transfer.ticket.clone() {
+                    self.banner_ticket.replace(Some(ticket));
+                }
+                status(
+                    &status_icon("dialog-warning-symbolic"),
+                    &title,
+                    &body,
+                    Some(&pills(&[&retry])),
+                )
+            }
+            _ if live
+                .as_ref()
+                .is_none_or(|p| p.label == "progress_requesting_access") =>
+            {
+                let spinner = adw::Spinner::builder()
+                    .width_request(48)
+                    .height_request(48)
+                    .build();
+                self.show_detail_cancel(id, transfer.role);
+                status(
+                    &spinner,
+                    &text("linux_waiting_approval"),
+                    &format("linux_waiting_approval_body", &[("device", &sender)]),
+                    None,
+                )
+            }
+            _ => {
+                let bar = StatusProgress::new();
+                bar.update(live.as_ref());
+                let page = status(
+                    &status_icon("folder-download-symbolic"),
+                    &text("linux_receiving_files"),
+                    &format(
+                        "linux_contents_from",
                         &[
                             (
-                                "first",
-                                &format("transfer_stopped_at", &[("percent", &percent)]),
+                                "contents",
+                                &super::receive_page::offered(
+                                    transfer.file_count,
+                                    transfer.total_size,
+                                ),
                             ),
-                            ("second", &text("linux_files_kept")),
+                            ("device", &sender),
                         ],
                     ),
-                    None => text("linux_files_kept"),
-                }
+                    Some(bar.root.upcast_ref()),
+                );
+                self.status_progress.replace(Some(bar));
+                self.show_detail_cancel(id, transfer.role);
+                self.object::<adw::NavigationPage>("detail_page")
+                    .set_can_pop(false);
+                page
             }
-            _ => String::new(),
         };
-        let view = ProgressView::headline(Idle {
-            heading: text(receive_status(transfer.lifecycle)),
-            detail: summary,
-            hint,
-        });
-        view.update(live.as_ref());
-        let folder = self.receive_folder(transfer, snapshot);
-        if let (Some(line), Some(folder), InvitationStatus::Done) =
-            (view.line(), folder.clone(), transfer.lifecycle)
-        {
-            let open = gtk::Button::builder()
-                .label(text("linux_open_folder"))
-                .valign(gtk::Align::Center)
-                .build();
-            open.add_css_class("suggested-action");
-            let weak = Rc::downgrade(self);
-            open.connect_clicked(move |_| {
-                if let Some(app) = weak.upgrade() {
-                    app.open_folder(folder.clone());
-                }
-            });
-            line.append(&open);
-        }
-        self.details.append(&view.root);
-        self.detail_progress.replace(Some(view));
-        let artifacts = snapshot
-            .artifacts
-            .iter()
-            .filter(|artifact| artifact.transfer_local_id == transfer.local_id)
-            .collect::<Vec<_>>();
-        if !artifacts.is_empty() {
-            let files = super::send_details::boxed_list();
-            for artifact in artifacts {
-                let row = adw::ActionRow::builder()
-                    .title(glib::markup_escape_text(&artifact.relative_path))
-                    .activatable(true)
-                    .build();
-                row.add_suffix(&gtk::Image::from_icon_name("document-open-symbolic"));
-                let (content_type, _) =
-                    gio::content_type_guess(Some(&artifact.relative_path), None);
-                row.add_prefix(&gtk::Image::from_gicon(
-                    &gio::content_type_get_symbolic_icon(&content_type),
-                ));
-                let file = gio::File::for_path(&artifact.locator);
-                let reveal = gtk::Button::from_icon_name("folder-open-symbolic");
-                reveal.set_tooltip_text(Some(&text("button_show_in_files")));
-                reveal.set_valign(gtk::Align::Center);
-                let reveal_file = file.clone();
-                let weak = Rc::downgrade(self);
-                reveal.connect_clicked(move |_| {
-                    let Some(app) = weak.upgrade() else {
-                        return;
-                    };
-                    let file = reveal_file.clone();
-                    glib::spawn_future_local(async move {
-                        if gtk::FileLauncher::new(Some(&file))
-                            .open_containing_folder_future(Some(&app.window))
-                            .await
-                            .is_err()
-                        {
-                            app.error("linux_open_failed");
-                        }
-                    });
-                });
-                row.add_suffix(&reveal);
-
-                let weak = Rc::downgrade(self);
-                row.connect_activated(move |_| {
-                    let Some(app) = weak.upgrade() else {
-                        return;
-                    };
-                    let file = file.clone();
-                    glib::spawn_future_local(async move {
-                        if gtk::FileLauncher::new(Some(&file))
-                            .launch_future(Some(&app.window))
-                            .await
-                            .is_err()
-                        {
-                            app.error("linux_open_failed");
-                        }
-                    });
-                });
-                files.append(&row);
-            }
-            self.details
-                .append(&super::send_details::group(Some("metadata_files"), &files));
-        }
-        if let Some(folder) = folder {
-            let row = adw::ActionRow::builder()
-                .title(text("linux_save_to"))
-                .subtitle(glib::markup_escape_text(&folder.display().to_string()))
-                .build();
-            let open = gtk::Button::builder()
-                .icon_name("folder-open-symbolic")
-                .tooltip_text(text("linux_open_folder"))
-                .valign(gtk::Align::Center)
-                .build();
-            open.add_css_class("flat");
-            let weak = Rc::downgrade(self);
-            open.connect_clicked(move |_| {
-                if let Some(app) = weak.upgrade() {
-                    app.open_folder(folder.clone());
-                }
-            });
-            row.add_suffix(&open);
-            let list = super::send_details::boxed_list();
-            list.append(&row);
-            self.details.append(&list);
-        }
-        self.append_transfer_action(transfer);
+        self.details.set_valign(gtk::Align::Center);
+        self.details.append(&page);
     }
 }

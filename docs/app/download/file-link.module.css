@@ -1,0 +1,33 @@
+.files {
+  list-style: none;
+}
+
+.files li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 20px;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+
+.files li > a {
+  font-weight: 600;
+  justify-self: start;
+  overflow-wrap: anywhere;
+}
+
+.size,
+.detail {
+  color: var(--soft);
+  font-size: var(--text-small);
+}
+
+.size {
+  white-space: nowrap;
+}
+
+.detail {
+  grid-column: 1;
+  overflow-wrap: anywhere;
+}

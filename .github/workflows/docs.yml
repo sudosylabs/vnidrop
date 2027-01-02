@@ -50,13 +50,15 @@ jobs:
         run: make check-docs
 
       - name: Upload GitHub Pages artifact
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-pages-artifact@v4
         with:
           path: docs/out
 
   deploy:
-    if: github.event_name != 'pull_request'
+    # The site describes the released app, so a merge must not publish it. A release is
+    # started by hand and its call to this workflow keeps the workflow_dispatch event.
+    if: github.event_name == 'workflow_dispatch'
     needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 10

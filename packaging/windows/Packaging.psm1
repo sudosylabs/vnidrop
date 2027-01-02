@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 function Assert-NativeAppImage([string]$Path, [string]$Version) {
     foreach ($asset in @('VniDrop.exe', 'VniDrop.dll', 'VniDrop.Core.dll', 'vnidrop_native.dll',
         'VniDrop.runtimeconfig.json', 'coreclr.dll', 'hostfxr.dll', 'Microsoft.UI.Xaml.dll',
-        'Microsoft.WindowsAppRuntime.dll', 'VniDrop.pri', 'App.xbf', 'MainWindow.xbf', 'Views/TransfersPage.xbf')) {
+        'Microsoft.WindowsAppRuntime.dll', 'VniDrop.pri', 'App.xbf', 'MainWindow.xbf', 'Views/HomePage.xbf')) {
         $file = Join-Path $Path $asset
         if (!(Test-Path -LiteralPath $file -PathType Leaf) -or (Get-Item -LiteralPath $file).Length -eq 0) {
             throw "Native app image is missing $asset"

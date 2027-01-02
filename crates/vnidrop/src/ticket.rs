@@ -58,6 +58,14 @@ impl VnidropTicket {
 }
 
 #[cfg(test)]
+pub(crate) fn change_totals_for_test(value: &str, count: u64, size: u64) -> Result<String> {
+    let mut ticket = VnidropTicket::decode(value)?;
+    ticket.metadata.file_count = count;
+    ticket.metadata.total_size = size;
+    ticket.encode()
+}
+
+#[cfg(test)]
 pub(crate) fn rewrite_sender_name_for_test(value: &str, sender_name: &str) -> Result<String> {
     let mut ticket = VnidropTicket::decode(value)?;
     ticket.metadata.sender_name = Some(sender_name.to_string());

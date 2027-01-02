@@ -22,6 +22,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
+import com.vnidrop.app.core.CoreEventModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import vnidrop.shared.generated.resources.Res
 import vnidrop.shared.generated.resources.transfer_deleted
@@ -89,6 +93,20 @@ class SendViewModel(
 					.filter { it.direction == TransferDirection.Send && it.status in setOf(TransferStatus.Importing, TransferStatus.Sharing) }
 					.mapTo(mutableSetOf()) { it.transferId }
 			}.distinctUntilChanged().collect(::syncSharingReceivers)
+		}
+		viewModelScope.launch {
+			// Provider events only say a request moved or ended; the samples come from the core. The
+			// request leaves the core's list after its last transfer event, and the obligation event that
+			// follows triggers the read that clears it.
+			coreState
+				.map { core -> core.events.firstOrNull(CoreEventModel::movesSenderProgress)?.id }
+				.filterNotNull()
+				.distinctUntilChanged()
+				.conflate()
+				.collect {
+					repository.refreshSenderProgress()
+					delay(SenderProgressRefreshInterval)
+				}
 		}
 		viewModelScope.launch {
 			filePreviewRepository.previews.collect { previews ->
@@ -268,3 +286,8 @@ class SendViewModel(
 		}
 	}
 }
+
+private const val SenderProgressRefreshInterval = 250L
+
+private fun CoreEventModel.movesSenderProgress(): Boolean =
+	(phase == "transfer" && direction == "send") || phase == "runtime_obligation"

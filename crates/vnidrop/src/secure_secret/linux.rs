@@ -176,7 +176,7 @@ pub(crate) fn map_error(error: Error) -> SecureSecretStoreError {
         Error::Locked | Error::Prompt => SecureSecretStoreError::Locked,
         Error::NoResult => SecureSecretStoreError::Missing,
         Error::Crypto(_) => SecureSecretStoreError::Corrupted,
-        Error::Unavailable | Error::Zvariant(_) | Error::Zbus(_) | Error::ZbusFdo(_) => {
+        Error::Unavailable | Error::Zbus(_) | Error::ZbusFdo(_) => {
             SecureSecretStoreError::Unavailable
         }
         _ => SecureSecretStoreError::Unavailable,

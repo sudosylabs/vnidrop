@@ -27,7 +27,7 @@ final class ApprovalCoordinator: ObservableObject {
 	@Published private(set) var state = ApprovalState()
 
 	private let repository: CoreGateway
-	private let notifications: LocalNotificationService
+	private let notifications: any LocalNotificationPublishing
 	private let visibility: AppVisibility
 	private let messages: UiMessageController
 
@@ -37,7 +37,7 @@ final class ApprovalCoordinator: ObservableObject {
 
 	init(
 		repository: CoreGateway,
-		notifications: LocalNotificationService,
+		notifications: any LocalNotificationPublishing,
 		visibility: AppVisibility,
 		messages: UiMessageController
 	) {
@@ -79,11 +79,15 @@ final class ApprovalCoordinator: ObservableObject {
 			}
 			.store(in: &cancellables)
 
+		notifications.answerPublisher
+			.sink { [weak self] answer in self?.answerFromNotification(answer) }
+			.store(in: &cancellables)
+
 		// Recompute notifications when any input changes.
 		Publishers.CombineLatest3(
 			visibility.$isForeground,
 			$state,
-			notifications.$permission
+			notifications.permissionPublisher
 		)
 		.sink { [weak self] foreground, approvalState, permission in
 			guard let self else { return }
@@ -100,6 +104,14 @@ final class ApprovalCoordinator: ObservableObject {
 
 	func accept(_ requestId: String) { respond(requestId, accepted: true) }
 	func refuse(_ requestId: String) { respond(requestId, accepted: false) }
+
+	/// A notification can outlive its request (answered in the app, withdrawn by
+	/// the receiver), so only a request still waiting takes the answer.
+	private func answerFromNotification(_ answer: NotificationAnswer) {
+		guard let request = state.pending.first(where: { Self.notificationId($0.id) == answer.notificationId })
+		else { return }
+		respond(request.id, accepted: answer.accepted)
+	}
 
 	private func respond(_ requestId: String, accepted: Bool) {
 		guard !state.respondingIds.contains(requestId) else { return }
@@ -178,7 +190,10 @@ final class ApprovalCoordinator: ObservableObject {
 			let title = String(localized: L10n.Approval.connectionRequest)
 			let body = L10n.Approval.requestBody(receiver: receiver, transferName: request.transferName)
 			let result = await notifications.publish(
-				LocalNotification(id: Self.notificationId(request.id), title: title, body: body)
+				LocalNotification(
+					id: Self.notificationId(request.id), title: title, body: body,
+					topic: .requests, answers: .approveOrDecline
+				)
 			)
 			if case .failure(let error) = result {
 				publishedNotificationIds.remove(request.id)
@@ -187,7 +202,7 @@ final class ApprovalCoordinator: ObservableObject {
 		}
 	}
 
-	private static func notificationId(_ requestId: String) -> String { "approval-\(requestId)" }
+	static func notificationId(_ requestId: String) -> String { "approval-\(requestId)" }
 }
 
 private extension ReceiverRequestModel {

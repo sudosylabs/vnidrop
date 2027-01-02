@@ -62,7 +62,7 @@ impl App {
             }
         });
         self.receiver_history.replace(Some(history));
-        dialog.present(Some(&self.window));
+        super::dialogs::present(&dialog, &self.window);
     }
 }
 

@@ -1,0 +1,65 @@
+.previews {
+  padding-top: 104px;
+  padding-bottom: 120px;
+}
+
+.about {
+  max-width: 40em;
+}
+
+.about p {
+  margin-top: 16px;
+}
+
+.state {
+  max-width: 860px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+  margin-top: 36px;
+}
+
+.state h3 {
+  font-size: var(--text-sub);
+}
+
+.state p {
+  margin-top: 8px;
+}
+
+.state :global(.actions),
+.files {
+  margin-top: 20px;
+}
+
+.working {
+  overflow: hidden;
+  height: 5px;
+  border-radius: var(--radius-picture);
+  margin-top: 22px;
+  background: var(--line);
+}
+
+.working i {
+  display: block;
+  width: 34%;
+  height: 100%;
+  animation: working 1.3s ease-in-out infinite;
+  background: var(--deep);
+}
+
+@keyframes working {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@media (max-width: 800px) {
+  .previews {
+    padding-top: 72px;
+    padding-bottom: 72px;
+  }
+}

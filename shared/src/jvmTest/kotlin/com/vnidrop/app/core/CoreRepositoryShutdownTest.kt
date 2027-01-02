@@ -17,20 +17,29 @@ import uniffi.vnidrop.VnidropCore
 
 class CoreRepositoryShutdownTest {
 	@Test
-	fun coreThatFinishesStartingAfterShutdownIsDisposedInsteadOfKept() = runBlocking {
+	fun coreThatFinishesStartingAfterShutdownIsDisposedInsteadOfKept() =
+		assertLateCoreDisposed(reset = false)
+
+	@Test
+	fun identityResetThatFinishesAfterShutdownIsDisposedInsteadOfKept() =
+		assertLateCoreDisposed(reset = true)
+
+	private fun assertLateCoreDisposed(reset: Boolean) = runBlocking {
 		val factoryEntered = CountDownLatch(1)
 		val releaseFactory = CountDownLatch(1)
 		val startedLate = RecordingCore()
 		val repository = CoreRepository(
-			coreFactory = CoreFactory { _, _, _ ->
+			coreFactory = CoreFactory { _, _, _, resetRequested ->
 				factoryEntered.countDown()
 				check(releaseFactory.await(10, TimeUnit.SECONDS)) { "factory was never released" }
+				assertEquals(reset, resetRequested)
 				startedLate
 			},
 		)
 
 		val initialization = async(Dispatchers.Default) {
-			repository.initialize("/unused", RelaySettings())
+			if (reset) repository.resetUnrecoverableIdentity("/unused", RelaySettings())
+			else repository.initialize("/unused", RelaySettings())
 		}
 		assertTrue(factoryEntered.await(10, TimeUnit.SECONDS), "initialize never reached the core factory")
 		repository.shutdown()

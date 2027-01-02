@@ -68,12 +68,13 @@ internal fun NetworkSettings(
 	onApply: () -> Unit,
 	onBack: () -> Unit,
 	showBack: Boolean,
+	onTextChanged: (String) -> Unit = {},
 ) {
 	val colors = LocalVniDropColors.current
 	Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
 		SettingsTopBar(stringResource(Res.string.settings_network_title), onBack, showBack)
 		if (LocalUiPlatform.current == UiPlatform.Android) {
-			AndroidNetworkSettings(state, onModeChanged, onUrlChanged, onAddUrl, onRemoveUrl, onApply)
+			AndroidNetworkSettings(state, onModeChanged, onTextChanged, onApply)
 			return@Column
 		}
 		SettingsGroup {

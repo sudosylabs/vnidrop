@@ -229,6 +229,14 @@ impl CoreInner {
         store
             .complete_receiver(&auth.transfer_id, row.total_size)
             .await?;
+        if let Err(error) = self
+            .store
+            .tags()
+            .delete(super::targeted_tag_name(&auth.transfer_id))
+            .await
+        {
+            tracing::warn!(%error, "completed receive pin will be removed at startup");
+        }
         if self.acknowledge_targeted_completion(auth).await.is_ok() {
             if let Err(error) = store.clear_pending_completion(&auth.transfer_id).await {
                 tracing::warn!(transfer_id = %auth.transfer_id, %error, "failed to clear recorded targeted completion");

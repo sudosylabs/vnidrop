@@ -18,6 +18,8 @@
   <ItemGroup>
     <ProjectReference Include="../VniDrop.Core/VniDrop.Core.csproj" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.4.0" />
+    <!-- Already a dependency of the SDK; named here to find the file that AddNotificationRuntime copies. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.4.0" GeneratePathProperty="true" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.7705" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <Content Include="../../assets/windows/app-icon.ico" Link="Assets/app-icon.ico" CopyToOutputDirectory="PreserveNewest" />
@@ -26,6 +28,18 @@
     <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(VniDropRoot)/windows/scripts/generate-diagnostics-config.ps1&quot; -OutputPath &quot;$(IntermediateOutputPath)diagnostics.json&quot;" />
     <ItemGroup>
       <EmbeddedResource Include="$(IntermediateOutputPath)diagnostics.json" LogicalName="VniDrop.Diagnostics.json" />
+    </ItemGroup>
+  </Target>
+  <!-- Self-contained apps do not get this DLL from the SDK's packages, and without it Windows refuses to
+       register the app for notifications (0x8007007E). It comes from the SDK's own runtime package. -->
+  <Target Name="AddNotificationRuntime" BeforeTargets="AssignTargetPaths" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Unzip SourceFiles="$(PkgMicrosoft_WindowsAppSDK_Runtime)/tools/MSIX/win10-x64/Microsoft.WindowsAppRuntime.2.msix"
+           DestinationFolder="$(IntermediateOutputPath)notification-runtime"
+           Include="Microsoft.WindowsAppRuntime.Insights.Resource.dll"
+           SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <Content Include="$(IntermediateOutputPath)notification-runtime/Microsoft.WindowsAppRuntime.Insights.Resource.dll"
+               Link="Microsoft.WindowsAppRuntime.Insights.Resource.dll" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
   <Target Name="PublishXamlAssets" AfterTargets="ComputeFilesToPublish">

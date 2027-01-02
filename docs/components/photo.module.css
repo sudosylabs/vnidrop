@@ -1,0 +1,39 @@
+.photo {
+  position: relative;
+  padding: 7px;
+  border-radius: var(--radius-part);
+  background: #fff;
+  box-shadow: var(--lift);
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-picture);
+  object-fit: cover;
+}
+
+.seal {
+  position: absolute;
+  display: grid;
+  border-radius: var(--radius-picture);
+  background: var(--ink);
+  inset: 7px;
+  opacity: 0;
+  place-items: center;
+}
+
+.seal svg {
+  width: 34%;
+  height: auto;
+}
+
+@media (max-width: 800px) {
+  .photo {
+    padding: 4px;
+  }
+
+  .seal {
+    inset: 4px;
+  }
+}

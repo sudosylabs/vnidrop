@@ -14,11 +14,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
-private val SegmentEndRadius = 20.dp
+internal val SegmentEndRadius = 16.dp
 private val SegmentJoinRadius = 4.dp
 
 /** Space between two segments of one list. */
 internal val SegmentGap = 2.dp
+
+/** Space that separates a section from whatever is above it. */
+internal val SegmentHeaderTopSpacing = 20.dp
 
 /** Android 16 segmented list: rounded ends, tight joins between neighbours. */
 internal fun segmentShape(index: Int, count: Int): RoundedCornerShape {
@@ -30,13 +33,9 @@ internal fun segmentShape(index: Int, count: Int): RoundedCornerShape {
 private val ColorSchemeIsDark: Boolean
 	@Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
-/** Light pages sit on surfaceContainer with white segments; dark pages invert that. */
+/** Segments are tinted surfaceContainer on the page's surface, light or dark. */
 internal val segmentContainerColor: Color
-	@Composable @ReadOnlyComposable get() = if (ColorSchemeIsDark) {
-		MaterialTheme.colorScheme.surfaceContainer
-	} else {
-		MaterialTheme.colorScheme.surfaceContainerLowest
-	}
+	@Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainer
 
 internal val navigationContainerColor: Color
 	@Composable @ReadOnlyComposable get() = if (ColorSchemeIsDark) {
@@ -46,13 +45,13 @@ internal val navigationContainerColor: Color
 	}
 
 internal val progressTrackColor: Color
-	@Composable @ReadOnlyComposable get() = if (ColorSchemeIsDark) Color(0xFF3B2F47) else Color(0xFFEADCF6)
+	@Composable @ReadOnlyComposable get() = if (ColorSchemeIsDark) Color(0xFF4A4458) else Color(0xFFE8DEF8)
 
 @Composable
 internal fun SegmentHeader(text: String, modifier: Modifier = Modifier) {
 	Text(
 		text,
-		modifier = modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
+		modifier = modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = SegmentHeaderTopSpacing, bottom = 8.dp).semantics { heading() },
 		style = MaterialTheme.typography.labelLarge,
 		color = MaterialTheme.colorScheme.primary,
 	)

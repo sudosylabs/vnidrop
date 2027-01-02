@@ -27,6 +27,7 @@ pub(crate) struct TransferImport {
     /// Per-file content hashes in the collection. Provider ACL maps these too
     /// so child blob gets are not fail-open when only the root is tracked.
     pub(crate) member_hashes: Vec<Hash>,
+    pub(crate) files: Vec<crate::api::TransferFile>,
     pub(crate) total_size: u64,
     pub(crate) file_count: u64,
     pub(crate) default_name: String,
@@ -43,6 +44,8 @@ pub(crate) enum ImportSource {
     Path(PathBuf),
     #[cfg(unix)]
     FileDescriptor(OwnedFd),
+    #[cfg(unix)]
+    Document(String),
 }
 
 pub(crate) struct AtomicOutputFile {
@@ -89,14 +92,6 @@ impl AtomicOutputFile {
                 }
             }
         }
-        if std::fs::symlink_metadata(&target).is_ok() {
-            return Err(io::Error::new(
-                io::ErrorKind::AlreadyExists,
-                format!("destination already exists: {}", target.display()),
-            )
-            .into());
-        }
-
         let canonical_target =
             canonical_parent.join(target.file_name().context("missing output filename")?);
         let (staging, file) = OutputStaging::create(&canonical_parent, profile)?;
@@ -114,7 +109,12 @@ impl AtomicOutputFile {
         ))
     }
 
-    pub(crate) fn commit(self) -> Result<()> {
+    /// Publishes under the requested name, or the first free numbered name
+    /// ("name 2.ext", "name 3.ext", ...) when something already holds it, and
+    /// returns where the file landed. The no-clobber link or rename decides
+    /// which name is free, so an existing file is never replaced and a file
+    /// appearing meanwhile only moves us on to the next name.
+    pub(crate) fn commit(self) -> Result<PathBuf> {
         let parent = self
             .canonical_target
             .parent()
@@ -122,13 +122,72 @@ impl AtomicOutputFile {
         if std::fs::canonicalize(parent)? != parent {
             anyhow::bail!("output directory changed before publication");
         }
-        publish_temp_as_final(&self.staging.path, &self.canonical_target)
-            .with_context(|| format!("failed to commit {}", self.target.display()))
+        for attempt in 1..=MAX_OUTPUT_NAME_ATTEMPTS {
+            let candidate = numbered_output_path(&self.canonical_target, attempt);
+            match publish_temp_as_final(&self.staging.path, &candidate) {
+                Ok(()) => {
+                    // The file is already visible. A directory-sync error cannot
+                    // safely be retried as another publication under a new name.
+                    #[cfg(unix)]
+                    if let Err(error) = File::open(parent).and_then(|dir| dir.sync_all()) {
+                        tracing::warn!(%error, "could not sync published directory entry");
+                    }
+                    return Ok(numbered_output_path(&self.target, attempt));
+                }
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+                Err(error) => {
+                    return Err(anyhow::Error::new(error)
+                        .context(format!("failed to commit {}", self.target.display())))
+                }
+            }
+        }
+        Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            format!("destination already exists: {}", self.target.display()),
+        )
+        .into())
     }
+}
 
-    pub(crate) fn target(&self) -> &Path {
-        &self.target
+/// How many names a received file may try before publication gives up.
+const MAX_OUTPUT_NAME_ATTEMPTS: u32 = 1000;
+
+/// The requested path for attempt 1, then "stem N.ext" beside it.
+pub(crate) fn numbered_output_path(path: &Path, attempt: u32) -> PathBuf {
+    if attempt <= 1 {
+        return path.to_path_buf();
     }
+    let stem = path
+        .file_stem()
+        .map(|stem| stem.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let name = match path.extension() {
+        Some(extension) => format!("{stem} {attempt}.{}", extension.to_string_lossy()),
+        None => format!("{stem} {attempt}"),
+    };
+    path.with_file_name(name)
+}
+
+/// Finds a file an earlier attempt published for this checkpoint, under its
+/// requested name or the numbered name a clash moved it to. The search stops
+/// at the first free name, because publication never skips one.
+pub(crate) fn find_published_output(
+    path: &Path,
+    identity: &str,
+    hash: Hash,
+) -> io::Result<Option<PathBuf>> {
+    for attempt in 1..=MAX_OUTPUT_NAME_ATTEMPTS {
+        let candidate = numbered_output_path(path, attempt);
+        match std::fs::symlink_metadata(&candidate) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error),
+            Ok(_) => {}
+        }
+        if verify_published_output(&candidate, identity, hash)? {
+            return Ok(Some(candidate));
+        }
+    }
+    Ok(None)
 }
 
 #[cfg(windows)]
@@ -142,6 +201,23 @@ fn is_reparse_directory(metadata: &std::fs::Metadata) -> bool {
 #[cfg(not(windows))]
 fn is_reparse_directory(_: &std::fs::Metadata) -> bool {
     false
+}
+
+/// Check the destination volume before requesting a large payload. The
+/// actual commit still performs an exclusive publish for every output.
+pub(crate) async fn prepare_destination(directory: &Path) -> Result<()> {
+    let directory = directory.to_owned();
+    tokio::task::spawn_blocking(move || {
+        std::fs::create_dir_all(&directory)?;
+        let (probe, file) = OutputStaging::create(&directory, None)?;
+        drop(file);
+        let target = probe.path.with_extension("probe");
+        publish_temp_as_final(&probe.path, &target)
+            .context("destination cannot publish files without replacing existing data")?;
+        std::fs::remove_file(target)?;
+        Ok(())
+    })
+    .await?
 }
 
 /// Publish a fully written temporary file as the final destination without
@@ -274,13 +350,30 @@ fn renamex_np_excl(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 impl ImportSource {
-    pub(crate) fn open(self) -> Result<File> {
+    pub(crate) fn open(self, documents: Option<&dyn crate::AndroidDocuments>) -> Result<File> {
+        #[cfg(not(unix))]
+        let _ = documents;
         match self {
             Self::Path(path) => {
                 File::open(&path).with_context(|| format!("failed to open {}", path.display()))
             }
             #[cfg(unix)]
             Self::FileDescriptor(fd) => Ok(File::from(fd)),
+            #[cfg(unix)]
+            Self::Document(uri) => {
+                let fd = documents
+                    .context("missing Android document resolver")?
+                    .open_file(uri)?;
+                anyhow::ensure!(fd >= 0, "invalid document descriptor");
+                // SAF's detachFd transfers ownership. The file is dropped even if
+                // validation, reading, or the downstream import fails.
+                let file = unsafe { File::from_raw_fd(fd) };
+                anyhow::ensure!(
+                    file.metadata()?.is_file(),
+                    "document must be a regular file"
+                );
+                Ok(file)
+            }
         }
     }
 }
@@ -295,21 +388,51 @@ pub(crate) fn collect_import_files_with_limits(
     sources: Vec<ShareSource>,
     limits: &CoreLimits,
 ) -> Result<Vec<ImportSourceFile>> {
-    collect_import_files_with_cancellation(sources, limits, &|| Ok(()))
+    collect_import_files_with_cancellation(sources, limits, None, &|| Ok(()))
+}
+
+/// SAF supplies one relative name per document. Count the selected roots
+/// for the picker budget and every actual file for the collection budget.
+pub(crate) fn validate_selection(sources: &[ShareSource], limits: &CoreLimits) -> Result<()> {
+    anyhow::ensure!(!sources.is_empty(), "at least one source is required");
+    anyhow::ensure!(
+        sources.len() as u64 <= limits.max_collection_files,
+        "collection file count exceeds limit {}",
+        limits.max_collection_files
+    );
+    let mut folders = HashSet::new();
+    let mut count = 0u64;
+    for source in sources {
+        if matches!(source.kind, SourceKind::AndroidContentUri) {
+            if let Some((root, _)) = source
+                .display_name
+                .as_deref()
+                .and_then(|path| path.split_once('/'))
+            {
+                if !folders.insert(root) {
+                    continue;
+                }
+            }
+        }
+        count += 1;
+    }
+    anyhow::ensure!(
+        count <= limits.max_sources,
+        "source count {count} exceeds limit {}",
+        limits.max_sources
+    );
+    Ok(())
 }
 
 pub(crate) fn collect_import_files_with_cancellation(
     sources: Vec<ShareSource>,
     limits: &CoreLimits,
+    documents: Option<&dyn crate::AndroidDocuments>,
     check_cancel: &impl Fn() -> Result<()>,
 ) -> Result<Vec<ImportSourceFile>> {
-    if sources.len() as u64 > limits.max_sources {
-        anyhow::bail!(
-            "source count {} exceeds limit {}",
-            sources.len(),
-            limits.max_sources
-        );
-    }
+    #[cfg(not(unix))]
+    let _ = documents;
+    validate_selection(&sources, limits)?;
     let mut files = Vec::new();
     for source in sources {
         check_cancel()?;
@@ -331,7 +454,13 @@ pub(crate) fn collect_import_files_with_cancellation(
                     })
                     .unwrap_or_else(|| "transfer".to_string());
                 if source.is_directory || path.is_dir() {
-                    collect_dir_files(&path, &display_name, &mut files, check_cancel)?;
+                    collect_dir_files(
+                        &path,
+                        &display_name,
+                        &mut files,
+                        limits.max_collection_files,
+                        check_cancel,
+                    )?;
                 } else {
                     files.push(ImportSourceFile {
                         source: ImportSource::Path(path),
@@ -368,9 +497,18 @@ pub(crate) fn collect_import_files_with_cancellation(
                 }
             }
             SourceKind::AndroidContentUri => {
-                anyhow::bail!(
-                    "Android content URIs are not filesystem paths; open a ParcelFileDescriptor in Kotlin and pass its fd as SourceKind.FileDescriptor"
-                );
+                #[cfg(not(unix))]
+                anyhow::bail!("Android ParcelFileDescriptor requires a Unix platform");
+                #[cfg(unix)]
+                {
+                    documents.context("a ParcelFileDescriptor provider is required")?;
+                    anyhow::ensure!(!source.is_directory, "expand Android trees before sharing");
+                    let name = source.display_name.context("missing document name")?;
+                    files.push(ImportSourceFile {
+                        source: ImportSource::Document(source.value),
+                        collection_name: validated_relative_string(&name)?,
+                    });
+                }
             }
         }
     }
@@ -406,7 +544,7 @@ pub(crate) fn collect_import_files_with_cancellation(
         #[cfg(unix)]
         let path = match &file.source {
             ImportSource::Path(path) => path,
-            ImportSource::FileDescriptor(_) => continue,
+            ImportSource::FileDescriptor(_) | ImportSource::Document(_) => continue,
         };
         known_total = known_total
             .checked_add(std::fs::metadata(path)?.len())
@@ -442,14 +580,24 @@ fn collect_dir_files(
     root: &Path,
     display_name: &str,
     files: &mut Vec<ImportSourceFile>,
+    max_files: u64,
     check_cancel: &impl Fn() -> Result<()>,
 ) -> Result<()> {
     for entry in walkdir::WalkDir::new(root).follow_links(false) {
         check_cancel()?;
         let entry = entry?;
-        if !entry.file_type().is_file() {
+        if entry.file_type().is_dir() {
             continue;
         }
+        anyhow::ensure!(
+            entry.file_type().is_file(),
+            "unsupported entry in selected folder: {}",
+            entry.path().display()
+        );
+        anyhow::ensure!(
+            (files.len() as u64) < max_files,
+            "collection file count exceeds limit {max_files}"
+        );
         let relative = entry
             .path()
             .strip_prefix(root)
@@ -472,10 +620,46 @@ pub(crate) fn default_collection_name(files: &[ImportSourceFile]) -> String {
         .to_string()
 }
 
+/// Check the actual Windows destination only. Other platforms may legally
+/// exchange these names. See Microsoft's "Naming Files, Paths, and Namespaces".
+#[cfg(any(windows, test))]
+pub(crate) fn validate_windows_destination(relative: &str) -> Result<()> {
+    for component in relative.split('/') {
+        let stem = component
+            .split('.')
+            .next()
+            .unwrap_or_default()
+            .trim_end_matches(' ')
+            .to_ascii_uppercase();
+        let device = matches!(
+            stem.as_str(),
+            "CON" | "NUL" | "PRN" | "AUX" | "CONIN$" | "CONOUT$"
+        ) || stem
+            .strip_prefix("COM")
+            .or_else(|| stem.strip_prefix("LPT"))
+            .is_some_and(|number| {
+                matches!(
+                    number,
+                    "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+                )
+            });
+        anyhow::ensure!(
+            !device
+                && !component.ends_with([' ', '.'])
+                && !component
+                    .chars()
+                    .any(|c| c < ' ' || r#"<>:"\|?*"#.contains(c)),
+            "collection contains a filename Windows cannot publish: {component:?}"
+        );
+    }
+    Ok(())
+}
+
 pub(crate) fn safe_output_path(output_dir: &Path, relative_path: &str) -> Result<PathBuf> {
-    let relative = Path::new(relative_path);
-    path_to_string(relative, true)?;
-    Ok(output_dir.join(relative))
+    let normalized = validated_relative_string(relative_path)?;
+    #[cfg(windows)]
+    validate_windows_destination(&normalized)?;
+    Ok(output_dir.join(normalized))
 }
 
 #[cfg(unix)]
@@ -701,16 +885,13 @@ where
 
 pub(crate) fn write_stream_to_blocking_writer<W>(
     mut writer: W,
-    rx: async_channel::Receiver<io::Result<Option<Bytes>>>,
+    rx: async_channel::Receiver<Bytes>,
 ) -> io::Result<W>
 where
     W: Write,
 {
-    while let Ok(item) = rx.recv_blocking() {
-        match item? {
-            Some(bytes) => writer.write_all(&bytes)?,
-            None => break,
-        }
+    while let Ok(bytes) = rx.recv_blocking() {
+        writer.write_all(&bytes)?;
     }
     writer.flush()?;
     Ok(writer)

@@ -94,6 +94,18 @@ private final class BlockingReceiveCore: VnidropCore, @unchecked Sendable {
 		)
 	}
 
+	override func shareFiles(sources: [ShareSource], metadata: ShareMetadataInput) throws -> ShareResult {
+		blockReceive()
+		throw BlockingCoreFactoryError.stopped
+	}
+
+	override func listPairingEligibilities() throws -> [PairingEligibilitySummary] { [] }
+	override func listDeviceRelationships() throws -> [DeviceRelationship] { [] }
+	override func listSavedDevices() throws -> [SavedDevice] { [] }
+	override func listPendingTargetedOffers() -> [PendingTargetedOffer] { [] }
+	override func listTargetedTransfers() throws -> [TargetedTransfer] { [] }
+	override func listBlockedDevices() throws -> [String] { [] }
+
 	override func receive(ticket: String, outputDir: String, receiverName: String?) throws {
 		blockReceive()
 	}
@@ -235,6 +247,38 @@ final class CoreRepositoryLifecycleTests: XCTestCase {
 			return XCTFail("The blocking factory should fail the first initialization")
 		}
 		XCTAssertTrue(error is BlockingCoreFactoryError)
+	}
+
+	func testApprovalSnapshotAndRuntimeFactsCanPassABlockedImport() async throws {
+		let core = BlockingReceiveCore()
+		let repository = CoreRepository(coreFactory: FixedCoreBindingFactory(core: core))
+		try await repository.initialize(appDataDir: "/tmp/test", networkConfiguration: .automatic).get()
+		let sending = Task {
+			await repository.shareSources(
+				[ShareSource(kind: .path, value: "stub", displayName: "stub", isDirectory: false)],
+				transferName: "Import", senderName: "Sender", accessPolicy: .requireApproval
+			)
+		}
+		let entered = await Task.detached { core.waitForReceive() }.value
+		let finished = DispatchSemaphore(value: 0)
+		let reads = Task {
+			defer { finished.signal() }
+			_ = try await repository.listPairingEligibilities().get()
+			_ = try await repository.listDeviceRelationships().get()
+			_ = try await repository.listSavedDevices().get()
+			_ = try await repository.listPendingTargetedOffers().get()
+			_ = try await repository.listTargetedTransfers().get()
+			_ = try await repository.listBlockedDevices().get()
+			return try await repository.runtimeObligationFacts().get()
+		}
+		let ready = await Self.didSignal(finished)
+		core.unblockReceive()
+		_ = await sending.value
+		let facts = try await reads.value
+		XCTAssertTrue(entered)
+		XCTAssertTrue(ready)
+		XCTAssertTrue(facts.requiresRuntime)
+		await repository.shutdown()
 	}
 
 	func testRuntimeFactsRemainAvailableWhileReceiving() async throws {

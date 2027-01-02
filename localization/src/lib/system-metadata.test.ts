@@ -14,8 +14,8 @@ const doc = (await Bun.file(STRINGS_JSON).json()) as StringsFile;
 
 test("Apple uses native permission keys with localized values and preserves fallbacks", () => {
   const french = appleInfoPlistStrings(doc, "fr");
-  expect(french).toContain('"NSCameraUsageDescription" = "VniDrop utilise la caméra');
-  expect(french).toContain('"NSLocalNetworkUsageDescription" = "VniDrop a besoin');
+  expect(french).toContain('"NSCameraUsageDescription" = "VniDrop utilise l’appareil photo');
+  expect(french).toContain('"NSLocalNetworkUsageDescription" = "VniDrop utilise le réseau local');
   const plist = "<key>NSCameraUsageDescription</key><string>Old</string>\n"
     + "<key>NSLocalNetworkUsageDescription</key><string>Old</string>";
   expect(syncApplePrivacyFallbacks(doc, plist)).toContain(

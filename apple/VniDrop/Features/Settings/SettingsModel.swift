@@ -44,6 +44,7 @@ struct SettingsState: Equatable {
 	var supportsCustomReceiveFolders = true
 	var themeMode: ThemeMode = .system
 	var notificationPermission: NotificationPermission = .notDetermined
+	var disabledNotificationTopics: Set<NotificationTopic> = []
 	var relayMode: RelayPreferenceMode = .automatic
 	var relayURLs: [String] = []
 	var relayValidationError: RelayConfigurationValidationError?
@@ -69,6 +70,13 @@ struct SettingsState: Equatable {
 	var isDeletingTransfers = false
 	var isCleaningStorage = false
 
+	/// Apply, and the line on why it cannot run yet, appear only once there is
+	/// a change to apply: a share left running is no reason to warn someone
+	/// who is only reading the page.
+	var showsRelayApply: Bool {
+		relayConfigurationIsDirty || isApplyingRelayConfiguration || relayApplyErrorKey != nil
+	}
+
 	static func == (lhs: SettingsState, rhs: SettingsState) -> Bool {
 		lhs.selectedSection == rhs.selectedSection && lhs.username == rhs.username
 			&& lhs.receiveFolder == rhs.receiveFolder && lhs.folderAccessStatus == rhs.folderAccessStatus
@@ -76,6 +84,7 @@ struct SettingsState: Equatable {
 			&& lhs.supportsCustomReceiveFolders == rhs.supportsCustomReceiveFolders
 			&& lhs.themeMode == rhs.themeMode
 			&& lhs.notificationPermission == rhs.notificationPermission
+			&& lhs.disabledNotificationTopics == rhs.disabledNotificationTopics
 			&& lhs.appVersion == rhs.appVersion
 			&& lhs.relayMode == rhs.relayMode && lhs.relayURLs == rhs.relayURLs
 			&& lhs.relayValidationError == rhs.relayValidationError
@@ -152,6 +161,7 @@ final class SettingsModel: ObservableObject {
 				self.state.username = self.hasLocalUsernameDraft ? self.state.username : prefs.username
 				self.state.receiveFolder = folder
 				self.state.themeMode = prefs.themeMode
+				self.state.disabledNotificationTopics = prefs.disabledNotificationTopics
 				if !self.hasRelayConfigurationDraft {
 					self.state.relayMode = prefs.relayConfiguration.mode
 					self.state.relayURLs = prefs.relayConfiguration.relayURLs
@@ -206,6 +216,9 @@ final class SettingsModel: ObservableObject {
 	}
 
 	func setThemeMode(_ mode: ThemeMode) { preferences.setThemeMode(mode) }
+	func setNotificationTopic(_ topic: NotificationTopic, enabled: Bool) {
+		preferences.setNotificationTopic(topic, enabled: enabled)
+	}
 
 	func chooseReceiveFolder() {
 		if !fileSystemService.supportsCustomReceiveFolders { return }
@@ -473,8 +486,8 @@ final class SettingsModel: ObservableObject {
 			state.isDeletingTransfers = false
 			switch result {
 			case .success:
+				// The emptied list and storage figures show the result; no toast.
 				loadStorageUsage()
-				messages.show(UiMessage(text: .resource(L10n.Storage.transfersDeleted), tone: .success))
 			case .failure(let error): messages.error(error)
 			}
 		}
@@ -618,5 +631,13 @@ final class SettingsModel: ObservableObject {
 		let status = await fileSystemService.validateReceiveFolder(folder)
 		state.folderAccessStatus = status
 		state.isValidatingFolder = false
+	}
+}
+
+extension SettingsState {
+	/// Send stays off until both required questions have an answer.
+	var hasRequiredBugAnswers: Bool {
+		!bugWhatHappened.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+			&& !bugExpected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 	}
 }

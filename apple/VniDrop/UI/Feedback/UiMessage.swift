@@ -29,6 +29,11 @@ struct UiMessage: Identifiable {
 	var tone: UiMessageTone = .info
 	var actionLabel: UiText? = nil
 	var onAction: (() -> Void)? = nil
+
+	/// Some picked items could not be read and were left out of the selection.
+	static func picksSkipped(_ count: Int) -> UiMessage {
+		UiMessage(text: .dynamic(L10n.Picker.itemsSkipped(count: count)), tone: .warning)
+	}
 }
 
 /// Queues user-facing messages (snackbars) and dismissal requests. Ported from
@@ -37,6 +42,23 @@ struct UiMessage: Identifiable {
 final class UiMessageController: ObservableObject {
 	@Published private(set) var current: UiMessage?
 	private var queue: [UiMessage] = []
+
+	/// The snackbar host that draws messages: the one shown most recently. A sheet
+	/// covers the hosts beneath it, so its own host takes over while it is open and
+	/// hands back when it closes. Exactly one host draws, so a message never shows twice.
+	@Published private(set) var activeHost: UUID?
+	private var hosts: [UUID] = []
+
+	func attachHost(_ id: UUID) {
+		hosts.removeAll { $0 == id }
+		hosts.append(id)
+		activeHost = hosts.last
+	}
+
+	func detachHost(_ id: UUID) {
+		hosts.removeAll { $0 == id }
+		activeHost = hosts.last
+	}
 
 	func show(_ message: UiMessage) {
 		if current == nil {
@@ -52,7 +74,14 @@ final class UiMessageController: ObservableObject {
 		return true
 	}
 
-	/// Called by the host when the current message is dismissed or times out.
+	/// Called by a host when `message` is dismissed or times out. Ignored when another
+	/// message is already current, so a host that lost focus mid-timer cannot skip one.
+	func advance(dismissing message: UiMessage.ID) {
+		guard current?.id == message else { return }
+		advance()
+	}
+
+	/// Moves to the next queued message.
 	func advance() {
 		if queue.isEmpty {
 			current = nil

@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
 use vnidrop::{
-    DeviceRelationship, DeviceRelationshipState, PairingEligibilitySummary, SavedDevice,
-    VnidropCore,
+    DevicePlatform, DeviceRelationship, DeviceRelationshipState, PairingEligibilitySummary,
+    SavedDevice, VnidropCore,
 };
 
 use crate::error::{message_key, Result};
@@ -20,7 +20,7 @@ pub struct Devices {
 pub enum DeviceState {
     Eligible { session: String },
     Incoming { generation: u64 },
-    Outgoing { generation: u64 },
+    Outgoing { generation: u64, can_retry: bool },
     Saved { generation: u64 },
     Blocked,
     Unavailable,
@@ -32,6 +32,7 @@ pub struct Device {
     pub name: Option<String>,
     pub remote_name: Option<String>,
     pub label: Option<String>,
+    pub platform: DevicePlatform,
     pub state: DeviceState,
 }
 
@@ -87,6 +88,7 @@ impl Devices {
                             generation: relationship.generation,
                         },
                         DeviceRelationshipState::PendingOutgoing => DeviceState::Outgoing {
+                            can_retry: eligible.is_some(),
                             generation: relationship.generation,
                         },
                         DeviceRelationshipState::Saved => DeviceState::Saved {
@@ -113,12 +115,25 @@ impl Devices {
                 let label = saved.and_then(|d| nonblank(d.local_label.as_deref()));
                 let remote_name = saved
                     .and_then(|d| nonblank(d.remote_display_name.as_deref()))
-                    .or_else(|| eligible.and_then(|d| nonblank(d.remote_display_name.as_deref())));
+                    .or_else(|| eligible.and_then(|d| nonblank(d.remote_display_name.as_deref())))
+                    .or_else(|| {
+                        relationship.and_then(|d| nonblank(d.remote_display_name.as_deref()))
+                    });
+                let platform = [
+                    saved.map(|d| d.remote_platform),
+                    eligible.map(|d| d.remote_platform),
+                    relationship.map(|d| d.remote_platform),
+                ]
+                .into_iter()
+                .flatten()
+                .find(|platform| *platform != DevicePlatform::Unknown)
+                .unwrap_or_default();
                 Some(Device {
                     peer: peer.clone(),
                     name: label.clone().or_else(|| remote_name.clone()),
                     remote_name,
                     label,
+                    platform,
                     state,
                 })
             })
@@ -150,9 +165,16 @@ impl Device {
             DeviceState::Incoming { .. } => "saved_devices_pending_incoming",
             DeviceState::Outgoing { .. } => "saved_devices_pending_outgoing",
             DeviceState::Eligible { .. } => "saved_devices_eligibility_title",
-            DeviceState::Saved { .. } => "saved_devices_list_title",
+            DeviceState::Saved { .. } => "saved_devices_section_saved",
             DeviceState::Blocked => "saved_devices_blocked",
             DeviceState::Unavailable => "linux_device_unavailable",
+        }
+    }
+
+    pub fn icon_name(&self) -> &'static str {
+        match self.state {
+            DeviceState::Blocked => "action-unavailable-symbolic",
+            _ => platform_icon(self.platform),
         }
     }
 
@@ -164,14 +186,15 @@ impl Device {
     }
 }
 
-/// A device ID in groups of four, so people can compare it aloud.
-pub fn grouped_id(peer: &str) -> String {
-    peer.chars()
-        .collect::<Vec<_>>()
-        .chunks(4)
-        .map(|chunk| chunk.iter().collect::<String>())
-        .collect::<Vec<_>>()
-        .join(" · ")
+/// A phone for Android and iOS, a computer for every other platform.
+pub fn platform_icon(platform: DevicePlatform) -> &'static str {
+    match platform {
+        DevicePlatform::Android | DevicePlatform::Ios => "phone-symbolic",
+        DevicePlatform::Macos
+        | DevicePlatform::Linux
+        | DevicePlatform::Windows
+        | DevicePlatform::Unknown => "computer-symbolic",
+    }
 }
 
 /// Re-read consent state before applying a decision from a possibly stale dialog.
@@ -187,11 +210,19 @@ pub fn execute(core: &VnidropCore, target: &Device, action: DeviceAction, now: i
     }
     let peer = target.peer.clone();
     match (&current.state, action) {
-        (DeviceState::Eligible { .. }, DeviceAction::Remember) => core
+        // `false` means the call worked but nothing happened (declined, expired, already
+        // answered), so it is reported rather than passed as success.
+        (
+            DeviceState::Eligible { .. }
+            | DeviceState::Outgoing {
+                can_retry: true, ..
+            },
+            DeviceAction::Remember,
+        ) => core
             .request_saved_device_pairing(peer)
             .map_err(message_key)?
             .then_some(())
-            .ok_or("linux_device_changed"),
+            .ok_or("pairing_request_unsuccessful"),
         (DeviceState::Eligible { .. }, DeviceAction::Decline) => {
             core.decline_pairing_eligibility(peer).map_err(message_key)
         }
@@ -199,12 +230,12 @@ pub fn execute(core: &VnidropCore, target: &Device, action: DeviceAction, now: i
             .respond_to_device_pairing(peer, true)
             .map_err(message_key)?
             .then_some(())
-            .ok_or("linux_device_changed"),
+            .ok_or("pairing_response_unsuccessful"),
         (DeviceState::Incoming { .. }, DeviceAction::Decline) => core
             .respond_to_device_pairing(peer, false)
             .map_err(message_key)?
             .then_some(())
-            .ok_or("linux_device_changed"),
+            .ok_or("pairing_response_unsuccessful"),
         (DeviceState::Saved { .. }, DeviceAction::Label(label)) => core
             .set_saved_device_label(peer, nonblank(Some(&label)))
             .map_err(message_key),

@@ -1,3 +1,6 @@
+use super::pairing_support::{
+    accept_pairing, wait_for_eligibility, wait_for_receiver_request, wait_for_relationship,
+};
 use std::{
     path::Path,
     sync::{Arc, Mutex},
@@ -5,8 +8,9 @@ use std::{
 };
 
 use crate::{
-    secure_secret::FaultInjectingSecretStore, CoreEvent, CoreEventSink, DeviceRelationshipState,
-    ShareMetadataInput, ShareSource, SourceKind, TransferAccessMode, VnidropCore,
+    secure_secret::FaultInjectingSecretStore, CoreEvent, CoreEventSink, DeviceFormFactor,
+    DevicePlatform, DeviceRelationshipState, ShareMetadataInput, ShareSource, SourceKind,
+    TransferAccessMode, VnidropCore,
 };
 
 struct RecordingSink {
@@ -79,25 +83,6 @@ fn share_path_named(
     .unwrap()
 }
 
-fn wait_for_receiver_request(sender: &VnidropCore, transfer_id: u64) -> crate::ReceiverRequest {
-    let started = Instant::now();
-    loop {
-        if let Some(request) = sender
-            .list_receiver_requests(transfer_id)
-            .unwrap()
-            .into_iter()
-            .find(|request| request.status == "requested")
-        {
-            return request;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(15),
-            "timed out waiting for receiver request"
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    }
-}
-
 fn complete_transfer(sender: &ProtectedNode, receiver: &ProtectedNode, transfer_id: u64) {
     complete_transfer_named(sender, receiver, transfer_id, "sender", "receiver")
 }
@@ -136,47 +121,7 @@ fn complete_transfer_named(
     {
         return;
     }
-    let started = Instant::now();
-    let peer = receiver.core.status().endpoint_id.clone();
-    loop {
-        if sender
-            .core
-            .list_pairing_eligibilities()
-            .unwrap()
-            .iter()
-            .any(|entry| entry.peer_endpoint_id == peer)
-        {
-            break;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(10),
-            "eligibility never appeared"
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    }
-}
-
-fn wait_for_relationship(
-    core: &VnidropCore,
-    peer: &str,
-    state: DeviceRelationshipState,
-) -> crate::DeviceRelationship {
-    let started = Instant::now();
-    loop {
-        if let Some(relationship) = core
-            .list_device_relationships()
-            .unwrap()
-            .into_iter()
-            .find(|entry| entry.remote_endpoint_id == peer && entry.state == state)
-        {
-            return relationship;
-        }
-        assert!(
-            started.elapsed() < Duration::from_secs(15),
-            "relationship {peer} never reached {state:?}"
-        );
-        std::thread::sleep(Duration::from_millis(25));
-    }
+    wait_for_eligibility(&sender.core, &receiver.core.status().endpoint_id);
 }
 
 #[test]
@@ -212,13 +157,7 @@ fn mutual_consent_reaches_saved_after_both_grants_and_acknowledgement() {
         "pending incoming must not surface as a saved device"
     );
 
-    assert!(bob
-        .core
-        .respond_to_device_pairing(alice_id.clone(), true)
-        .unwrap());
-
-    wait_for_relationship(&alice.core, &bob_id, DeviceRelationshipState::Saved);
-    wait_for_relationship(&bob.core, &alice_id, DeviceRelationshipState::Saved);
+    accept_pairing(&bob.core, &alice.core);
 
     let alice_saved = alice.core.list_saved_devices().unwrap();
     let bob_saved = bob.core.list_saved_devices().unwrap();
@@ -231,6 +170,58 @@ fn mutual_consent_reaches_saved_after_both_grants_and_acknowledgement() {
     assert_eq!(bob_saved.len(), 1);
     assert_eq!(bob_saved[0].endpoint_id, alice_id);
     assert_eq!(bob_saved[0].remote_display_name.as_deref(), Some("sender"));
+}
+
+#[test]
+fn saved_devices_and_requests_carry_each_sides_platform_and_form_factor() {
+    let alice = ProtectedNode::new();
+    let bob = ProtectedNode::new();
+    alice.core.set_device_platform(DevicePlatform::Macos);
+    alice.core.set_device_form_factor(DeviceFormFactor::Desktop);
+    bob.core.set_device_platform(DevicePlatform::Android);
+    bob.core.set_device_form_factor(DeviceFormFactor::Phone);
+    let alice_id = alice.core.status().endpoint_id.clone();
+    let bob_id = bob.core.status().endpoint_id.clone();
+
+    complete_transfer(&alice, &bob, 80_101);
+
+    let requests = alice.core.list_receiver_requests(80_101).unwrap();
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].receiver_platform, DevicePlatform::Android);
+    assert_eq!(requests[0].receiver_form_factor, DeviceFormFactor::Phone);
+    let kind_of = |core: &VnidropCore, peer: &str| {
+        core.list_pairing_eligibilities()
+            .unwrap()
+            .into_iter()
+            .find(|entry| entry.peer_endpoint_id == peer)
+            .map(|entry| (entry.remote_platform, entry.remote_form_factor))
+    };
+    assert_eq!(
+        kind_of(&alice.core, &bob_id),
+        Some((DevicePlatform::Android, DeviceFormFactor::Phone))
+    );
+    assert_eq!(
+        kind_of(&bob.core, &alice_id),
+        Some((DevicePlatform::Macos, DeviceFormFactor::Desktop))
+    );
+
+    assert!(alice
+        .core
+        .request_saved_device_pairing(bob_id.clone())
+        .unwrap());
+    wait_for_relationship(
+        &bob.core,
+        &alice_id,
+        DeviceRelationshipState::PendingIncoming,
+    );
+    accept_pairing(&bob.core, &alice.core);
+
+    let alice_saved = alice.core.list_saved_devices().unwrap();
+    let bob_saved = bob.core.list_saved_devices().unwrap();
+    assert_eq!(alice_saved[0].remote_platform, DevicePlatform::Android);
+    assert_eq!(alice_saved[0].remote_form_factor, DeviceFormFactor::Phone);
+    assert_eq!(bob_saved[0].remote_platform, DevicePlatform::Macos);
+    assert_eq!(bob_saved[0].remote_form_factor, DeviceFormFactor::Desktop);
 }
 
 #[test]
@@ -284,12 +275,7 @@ fn repeated_consent_is_idempotent_and_does_not_duplicate_saved_rows() {
         &alice_id,
         DeviceRelationshipState::PendingIncoming,
     );
-    assert!(bob
-        .core
-        .respond_to_device_pairing(alice_id.clone(), true)
-        .unwrap());
-    wait_for_relationship(&alice.core, &bob_id, DeviceRelationshipState::Saved);
-    wait_for_relationship(&bob.core, &alice_id, DeviceRelationshipState::Saved);
+    accept_pairing(&bob.core, &alice.core);
 
     assert!(bob.core.respond_to_device_pairing(alice_id, true).unwrap());
     assert_eq!(alice.core.list_saved_devices().unwrap().len(), 1);
@@ -364,12 +350,7 @@ fn reach_saved(alice: &ProtectedNode, bob: &ProtectedNode, transfer_id: u64) {
         &alice_id,
         DeviceRelationshipState::PendingIncoming,
     );
-    assert!(bob
-        .core
-        .respond_to_device_pairing(alice_id.clone(), true)
-        .unwrap());
-    wait_for_relationship(&alice.core, &bob_id, DeviceRelationshipState::Saved);
-    wait_for_relationship(&bob.core, &alice_id, DeviceRelationshipState::Saved);
+    accept_pairing(&bob.core, &alice.core);
 }
 
 #[test]
@@ -483,10 +464,7 @@ fn forgotten_devices_can_pair_again_with_a_fresh_generation() {
         &bob_id,
         DeviceRelationshipState::PendingIncoming,
     );
-    assert!(alice
-        .core
-        .respond_to_device_pairing(bob_id.clone(), true)
-        .unwrap());
+    accept_pairing(&alice.core, &bob.core);
 
     let alice_relationship =
         wait_for_relationship(&alice.core, &bob_id, DeviceRelationshipState::Saved);
@@ -510,10 +488,7 @@ fn forgotten_devices_can_pair_again_with_a_fresh_generation() {
         &alice_id,
         DeviceRelationshipState::PendingIncoming,
     );
-    assert!(bob
-        .core
-        .respond_to_device_pairing(alice_id.clone(), true)
-        .unwrap());
+    accept_pairing(&bob.core, &alice.core);
 
     let alice_relationship =
         wait_for_relationship(&alice.core, &bob_id, DeviceRelationshipState::Saved);
@@ -549,10 +524,7 @@ fn pairing_negotiates_above_a_remote_only_tombstone() {
         DeviceRelationshipState::PendingIncoming,
     );
     assert_eq!(incoming.generation, 2);
-    assert!(alice
-        .core
-        .respond_to_device_pairing(bob_id.clone(), true)
-        .unwrap());
+    accept_pairing(&alice.core, &bob.core);
 
     let alice_relationship =
         wait_for_relationship(&alice.core, &bob_id, DeviceRelationshipState::Saved);

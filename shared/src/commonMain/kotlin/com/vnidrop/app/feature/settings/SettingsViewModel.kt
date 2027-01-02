@@ -18,6 +18,8 @@ import com.vnidrop.app.diagnostics.BugReportDraft
 import com.vnidrop.app.diagnostics.BugReportService
 import com.vnidrop.app.notifications.LocalNotificationService
 import com.vnidrop.app.notifications.NotificationPermission
+import com.vnidrop.app.preferences.NotificationTopic
+import com.vnidrop.app.preferences.NotificationTopics
 import com.vnidrop.app.preferences.PreferencesRepository
 import com.vnidrop.app.ui.feedback.UiMessage
 import com.vnidrop.app.ui.feedback.UiMessageController
@@ -100,6 +102,7 @@ data class SettingsState(
 	val hasActiveNetworkWork: Boolean = false,
 	val endpointId: String? = null,
 	val notificationsEnabled: Boolean = false,
+	val notificationTopics: NotificationTopics = NotificationTopics(),
 	val notificationPermission: NotificationPermission = NotificationPermission.NotDetermined,
 	val deviceInfo: DeviceInfo? = null,
 	val appVersion: String = "",
@@ -108,7 +111,7 @@ data class SettingsState(
 	val bugExpected: String = "",
 	val bugSteps: String = "",
 	val bugContact: String = "",
-	val bugIncludeLogs: Boolean = true,
+	val bugIncludeLogs: Boolean = false,
 	val isSubmittingBugReport: Boolean = false,
 	/** Set after a submit attempt found a required bug report field empty. */
 	val bugValidationShown: Boolean = false,
@@ -123,6 +126,10 @@ data class SettingsState(
 	val hasRelaySettingsChanges: Boolean
 		get() = relayMode != savedRelaySettings.mode ||
 			(relayMode.usesCustomRelayUrls && relayUrls != savedRelaySettings.relayUrls)
+
+	/** Apply and its restart note only matter once there is something to apply, or a result of applying. */
+	val showsRelayApply: Boolean
+		get() = hasRelaySettingsChanges || isApplyingRelaySettings || relayApplyError != null
 
 	val shouldOfferNotificationEnable: Boolean
 		get() = notificationPermission != NotificationPermission.Unsupported &&
@@ -169,6 +176,7 @@ class SettingsViewModel(
 						receiveFolder = receiveFolder,
 						useDynamicColors = preferences.useDynamicColors, themeMode = preferences.themeMode,
 						notificationsEnabled = preferences.notificationsEnabled,
+						notificationTopics = preferences.notificationTopics,
 						savedRelaySettings = preferences.relaySettings,
 						relayMode = if (hasLocalRelayDraft) current.relayMode else preferences.relaySettings.mode,
 						relayUrls = if (hasLocalRelayDraft) {
@@ -368,6 +376,19 @@ class SettingsViewModel(
 		hasLocalRelayDraft = _state.value.hasRelaySettingsChanges
 	}
 
+	/** Android edits the addresses as one box, one address a line. */
+	fun setRelayUrlText(text: String) {
+		hasLocalRelayDraft = true
+		_state.update {
+			it.copy(
+				relayUrls = text.split('\n').take(MaximumRelayUrls),
+				relayInputError = null,
+				relayApplyError = null,
+			)
+		}
+		hasLocalRelayDraft = _state.value.hasRelaySettingsChanges
+	}
+
 	fun addRelayUrl() {
 		if (_state.value.relayUrls.size >= MaximumRelayUrls) return
 		hasLocalRelayDraft = true
@@ -492,6 +513,10 @@ class SettingsViewModel(
 		}
 	}
 
+	fun setNotificationTopic(topic: NotificationTopic, enabled: Boolean) {
+		viewModelScope.launch { preferencesRepository.setNotificationTopic(topic, enabled) }
+	}
+
 	fun setNotificationsEnabled(enabled: Boolean) {
 		viewModelScope.launch {
 			if (!enabled) {
@@ -588,7 +613,8 @@ class SettingsViewModel(
 								bugExpected = "",
 								bugSteps = "",
 								bugContact = "",
-								bugIncludeLogs = true,
+								// Logs need consent for every report, never carried over from the last one.
+								bugIncludeLogs = false,
 								bugValidationShown = false,
 							)
 						}

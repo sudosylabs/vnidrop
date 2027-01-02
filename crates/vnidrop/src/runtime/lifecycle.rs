@@ -73,11 +73,14 @@ impl CoreInner {
     }
 
     pub(super) async fn cancel_share_preparation(&self, transfer_id: u64) -> Result<()> {
-        let mut active_shares = self.active_shares.lock().await;
+        // Publication can have committed before the import future observes
+        // cancellation. A published share has the same stop path either way.
+        if self.stop_live_share(transfer_id).await? {
+            return Ok(());
+        }
         self.repository
             .cancel_share_preparation(transfer_id)
             .await?;
-        active_shares.remove(&transfer_id);
         self.unregister_transfer_hashes(transfer_id).await;
         self.access_policy.remove_transfer(transfer_id).await;
         let local_id = self.repository.transfer_local_id(transfer_id).await?;
@@ -85,30 +88,61 @@ impl CoreInner {
         Ok(())
     }
 
-    /// Stop a live share or report missing when no active transfer was found.
-    pub(super) async fn cancel_idle_or_share(&self, transfer_id: u64) -> Result<()> {
-        let mut active_shares = self.active_shares.lock().await;
-        if active_shares.contains_key(&transfer_id) {
-            let local_id = self.repository.transfer_local_id(transfer_id).await?;
-            self.repository
-                .transition_transfer_status(
-                    transfer_id,
-                    TransferStatus::Sharing,
-                    TransferStatus::Stopped,
+    async fn stop_live_share(&self, transfer_id: u64) -> Result<bool> {
+        let mut shares = self.active_shares.lock().await;
+        // Only serving shares belong in runtime availability. The durable
+        // Sharing row remains discoverable for a retry if persistence fails.
+        let local_id = match shares.remove(&transfer_id) {
+            Some(id) => id,
+            None => {
+                let Some(id) = self.repository.sharing_local_id(transfer_id).await? else {
+                    return Ok(false);
+                };
+                id
+            }
+        };
+        self.access_policy.remove_transfer(transfer_id).await;
+        self.unregister_transfer_hashes(transfer_id).await;
+        let stop = || {
+            self.repository.transition_transfer_status(
+                transfer_id,
+                TransferStatus::Sharing,
+                TransferStatus::Stopped,
+            )
+        };
+        let marker = super::stop_marker(&self.app_data_dir, &local_id);
+        let persisted = match stop().await {
+            Ok(()) => Ok(()),
+            Err(_) => stop().await,
+        };
+        if let Err(error) = &persisted {
+            tokio::fs::write(&marker, b"").await.map_err(|io| {
+                anyhow::anyhow!(
+                    "share disabled for this run only: {error}; cannot record stop: {io}"
                 )
-                .await?;
-            active_shares.remove(&transfer_id);
-            drop(active_shares);
-            self.unregister_transfer_hashes(transfer_id).await;
-            self.access_policy.remove_transfer(transfer_id).await;
-            self.store.tags().delete(share_tag_name(&local_id)).await?;
-            self.approval
-                .refuse_pending(transfer_id, "share-stopped")
-                .await?;
-            self.emit_transfer(transfer_id, "send", "lifecycle", "share-stopped", json!({}));
-            return Ok(());
+            })?;
+        } else {
+            let _ = tokio::fs::remove_file(marker).await;
         }
-        anyhow::bail!("transfer not found")
+        drop(shares);
+        let refused = self
+            .approval
+            .refuse_pending(transfer_id, "share-stopped")
+            .await;
+        let released = self.store.tags().delete(share_tag_name(&local_id)).await;
+        self.emit_transfer(transfer_id, "send", "lifecycle", "share-stopped", json!({}));
+        persisted?;
+        refused?;
+        released?;
+        Ok(true)
+    }
+
+    pub(super) async fn cancel_idle_or_share(&self, transfer_id: u64) -> Result<()> {
+        anyhow::ensure!(
+            self.stop_live_share(transfer_id).await?,
+            "transfer not found"
+        );
+        Ok(())
     }
 
     pub(super) async fn delete_transfer(&self, transfer_id: u64) -> Result<()> {
@@ -127,38 +161,24 @@ impl CoreInner {
             anyhow::bail!("an active transfer must finish or be cancelled before deletion");
         }
 
-        let transfer = self
-            .repository
-            .list_transfers()
-            .await?
-            .into_iter()
-            .find(|transfer| transfer.transfer_id == transfer_id)
-            .ok_or_else(|| anyhow::anyhow!("transfer not found"))?;
-
-        // Revoke a live share durably before removing its history. If the
-        // subsequent delete fails, a restart must never expose it again.
-        if transfer.status == TransferStatus::Sharing.as_str() {
-            self.repository
-                .transition_transfer_status(
-                    transfer_id,
-                    TransferStatus::Sharing,
-                    TransferStatus::Stopped,
-                )
-                .await?;
-        }
-
-        self.approval
-            .refuse_pending(transfer_id, "transfer deleted by sender")
-            .await?;
-
-        self.active_shares.lock().await.remove(&transfer_id);
-        self.unregister_transfer_hashes(transfer_id).await;
-        self.access_policy.remove_transfer(transfer_id).await;
-        if transfer.direction == TransferDirection::Send.as_str() {
-            self.store
-                .tags()
-                .delete(share_tag_name(&transfer.local_id))
-                .await?;
+        let stopped = self.stop_live_share(transfer_id).await?;
+        if !stopped {
+            let transfer = self
+                .repository
+                .list_transfers()
+                .await?
+                .into_iter()
+                .find(|transfer| transfer.transfer_id == transfer_id)
+                .ok_or_else(|| anyhow::anyhow!("transfer not found"))?;
+            if transfer.direction == TransferDirection::Send.as_str() {
+                self.approval
+                    .refuse_pending(transfer_id, "transfer deleted by sender")
+                    .await?;
+                self.store
+                    .tags()
+                    .delete(share_tag_name(&transfer.local_id))
+                    .await?;
+            }
         }
         // Events are persisted asynchronously. Drain events emitted before this
         // request so none can be written back after the transfer is deleted.
@@ -179,10 +199,16 @@ impl CoreInner {
         transfer_id: u64,
         mode: TransferAccessMode,
     ) -> Result<()> {
+        let shares = self.active_shares.lock().await;
+        anyhow::ensure!(
+            shares.contains_key(&transfer_id) && self.access_policy.has_transfer(transfer_id).await,
+            "transfer is not an active share"
+        );
         self.repository
             .update_active_share_access_mode(transfer_id, mode_to_storage(&mode))
             .await?;
         self.access_policy.set_mode(transfer_id, mode.clone()).await;
+        drop(shares);
         self.emit_transfer(
             transfer_id,
             "send",
@@ -238,6 +264,10 @@ impl CoreInner {
         // Flush before stopping the router so the app can show the shutdown
         // event even if the process exits soon after Compose disposes the core.
         self.event_hub.flush().await;
+        if let Some(task) = self.relay_probe.lock().await.take() {
+            task.abort();
+            let _ = task.await;
+        }
         if let Some(task) = self.delivery_receipt_task.lock().await.take() {
             task.abort();
             let _ = task.await;
@@ -246,12 +276,14 @@ impl CoreInner {
             task.abort();
             let _ = task.await;
         }
-        if let Err(error) = self.router.shutdown().await {
-            self.emit_endpoint(
-                "shutdown",
-                "router-error",
-                json!({ "error": error.to_string() }),
-            );
+        if let Some(router) = &self.router {
+            if let Err(error) = router.shutdown().await {
+                self.emit_endpoint(
+                    "shutdown",
+                    "router-error",
+                    json!({ "error": error.to_string() }),
+                );
+            }
         }
         if let Some(task) = self.provider_task.lock().await.take() {
             task.abort();

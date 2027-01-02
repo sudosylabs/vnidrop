@@ -58,59 +58,32 @@ func progressForTransfer(events: [CoreEventModel], transferId: UInt64) -> Transf
 	)
 }
 
-/// Live byte progress for one receiver on an outgoing share.
-func progressForReceiver(
-	events: [CoreEventModel],
-	transferId: UInt64,
-	remoteEndpointId: String,
-	totalSizeHint: UInt64? = nil
-) -> TransferProgress? {
-	if remoteEndpointId.isEmpty { return nil }
-	let connectionIds = connectionIdsForEndpoint(events: events, remoteEndpointId: remoteEndpointId)
-	let receiverKinds: Set<EventKind> = [.started, .progress, .completed, .aborted]
-	let transferEvents = events.filter { event in
-		event.transferId == transferId
-			&& event.eventDirection == .send
-			&& event.eventPhase == .transfer
-			&& (event.eventKind.map(receiverKinds.contains) ?? false)
-			&& eventBelongsToReceiver(event, remoteEndpointId: remoteEndpointId, connectionIds: connectionIds)
-	}
-	guard let latest = transferEvents.first, let latestKind = latest.eventKind else { return nil }
-	if latestKind == .aborted {
-		return TransferProgress(
-			transferId: transferId, phase: .transfer, kind: .aborted,
-			labelKey: L10n.Progress.interrupted, progress: nil, detail: nil
-		)
-	}
-	// Events are newest-first, so a completed latest event is terminal even when
-	// progress/started events precede it — it must show as Completed, not Sending.
-	if latestKind == .completed {
-		return TransferProgress(
-			transferId: transferId, phase: .transfer, kind: .completed,
-			labelKey: L10n.Progress.completed, progress: 1, detail: nil
-		)
-	}
-	let progress = aggregateReceiverProgress(events: transferEvents, totalSizeHint: totalSizeHint)
-
-	return TransferProgress(
-		transferId: transferId, phase: .transfer, kind: latestKind,
-		labelKey: L10n.Progress.sending, progress: progress, detail: progressDetail(latest)
-	)
+/// Whether a receive is still waiting for the sender to allow it: the newest
+/// event is the request, with no grant or download after it.
+func isAwaitingSenderApproval(events: [CoreEventModel], transferId: UInt64) -> Bool {
+	progressForTransfer(events: events, transferId: transferId)?.kind == .approvalRequesting
 }
 
-func formatBytes(_ size: UInt64) -> String {
-	var scaled = Double(size)
-	let units = ["B", "KB", "MB", "GB", "TB"]
-	var unitIndex = 0
-	while scaled >= 1024 && unitIndex < units.count - 1 {
-		scaled /= 1024
-		unitIndex += 1
-	}
-	if unitIndex == 0 {
-		return "\(size) \(units[unitIndex])"
-	}
-	let rounded = (scaled * 10).rounded() / 10
-	return "\(rounded) \(units[unitIndex])"
+/// Bytes the provider is moving to one receiver of a share right now, or nil when
+/// it serves no request for that receiver. Samples cover single requests and restart
+/// on the next, so callers show activity, never a percentage, and take delivery only
+/// from the receiver's durable status.
+func senderActivityBytes(samples: [SenderProgressModel], transferId: UInt64, receiverKey: String) -> UInt64? {
+	let live = samples.filter { $0.transfer == .invitation(id: transferId) && $0.receiverKey == receiverKey }
+	return live.isEmpty ? nil : live.reduce(0) { $0 + $1.requestPayloadBytes }
+}
+
+/// Bytes the provider is sending for one direct transfer right now, or nil when it
+/// serves no request for it. Activity only, like `senderActivityBytes`.
+func targetedSenderActivityBytes(samples: [SenderProgressModel], transferId: String) -> UInt64? {
+	let live = samples.filter { $0.transfer == .targeted(id: transferId) }
+	return live.isEmpty ? nil : live.reduce(0) { $0 + $1.requestPayloadBytes }
+}
+
+/// The one size format, as Finder shows it: decimal units in the reader's
+/// locale, so a list, an inspector and Settings never disagree on a file.
+func formatBytes(_ size: UInt64, locale: Locale = .autoupdatingCurrent) -> String {
+	Int64(clamping: size).formatted(.byteCount(style: .file, spellsOutZero: false).locale(locale))
 }
 
 // MARK: - Internals (ported literally from AppUiModels.kt)
@@ -171,95 +144,6 @@ private func findKnownSize(events: [CoreEventModel], transferId: UInt64) -> Doub
 		if let s = findNumber(event.dataJson, key: "file_size"), s > 0 { return s }
 	}
 	return nil
-}
-
-private final class BlobState {
-	var size: Double?
-	var offset: Double = 0
-	var completed = false
-	var aborted = false
-}
-
-private func aggregateReceiverProgress(events: [CoreEventModel], totalSizeHint: UInt64?) -> Double? {
-	let chronological = events.reversed()
-	var byRequest = [String: BlobState]()
-	var order = [String]()
-	var connectionScopedOffset: Double?
-	var connectionScopedSize: Double?
-
-	for event in chronological {
-		let requestKey = findNumber(event.dataJson, key: "request_id").map { String(Int64($0)) }
-			?? findString(event.dataJson, key: "request_id")
-		let size = findNumber(event.dataJson, key: "size")
-		let endOffset = findNumber(event.dataJson, key: "end_offset")
-			?? findNumber(event.dataJson, key: "offset")
-			?? findNumber(event.dataJson, key: "transferred")
-
-		if let requestKey {
-			let state: BlobState
-			if let existing = byRequest[requestKey] {
-				state = existing
-			} else {
-				state = BlobState()
-				byRequest[requestKey] = state
-				order.append(requestKey)
-			}
-			if let size, size > 0 { state.size = size }
-			switch event.eventKind {
-			case .progress, .started:
-				if let endOffset { state.offset = max(state.offset, endOffset) }
-				state.aborted = false
-			case .completed:
-				state.completed = true
-				if let s = state.size { state.offset = s }
-			case .aborted:
-				state.aborted = true
-			default:
-				break
-			}
-		} else {
-			if let size, size > 0 { connectionScopedSize = size }
-			if let endOffset { connectionScopedOffset = endOffset }
-		}
-	}
-
-	if !byRequest.isEmpty {
-		let active = order.compactMap { byRequest[$0] }.filter { !$0.aborted }
-		if active.isEmpty { return nil }
-		let transferred = active.reduce(0.0) { acc, state in
-			acc + (state.completed ? (state.size ?? state.offset) : state.offset)
-		}
-		let observedSize = active.compactMap { $0.size }.reduce(0, +)
-		let total = totalSizeHint.map { Double($0) }.flatMap { $0 > 0 ? $0 : nil }
-			?? (observedSize > 0 ? observedSize : nil)
-		guard let total, total > 0 else { return nil }
-		return min(1, max(0, transferred / total))
-	}
-
-	let total = totalSizeHint.map { Double($0) }.flatMap { $0 > 0 ? $0 : nil }
-		?? connectionScopedSize.flatMap { $0 > 0 ? $0 : nil }
-	guard let transferred = connectionScopedOffset, let total, total > 0 else { return nil }
-	return min(1, max(0, transferred / total))
-}
-
-private func connectionIdsForEndpoint(events: [CoreEventModel], remoteEndpointId: String) -> Set<String> {
-	var ids = Set<String>()
-	for event in events {
-		guard let endpoint = findString(event.dataJson, key: "endpoint_id"), endpoint == remoteEndpointId else { continue }
-		if let n = findNumber(event.dataJson, key: "connection_id") { ids.insert(String(Int64(n))) }
-		if let s = findString(event.dataJson, key: "connection_id") { ids.insert(s) }
-	}
-	return ids
-}
-
-private func eventBelongsToReceiver(_ event: CoreEventModel, remoteEndpointId: String, connectionIds: Set<String>) -> Bool {
-	if let endpoint = findString(event.dataJson, key: "endpoint_id") {
-		return endpoint == remoteEndpointId
-	}
-	let connectionId = findNumber(event.dataJson, key: "connection_id").map { String(Int64($0)) }
-		?? findString(event.dataJson, key: "connection_id")
-	guard let connectionId else { return false }
-	return connectionIds.contains(connectionId)
 }
 
 // Lightweight JSON scraping, ported from AppUiModels.kt (matches core event shapes).

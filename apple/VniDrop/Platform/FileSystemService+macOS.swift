@@ -52,6 +52,29 @@ struct MacFileSystemService: FileSystemService {
 		}
 	}
 
+	func revealReceivedItems(_ paths: [String], in folder: ReceiveFolder) async -> Result<Void, Error> {
+		await withReceiveFolderAccess(folder) { resolved in
+			// Files moved or deleted since the receive drop out; with none left
+			// the folder opens instead, as before.
+			let urls = paths.filter { FileManager.default.fileExists(atPath: $0) }.map { URL(fileURLWithPath: $0) }
+			if urls.isEmpty {
+				NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: resolved.value, isDirectory: true)])
+			} else {
+				NSWorkspace.shared.activateFileViewerSelecting(urls)
+			}
+			return .success(())
+		}
+	}
+
+	func openReceivedItem(_ path: String, in folder: ReceiveFolder) async -> Result<Void, Error> {
+		await withReceiveFolderAccess(folder) { _ in
+			guard FileManager.default.fileExists(atPath: path),
+				NSWorkspace.shared.open(URL(fileURLWithPath: path))
+			else { return .failure(InvitationError.filesystemUnavailable) }
+			return .success(())
+		}
+	}
+
 	func discardPickedFiles(_ files: [PickedShareFile]) async {
 		let paths = Set(files.filter { $0.isTemporaryCopy }.map { $0.value })
 		for path in paths {

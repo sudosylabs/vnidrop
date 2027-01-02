@@ -29,6 +29,12 @@ await Until(async () => (await receiver.SnapshotAsync()).Offers.Length == 1);
 await receiver.RunAsync(c => c.RespondToTargetedOffer(transfer.id, true));
 await receiver.RunAsync(c => c.ReceiveTargetedTransfer(transfer.id, Path.Combine(root, "targeted")));
 await Until(async () => (await sender.SnapshotAsync()).TargetedTransfers.Single().state == TargetedTransferState.Completed);
+// Approved but never downloaded, so Home lists it under Active. An unanswered offer would fail on restart.
+using var waiting = await sender.RunAsync(c => c.NewTargetedTransferPreparation(receiverId));
+var active = await sender.RunAsync(_ => waiting.Send([new(SourceKind.Path, source, null, false)], "Active holiday photos"));
+await Until(async () => (await receiver.SnapshotAsync()).Offers.Length == 1);
+await receiver.RunAsync(c => c.RespondToTargetedOffer(active.id, true));
+await Until(async () => (await sender.SnapshotAsync()).TargetedTransfers.Single(t => t.id == active.id).state == TargetedTransferState.Approved);
 Console.WriteLine($"QA profile: {profile}");
 
 static async Task Until(Func<Task<bool>> predicate)

@@ -48,19 +48,16 @@ impl CoreInner {
         self.targeted_transfers.list().await
     }
 
-    pub(crate) async fn restore_targeted_transfer_access(&self) -> Result<(), VnidropError> {
+    pub(super) async fn restore_targeted_transfer_access(&self) -> Result<(), VnidropError> {
+        use crate::device_relationship::RecoveredGrant;
+        let saved = self.device_relationships.reconcile().await?;
         let mut active_tags = std::collections::HashSet::new();
         for (id, sender) in self
             .targeted_transfers
             .list_accepted_intent_senders()
             .await?
         {
-            if self
-                .device_relationships
-                .require_saved(&sender)
-                .await
-                .is_err()
-            {
+            if !saved.contains_key(&sender) {
                 self.targeted_transfers
                     .clear_accepted_intent_if_sender(&id, &sender)
                     .await?;
@@ -77,10 +74,14 @@ impl CoreInner {
                 .is_blocked(peer)
                 .await
                 .map_err(VnidropError::repository)?;
-            if (blocked || self.device_relationships.require_saved(peer).await.is_err())
-                && revoked_peers.insert(peer.clone())
-            {
-                self.cancel_targeted_transfers_for_peer(peer).await?;
+            if blocked || !saved.contains_key(peer) {
+                if revoked_peers.insert(peer.clone()) {
+                    // No provider has been restored yet. Cancel the rows here,
+                    // then reclaim their secrets and tags in the passes below.
+                    self.targeted_transfers.cancel_by_peer(peer).await?;
+                }
+            } else if row.role == TargetedTransferRole::Receiver {
+                active_tags.insert(targeted_tag_name(&row.id));
             }
         }
         for row in self.targeted_transfers.authorization_rows().await? {
@@ -99,16 +100,21 @@ impl CoreInner {
                     | TargetedTransferState::Failed
             );
             let revoked_receiver = row.role == TargetedTransferRole::Receiver
-                && (blocked
-                    || self
-                        .device_relationships
-                        .require_saved(&row.sender_endpoint_id)
-                        .await
-                        .is_err());
+                && (blocked || !saved.contains_key(&row.sender_endpoint_id));
+            if !revoked_receiver
+                && row.state == TargetedTransferState::Deleted
+                && self.targeted_transfers.completion_pending(&row.id).await?
+            {
+                continue;
+            }
             if terminal || revoked_receiver {
                 if let Some(handle) = row.authorization_secret_handle {
                     if let Some(custody) = &self.secret_custody {
-                        custody.remove(&SecretHandle::from_stored(handle)).await?;
+                        if let Err(error) = custody.remove(&SecretHandle::from_stored(handle)).await
+                        {
+                            tracing::warn!(%error, "terminal secret cleanup deferred until next startup");
+                            continue;
+                        }
                     }
                     self.targeted_transfers.clear_authorization(&row.id).await?;
                 }
@@ -120,12 +126,8 @@ impl CoreInner {
                 .is_blocked(&row.receiver_endpoint_id)
                 .await
                 .map_err(VnidropError::repository)?;
-            let saved = self
-                .device_relationships
-                .require_saved(&row.receiver_endpoint_id)
-                .await
-                .is_ok();
-            if blocked || !saved {
+            let grant = saved.get(&row.receiver_endpoint_id);
+            if blocked || grant.is_none() {
                 self.targeted_transfers
                     .transition_terminal(&row.id, TargetedTransferState::Cancelled, false)
                     .await?;
@@ -134,6 +136,10 @@ impl CoreInner {
                 continue;
             }
             let tag_name = targeted_tag_name(&row.id);
+            if grant == Some(&RecoveredGrant::Unavailable) {
+                active_tags.insert(tag_name);
+                continue;
+            }
             let restored = async {
                 if row.content_hash.len() != iroh_blobs::Hash::new([0; 32]).to_string().len() {
                     return Err(VnidropError::transfer(anyhow::anyhow!(
@@ -173,11 +179,10 @@ impl CoreInner {
                     continue;
                 }
             };
-            self.register_share_hashes(
-                row.protocol_transfer_id,
+            self.share_index.lock().await.register(
+                super::provider::ShareOwner::targeted(row.protocol_transfer_id, &row.id),
                 std::iter::once(root_hash).chain(collection.iter().map(|(_, hash)| *hash)),
-            )
-            .await;
+            );
             self.access_policy
                 .set_mode(
                     row.protocol_transfer_id,
@@ -237,22 +242,27 @@ impl CoreInner {
     }
 
     pub(super) async fn cancel_targeted_transfer(&self, id: String) -> Result<(), VnidropError> {
-        let Some((row, _)) = self
-            .targeted_transfers
-            .terminate_local(&id, TargetedTransferState::Cancelled)
-            .await?
-        else {
-            return Ok(());
-        };
-        // Best-effort idempotent peer teardown for both pre- and post-approval work.
-        let peer_id = match row.role {
-            TargetedTransferRole::Sender => &row.receiver_endpoint_id,
-            TargetedTransferRole::Receiver => &row.sender_endpoint_id,
-        };
-        if row.state != TargetedTransferState::Deleted {
-            self.deliver_terminal_notice(&id, peer_id, false).await?;
+        self.terminate_targeted(&id, TargetedTransferState::Cancelled)
+            .await
+    }
+
+    async fn terminate_targeted(
+        &self,
+        id: &str,
+        state: TargetedTransferState,
+    ) -> Result<(), VnidropError> {
+        use crate::targeted_transfer::store_outbox::TerminalChange;
+        match self.targeted_transfers.terminate_local(id, state).await? {
+            Some((row, TerminalChange::Terminated)) => {
+                let peer = match row.role {
+                    TargetedTransferRole::Sender => row.receiver_endpoint_id,
+                    TargetedTransferRole::Receiver => row.sender_endpoint_id,
+                };
+                self.deliver_terminal_notice(id, &peer, state == TargetedTransferState::Deleted)
+                    .await
+            }
+            Some((_, TerminalChange::Unchanged | TerminalChange::HistoryDeleted)) | None => Ok(()),
         }
-        Ok(())
     }
 
     pub(super) async fn stop_targeted_preparation(
@@ -297,21 +307,8 @@ impl CoreInner {
         self: &Arc<Self>,
         id: String,
     ) -> Result<(), VnidropError> {
-        let Some((row, changed)) = self
-            .targeted_transfers
-            .terminate_local(&id, TargetedTransferState::Deleted)
-            .await?
-        else {
-            return Ok(());
-        };
-        let peer_id = match row.role {
-            TargetedTransferRole::Sender => &row.receiver_endpoint_id,
-            TargetedTransferRole::Receiver => &row.sender_endpoint_id,
-        };
-        if changed {
-            self.deliver_terminal_notice(&id, peer_id, true).await?;
-        }
-        Ok(())
+        self.terminate_targeted(&id, TargetedTransferState::Deleted)
+            .await
     }
 
     pub(super) async fn respond_to_targeted_offer(

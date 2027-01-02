@@ -46,17 +46,15 @@ target/debug/vnidrop-gnome --profile /tmp/vnidrop-gnome-trial invitation.vnd
 
 ## Included
 
-- An `AdwSidebar` with Active, Earlier and Devices sections beside the transfer
-  details. Transfer requests appear in a card above it. The split view becomes
-  back/forward navigation on narrow windows, where the sidebar switches to page mode.
-  The primary menu lists Send Files, Send Folder, Open Invitation, Preferences,
-  Report a Bug, Keyboard Shortcuts (`AdwShortcutsDialog`), About and Quit.
-- An editable invitation draft with native file/folder pickers and drag and drop;
-  add, replace, remove or clear sources; automatic transfer names, editable sender
-  name and approval/public access mode. Cancelled pickers and failed preparation
-  preserve the draft for retry.
-- Asynchronous preparation, cancellation that retains the draft, QR/save
-  invitation actions, and bounded UTF-8 invitation-file opening.
+- A compact, non-resizable main window with Home, transfers and device details.
+- Send Files opens a review where you can choose files or one folder.
+  Ctrl+Shift+N opens the folder picker directly. Dropping content opens the
+  same review. Dropping a single invitation opens Receive instead.
+- Add or remove files, edit the transfer name and choose whether each receiver
+  needs approval. Direct sends show the selected device. Only Create Invitation
+  or Send starts preparation. Cancelling the review leaves no transfer.
+- Asynchronous preparation, QR/save invitation actions and bounded UTF-8
+  invitation-file opening.
 - Receive review with metadata and destination selection, sender approval/refusal,
   global pending-request notices, received-file opening and Show in Files, stop, and history removal.
 - Native progress bars for known byte totals, waiting indicators for unknown totals,
@@ -87,7 +85,15 @@ target/debug/vnidrop-gnome --profile /tmp/vnidrop-gnome-trial invitation.vnd
 - Native desktop notifications for approvals, incoming offers, pairing requests
   and transfer outcomes. Activation selects the associated transfer/device and
   focuses pending approval. Foreground suppression, deduplication and withdrawal
-  respect the saved preference.
+  respect the saved preference. Receive requests, offers and pairing requests can
+  be answered with the buttons on their notification; a stale button opens the app.
+- Run in Background (Preferences, off by default) keeps sharing and receiving after
+  the window is closed. In a sandbox the Background portal must allow it. Launching
+  VniDrop again reopens the window; Quit always asks before stopping transfers.
+- Files dropped on a saved device, or on its open page, go to that device; anywhere
+  else they start a new share.
+- Receive progress on docks that listen for `com.canonical.Unity.LauncherEntry`,
+  such as Ubuntu Dock and Dash to Dock. Plain GNOME shows none.
 - Transfer speed/remaining-time estimates, bounded image previews in the existing
   `ui/previews/<transfer-id>.preview` cache, and plural-aware file counts. Invitation
   receive review supports an editable receiver name, folder access checks and retry.
@@ -114,8 +120,8 @@ thread.
 
 The mixed Transfers page is intentionally retained at the user's request; separate
 Outgoing/Incoming navigation and additional history-management actions are excluded.
-Closing the app stops sharing. Background-after-close remains an optional
-extension, not a requirement of the published KMP Linux baseline.
+Dock progress has not been checked from the Flatpak, whose D-Bus filter may drop
+the signal. The portal request is tested against a stand-in, not a desktop session.
 
 Local Linux testing was reported successful on 8 September 2026, and the GTK
 frontend was selected for official packages. `make package-deb` and
@@ -181,6 +187,10 @@ the script adds the Flathub user remote if it is missing:
 linux/packaging/flatpak/build.sh
 flatpak install --user build/flatpak/vnidrop.flatpak
 ```
+
+The manifest compiles third-party crates in a module of their own, so a rebuild
+after a source change compiles only ours. A new workspace member needs its
+`Cargo.toml` listed in that module's sources.
 
 The sandbox has network access, Wayland with X11 fallback, and only
 `~/Downloads/VniDrop` from the host. Notifications and file choosers use portals.

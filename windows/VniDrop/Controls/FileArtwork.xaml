@@ -4,9 +4,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     AutomationProperties.AccessibilityView="Raw">
   <Grid>
-    <FontIcon x:Name="FallbackIcon" FontSize="22"
-        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-        HorizontalAlignment="Center" VerticalAlignment="Center" />
+    <!-- Small rows give less room than the glyph's size; shrink it instead of cutting it off. -->
+    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <FontIcon x:Name="FallbackIcon" FontSize="22" IsTextScaleFactorEnabled="False"
+          Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+    </Viewbox>
     <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed" />
   </Grid>
 </UserControl>

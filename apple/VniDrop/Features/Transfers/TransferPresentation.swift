@@ -10,6 +10,8 @@ struct TransferPresentation: Equatable {
 	/// Set while bytes move; drives the bar, the ring and the trailing percent.
 	let fraction: Double?
 	let isFailure: Bool
+	/// Work is underway (preparing, a receiver downloading, receiving), so the row shows
+	/// a bar; a share waiting for receivers is active but idle.
 	let isLive: Bool
 
 	var percentText: String? {
@@ -45,7 +47,7 @@ enum TransferPresenter {
 		case .importing:
 			status = progress.map { $0.label ?? String(localized: $0.labelKey) } ?? statusLabel(.importing)
 		case .sharing:
-			let downloading = receivers.filter { $0.status == .accepted }.count
+			let downloading = model.downloadingReceivers(of: transfer).count
 			status = downloading > 0
 				? L10n.Progress.sendingToCount(count: downloading)
 				: String(localized: L10n.Progress.shareReady)
@@ -61,7 +63,7 @@ enum TransferPresenter {
 			status: status,
 			fraction: progress?.progress,
 			isFailure: transfer.status == .failed,
-			isLive: transfer.status.isActive
+			isLive: transfer.status == .importing || progress != nil
 		)
 	}
 
@@ -75,7 +77,7 @@ enum TransferPresenter {
 			status = String(localized: progress?.labelKey ?? L10n.Progress.receiving)
 		case .done:
 			status = senderName(transfer, model: model, savedDevices: savedDevices)
-				.map { L10n.Transfer.receivedFrom(device: $0) } ?? statusLabel(.done)
+				.map { L10n.Transfer.receivedFrom(device: $0) } ?? String(localized: L10n.Status.received)
 		case .failed:
 			status = String(localized: L10n.Status.interrupted)
 		case .importing, .sharing, .cancelled, .stopped:
@@ -86,7 +88,7 @@ enum TransferPresenter {
 			status: status,
 			fraction: progress?.progress,
 			isFailure: transfer.status == .failed,
-			isLive: transfer.status.isActive
+			isLive: transfer.status == .receiving
 		)
 	}
 
@@ -108,6 +110,18 @@ enum TransferPresenter {
 		}
 		guard let peerId = transfer.peerId else { return nil }
 		return savedDevices.first { $0.endpointId == peerId }?.displayNameOrNil
+	}
+
+	/// What the sender's device is, from the same sources as its name.
+	static func senderKind(
+		_ transfer: Transfer, model: ReceiveModel, savedDevices: [SavedDeviceModel]
+	) -> DeviceKindModel {
+		if model.state.activeReceiveTransferId == transfer.transferId,
+		   let kind = model.state.inspection?.metadata.senderKind, kind.platform != .unknown {
+			return kind
+		}
+		guard let peerId = transfer.peerId else { return DeviceKindModel() }
+		return savedDevices.first { $0.endpointId == peerId }?.remoteKind ?? DeviceKindModel()
 	}
 }
 
@@ -144,11 +158,32 @@ struct TransferArtwork: View {
 	let size: CGFloat
 	let cornerRadius: CGFloat
 
+	/// Only a photo or video fills the tile. A group's cover may be a page, and
+	/// a page rendered mostly white filled the tile as an empty white square, so
+	/// it sits whole on the tile like a single document.
+	static func fillsTile(_ glyph: TransferGlyph) -> Bool {
+		switch glyph {
+		case .image, .movie: true
+		case .folder, .pdf, .archive, .document: false
+		}
+	}
+
 	var body: some View {
 		let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 		Group {
 			if let thumbnail, let image = PlatformImage.from(data: thumbnail) {
-				image.resizable().aspectRatio(contentMode: .fill)
+				if Self.fillsTile(glyph) {
+					image.resizable().aspectRatio(contentMode: .fill)
+				} else {
+					// A page preview is mostly white: cropped to the square it vanishes
+					// on a white row, so the whole page sits on the same tile as a glyph.
+					ZStack {
+						tileBackground
+						image.resizable().scaledToFit()
+							.overlay { Rectangle().strokeBorder(.separator, lineWidth: 0.5) }
+							.padding(size * 0.12)
+					}
+				}
 			} else {
 				switch glyph {
 				case .folder:
@@ -174,14 +209,18 @@ struct TransferArtwork: View {
 		.accessibilityHidden(true)
 	}
 
+	private var tileBackground: some View {
+		RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+			.fill(.background.secondary)
+			.overlay {
+				RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+					.strokeBorder(.separator, lineWidth: 0.5)
+			}
+	}
+
 	private func documentTile(symbol: SFSymbol? = nil, badge: String? = nil, badgeColor: Color = .clear) -> some View {
 		ZStack {
-			RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-				.fill(.background.secondary)
-				.overlay {
-					RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-						.strokeBorder(.separator, lineWidth: 0.5)
-				}
+			tileBackground
 			if let symbol {
 				Image(systemSymbol: symbol)
 					.font(.system(size: size * 0.42, weight: .regular))

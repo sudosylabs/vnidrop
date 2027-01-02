@@ -14,6 +14,7 @@ actual suspend fun platformHttpPost(
 	bodyUtf8: String,
 ): PlatformHttpResponse = withContext(Dispatchers.IO) {
 	val connection = (URI(url).toURL().openConnection() as HttpURLConnection).apply {
+		instanceFollowRedirects = false
 		requestMethod = "POST"
 		doOutput = true
 		connectTimeout = 15_000

@@ -29,18 +29,25 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import uniffi.vnidrop.VnidropException
+import org.jetbrains.compose.resources.StringResource
 import vnidrop.shared.generated.resources.Res
+import vnidrop.shared.generated.resources.pairing_request_unsuccessful
+import vnidrop.shared.generated.resources.pairing_response_unsuccessful
 import vnidrop.shared.generated.resources.receive_completed
 import vnidrop.shared.generated.resources.saved_devices_blocked
 import vnidrop.shared.generated.resources.saved_devices_forgotten
 import vnidrop.shared.generated.resources.saved_devices_labeled
+import vnidrop.shared.generated.resources.saved_devices_unblocked
 
 data class SavedDevicesState(
 	val isLoading: Boolean = true,
 	val loadFailed: Boolean = false,
 	val eligibilities: List<PairingEligibilityModel> = emptyList(),
 	val pendingRelationships: List<DeviceRelationshipModel> = emptyList(),
+	val retryPeerIds: Set<String> = emptySet(),
 	val savedDevices: List<SavedDeviceModel> = emptyList(),
+	/** Devices refused by the core's deny list; IDs only, since blocking deletes the relationship. */
+	val blockedPeerIds: List<String> = emptyList(),
 	val targetedTransfers: List<SavedDeviceTransferItem> = emptyList(),
 	val pairingPrompt: PairingPromptState = PairingPromptState(),
 	val targetedOffers: TargetedOfferState = TargetedOfferState(),
@@ -85,6 +92,11 @@ class SavedDevicesViewModel(
 				}
 		}
 		viewModelScope.launch {
+			repository.state.map { it.senderProgress }.distinctUntilChanged().collect { samples ->
+				_state.update { it.copy(targetedTransfers = it.targetedTransfers.withSendingActivity(samples)) }
+			}
+		}
+		viewModelScope.launch {
 			repository.signals
 				.filter { signal ->
 					signal == CoreSignal.PairingChanged || signal == CoreSignal.TargetedTransferChanged
@@ -110,12 +122,15 @@ class SavedDevicesViewModel(
 		if (_state.value.pairingPrompt.busy) return
 		_state.update { it.copy(pairingPrompt = it.pairingPrompt.copy(busy = true)) }
 		viewModelScope.launch {
-			val result = when (prompt) {
-				is PairingPrompt.Eligibility -> repository.requestSavedDevicePairing(prompt.peerEndpointId)
-				is PairingPrompt.IncomingRequest -> repository.respondToDevicePairing(prompt.peerEndpointId, true)
+			val (result, unsuccessful) = when (prompt) {
+				is PairingPrompt.Eligibility ->
+					repository.requestSavedDevicePairing(prompt.peerEndpointId) to Res.string.pairing_request_unsuccessful
+				is PairingPrompt.IncomingRequest ->
+					repository.respondToDevicePairing(prompt.peerEndpointId, true) to Res.string.pairing_response_unsuccessful
 			}
 			_state.update { it.copy(pairingPrompt = it.pairingPrompt.copy(busy = false)) }
-			result.fold(onSuccess = { refresh() }, onFailure = messages::error)
+			reportPairingOutcome(result, unsuccessful)
+			refresh()
 		}
 	}
 
@@ -124,12 +139,14 @@ class SavedDevicesViewModel(
 		if (_state.value.pairingPrompt.busy) return
 		_state.update { it.copy(pairingPrompt = it.pairingPrompt.copy(busy = true)) }
 		viewModelScope.launch {
-			val result = when (prompt) {
-				is PairingPrompt.Eligibility -> repository.declinePairingEligibility(prompt.peerEndpointId)
-				is PairingPrompt.IncomingRequest -> repository.respondToDevicePairing(prompt.peerEndpointId, false)
+			val (result, unsuccessful) = when (prompt) {
+				is PairingPrompt.Eligibility -> repository.declinePairingEligibility(prompt.peerEndpointId).map { true } to null
+				is PairingPrompt.IncomingRequest ->
+					repository.respondToDevicePairing(prompt.peerEndpointId, false) to Res.string.pairing_response_unsuccessful
 			}
 			_state.update { it.copy(pairingPrompt = it.pairingPrompt.copy(busy = false)) }
-			result.fold(onSuccess = { refresh() }, onFailure = messages::error)
+			reportPairingOutcome(result, unsuccessful)
+			refresh()
 		}
 	}
 
@@ -143,20 +160,20 @@ class SavedDevicesViewModel(
 
 	fun declineTargetedOffer(transferId: String) = respondToTargetedOffer(transferId, accepted = false)
 
-	fun rememberEligible(peerEndpointId: String) = mutatePeer(peerEndpointId) {
-		repository.requestSavedDevicePairing(peerEndpointId).map { }
+	fun rememberEligible(peerEndpointId: String) = mutatePeer(peerEndpointId, Res.string.pairing_request_unsuccessful) {
+		repository.requestSavedDevicePairing(peerEndpointId)
 	}
 
 	fun declineEligible(peerEndpointId: String) = mutatePeer(peerEndpointId) {
 		repository.declinePairingEligibility(peerEndpointId)
 	}
 
-	fun acceptIncoming(peerEndpointId: String) = mutatePeer(peerEndpointId) {
-		repository.respondToDevicePairing(peerEndpointId, accepted = true).map { }
+	fun acceptIncoming(peerEndpointId: String) = mutatePeer(peerEndpointId, Res.string.pairing_response_unsuccessful) {
+		repository.respondToDevicePairing(peerEndpointId, accepted = true)
 	}
 
-	fun declineIncoming(peerEndpointId: String) = mutatePeer(peerEndpointId) {
-		repository.respondToDevicePairing(peerEndpointId, accepted = false).map { }
+	fun declineIncoming(peerEndpointId: String) = mutatePeer(peerEndpointId, Res.string.pairing_response_unsuccessful) {
+		repository.respondToDevicePairing(peerEndpointId, accepted = false)
 	}
 
 	fun receiveTargetedTransfer(transferId: String) = runTransfer(transferId, resume = false)
@@ -233,6 +250,13 @@ class SavedDevicesViewModel(
 		}
 	}
 
+	/** Lifts the block only; the device must pair again before it can send directly. */
+	fun unblock(peerEndpointId: String) = mutatePeer(peerEndpointId) {
+		repository.unblockDevice(peerEndpointId).onSuccess {
+			messages.tryShow(UiMessage(UiText.Resource(Res.string.saved_devices_unblocked), UiMessageTone.Success))
+		}
+	}
+
 	private fun respondToTargetedOffer(transferId: String, accepted: Boolean) {
 		if (transferId in _state.value.targetedOffers.respondingIds) return
 		_state.update {
@@ -286,13 +310,27 @@ class SavedDevicesViewModel(
 		return result
 	}
 
-	private fun mutatePeer(peerEndpointId: String, block: suspend () -> Result<*>) {
+	/**
+	 * Runs one change to a peer. A `false` result means the call worked but nothing
+	 * happened (declined, expired, already answered); it is reported as [unsuccessful]
+	 * instead of passing as success. Every outcome re-reads state: a refusal usually
+	 * means the peer changed under the screen.
+	 */
+	private fun mutatePeer(peerEndpointId: String, unsuccessful: StringResource? = null, block: suspend () -> Result<*>) {
 		if (peerEndpointId in _state.value.busyPeerIds) return
 		_state.update { it.copy(busyPeerIds = it.busyPeerIds + peerEndpointId) }
 		viewModelScope.launch {
-			block().fold(onSuccess = { refresh() }, onFailure = messages::error)
+			reportPairingOutcome(block(), unsuccessful)
+			refresh()
 			_state.update { it.copy(busyPeerIds = it.busyPeerIds - peerEndpointId) }
 		}
+	}
+
+	private fun reportPairingOutcome(result: Result<*>, unsuccessful: StringResource?) {
+		result.fold(
+			onSuccess = { value -> if (value == false && unsuccessful != null) messages.error(UiText.Resource(unsuccessful)) },
+			onFailure = messages::error,
+		)
 	}
 
 	private fun mutateTransfer(transferId: String, block: suspend () -> Result<Unit>) {
@@ -327,6 +365,10 @@ class SavedDevicesViewModel(
 				refreshFailed(it)
 				return@withLock
 			}
+			val blockedPeerIds = repository.listBlockedDevices().getOrElse {
+				refreshFailed(it)
+				return@withLock
+			}
 			val snapshot = readModel.derive(
 				SavedDevicesReadInputs(
 					eligibilities = eligibilities,
@@ -334,6 +376,7 @@ class SavedDevicesViewModel(
 					savedDevices = savedDevices,
 					pendingOffers = pendingOffers,
 					targetedTransfers = targetedTransfers,
+					blockedPeerIds = blockedPeerIds,
 				),
 				dismissedEligibilityIds = dismissedEligibility,
 			)
@@ -348,8 +391,10 @@ class SavedDevicesViewModel(
 					loadFailed = false,
 					eligibilities = snapshot.eligibilities,
 					pendingRelationships = snapshot.pendingRelationships,
+					retryPeerIds = snapshot.retryPeerIds,
 					savedDevices = snapshot.savedDevices,
-					targetedTransfers = snapshot.targetedTransfers,
+					blockedPeerIds = snapshot.blockedPeerIds,
+					targetedTransfers = snapshot.targetedTransfers.withSendingActivity(repository.state.value.senderProgress),
 					pairingPrompt = pairingPrompt,
 					targetedOffers = it.targetedOffers.copy(
 						pending = snapshot.pendingOffers,

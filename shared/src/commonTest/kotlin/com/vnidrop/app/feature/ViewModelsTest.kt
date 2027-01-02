@@ -3,11 +3,17 @@ package com.vnidrop.app.feature
 import com.vnidrop.app.DeviceInfo
 import com.vnidrop.app.PlatformEnvironment
 import com.vnidrop.app.core.CoreState
+import kotlinx.coroutines.flow.update
+import com.vnidrop.app.feature.app.startupRecovery
+import com.vnidrop.app.core.CoreEventModel
+import com.vnidrop.app.core.TransferIdentityModel
+import com.vnidrop.app.core.SenderProgressModel
 import com.vnidrop.app.core.CoreStatus
 import com.vnidrop.app.core.CoreSignal
 import com.vnidrop.app.core.CoreStorageUsageModel
 import com.vnidrop.app.core.ReceiveFolder
 import com.vnidrop.app.core.ReceiveFolderKind
+import com.vnidrop.app.core.ReceivedArtifactModel
 import com.vnidrop.app.core.ReceiverDeliveryStatus
 import com.vnidrop.app.core.ReceiverRequestModel
 import com.vnidrop.app.core.RelayMode
@@ -26,6 +32,7 @@ import com.vnidrop.app.feature.receive.ReceiveViewModel
 import com.vnidrop.app.feature.send.SendViewModel
 import com.vnidrop.app.feature.settings.SettingsSection
 import com.vnidrop.app.feature.settings.RelaySettingsApplyError
+import com.vnidrop.app.feature.settings.SettingsState
 import com.vnidrop.app.feature.settings.RelaySettingsInputError
 import com.vnidrop.app.feature.settings.SettingsViewModel
 import com.vnidrop.app.notifications.NotificationPermission
@@ -105,6 +112,73 @@ class ViewModelsTest {
 		assertEquals(null, viewModel.state.value.startupError)
 		assertTrue(core.state.value.isInitialized)
 		assertEquals(2, core.initializedRelaySettings.size)
+	}
+
+	@Test
+	fun anUnreachableStrictRelayOffersNetworkSettingsAndAnotherModeStartsTheCore() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val strict = RelaySettings(RelayMode.StrictCustom, listOf("https://relay.invalid"))
+		val core = FakeCoreGateway().apply {
+			initializeHandler = { Result.failure(IllegalStateException("no relay reachable")) }
+		}
+		val preferences = preferences().apply { setRelaySettings(strict) }
+		val app = AppViewModel(environment(), core, preferences, UiMessageController())
+		advanceUntilIdle()
+		assertEquals(com.vnidrop.app.feature.app.StartupRecovery.StrictRelayUnreachable, app.state.value.startupRecovery)
+
+		core.initializeHandler = { Result.success(Unit) }
+		val settings = settingsViewModel(preferences = preferences, repository = core)
+		advanceUntilIdle()
+		settings.setRelayMode(RelayMode.LocalOnly)
+		settings.applyRelaySettings()
+		advanceUntilIdle()
+
+		assertTrue(core.state.value.isInitialized)
+		assertEquals(RelayMode.LocalOnly, preferences.preferences.first().relaySettings.mode)
+	}
+
+	@Test
+	fun otherStartupFailuresDoNotOfferNetworkSettings() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply {
+			initializeHandler = { Result.failure(IllegalStateException("port in use")) }
+		}
+		val app = AppViewModel(environment(), core, preferences(), UiMessageController())
+		advanceUntilIdle()
+		assertEquals(null, app.state.value.startupRecovery)
+	}
+
+	@Test
+	fun aMissingIdentityOffersAResetThatStartsTheCore() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply {
+			initializeHandler = { Result.failure(uniffi.vnidrop.VnidropException.SecureStorageMissing("identity key gone")) }
+			resetIdentityResult = Result.failure(IllegalStateException("disk full"))
+		}
+		val viewModel = AppViewModel(environment(), core, preferences(), UiMessageController())
+		advanceUntilIdle()
+		assertEquals(com.vnidrop.app.feature.app.StartupRecovery.IdentityUnrecoverable, viewModel.state.value.startupRecovery)
+
+		viewModel.resetUnrecoverableIdentity()
+		advanceUntilIdle()
+		assertEquals(1, core.resetIdentityCount)
+		assertEquals(com.vnidrop.app.feature.app.StartupRecovery.IdentityUnrecoverable, viewModel.state.value.startupRecovery, "a failed reset keeps the way forward")
+		assertFalse(viewModel.state.value.isResettingIdentity)
+
+		core.resetIdentityResult = Result.success(Unit)
+		viewModel.resetUnrecoverableIdentity()
+		advanceUntilIdle()
+		assertEquals(null, viewModel.state.value.startupError)
+		assertEquals(null, viewModel.state.value.startupRecovery)
+		assertTrue(core.state.value.isInitialized)
+	}
+
+	@Test
+	fun startupFailuresAreSortedByWhatCanFixThem() {
+		assertEquals(com.vnidrop.app.feature.app.StartupRecovery.IdentityUnrecoverable, uniffi.vnidrop.VnidropException.SecureStorageCorrupted("bad").startupRecovery())
+		assertEquals(com.vnidrop.app.feature.app.StartupRecovery.SecureStorageUnavailable, uniffi.vnidrop.VnidropException.SecureStorageUnavailable("none").startupRecovery())
+		assertEquals(null, uniffi.vnidrop.VnidropException.SecureStorageLocked("locked").startupRecovery(), "a locked store unlocks, so Retry applies")
+		assertEquals(null, IllegalStateException("socket").startupRecovery())
 	}
 
 	@Test
@@ -317,6 +391,15 @@ class ViewModelsTest {
 	}
 
 	@Test
+	fun relayApplyShowsOnlyWhenThereIsSomethingToApply() {
+		val saved = SettingsState()
+		assertFalse(saved.showsRelayApply)
+		assertTrue(saved.copy(relayMode = RelayMode.LocalOnly).showsRelayApply)
+		assertTrue(saved.copy(isApplyingRelaySettings = true).showsRelayApply)
+		assertTrue(saved.copy(relayApplyError = RelaySettingsApplyError.ActiveTransfers).showsRelayApply)
+	}
+
+	@Test
 	fun settingsRejectsInvalidRelayUrlWithoutEnteringLoadingState() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val core = FakeCoreGateway()
@@ -499,6 +582,28 @@ class ViewModelsTest {
 	}
 
 	@Test
+	fun settingsAsksForLogConsentAgainOnEveryReport() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val transport = RecordingDiagnosticsTransport()
+		val viewModel = settingsViewModel(transport = transport)
+		advanceUntilIdle()
+		assertFalse(viewModel.state.value.bugIncludeLogs, "logs start excluded")
+		viewModel.setBugWhatHappened("Transfer stuck")
+		viewModel.setBugExpected("It should finish")
+		viewModel.setBugIncludeLogs(true)
+		viewModel.submitBugReport()
+		advanceUntilIdle()
+		assertFalse(viewModel.state.value.bugIncludeLogs, "consent does not carry over to the next report")
+
+		viewModel.setBugWhatHappened("Second problem")
+		viewModel.setBugExpected("It should work")
+		viewModel.submitBugReport()
+		advanceUntilIdle()
+		assertEquals(listOf(true, false), transport.bugReports.map { it.includeLogs })
+		assertEquals("", transport.bugReports.last().logs)
+	}
+
+	@Test
 	fun settingsFlagsMissingBugReportFieldsUntilASubmitSucceeds() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val viewModel = settingsViewModel()
@@ -622,6 +727,34 @@ class ViewModelsTest {
 	}
 
 	@Test
+	fun sendViewModelReadsSenderSamplesWhenAProviderRequestMovesOrEnds() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val sample = SenderProgressModel(TransferIdentityModel.Invitation(7UL), "key-a", 1UL, 40UL)
+		val core = FakeCoreGateway().apply {
+			mutableState.value = CoreState(isInitialized = true, transfers = listOf(sentTransfer(7UL)))
+			senderProgress = listOf(sample)
+		}
+		val viewModel = SendViewModel(core, FakeFilePreviewRepository(), UiMessageController())
+		advanceUntilIdle()
+		assertEquals(0, core.senderProgressReads, "no provider activity, no read")
+
+		fun providerEvent(id: String, phase: String, direction: String?) = CoreEventModel(
+			id = id, revision = 1UL, timestamp = 1L, scope = "transfer", transferId = 7UL,
+			direction = direction, phase = phase, kind = "progress", dataJson = "{}",
+		)
+		core.mutableState.update { it.copy(events = listOf(providerEvent("e1", "transfer", "send")) + it.events) }
+		advanceUntilIdle()
+		assertEquals(listOf(sample), viewModel.coreState.value.senderProgress)
+
+		// The request leaves the core's list after its last transfer event; the obligation event clears it.
+		core.senderProgress = emptyList()
+		core.mutableState.update { it.copy(events = listOf(providerEvent("e2", "runtime_obligation", null)) + it.events) }
+		advanceUntilIdle()
+		assertEquals(emptyList(), viewModel.coreState.value.senderProgress)
+		assertEquals(2, core.senderProgressReads)
+	}
+
+	@Test
 	fun sendViewModelChangesWhoCanReceiveATransfer() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val core = FakeCoreGateway().apply {
@@ -725,6 +858,28 @@ class ViewModelsTest {
 	}
 
 	@Test
+	fun receiveViewModelOpensOnlyTheFilesOfTheChosenReceivedTransfer() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val mine = ReceivedArtifactModel("a", "receive-21", "content://media/1", uniffi.vnidrop.ReceivedLocatorKind.ANDROID_MEDIA_STORE, 27UL)
+		val other = ReceivedArtifactModel("b", "receive-22", "content://media/2", uniffi.vnidrop.ReceivedLocatorKind.ANDROID_MEDIA_STORE, 9UL)
+		val core = FakeCoreGateway().apply {
+			mutableState.value = CoreState(
+				isInitialized = true,
+				transfers = listOf(receivedTransfer(21UL, TransferStatus.Done), receivedTransfer(22UL, TransferStatus.Done)),
+			)
+			receivedArtifactsResult = Result.success(listOf(other, mine))
+		}
+		val files = FakeFileSystemService(folder).apply { canOpenFiles = true }
+		val viewModel = ReceiveViewModel(core, files, preferences(), UiMessageController())
+		advanceUntilIdle()
+
+		viewModel.openReceivedTransfer(21UL)
+		advanceUntilIdle()
+
+		assertEquals(listOf(listOf(mine)), files.openedArtifacts)
+	}
+
+	@Test
 	fun receiveViewModelDeletesOneTerminalHistoryItem() = runTest {
 		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
 		val core = FakeCoreGateway().apply {
@@ -816,6 +971,60 @@ class ViewModelsTest {
 		viewModel.dismissAcquisition()
 		assertFalse(viewModel.state.value.isAcquisitionOpen)
 		assertEquals(null, viewModel.state.value.outcome)
+	}
+
+	@Test
+	fun aRenamedDeviceReceivesUnderItsNewName() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply {
+			mutableState.value = mutableState.value.copy(isInitialized = true)
+			inspectionResult = Result.success(sampleTicketInspection())
+		}
+		val preferences = preferences()
+		val viewModel = ReceiveViewModel(core, FakeFileSystemService(folder), preferences, UiMessageController())
+		advanceUntilIdle()
+		preferences.mutablePreferences.update { it.copy(username = "Site laptop") }
+		advanceUntilIdle()
+		viewModel.onInvitationResult(com.vnidrop.app.feature.receive.ReceiveMethod.InvitationFile, Result.success("ticket"))
+		advanceUntilIdle()
+		viewModel.receive()
+		advanceUntilIdle()
+		assertEquals("Site laptop", core.lastReceiveReceiverName)
+
+		viewModel.setReceiverName("Front desk")
+		preferences.mutablePreferences.update { it.copy(username = "Market stall") }
+		advanceUntilIdle()
+		assertEquals("Front desk", viewModel.state.value.receiverName, "a name typed for this receive stays")
+	}
+
+	@Test
+	fun aHiddenFailedReceiveDoesNotHoldBackTheNextInvitation() = runTest {
+		Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+		val core = FakeCoreGateway().apply {
+			mutableState.value = mutableState.value.copy(isInitialized = true)
+			inspectionResult = Result.success(sampleTicketInspection())
+			receiveSuspend = true
+			receiveResult = Result.failure(IllegalStateException("network lost"))
+		}
+		val viewModel = ReceiveViewModel(core, FakeFileSystemService(folder), preferences(), UiMessageController())
+		advanceUntilIdle()
+		viewModel.onInvitationResult(com.vnidrop.app.feature.receive.ReceiveMethod.InvitationFile, Result.success("first"))
+		advanceUntilIdle()
+		assertFalse(viewModel.state.value.acceptsExternalInvitation, "an undecided draft on screen queues the next one")
+
+		viewModel.receive()
+		testScheduler.runCurrent()
+		viewModel.hideAcquisition()
+		assertFalse(viewModel.state.value.acceptsExternalInvitation, "a receive in flight queues the next one")
+		core.completeSuspendedReceive()
+		advanceUntilIdle()
+		assertTrue(viewModel.state.value.acceptsExternalInvitation, "nothing on screen is left to dismiss")
+
+		viewModel.onInvitationResult(com.vnidrop.app.feature.receive.ReceiveMethod.InvitationFile, Result.success("second"))
+		advanceUntilIdle()
+		assertEquals("second", viewModel.state.value.ticket)
+		assertTrue(viewModel.state.value.isAcquisitionOpen)
+		assertEquals(null, viewModel.state.value.lastReceiveError, "the old failure does not follow the new invitation")
 	}
 
 	@Test

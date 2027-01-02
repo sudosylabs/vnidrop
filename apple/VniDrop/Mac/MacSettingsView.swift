@@ -561,10 +561,8 @@ private struct MacAboutSettings: View {
 				}
 			}
 			HStack(alignment: .top, spacing: 12) {
-				column(L10n.Mac.aboutIs, [L10n.About.isDirect, L10n.About.isEncrypted, L10n.About.isInControl,
-					L10n.About.isNoAccount, L10n.About.isOpen], symbol: .checkmark, tint: colors.success)
-				column(L10n.Mac.aboutIsnt, [L10n.About.isntCloud, L10n.About.isntPublic, L10n.About.isntSync],
-					symbol: .xmark, tint: .secondary)
+				column(L10n.Mac.aboutIs, AboutFacts.isItems, symbol: .checkmark, tint: colors.success)
+				column(L10n.Mac.aboutIsnt, AboutFacts.isntItems, symbol: .xmark, tint: .secondary)
 			}
 			.fixedSize(horizontal: false, vertical: true)
 			MacGroup {

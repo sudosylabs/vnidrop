@@ -194,9 +194,12 @@ struct MacDropZone<Content: View>: View {
 			.padding(.horizontal, 28)
 			.padding(.vertical, 24)
 			.background(isTargeted ? colors.accentFill : Color(nsColor: .controlBackgroundColor), in: shape)
+			// Dashed, the usual mark of a place files can be dropped.
 			.overlay(
-				shape.strokeBorder(isTargeted ? colors.accent : Color.primary.opacity(0.08),
-					lineWidth: isTargeted ? 2 : 0.5)
+				shape.strokeBorder(
+					isTargeted ? colors.accent : Color.primary.opacity(0.25),
+					style: StrokeStyle(lineWidth: isTargeted ? 2 : 1.5, dash: [6, 4])
+				)
 			)
 	}
 }

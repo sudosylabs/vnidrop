@@ -236,6 +236,74 @@ final class SavedDeviceNotificationTests: XCTestCase {
 		withExtendedLifetime(coordinator) {}
 	}
 
+	/// Regression: a pairing request alerted again each time the app went back to
+	/// the background, because foregrounding forgot which requests had alerted.
+	func testWaitingPairingRequestAlertsOnceAcrossForegrounding() async {
+		let gateway = FakeCoreGateway()
+		var core = CoreState()
+		core.isInitialized = true
+		core.status = CoreStatus(endpointId: "local", activeTransfers: 0, activeShares: 0)
+		gateway.setState(core)
+		gateway.deviceRelationships = [relationship(.pendingIncoming)]
+		let publisher = RecordingNotificationPublisher()
+		let visibility = AppVisibility()
+		visibility.setForeground(false)
+		let model = SavedDevicesModel(
+			repository: gateway, fileSystemService: FakeFileSystemService(),
+			preferences: Fixtures.preferences(), messages: UiMessageController()
+		)
+		let coordinator = SavedDeviceNotificationCoordinator(
+			model: model, notifications: publisher, visibility: visibility, messages: UiMessageController()
+		)
+		await waitUntil { publisher.published.count == 1 }
+
+		// The coordinator reads visibility when its task runs, so let each change land.
+		for _ in 0..<3 {
+			visibility.setForeground(true)
+			try? await Task.sleep(for: .milliseconds(50))
+			visibility.setForeground(false)
+			try? await Task.sleep(for: .milliseconds(50))
+		}
+		gateway.emit(.pairingChanged)
+		try? await Task.sleep(for: .milliseconds(200))
+		XCTAssertEqual(publisher.published.map(\.id), ["pairing-request-\(Self.peer)"])
+
+		// Once the request is gone, a new request from the same device alerts again.
+		gateway.deviceRelationships = []
+		gateway.emit(.pairingChanged)
+		await waitUntil { model.state.pendingRelationships.isEmpty }
+		gateway.deviceRelationships = [relationship(.pendingIncoming)]
+		gateway.emit(.pairingChanged)
+		await waitUntil { publisher.published.count == 2 }
+		withExtendedLifetime(coordinator) {}
+	}
+
+	/// Regression: Remember pressed on a notification while the app was not
+	/// running arrived before saved-device state loaded, and was dropped.
+	func testNotificationAnswerBeforeFirstLoadIsKept() async {
+		let gateway = FakeCoreGateway()
+		gateway.deviceRelationships = [relationship(.pendingIncoming)]
+		let publisher = RecordingNotificationPublisher()
+		let model = SavedDevicesModel(
+			repository: gateway, fileSystemService: FakeFileSystemService(),
+			preferences: Fixtures.preferences(), messages: UiMessageController()
+		)
+		let coordinator = SavedDeviceNotificationCoordinator(
+			model: model, notifications: publisher, visibility: AppVisibility(), messages: UiMessageController()
+		)
+		XCTAssertTrue(model.state.isLoading)
+		publisher.press("pairing-request-\(Self.peer)", accepted: true)
+
+		var core = CoreState()
+		core.isInitialized = true
+		core.status = CoreStatus(endpointId: "local", activeTransfers: 0, activeShares: 0)
+		gateway.setState(core)
+		await waitUntil { !gateway.pairingResponses.isEmpty }
+		XCTAssertEqual(gateway.pairingResponses.map(\.peerEndpointId), [Self.peer])
+		XCTAssertEqual(gateway.pairingResponses.first?.accepted, true)
+		withExtendedLifetime(coordinator) {}
+	}
+
 	private func targeted(_ id: String) -> TargetedTransferModel {
 		TargetedTransferModel(
 			id: id, role: .receiver, senderEndpointId: "peer", receiverEndpointId: "local", manifestId: "m",

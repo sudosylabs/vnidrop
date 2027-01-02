@@ -129,6 +129,20 @@ final class PhoneScreenshotTests: XCTestCase {
 		try await render("send-sharing-light", style: .light) {
 			PhoneSendSheet(model: send, approvals: approvals)
 		}
+		var ready = gateway.state
+		ready.transfers = ready.transfers.map { t in
+			guard t.transferId == 1 else { return t }
+			return Transfer(
+				localId: t.localId, transferId: t.transferId, direction: t.direction, status: t.status, peerId: t.peerId,
+				transferName: t.transferName, contentHash: t.contentHash, fileCount: t.fileCount, totalSize: t.totalSize,
+				ticket: "vnd1:sample-invitation", accessPolicy: t.accessPolicy, createdAt: t.createdAt, updatedAt: t.updatedAt
+			)
+		}
+		gateway.setState(ready)
+		await waitUntil { send.coreState.transfers.first { $0.transferId == 1 }?.ticket != nil }
+		try await render("send-invitation-ready-dark", style: .dark) {
+			PhoneSendSheet(model: send, approvals: approvals)
+		}
 		send.closeTransferDetails()
 		send.openComposer()
 		try await render("send-composer-light", style: .light) {

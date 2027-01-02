@@ -57,9 +57,9 @@ struct PhoneSettingsView: View {
 					}
 				}
 				Section {
-					NavigationLink {
-						PhoneSettingsDevicesView(model: savedDevicesModel)
-					} label: {
+					// A value link like the device rows inside it: a view link here pushed the
+					// Devices list again on top of the device page a row opened.
+					NavigationLink(value: PhoneRoute.allDevices) {
 						row(L10n.Nav.savedDevices, icon: .person2Fill, color: Color(red: 0.55, green: 0.18, blue: 0.88),
 							value: "\(savedDevicesModel.state.savedDevices.count)")
 					}
@@ -92,11 +92,16 @@ struct PhoneSettingsView: View {
 				}
 			}
 			.navigationDestination(for: PhoneRoute.self) { route in
-				if case .device(let peerId) = route {
-					PhoneDeviceView(model: savedDevicesModel, peerId: peerId)
+				switch route {
+				case .device(let peerId): PhoneDeviceView(model: savedDevicesModel, peerId: peerId)
+				case .allDevices: PhoneSettingsDevicesView(model: savedDevicesModel)
+				case .history: EmptyView()
 				}
 			}
 		}
+		// Home's zoom namespace reaches this sheet. Its device rows would register
+		// as second sources for the same ids as Home's rows, and its pages do not zoom.
+		.environment(\.phoneZoomNamespace, nil)
 		.platformPickers(settingsModel: model)
 		.task {
 			model.refreshNotificationPermission()
@@ -462,6 +467,7 @@ private struct PhoneStorageView: View {
 
 private struct PhoneAboutView: View {
 	@Environment(\.openURL) private var openURL
+	@Environment(\.vniColors) private var colors
 	@ObservedObject var model: SettingsModel
 
 	private static let licenseURL = URL(string: "https://www.apache.org/licenses/LICENSE-2.0")!
@@ -482,6 +488,8 @@ private struct PhoneAboutView: View {
 				.frame(maxWidth: .infinity)
 			}
 			.listRowBackground(Color.clear)
+			facts(L10n.Mac.aboutIs, AboutFacts.isItems, symbol: .checkmark, tint: colors.success)
+			facts(L10n.Mac.aboutIsnt, AboutFacts.isntItems, symbol: .xmark, tint: .secondary)
 			Section {
 				link(String(localized: L10n.About.licenseLabel)) { openURL(Self.licenseURL) }
 				link(String(localized: L10n.Mac.privacyPolicy)) { openURL(AppConfig.privacyPolicyURL) }
@@ -489,6 +497,20 @@ private struct PhoneAboutView: View {
 		}
 		.navigationTitle(Text(String(localized: L10n.About.title)))
 		.navigationBarTitleDisplayMode(.inline)
+	}
+
+	private func facts(
+		_ title: String.LocalizationValue, _ items: [String.LocalizationValue], symbol: SFSymbol, tint: Color
+	) -> some View {
+		Section(String(localized: title)) {
+			ForEach(items.indices, id: \.self) { index in
+				Label {
+					Text(String(localized: items[index]))
+				} icon: {
+					Image(systemSymbol: symbol).foregroundStyle(tint).fontWeight(.semibold)
+				}
+			}
+		}
 	}
 
 	private func link(_ title: String, action: @escaping () -> Void) -> some View {

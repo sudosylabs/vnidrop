@@ -209,29 +209,20 @@ struct PhoneInvitationView: View {
 				.foregroundStyle(.secondary)
 				.multilineTextAlignment(.center)
 			if case .ready(let ticket) = transfer.invitationPresentation, isActive {
-				HStack(spacing: 10) {
-					Button {
+				PhoneInvitationActions(
+					canShare: actions.canUseNativeShare,
+					onShare: {
 						actions.shareInvitation(ticket: ticket, transferName: transfer.transferName ?? "") {
 							model.onInvitationResult(.share, $0)
 						}
-					} label: {
-						Label(String(localized: L10n.Button.nativeShare), systemSymbol: .squareAndArrowUp)
-							.frame(maxWidth: .infinity)
-					}
-					.disabled(!actions.canUseNativeShare)
-					Button {
+					},
+					onSave: {
 						actions.exportInvitation(ticket: ticket, transferName: transfer.transferName ?? "") {
 							model.onInvitationResult(.export, $0)
 						}
-					} label: {
-						Label(String(localized: L10n.Apple.saveToFiles), systemSymbol: .squareAndArrowDown)
-							.frame(maxWidth: .infinity)
 					}
-				}
-				.buttonStyle(.bordered)
-				.buttonBorderShape(.capsule)
+				)
 				.tint(colors.accent)
-				.font(.subheadline.weight(.semibold))
 				.padding(.top, 12)
 			}
 		}
@@ -363,6 +354,40 @@ private struct PhoneReceiverRow: View {
 		case .completed: return String(localized: L10n.Transfer.receiverCompleted)
 		case .refused, .expired, .failed, .unknown:
 			return receiver.status.outcomeTextKey.map { String(localized: $0) } ?? ""
+		}
+	}
+}
+/// Share Invitation and Save to Files: tall capsules side by side, stacked when
+/// their labels would not fit on one line each.
+struct PhoneInvitationActions: View {
+	let canShare: Bool
+	let onShare: () -> Void
+	let onSave: () -> Void
+
+	var body: some View {
+		ViewThatFits(in: .horizontal) {
+			HStack(spacing: 10) { buttons }
+			VStack(spacing: 10) { buttons }
+		}
+		.buttonStyle(.bordered)
+		.buttonBorderShape(.capsule)
+		.controlSize(.large)
+		.labelStyle(.titleAndIcon)
+		.font(.subheadline.weight(.semibold))
+		.lineLimit(1)
+	}
+
+	@ViewBuilder private var buttons: some View {
+		Button(action: onShare) {
+			Label(String(localized: L10n.Button.nativeShare), systemSymbol: .squareAndArrowUp)
+				.fixedSize()
+				.frame(maxWidth: .infinity)
+		}
+		.disabled(!canShare)
+		Button(action: onSave) {
+			Label(String(localized: L10n.Apple.saveToFiles), systemSymbol: .squareAndArrowDown)
+				.fixedSize()
+				.frame(maxWidth: .infinity)
 		}
 	}
 }

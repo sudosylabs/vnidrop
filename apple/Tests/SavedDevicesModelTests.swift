@@ -371,10 +371,10 @@ final class SavedDevicesModelTests: XCTestCase {
 	}
 
 	/// The peer's own request can replace "Let this device send to you?" while
-	/// that question is on screen. Remember tapped on the old question must not
-	/// accept the new request: an answer counts only for the question it was
-	/// given to.
-	func testAnswerToAReplacedPromptIsIgnored() async {
+	/// that question is on screen. Both ask to remember the same device, so
+	/// Remember tapped on the old question accepts the new request. Before, the
+	/// answer was dropped and the request stayed waiting.
+	func testAnswerToAReplacedPromptAppliesToTheSameDevice() async {
 		gateway.pairingEligibilities = [eligibility()]
 		let model = await makeModel()
 		let shown = try! XCTUnwrap(model.state.pairingPrompt.prompt)
@@ -386,12 +386,21 @@ final class SavedDevicesModelTests: XCTestCase {
 			return false
 		}
 		model.acceptPairingPrompt(shown)
-		model.declinePairingPrompt(shown)
-		await waitUntil { !model.state.pairingPrompt.busy && !model.state.isLoading }
+		await waitUntil { !self.gateway.pairingResponses.isEmpty }
+
+		XCTAssertEqual(gateway.pairingResponses.map(\.peerEndpointId), [Self.peer])
+		XCTAssertEqual(gateway.pairingResponses.first?.accepted, true)
+		XCTAssertTrue(gateway.requestedPairings.isEmpty)
+	}
+
+	/// An answer given for one device never answers another device's prompt.
+	func testAnswerForAnotherDeviceIsIgnored() async {
+		gateway.deviceRelationships = [relationship(state: .pendingIncoming)]
+		let model = await makeModel()
+		model.acceptPairingPrompt(.incomingRequest(peerEndpointId: "someone-else", remoteDisplayName: nil))
+		try? await Task.sleep(for: .milliseconds(200))
 
 		XCTAssertTrue(gateway.pairingResponses.isEmpty)
-		XCTAssertTrue(gateway.requestedPairings.isEmpty)
-		XCTAssertTrue(gateway.declinedEligibilities.isEmpty)
 		if case .incomingRequest = model.state.pairingPrompt.prompt {} else {
 			XCTFail("the incoming request must still be waiting for an answer")
 		}

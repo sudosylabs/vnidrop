@@ -240,7 +240,13 @@ struct PhoneDeviceRow: View {
 				PhoneRowText(title: device.displayName, subtitle: device.lastSeenText())
 			}
 		}
-		.zoomSource(id: device.endpointId, in: zoom)
+		// The zoom starts from the whole card, not the text inside it: a source
+		// that left out the row background made the page grow from the wrong
+		// frame while the untouched card stayed behind it.
+		.listRowBackground(
+			Color(uiColor: .secondarySystemGroupedBackground)
+				.zoomSource(id: device.endpointId, in: zoom)
+		)
 	}
 }
 

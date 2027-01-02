@@ -53,6 +53,14 @@ enum PhoneRoute: Hashable {
 	case device(String)
 	case allDevices
 	case history
+
+	/// The device page Home pushes when a device becomes selected, if any. Settings
+	/// pushes its own device page, which selects the device too: pushing it on Home
+	/// as well opened it a second time behind the sheet.
+	static func deviceToPush(selected peer: String?, path: [PhoneRoute], showsSettings: Bool) -> PhoneRoute? {
+		guard let peer, !showsSettings, !path.contains(.device(peer)) else { return nil }
+		return .device(peer)
+	}
 }
 
 /// The phone app: one navigation stack, no tab bar. Send, Receive and Settings
@@ -124,7 +132,9 @@ struct PhoneRoot: View {
 		.phoneApprovalAlert(approvals: approvals, sendModel: sendModel, isActive: sheet == nil)
 		.onChange(of: savedDevicesModel.state.selectedPeerId) { _, peer in
 			// A notification or a Live Activity opens a device through the model.
-			if let peer, !path.contains(.device(peer)) { path.append(.device(peer)) }
+			if let route = PhoneRoute.deviceToPush(selected: peer, path: path, showsSettings: showsSettings) {
+				path.append(route)
+			}
 		}
 		.onChange(of: path) { _, newPath in
 			if !newPath.contains(where: { if case .device = $0 { true } else { false } }) {

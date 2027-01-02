@@ -121,7 +121,10 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 	private let visibility: AppVisibility
 	private let messages: UiMessageController
 
-	/// Prompt ids currently published, so they can be withdrawn when answered.
+	/// Prompt ids announced for a request that is still waiting, so they can be
+	/// withdrawn when answered. An id stays here while its alert is withdrawn for
+	/// the foreground: a request alerts once, not again on every return to the
+	/// background.
 	private var publishedPrompts = Set<String>()
 	/// Terminal ids already seen; never re-published.
 	private var publishedOutcomes = Set<String>()
@@ -141,7 +144,7 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 		notifications.answerPublisher
 			.sink { [weak model] answer in
 				guard let model else { return }
-				Self.answer(answer, model: model)
+				Task { await Self.answer(answer, model: model) }
 			}
 			.store(in: &cancellables)
 
@@ -162,8 +165,18 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 	/// Routes a notification button to the request it was shown for. The
 	/// notification can outlive the request (answered in the app or on the
 	/// peer), so only one still waiting takes the answer.
-	private static func answer(_ answer: NotificationAnswer, model: SavedDevicesModel) {
-		guard let plan = plannedSavedDevicePrompts(model.state).first(where: { $0.id == answer.notificationId })
+	///
+	/// A button pressed while the app was suspended or not running arrives before
+	/// the first snapshot loads. Waiting for it keeps that answer from being dropped.
+	private static func answer(_ answer: NotificationAnswer, model: SavedDevicesModel) async {
+		var state = model.state
+		if state.isLoading {
+			for await next in model.$state.values where !next.isLoading {
+				state = next
+				break
+			}
+		}
+		guard let plan = plannedSavedDevicePrompts(state).first(where: { $0.id == answer.notificationId })
 		else { return }
 		switch plan.target {
 		case .pairingRequest(let peerEndpointId):
@@ -205,10 +218,10 @@ final class SavedDeviceNotificationCoordinator: ObservableObject {
 		}
 
 		guard canPublish else {
-			// Suppressed: withdraw anything already showing, but keep the request
-			// itself pending so it can notify again later.
+			// Suppressed: withdraw anything already showing. The request is still
+			// on screen in the app, and keeping its id stops it alerting again
+			// every time the app goes back to the background.
 			for id in publishedPrompts { notifications.cancel(id: id) }
-			publishedPrompts.removeAll()
 			return
 		}
 
